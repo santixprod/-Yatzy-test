@@ -138,6 +138,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     <form id="netForm" hidden>
       <div class="info" id="inviteBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><div><b>Тебя позвали в игру <span id="invCode"></span></b><span>Впиши своё имя и нажми «Войти в игру».</span></div></div>
       <label class="field"><span>Твоё имя</span><input id="nn" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="go"></label>
+      <div id="seatBox"><div class="lbl">Сколько игроков в новой игре</div><div class="seg seg3" id="seatSeg"></div></div>
       <button class="btn" type="button" id="inviteBtn" hidden>Войти в игру</button>
       <button class="btn" type="button" id="hostBtn">Создать игру</button>
       <div class="row" id="codeRow" style="margin-top:16px">
@@ -145,7 +146,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
         <button class="btn ghost" type="submit" id="joinBtn" style="width:auto;min-height:54px">Войти</button>
       </div>
       <button class="btn ghost" type="button" id="ownBtn" style="margin-top:12px" hidden>Создать свою игру</button>
-      <p class="note" id="netNote">Создай игру и отправь партнёру ссылку. Или он выбирает «По сети» и вводит код из 4 букв.</p>
+      <p class="note" id="netNote">Создай игру на 2–4 места и отправь ссылку друзьям. Или они выбирают «По сети» и вводят код из 4 букв. Если места не заполнились, создатель может начать раньше.</p>
       <div class="info" id="netInfo" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b id="netInfoT"></b><span id="netInfoD"></span></div></div>
     </form>
     <button class="btn ghost" type="button" id="resumeBtn" style="margin-top:12px;display:none">Продолжить партию</button>
@@ -187,7 +188,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
       <div class="dice" id="dice"></div>
       <div class="dots" id="dots"></div>
       <div class="peer" id="peerBox" hidden></div>
-      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button></div>
+      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
     </div>
   </div>
 
@@ -225,6 +226,7 @@ tr.total td{background:var(--ink);color:var(--bg);font-weight:800;font-size:18px
   <div class="foot"><div>
     <button class="icon" id="undoBtn" aria-label="Отменить последний ход"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="btn" id="rollBtn">Бросить</button>
+    <button class="icon" id="chatBtn" data-act="chat" aria-label="Чат"><span style="font-size:22px;line-height:1">💬</span><b class="badge" id="chatBadge" hidden>0</b></button>
     <button class="icon" id="reactBtn" aria-label="Реакция"><span style="font-size:24px;line-height:1">😊</span></button>
   </div></div>
 </div>
@@ -264,7 +266,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="skins" id="skins"></div>
   <div class="lbl">Реакции в игре по сети <em id="emoCnt"></em></div>
   <div class="emos" id="emoPick"></div>
-  <p class="note" style="margin:0 4px 14px">Выбери до 8 — только они будут на панели реакций.</p>
+  <p class="note" style="margin:0 4px 14px">Выбери до 10 — только они будут на панели реакций. Звуковые реакции — во вкладке «Звуки» прямо в игре.</p>
   <details><summary>Правила</summary><ul>
     <li>За ход до 3 бросков. Нажми на кубик, чтобы оставить его, и перебрось остальные.</li>
     <li>После хода обязательно впиши результат в любую свободную клетку. Если комбинации нет, будет 0.</li>
@@ -277,6 +279,14 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
   <button class="btn" data-act="close" style="margin-top:12px">Готово</button>
 </div></div>
+<div class="ov" id="chatOv"><div class="sheet chat">
+  <h2>Чат</h2>
+  <div class="clist" id="chatList"></div>
+  <div class="quick" id="quick"></div>
+  <form class="cform" id="chatForm"><input id="chatIn" maxlength="200" placeholder="Сообщение…" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit">➤</button></form>
+  <button class="btn ghost" data-act="closeChat" style="margin-top:10px">Закрыть</button>
+</div></div>
+<div class="bubble" id="bubble"></div>
 <div class="ov" id="recOv"><div class="sheet">
   <h2>Рекорды</h2>
   <div id="recBody"></div>
@@ -349,6 +359,40 @@ details ul{padding-left:18px;margin:10px 0 0}
 .rt td.rn button{font-weight:800;text-align:left}
 .rt td.rn i{font-style:normal;color:var(--mute);font-size:12px}
 .rt small{color:var(--mute);font-size:11px;font-weight:700}
+
+/* --- сеть на 2–4, чат, звуковые реакции --- */
+.lobby{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 12px}
+.lobby span{padding:5px 12px;border-radius:999px;background:rgba(0,0,0,.25);color:rgba(255,255,255,.55);font-size:13px;font-weight:800;border:1px dashed rgba(255,255,255,.3)}
+.lobby span.in{background:rgba(255,255,255,.92);color:#1b1d22;border-style:solid;border-color:transparent}
+.lobby span.off{opacity:.55}
+.wait .btn.start{margin-top:10px;background:var(--good);box-shadow:0 5px 0 color-mix(in srgb,var(--good) 55%,#000)}
+.lnote{font-size:13px;font-weight:700;opacity:.8;margin-top:8px}.lnote:empty{display:none}
+.foot .icon{position:relative}
+.foot .icon#chatBtn.show{display:grid}
+.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.rbar{flex-direction:column;align-items:stretch;gap:6px;width:min(360px,calc(100vw - 16px))}
+.rtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.rtabs button{min-height:34px;border-radius:10px;font-weight:800;font-size:13px;color:var(--mute);width:auto;height:auto}
+.rtabs button.on{background:var(--ink);color:var(--bg)}
+.rgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.rgrid.snd{grid-template-columns:repeat(4,1fr)}
+.rgrid button{width:auto;height:48px;border-radius:12px;font-size:28px;line-height:1}
+.rgrid.snd button{height:58px;display:grid;justify-items:center;align-content:center;gap:2px}
+.rgrid.snd span{font-size:22px}.rgrid.snd small{font-size:10px;font-weight:800;color:var(--mute);white-space:nowrap;overflow:hidden;max-width:100%}
+.rgrid button:active{transform:scale(.85);background:var(--line)}
+.chat{display:flex;flex-direction:column;max-height:86svh}
+.clist{flex:1;min-height:180px;max-height:46svh;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px 10px}
+.msg{align-self:flex-start;max-width:82%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--panel);border:1px solid var(--line);font-size:15px;line-height:1.35;word-wrap:break-word;-webkit-user-select:text;user-select:text}
+.msg b{display:block;font-size:11px;color:var(--acc);margin-bottom:1px}
+.msg.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--acc) 16%,var(--panel))}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.quick button{flex:none;padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:13px;white-space:nowrap}
+.cform{display:flex;gap:8px}
+.cform input{flex:1;min-height:50px;border-radius:16px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px;font-weight:700;outline:none}
+.cform .btn{width:56px;min-height:50px;padding:0;font-size:20px}
+.bubble{position:fixed;left:50%;top:max(70px,calc(env(safe-area-inset-top) + 60px));transform:translate(-50%,-160px);z-index:31;max-width:86vw;padding:10px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:700;transition:transform .3s cubic-bezier(.2,.9,.3,1.2)}
+.bubble.show{transform:translate(-50%,0)}
+.bubble b{display:block;font-size:12px;color:var(--acc)}
 </style>
 <canvas id="confetti"></canvas>
 

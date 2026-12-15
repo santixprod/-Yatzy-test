@@ -27,10 +27,14 @@ function setCube(cw, n, spin, tilt) {
 
 /* ---------- settings, sound, vibro ---------- */
 // Реакции: первые 6 — как в рабочей версии (индексы совпадают), дальше новые
-const EMO = ['👍', '😂', '😱', '🔥', '😤', '🎲', '😢', '😭', '😳', '🤯', '😎', '🥳', '👏', '🙏', '💪', '🤡', '😡', '🤬', '😴', '🤔', '🫠', '💀', '❤️', '🍀', '🐢', '😏', '🥲', '🤞', '👀', '🫡'];
-const EMO_MAX = 8;
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5] }, LS.get('cfg', {}));
+const EMO = ['👍', '😂', '😱', '🔥', '😤', '🎲', '😢', '😭', '😳', '🤯', '😎', '🥳', '👏', '🙏', '💪', '🤡', '😡', '🤬', '😴', '🤔', '🫠', '💀', '❤️', '🍀', '🐢', '😏', '🥲', '🤞', '👀', '🫡',
+  '🫪', '😮‍💨', '🥺', '😬', '🙄', '😅', '🤣', '😇', '🤑', '🤪', '😵‍💫', '🫣', '🤐', '🥶', '🥵', '😈', '👻', '🙈', '🎉', '🏆', '💩', '🤦', '🤷', '✌️', '👋', '💔', '⚡', '🚀', '🐐', '🦆', '🍿', '🧂'];
+const EMO_MAX = 10;
+const EMO_NEW = EMO.indexOf('🫪');
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 2 }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i]).slice(0, EMO_MAX); if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
+// 🫪 добавляем всем один раз
+if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64']];
 function applySkin() {
   let s = cfg.skin; if (s === 'auto') s = matchMedia('(prefers-color-scheme:light)').matches ? 'snow' : 'graphite';
@@ -52,6 +56,24 @@ const sfx = {
   win: () => { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .12, .3, 'triangle', .16)); vib([100, 60, 100, 60, 300]); },
   pop: () => { tone(740, 0, .08, 'sine', .1); tone(1100, .06, .1, 'sine', .08); vib(15); },
 };
+// Звуковые реакции — синтез, без файлов
+function noise(t, dur, vol, f = 1800, q = 1) { try { const a = ctx(), n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; g.gain.value = vol; s.buffer = b; s.connect(fl).connect(g).connect(a.destination); s.start(a.currentTime + t); } catch (e) {} }
+function slide(f1, f2, t, dur, type = 'sine', vol = .15) { try { const a = ctx(), o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + t; o.type = type; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur); o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + .02); } catch (e) {} }
+const SND = [
+  ['😆', 'Ха-ха', () => [0, .16, .32, .5].forEach((t, i) => slide(520 - i * 40, 380 - i * 40, t, .13, 'triangle', .16))],
+  ['🎺', 'Фанфары', () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .11 + (i > 3 ? .1 : 0), i > 3 ? .35 : .14, 'square', .07))],
+  ['👎', 'Бу-у', () => { slide(220, 110, 0, 1.1, 'sawtooth', .09); slide(225, 112, .02, 1.1, 'sawtooth', .06); }],
+  ['🥁', 'Барабаны', () => { for (let i = 0; i < 14; i++) noise(i * .055, .05, .5 + i * .03, 900, .8); noise(.8, .6, .7, 5000, .5); }],
+  ['🎷', 'Тромбон', () => { [[311, 0], [294, .4], [277, .8]].forEach(([f, t]) => slide(f, f * .97, t, .35, 'sawtooth', .08)); slide(262, 220, 1.2, 1, 'sawtooth', .08); }],
+  ['👏', 'Аплодисменты', () => { for (let i = 0; i < 26; i++) noise(i * .045 + Math.random() * .03, .04, .55, 1400 + Math.random() * 1600, 1.2); }],
+  ['📯', 'Клаксон', () => { tone(440, 0, .22, 'square', .08); tone(554, 0, .22, 'square', .06); tone(440, .3, .4, 'square', .08); tone(554, .3, .4, 'square', .06); }],
+  ['🦗', 'Сверчки', () => { for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) tone(4200, k * .45 + i * .045, .03, 'sine', .05); }],
+  ['😮', 'Ого!', () => slide(300, 1400, 0, .5, 'sine', .15)],
+  ['⏰', 'Тик-так', () => [0, .35, .7, 1.05].forEach((t, i) => noise(t, .03, .9, i % 2 ? 2600 : 3400, 4))],
+  ['🔔', 'Динь!', () => { tone(1568, 0, 1.2, 'sine', .14); tone(3136, 0, .6, 'sine', .04); }],
+  ['❌', 'Мимо', () => { tone(140, 0, .35, 'square', .1); tone(147, 0, .35, 'square', .08); }],
+];
+const playSnd = i => { if (cfg.sound && SND[i]) SND[i][2](); };
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2300); }
 
 /* ---------- hero ---------- */
@@ -72,8 +94,8 @@ const NET = { code: null, uid: null, off: null, peerOn: false, presLoaded: false
 let net = null; // модуль net.js (грузится по требованию)
 const loadNet = async () => { if (net) return net; const { firebaseConfig } = await import('./firebase-config.js'); if (!firebaseConfig) throw Object.assign(new Error('nodb'), { code: 'nodb' }); return (net = await import('./net.js')); };
 
-const fresh = (players, mode, room) => ({ mode, room, v: 1, players, sc: players.map(() => ({})), dice: [1, 2, 3, 4, 5], held: [0, 0, 0, 0, 0], rolls: 0, cur: 0, rollId: 0, over: false, gid: Date.now(), first: 0 });
-const ready = () => S && S.players.length >= 2 && S.players.every(Boolean);
+const fresh = (players, mode, room) => ({ mode, room, v: 1, started: mode !== 'net' || players.every(Boolean), players, sc: players.map(() => ({})), dice: [1, 2, 3, 4, 5], held: [0, 0, 0, 0, 0], rolls: 0, cur: 0, rollId: 0, over: false, gid: Date.now(), first: 0 });
+const ready = () => S && (S.mode !== 'net' || !!S.started) && S.players.length >= 2 && S.players.every(Boolean);
 const isBot = i => !!(S && S.mode === 'local' && S.players[i] && S.players[i].bot);
 const hasBots = () => !!(S && S.players.some(p => p && p.bot));
 const myTurn = () => S && !S.over && ready() && (S.mode === 'local' ? !isBot(S.cur) : S.players[S.cur].id === NET.uid);
@@ -82,15 +104,17 @@ function save() { if (!S) return; if (S.mode === 'local') LS.set('game', S.over 
 
 /* ---------- состояние в базе ---------- */
 // Только поля партии (без mode/room). null-игрок в базе просто не хранится.
-const toDb = s => ({ players: s.players.map(p => p ? { name: p.name, id: p.id } : null), sc: s.sc, dice: s.dice, held: s.held, rolls: s.rolls, cur: s.cur, rollId: s.rollId, over: !!s.over, gid: s.gid, v: s.v, first: s.first | 0 });
+const toDb = s => ({ n: s.players.length, started: !!s.started, players: s.players.map(p => p ? { name: p.name, id: p.id } : null), sc: s.sc, dice: s.dice, held: s.held, rolls: s.rolls, cur: s.cur, rollId: s.rollId, over: !!s.over, gid: s.gid, v: s.v, first: s.first | 0 });
 // База теряет пустые объекты и null — восстанавливаем форму
 function norm(st) {
   if (!st || typeof st !== 'object') return null;
   const arr = (x, n, d) => Array.from({ length: n }, (_, i) => x && x[i] != null ? x[i] : d());
-  const players = arr(st.players, 2, () => null).map(p => p && typeof p.name === 'string' ? { name: p.name.slice(0, 14), id: String(p.id) } : null);
-  const sc = arr(st.sc, 2, () => ({})).map(o => { const r = {}; CATS.forEach(k => { if (typeof o[k.id] === 'number') r[k.id] = o[k.id]; }); return r; });
+  const k = Math.min(4, Math.max(2, st.n | 0 || 2));
+  const players = arr(st.players, k, () => null).map(p => p && typeof p.name === 'string' ? { name: p.name.slice(0, 14), id: String(p.id) } : null);
+  const sc = arr(st.sc, k, () => ({})).map(o => { const r = {}; CATS.forEach(c => { if (typeof o[c.id] === 'number') r[c.id] = o[c.id]; }); return r; });
   const dice = arr(st.dice, 5, () => 1).map(d => Math.min(6, Math.max(1, d | 0)));
-  return { players, sc, dice, held: arr(st.held, 5, () => 0).map(h => h ? 1 : 0), rolls: st.rolls | 0, cur: st.cur === 1 ? 1 : 0, rollId: st.rollId | 0, over: !!st.over, gid: st.gid, v: st.v | 0, first: st.first === 1 ? 1 : 0 };
+  const cur = Math.min(k - 1, Math.max(0, st.cur | 0)), first = Math.min(k - 1, Math.max(0, st.first | 0));
+  return { players, sc, dice, held: arr(st.held, 5, () => 0).map(h => h ? 1 : 0), rolls: st.rolls | 0, cur, rollId: st.rollId | 0, over: !!st.over, gid: st.gid, v: st.v | 0, first, started: !!st.started };
 }
 const same = (a, b) => JSON.stringify(a, Object.keys(a ? flatKeys(a) : {}).sort()) === JSON.stringify(b, Object.keys(b ? flatKeys(b) : {}).sort());
 function flatKeys(o, acc = {}) { if (o && typeof o === 'object') for (const k in o) { acc[k] = 1; flatKeys(o[k], acc); } return acc; }
@@ -118,7 +142,7 @@ function renderDice() {
   $('#dots').innerHTML = [0, 1, 2].map(i => `<b class="${i < 3 - S.rolls ? 'on' : ''}"></b>`).join('');
   const p = S.players[S.cur]; let st;
   const isNet = S.mode === 'net';
-  if (isNet && !ready()) st = NET.code ? 'Ждём партнёра…' : 'Подключаемся…';
+  if (isNet && !ready()) st = !NET.code ? 'Подключаемся…' : S.players.length > 2 ? 'Собираем игроков…' : 'Ждём партнёра…';
   else if (S.over) st = 'Партия окончена';
   else if (isBot(S.cur)) st = p.name + ' думает…';
   else if (!myTurn()) st = 'Ходит ' + p.name + '…';
@@ -130,15 +154,23 @@ function renderDice() {
   // плашки сети
   const wait = isNet && !ready() && !!NET.code;
   $('#waitBox').hidden = !wait;
-  if (wait) $('#waitCode').textContent = NET.code;
+  if (wait) {
+    $('#waitCode').textContent = NET.code;
+    const joined = S.players.filter(Boolean), host = NET.host === NET.uid;
+    $('#lobby').innerHTML = S.players.map((p, i) => `<span class="${p ? 'in' : ''}${p && NET.presLoaded && !NET.pres[p.id] ? ' off' : ''}">${p ? esc(p.name) + (p.id === NET.uid ? ' (ты)' : '') : 'место ' + (i + 1)}</span>`).join('');
+    const sb = $('#startBtn'); sb.hidden = !(S.players.length > 2 && host);
+    sb.disabled = joined.length < 2; sb.textContent = joined.length < 2 ? 'Нужно хотя бы двое' : `Начать: ${joined.length} из ${S.players.length}`;
+    $('#lobbyNote').textContent = S.players.length > 2 && !host ? 'Игру начнёт создатель комнаты' : '';
+  }
   let peer = '';
   if (isNet && NET.code && !NET.online) peer = 'Нет связи, переподключаемся…';
-  else if (isNet && ready() && NET.presLoaded && !NET.peerOn && !S.over) peer = 'Соперник отключился, ждём…';
+  else if (isNet && ready() && NET.presLoaded && !S.over) { const q = S.players[S.cur]; if (q.id !== NET.uid && !NET.pres[q.id]) peer = q.name + ' не в сети, ждём…'; else if (!NET.peerOn) peer = 'Соперники отключились, ждём…'; }
   $('#peerBox').hidden = !peer; $('#peerBox').textContent = peer;
   $('#reactBtn').classList.toggle('react', isNet && !!ready());
+  $('#chatBtn').classList.toggle('show', isNet && !!NET.code);
   if (!(isNet && ready())) $('#reactBar').hidden = true;
   const b = $('#rollBtn'); b.disabled = !myTurn() || S.rolls >= 3 || animating;
-  b.textContent = !ready() ? 'Ждём партнёра' : !myTurn() && !S.over ? (isBot(S.cur) ? 'Ходит бот' : 'Ход соперника') : S.rolls >= 3 ? 'Запиши результат' : S.rolls === 0 ? 'Бросить кубики' : 'Перебросить · ещё ' + (3 - S.rolls);
+  b.textContent = !ready() ? (S.players.length > 2 ? 'Ждём старта' : 'Ждём партнёра') : !myTurn() && !S.over ? (isBot(S.cur) ? 'Ходит бот' : 'Ход соперника') : S.rolls >= 3 ? 'Запиши результат' : S.rolls === 0 ? 'Бросить кубики' : 'Перебросить · ещё ' + (3 - S.rolls);
   $('#undoBtn').classList.toggle('show', S.mode === 'local' && !hasBots() && hist.length > 0 && S.rolls === 0);
 }
 function renderSheet() {
@@ -340,7 +372,8 @@ const ERR = {
   nodb: ['База ещё не подключена', 'Тестовая база Firebase пока не настроена. Сейчас можно играть в режиме «Один телефон».'],
   offline: ['Нет связи', 'Проверь интернет и попробуй ещё раз. Без интернета можно играть в режиме «Один телефон».'],
   notfound: ['Игра не найдена', 'Проверь код. Игры старше суток пропадают — создай новую.'],
-  full: ['В игре уже двое', 'Эта партия занята. Создай свою игру.'],
+  full: ['Мест нет', 'Все места в этой игре заняты. Создай свою игру.'],
+  started: ['Игра уже идёт', 'В эту партию уже не войти. Создай свою игру.'],
   nocode: ['Не получилось создать игру', 'Попробуй ещё раз.'],
 };
 function showErr(e) {
@@ -358,9 +391,10 @@ function onState(raw) {
   const n = norm(raw); if (!n || !n.gid) return;
   const initial = NET.first; NET.first = false;
   if (!initial && same(n, norm(toDb(S)))) return;
-  const rolled = n.rollId !== lastRollSeen && n.rolls > 0, wasReady = ready(), newGame = n.gid !== S.gid;
+  const rolled = n.rollId !== lastRollSeen && n.rolls > 0, wasReady = ready(), newGame = n.gid !== S.gid, before = S.players.filter(Boolean).length;
   S = Object.assign(n, { mode: 'net', room: NET.code }); lastRollSeen = S.rollId; sel = null;
-  if (!initial && !wasReady && ready()) { toast('Партнёр на месте, играем!'); sfx.pop(); }
+  if (!initial && !wasReady && ready()) { toast(S.players.length > 2 ? 'Все в сборе, играем!' : 'Партнёр на месте, играем!'); sfx.pop(); }
+  else if (!initial && !ready() && S.players.filter(Boolean).length > before) { const p = S.players.filter(Boolean).pop(); toast(p.name + ' в игре'); sfx.pop(); }
   if (newGame && !initial) { $('#endOv').classList.remove('show'); toast('Новая партия!'); }
   if (rolled && !initial) animateRoll(); else { animating = false; syncDice(); render(); }
   if (S.over) finish(); else $('#endOv').classList.remove('show');
@@ -368,38 +402,79 @@ function onState(raw) {
 function onPresence(p) {
   NET.presLoaded = true;
   const was = NET.peerOn;
-  NET.peerOn = Object.keys(p).some(k => k !== NET.uid);
-  if (S && S.mode === 'net') { renderDice(); if (!was && NET.peerOn && ready() && !S.over) toast('Соперник в сети'); }
+  NET.pres = p; NET.peerOn = Object.keys(p).some(k => k !== NET.uid);
+  if (S && S.mode === 'net') { renderDice(); if (!was && NET.peerOn && ready() && !S.over && S.players.length === 2) toast('Соперник в сети'); }
 }
 function onReact(r) {
   if (!NET.reactSeen) { NET.reactSeen = true; NET.lastReact = r && r.t || 0; return; }
   if (!r || r.by === NET.uid || r.t === NET.lastReact) return;
   NET.lastReact = r.t;
-  if (EMO[r.e]) { flyEmoji(EMO[r.e], false); sfx.pop(); }
+  if (r.k === 's') { if (SND[r.e]) { flyEmoji(SND[r.e][0], false, r.by); playSnd(r.e); } }
+  else if (EMO[r.e]) { flyEmoji(EMO[r.e], false, r.by); sfx.pop(); }
+}
+// Чат
+const CHAT = { list: [], unread: 0, seen: new Set() };
+const QUICK = ['Привет! 👋', 'Удачи!', 'Ну ты даёшь 😂', 'Везёт же…', 'Ходи быстрее 🐢', 'GG', 'Ещё партию?', 'Ой всё 🫪'];
+function onChat(id, m) {
+  if (!m || CHAT.seen.has(id) || typeof m.x !== 'string') return; CHAT.seen.add(id);
+  CHAT.list.push({ id, by: m.by, n: String(m.n || '?'), x: m.x, t: m.t || Date.now() });
+  const open = $('#chatOv').classList.contains('show');
+  if (open) renderChat();
+  else if (m.by !== NET.uid && NET.chatInit) { CHAT.unread++; renderChatBadge(); bubble(m.n, m.x); sfx.pop(); }
+}
+function renderChatBadge() { const b = $('#chatBadge'); b.hidden = !CHAT.unread; b.textContent = CHAT.unread > 9 ? '9+' : CHAT.unread; }
+function renderChat() {
+  CHAT.unread = 0; renderChatBadge();
+  const box = $('#chatList');
+  box.innerHTML = CHAT.list.length ? CHAT.list.map(m => `<div class="msg${m.by === NET.uid ? ' me' : ''}"><b>${esc(m.n)}</b>${esc(m.x)}</div>`).join('') : '<p class="note" style="text-align:center">Сообщений пока нет. Напиши первым!</p>';
+  box.scrollTop = box.scrollHeight;
+}
+function bubble(n, x) {
+  const el = $('#bubble'); el.innerHTML = `<b>${esc(n)}</b>${esc(x)}`; el.classList.add('show');
+  clearTimeout(bubble.t); bubble.t = setTimeout(() => el.classList.remove('show'), 3500);
+}
+let chatT = 0;
+function sendChat(x) {
+  x = String(x || '').trim().slice(0, 200);
+  if (!x || !net || !NET.code) return;
+  if (Date.now() - chatT < 700) { toast('Не так быстро 🙂'); return; }
+  chatT = Date.now();
+  const me = S.players.find(p => p && p.id === NET.uid);
+  net.say(NET.code, (me ? me.name : myName()).slice(0, 14), x).catch(e => { console.warn(e); toast('Сообщение не отправилось'); });
+  $('#chatIn').value = '';
 }
 function onConn(on) { NET.online = on; if (S && S.mode === 'net') renderDice(); }
 
 function enterRoom(code, uid, raw) {
   stopNet();
-  Object.assign(NET, { code, uid, peerOn: false, presLoaded: false, online: true, first: true, reactSeen: false });
+  Object.assign(NET, { code, uid, peerOn: false, presLoaded: false, online: true, first: true, reactSeen: false, pres: {}, host: null, chatInit: false });
+  CHAT.list = []; CHAT.unread = 0; CHAT.seen = new Set(); renderChatBadge(); setTimeout(() => { NET.chatInit = true; }, 2500);
   LS.set('room', code);
   const n = norm(raw);
   S = Object.assign(n || fresh([null, null], 'net', code), { mode: 'net', room: code });
   lastRollSeen = S.rollId; hist = []; start();
   if (S.over) finish();
-  NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, conn: onConn, error: e => console.warn(e) });
+  NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, conn: onConn, error: e => console.warn(e) });
   if (location.search) history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('sep') ? '?sep' : ''));
 }
-function stopNet() { if (NET.off) { try { NET.off(); } catch (e) {} } NET.off = null; NET.code = null; NET.peerOn = false; }
+function stopNet() { if (NET.off) { try { NET.off(); } catch (e) {} } NET.off = null; NET.code = null; NET.peerOn = false; NET.pres = {}; $('#chatOv').classList.remove('show'); }
 
+let netSeats = Math.min(4, Math.max(2, LS.get('seats', 2) | 0));
+// Хост начинает игру, не дожидаясь всех мест: пустые места убираются
+function startLobby() {
+  if (!S || S.mode !== 'net' || S.started || NET.host !== NET.uid) return;
+  const pl = S.players.filter(Boolean); if (pl.length < 2) return;
+  S.players = pl; S.sc = pl.map(() => ({})); S.started = true; S.cur = 0; S.first = 0; bump(); render(); save();
+}
 async function host() {
   const name = myName(); LS.set('name', name); $('#netInfo').hidden = true;
   busy(true);
   try {
     const n = await loadNet();
-    const { code, uid, state } = await n.createRoom(name, uid => toDb(fresh([{ name, id: uid }, null], 'net')));
+    const seats = netSeats;
+    const { code, uid, state } = await n.createRoom(name, seats, uid => toDb(fresh([{ name, id: uid }].concat(Array(seats - 1).fill(null)), 'net')));
     enterRoom(code, uid, state);
-    toast('Игра создана. Отправь ссылку партнёру');
+    toast(seats > 2 ? 'Игра создана. Отправь ссылку друзьям' : 'Игра создана. Отправь ссылку партнёру');
   } catch (e) { showErr(e); }
   busy(false);
 }
@@ -436,13 +511,14 @@ async function share() {
   if (!S || !NET.code) return;
   const url = location.origin + location.pathname + '?room=' + NET.code;
   if (navigator.share) {
-    try { await navigator.share({ title: 'ЕЦЦЫ by Santix', text: 'Сыграем в ЕЦЦЫ? Код игры: ' + NET.code, url }); } catch (e) {}
+    try { await navigator.share({ title: 'ЕЦЦЫ by Santix (тест)', text: 'Сыграем в ЕЦЦЫ? Код игры: ' + NET.code, url }); } catch (e) {}
   } else {
     try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch (e) { prompt('Скопируй ссылку', url); }
   }
 }
-function flyEmoji(e, mine) {
-  const pi = S && S.players.findIndex(p => p && (mine ? p.id === NET.uid : p.id !== NET.uid));
+function flyEmoji(e, mine, by) {
+  const who = mine ? NET.uid : by;
+  const pi = S && S.players.findIndex(p => p && (who ? p.id === who : p.id !== NET.uid));
   const box = document.querySelector(`.pl[data-pi="${pi}"]`);
   const rc = box ? box.getBoundingClientRect() : { left: innerWidth / 2 - 50, width: 100, bottom: 120 };
   const el = document.createElement('div'); el.className = 'fly' + (mine ? ' mine' : ''); el.textContent = e;
@@ -450,12 +526,12 @@ function flyEmoji(e, mine) {
   document.body.appendChild(el); setTimeout(() => el.remove(), 2300);
 }
 let reactT = 0;
-function sendReact(i) {
+function sendReact(i, k = 'e') {
   $('#reactBar').hidden = true;
   if (!net || !NET.code || Date.now() - reactT < 1200) return;
   reactT = Date.now();
-  flyEmoji(EMO[i], true); sfx.tick();
-  net.react(NET.code, i).catch(e => { console.warn(e); toast('Реакция не отправилась'); });
+  if (k === 's') { flyEmoji(SND[i][0], true); playSnd(i); } else { flyEmoji(EMO[i], true); sfx.tick(); }
+  net.react(NET.code, i, k).catch(e => { console.warn(e); toast('Реакция не отправилась'); });
 }
 
 /* ---------- screens & events ---------- */
@@ -468,7 +544,7 @@ let invite = null;
 function setInvite(code) {
   invite = code;
   $('#inviteBox').hidden = !code; $('#inviteBtn').hidden = !code; $('#ownBtn').hidden = !code;
-  $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code;
+  $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code; $('#seatBox').hidden = !!code;
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
 function start() { sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
@@ -508,12 +584,13 @@ function renderSetup() {
   const g = LS.get('game', null); $('#resumeBtn').style.display = g && !g.over && valid(g) ? 'block' : 'none';
   const n = LS.get('names', []); renderPlist(n.length >= 2 ? n.slice(0, 4) : [n[0] || '', n[1] || '']);
   $('#nn').value = LS.get('name', ''); $('#bn').value = LS.get('botName', '') || n[0] || '';
-  renderBotForm();
+  renderBotForm(); renderSeats();
   const st = ST(), hs = Object.entries(st.h).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 3);
   const box = $('#winsBox'); box.classList.toggle('show', hs.length > 0);
   box.innerHTML = '<span>Счёт побед</span>' + hs.map(([k, h]) => k.split('|').map(id => (id.startsWith('bot_') ? '🤖 ' : '') + esc(pname(st, id)) + ' ' + (h.w[id] | 0)).join(' : ')).join('<br>');
   busy(false);
 }
+function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button type="button" data-seats="${n}" class="${netSeats === n ? 'on' : ''}">${n}</button>`).join(''); }
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
   $('#skins').innerHTML = SKINS.map(([id, n, c]) => `<button data-skin="${id}" class="${cfg.skin === id ? 'on' : ''}"><i style="background:${c}"></i>${n}</button>`).join('');
@@ -521,10 +598,15 @@ function renderSettings() {
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
   $('#menuBtn').style.display = $('#game').style.display === 'block' ? 'block' : 'none';
 }
-const renderReactBar = () => { $('#reactBar').innerHTML = cfg.emo.map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${EMO[i]}">${EMO[i]}</button>`).join(''); };
+let reactTab = 'e';
+const renderReactBar = () => {
+  $('#reactBar').innerHTML = `<div class="rtabs"><button type="button" data-rtab="e" class="${reactTab === 'e' ? 'on' : ''}">Эмодзи</button><button type="button" data-rtab="s" class="${reactTab === 's' ? 'on' : ''}">Звуки 🔊</button></div><div class="rgrid${reactTab === 's' ? ' snd' : ''}">` +
+    (reactTab === 'e' ? cfg.emo.map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${EMO[i]}">${EMO[i]}</button>`).join('')
+      : SND.map(([ic, n], i) => `<button type="button" data-snd="${i}" aria-label="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')) + '</div>';
+};
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren]');
+  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-seats],[data-quick]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -551,6 +633,12 @@ document.addEventListener('click', e => {
   else if (d.rm != null) { const v = pInputs().map(x => x.value); v.splice(+d.rm, 1); renderPlist(v); }
   else if (d.ren) renameProfile(d.ren);
   else if (d.emo) sendReact(+d.emo);
+  else if (d.snd != null) sendReact(+d.snd, 's');
+  else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
+  else if (d.seats) { netSeats = +d.seats; LS.set('seats', netSeats); renderSeats(); sfx.tick(); }
+  else if (d.quick != null) sendChat(QUICK[+d.quick]);
+  else if (d.act === 'chat') { $('#reactBar').hidden = true; renderChat(); $('#chatOv').classList.add('show'); }
+  else if (d.act === 'closeChat') $('#chatOv').classList.remove('show');
   else if (t.matches('#dice .cw')) toggleHold([...t.parentNode.children].indexOf(t));
   else if (d.k) pick(d.k);
 });
@@ -589,7 +677,11 @@ $('#undoBtn').addEventListener('click', undo);
 $('#shareBtn').addEventListener('click', share);
 $('#shareBtn').textContent = navigator.share ? 'Поделиться ссылкой' : 'Скопировать ссылку';
 renderReactBar();
-$('#reactBtn').addEventListener('click', () => { $('#reactBar').hidden = !$('#reactBar').hidden; });
+$('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; });
+$('#startBtn').addEventListener('click', startLobby);
+$('#chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('#chatIn').value); });
+$('#quick').innerHTML = QUICK.map((q, i) => `<button type="button" data-quick="${i}">${esc(q)}</button>`).join('');
+document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'chatOv') o.classList.remove('show'); }));
 const toMenu = () => {
   clearTimeout(botT);
   $('#setOv').classList.remove('show'); $('#endOv').classList.remove('show'); $('#reactBar').hidden = true;
@@ -599,7 +691,7 @@ const toMenu = () => {
 $('#menuBtn').addEventListener('click', toMenu); $('#endMenu').addEventListener('click', toMenu);
 $('#againBtn').addEventListener('click', () => {
   $('#endOv').classList.remove('show');
-  const v = S.v, first = ((S.first || 0) + 1) % S.players.length; S = Object.assign(fresh(S.players, S.mode, S.room), { cur: first, first, v: v + 1 }); hist = []; sel = null; lastRollSeen = 0; syncDice(); render(); save(); botKick();
+  const v = S.v, first = ((S.first || 0) + 1) % S.players.length; S = Object.assign(fresh(S.players, S.mode, S.room), { cur: first, first, v: v + 1, started: true }); hist = []; sel = null; lastRollSeen = 0; syncDice(); render(); save(); botKick();
 });
 try { matchMedia('(prefers-color-scheme:light)').addEventListener('change', applySkin); } catch (e) {}
 

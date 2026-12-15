@@ -3,7 +3,7 @@
 import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getDatabase, ref, get, set, remove, runTransaction, onValue, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+import { getDatabase, ref, get, set, push, remove, runTransaction, onValue, onChildAdded, onDisconnect, serverTimestamp, query, limitToLast } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -41,15 +41,15 @@ function online(ms = 10000) {
 
 const newCode = () => Array.from({ length: 4 }, () => CH[Math.floor(Math.random() * CH.length)]).join('');
 
-// Создать комнату. mkState(uid) возвращает стартовое состояние партии.
-export async function createRoom(name, mkState) {
+// Создать комнату на max мест (2–4). mkState(uid) возвращает стартовое состояние партии.
+export async function createRoom(name, max, mkState) {
   const uid = await ready();
   await online();
   for (let i = 0; i < 8; i++) {
     const code = newCode();
     const state = mkState(uid);
     try {
-      await set(r(code), { hostUid: uid, names: { [uid]: name }, state, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      await set(r(code), { hostUid: uid, max, members: { [uid]: true }, names: { [uid]: name }, state, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       return { code, uid, state };
     } catch (e) {
       // код занят (правила запрещают перезапись) — пробуем другой
@@ -59,7 +59,7 @@ export async function createRoom(name, mkState) {
   throw fail('nocode');
 }
 
-// Войти в комнату: как гость или вернуться своим игроком.
+// Войти в комнату: новым игроком или вернуться своим.
 export async function joinRoom(code, name, onlyMember = false) {
   const uid = await ready();
   await online();
@@ -67,23 +67,29 @@ export async function joinRoom(code, name, onlyMember = false) {
   if (!snap.exists()) throw fail('notfound');
   const room = snap.val();
   if (!room.createdAt || Date.now() - room.createdAt > DAY) throw fail('notfound');
-  if (room.hostUid === uid || room.guestUid === uid) return { uid, state: room.state, role: room.hostUid === uid ? 'host' : 'guest' };
+  const role = room.hostUid === uid ? 'host' : 'guest';
+  if (room.members && room.members[uid]) return { uid, state: room.state, role };
   if (onlyMember) throw fail('notmember');
-  if (room.guestUid) throw fail('full');
+  const st = room.state || {};
+  if (st.started) throw fail('started');
+  const seats = st.n | 0, taken = Object.values(st.players || {}).filter(Boolean).length;
+  if (taken >= seats) throw fail('full');
 
-  const t = await runTransaction(r(code + '/guestUid'), cur => cur == null ? uid : undefined);
-  if (t.snapshot.val() !== uid) throw fail('full');
+  await set(r(code + '/members/' + uid), true).catch(e => { throw /permission/i.test(String(e.code || e.message)) ? fail('started') : e; });
   await set(r(code + '/names/' + uid), name);
   const res = await runTransaction(r(code + '/state'), cur => {
-    if (!cur) return cur;
-    const pl = cur.players || {};
-    if (pl[1]) return; // уже занято
-    cur.players = [pl[0], { name, id: uid }];
+    if (!cur) return cur; // первый вызов идёт с пустым кэшем — сервер пришлёт настоящие данные
+    if (cur.started) return;
+    const n = cur.n | 0, pl = Array.from({ length: n }, (_, i) => (cur.players || {})[i] || null);
+    const free = pl.findIndex(p => !p); if (free < 0) return;
+    pl[free] = { name, id: uid };
+    cur.players = pl;
+    if (pl.every(Boolean)) cur.started = true; // все места заняты — играем
     cur.v = (cur.v | 0) + 1;
     return cur;
   });
-  if (!res.committed) throw fail('full');
-  return { uid, state: res.snapshot.val(), role: 'guest' };
+  if (!res.committed) { remove(r(code + '/members/' + uid)).catch(() => {}); throw fail(st.started ? 'started' : 'full'); }
+  return { uid, state: res.snapshot.val(), role };
 }
 
 // Записать новое состояние, только если на сервере всё ещё версия baseV.
@@ -97,8 +103,14 @@ export async function commit(code, baseV, next) {
   return res.committed;
 }
 
-export function react(code, e) {
-  return set(r(code + '/react'), { e, by: auth.currentUser.uid, t: serverTimestamp() });
+// Реакция: k = 'e' (эмодзи) или 's' (звук), e — номер в списке.
+export function react(code, e, k = 'e') {
+  return set(r(code + '/react'), { e, k, by: auth.currentUser.uid, t: serverTimestamp() });
+}
+
+// Сообщение в чат комнаты.
+export function say(code, name, x) {
+  return push(r(code + '/chat'), { by: auth.currentUser.uid, n: name, x, t: serverTimestamp() });
 }
 
 // Подписка на комнату. Возвращает функцию «отписаться и выйти».
@@ -109,6 +121,8 @@ export function watch(code, h) {
     onValue(r(code + '/state'), s => h.state(s.val()), e => h.error && h.error(e)),
     onValue(r(code + '/presence'), s => h.presence(s.val() || {}), () => {}),
     onValue(r(code + '/react'), s => h.react(s.val()), () => {}),
+    onChildAdded(query(r(code + '/chat'), limitToLast(60)), s => h.chat && h.chat(s.key, s.val()), () => {}),
+    onValue(r(code + '/hostUid'), s => h.host && h.host(s.val()), () => {}),
     onValue(ref(db, '.info/connected'), s => {
       const on = s.val() === true;
       h.conn(on);
