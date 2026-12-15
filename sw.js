@@ -1,0 +1,36 @@
+// Service worker: кэширует оболочку игры, чтобы «Один телефон» работал без интернета.
+// Запросы к Firebase не трогаем. При каждом деплое VERSION меняется (deploy.sh).
+const VERSION = 'test-20261215-125828';
+const CACHE = 'eccy-test-' + VERSION;
+const FONTS = 'eccy-test-fonts';
+const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'net.js', 'firebase-config.js', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
+  'fonts/fonts.css', 'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin-ext.woff2', 'fonts/manrope-latin.woff2', 'fonts/unbounded-cyrillic-ext.woff2', 'fonts/unbounded-cyrillic.woff2', 'fonts/unbounded-latin-ext.woff2', 'fonts/unbounded-latin.woff2'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('eccy-test') && k !== CACHE && k !== FONTS).map(k => caches.delete(k)))));
+});
+self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin) {
+    if (req.mode === 'navigate') {
+      e.respondWith(caches.match('index.html').then(r => r || fetch(req)));
+    } else {
+      e.respondWith(caches.match(req, { ignoreSearch: true }).then(r => r || fetch(req)));
+    }
+  } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.open(FONTS).then(async c => {
+      const hit = await c.match(req);
+      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }).catch(() => hit);
+      return hit || net;
+    }));
+  }
+  // остальное (Firebase, gstatic SDK) — напрямую в сеть, без кэша
+});

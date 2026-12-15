@@ -1,0 +1,18 @@
+{
+  "name": "ЕЦЦЫ by Santix — ТЕСТ",
+  "short_name": "ЕЦЦЫ ТЕСТ",
+  "description": "Игра в кости на двоих: на одном телефоне или по сети",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#111317",
+  "background_color": "#111317",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

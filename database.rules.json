@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.child('hostUid').val() === auth.uid",
+        "guestUid": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+        },
+        "names": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid",
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          }
+        },
+        "state": {
+          ".write": "auth != null && data.exists() && (root.child('rooms/' + $code + '/hostUid').val() === auth.uid || root.child('rooms/' + $code + '/guestUid').val() === auth.uid)"
+        },
+        "updatedAt": {
+          ".write": "auth != null && (root.child('rooms/' + $code + '/hostUid').val() === auth.uid || root.child('rooms/' + $code + '/guestUid').val() === auth.uid)"
+        },
+        "react": {
+          ".write": "auth != null && (root.child('rooms/' + $code + '/hostUid').val() === auth.uid || root.child('rooms/' + $code + '/guestUid').val() === auth.uid)"
+        },
+        "presence": {
+          "$uid": { ".write": "auth != null && $uid === auth.uid" }
+        }
+      }
+    }
+  }
+}

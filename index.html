@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ЕЦЦЫ ТЕСТ</title>
+<meta name="theme-color" content="#111317">
+<meta name="description" content="Игра в кости на двоих: на одном телефоне или по сети">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ЕЦЦЫ ТЕСТ">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE: игровой стол, азарт без шума
+   IDEA: объёмные кубики на сукне, рядом бланк очков
+   PICTURE: 3D-кубики, которые катаются и подпрыгивают
+   COLOUR/TYPE: сменные скины; Unbounded для имени, Manrope для текста
+   LAYOUT: телефон: липкий верх (игроки и лоток), бланк, кнопка внизу */
+:root{color-scheme:dark;--bg:#111317;--panel:#1b1f27;--line:#2a303b;--ink:#eef1f6;--mute:#8b94a5;--acc:#ff6b4a;--acc2:#ffd36b;--felt:#1b5e4c;--felt2:#0c2c24;--die:#fbfaf6;--pip:#1b1d22;--good:#3ddc97}
+:root[data-skin=snow]{color-scheme:light;--bg:#eef2f6;--panel:#fff;--line:#dbe2ea;--ink:#121a24;--mute:#64707f;--acc:#2457ff;--acc2:#ff9d00;--felt:#2f63e0;--felt2:#16348c;--die:#fff;--pip:#121a24;--good:#0f9d63}
+:root[data-skin=dusk]{color-scheme:dark;--bg:#1f1529;--panel:#2e2040;--line:#45325a;--ink:#fbefff;--mute:#b59fc6;--acc:#ffb36b;--acc2:#ff6fa5;--felt:#6b2d5c;--felt2:#2e1230;--die:#fff6ea;--pip:#2a1830;--good:#7cf0c0}
+:root[data-skin=alp]{color-scheme:light;--bg:#f4efe6;--panel:#fffdf8;--line:#e4dccd;--ink:#1d2421;--mute:#6d746f;--acc:#d9481f;--acc2:#e9a23b;--felt:#2a7a64;--felt2:#123f33;--die:#fffdf8;--pip:#1d2421;--good:#1f6f5c}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;transition:background .3s}
+input{-webkit-user-select:text;user-select:text}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+.logo{font-family:Unbounded,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1}
+.btn{min-height:56px;padding:0 20px;border-radius:18px;background:var(--acc);color:#fff;font-weight:800;font-size:17px;width:100%;box-shadow:0 5px 0 color-mix(in srgb,var(--acc) 55%,#000);transition:transform .08s,box-shadow .08s,opacity .2s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--acc) 55%,#000)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn.ghost{background:var(--panel);color:var(--ink);box-shadow:0 4px 0 var(--line);border:1px solid var(--line)}
+.icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);flex:none}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.testtag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#ff3b30;color:#fff;font-size:.8em;font-weight:800;letter-spacing:.05em;vertical-align:1px}
+</style>
+</head>
+<body>
+
+<style>
+/* 3D кубик */
+.cw{width:var(--s);height:var(--s);perspective:calc(var(--s)*9);position:relative;flex:none;z-index:0}
+.cw::after{content:"";position:absolute;left:8%;right:8%;bottom:-18%;height:22%;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(5px);z-index:-1;transition:all .3s}
+.dice .cw::after{left:2%;right:2%;top:10%;bottom:-8%;height:auto;border-radius:24%;filter:blur(6px);background:rgba(0,0,0,.45)}
+.cube{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.18,.85,.25,1.04)}
+.fc{position:absolute;inset:0;border-radius:0;background:radial-gradient(circle at 32% 28%,#fff 0,var(--die) 60%,color-mix(in srgb,var(--die) 92%,#000) 100%);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;box-shadow:inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.6),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.14)}
+.cw.rest .fc{border-radius:17%}.cw.rest .fc:not(.up),.cw.rest .core{visibility:hidden}
+.fc i{width:calc(var(--s)*.17);height:calc(var(--s)*.17);border-radius:50%;background:var(--pip);place-self:center;box-shadow:inset 0 calc(var(--s)*.025) calc(var(--s)*.03) rgba(0,0,0,.55)}
+.fc.p1 i{width:calc(var(--s)*.24);height:calc(var(--s)*.24);background:var(--acc)}
+.fc.f{transform:translateZ(calc(var(--s)/2 - .6px))}.fc.b{transform:rotateY(180deg) translateZ(calc(var(--s)/2 - .6px))}
+.fc.r{transform:rotateY(90deg) translateZ(calc(var(--s)/2 - .6px))}.fc.l{transform:rotateY(-90deg) translateZ(calc(var(--s)/2 - .6px))}
+.fc.t{transform:rotateX(90deg) translateZ(calc(var(--s)/2 - .6px))}.fc.u{transform:rotateX(-90deg) translateZ(calc(var(--s)/2 - .6px))}
+.core{display:none}
+.core.cx{transform:rotateX(90deg)}.core.cy{transform:rotateY(90deg)}
+.cw.jump{animation:jump .95s cubic-bezier(.3,.7,.4,1)}
+.cw.jump::after{animation:shad .95s}
+@keyframes jump{0%{transform:none}30%{transform:translateY(calc(var(--s)*-.9))}62%{transform:translateY(0)}76%{transform:translateY(calc(var(--s)*-.15))}90%,100%{transform:none}}
+@keyframes shad{30%{transform:scale(.55);opacity:.4}62%{transform:none;opacity:1}}
+.dice .cw.jump{animation:hop .95s cubic-bezier(.3,.7,.4,1)}
+@keyframes hop{0%{transform:none}30%{transform:scale(1.32)}62%{transform:scale(1)}76%{transform:scale(1.06)}90%,100%{transform:none}}
+.dice .cw.held.jump{animation:none}
+.cw.dim .fc,.cw.dim .core{filter:brightness(.62) saturate(.5)}
+</style>
+
+<style>
+#setup{min-height:100svh;display:flex;flex-direction:column}
+.hero{position:relative;background:radial-gradient(130% 80% at 50% 0%,var(--felt) 0%,var(--felt2) 100%);border-radius:0 0 34px 34px;padding:max(16px,env(safe-area-inset-top)) 18px 26px;color:#fff;overflow:hidden;box-shadow:inset 0 -8px 0 color-mix(in srgb,var(--felt2) 60%,#000)}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 7px);pointer-events:none}
+.hbar{position:relative;display:flex;justify-content:flex-end}
+.hbar .icon{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18);color:#fff}
+.title{position:relative;text-align:center;margin-top:-6px}
+.title .logo{font-size:clamp(58px,19vw,96px);display:flex;justify-content:center;text-shadow:0 6px 0 rgba(0,0,0,.25)}
+.title .logo span{display:inline-block;animation:drop .7s cubic-bezier(.3,1.5,.5,1) backwards}
+.title .logo span:nth-child(2){animation-delay:.08s}.title .logo span:nth-child(3){animation-delay:.16s}.title .logo span:nth-child(4){animation-delay:.24s}
+@keyframes drop{from{transform:translateY(-60px) rotate(-12deg);opacity:0}}
+.by{font-weight:700;font-size:15px;opacity:.85;margin-top:8px;letter-spacing:.02em}
+.by b{color:var(--acc2)}
+.stage{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,3.4vw,22px);height:clamp(140px,38vw,180px);padding-bottom:24px;--s:clamp(44px,13vw,70px)}
+.stage .bob{animation:bob 3.2s ease-in-out infinite}
+.stage .bob:nth-child(2){animation-delay:-.6s;margin-bottom:30px}.stage .bob:nth-child(3){animation-delay:-1.3s;margin-bottom:8px}.stage .bob:nth-child(4){animation-delay:-2s;margin-bottom:34px}.stage .bob:nth-child(5){animation-delay:-2.6s}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.tapme{position:relative;text-align:center;font-size:13px;font-weight:700;opacity:.7}
+.panel{flex:1;width:100%;max-width:520px;margin:0 auto;padding:22px 16px max(26px,env(safe-area-inset-bottom))}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:4px;margin-bottom:18px}
+.seg button{min-height:46px;border-radius:14px;font-weight:800;font-size:15px;color:var(--mute);transition:background .2s,color .2s}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px;margin-bottom:16px}
+.vs b{font-family:Unbounded,sans-serif;font-size:14px;color:var(--mute);padding-bottom:16px}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:13px;color:var(--mute);margin:0 0 6px 4px;font-weight:700}
+.field input{width:100%;min-height:54px;border-radius:16px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:17px;font-weight:700;outline:none;transition:border-color .2s}
+.field input:focus{border-color:var(--acc)}
+.row{display:flex;gap:10px;align-items:flex-end}
+.note{font-size:13px;color:var(--mute);margin:14px 4px 0;line-height:1.45}
+.info{display:flex;gap:12px;margin-top:16px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--acc2) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--acc2) 40%,var(--line));font-size:14px;line-height:1.45;transition:transform .2s}
+.info svg{flex:none;margin-top:2px;color:var(--acc2)}
+.info b{display:block;font-size:15px;margin-bottom:2px}
+.info.warn{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--panel));animation:shake .45s}
+.info.warn svg{color:var(--acc)}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.wins{margin-top:18px;padding:14px 16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);font-weight:800;display:none}
+.wins.show{display:block}
+.wins span{color:var(--mute);font-weight:700;font-size:13px;display:block;margin-bottom:2px}
+</style>
+<div id="setup">
+  <section class="hero">
+    <div class="hbar"><button class="icon" data-act="settings" aria-label="Настройки"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div class="title"><div class="logo"><span>Е</span><span>Ц</span><span>Ц</span><span>Ы</span></div><div class="by">by <b>Santix</b> <span class="testtag">ТЕСТ</span></div></div>
+    <div class="stage" id="stage"></div>
+    <div class="tapme">Нажми на кубики</div>
+  </section>
+  <section class="panel">
+    <div class="seg" id="modeSeg">
+      <button data-mode="local" class="on">Один телефон</button>
+      <button data-mode="net">По сети</button>
+    </div>
+    <form id="localForm">
+      <div class="vs">
+        <label class="field" style="margin:0"><span>Игрок 1</span><input id="n1" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="next"></label>
+        <b>vs</b>
+        <label class="field" style="margin:0"><span>Игрок 2</span><input id="n2" maxlength="14" placeholder="Партнёр" autocomplete="off" enterkeyhint="go"></label>
+      </div>
+      <button class="btn" type="submit">Играть</button>
+      <button class="btn ghost" type="button" id="resumeBtn" style="margin-top:12px;display:none">Продолжить партию</button>
+    </form>
+    <form id="netForm" hidden>
+      <div class="info" id="inviteBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><div><b>Тебя позвали в игру <span id="invCode"></span></b><span>Впиши своё имя и нажми «Войти в игру».</span></div></div>
+      <label class="field"><span>Твоё имя</span><input id="nn" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="go"></label>
+      <button class="btn" type="button" id="inviteBtn" hidden>Войти в игру</button>
+      <button class="btn" type="button" id="hostBtn">Создать игру</button>
+      <div class="row" id="codeRow" style="margin-top:16px">
+        <label class="field" style="flex:1;margin:0"><span>Или введи код партнёра</span><input id="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.25em"></label>
+        <button class="btn ghost" type="submit" id="joinBtn" style="width:auto;min-height:54px">Войти</button>
+      </div>
+      <button class="btn ghost" type="button" id="ownBtn" style="margin-top:12px" hidden>Создать свою игру</button>
+      <p class="note" id="netNote">Создай игру и отправь партнёру ссылку. Или он выбирает «По сети» и вводит код из 4 букв.</p>
+      <div class="info" id="netInfo" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b id="netInfoT"></b><span id="netInfoD"></span></div></div>
+    </form>
+    <div class="wins" id="winsBox"></div>
+    <div class="info" id="installBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><div style="flex:1"><b>Поставь игру на телефон</b><span id="installTxt"></span><div class="row" style="margin-top:10px"><button class="btn" type="button" id="installBtn" style="min-height:44px;font-size:15px;width:auto" hidden>Установить</button><button class="btn ghost" type="button" id="installX" style="min-height:44px;font-size:15px;width:auto">Понятно</button></div></div></div>
+  </section>
+</div>
+
+<style>
+#game{display:none;max-width:560px;margin:0 auto}
+.gtop{position:sticky;top:0;z-index:5;background:var(--bg);padding:max(10px,env(safe-area-inset-top)) 12px 10px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:10px}
+.pl{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 12px;min-height:50px;border-radius:15px;background:var(--panel);border:2px solid var(--line);transition:border-color .2s,background .2s}
+.pl.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--panel))}
+.pl .nm{font-weight:800;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+.pl .nm small{display:block;font-weight:700;font-size:11px;opacity:.8}
+.pl.on .nm{color:var(--acc)}
+.pl .sc{font-family:Unbounded,sans-serif;font-weight:800;font-size:22px;flex:none}
+.tray{position:relative;border-radius:24px;padding:12px 10px 14px;background:radial-gradient(120% 100% at 50% 0%,var(--felt),var(--felt2));box-shadow:inset 0 0 0 5px color-mix(in srgb,var(--felt2) 65%,#000),inset 0 12px 26px rgba(0,0,0,.35)}
+.tray::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 7px);pointer-events:none}
+.status{position:relative;color:#fff;font-weight:800;font-size:14px;text-align:center;min-height:21px;display:flex;align-items:center;justify-content:center;gap:8px}
+.conn{width:8px;height:8px;border-radius:50%;background:#999;flex:none}
+.conn.on{background:#3ddc97;box-shadow:0 0 0 3px rgba(61,220,151,.25)}
+.dice{position:relative;--s:min(54px,calc((100vw - 150px)/5));display:flex;justify-content:space-around;align-items:center;padding:18px 4px 22px}
+.dice .cw{cursor:pointer;transition:transform .25s;perspective:calc(var(--s)*40)}
+.dice .cw.held{transform:scale(1.08)}
+.dice .cw.held::after{background:var(--acc2);opacity:.75;filter:blur(7px)}
+.dice .cw.held::before{content:"держу";position:absolute;left:50%;bottom:calc(var(--s)*-.62);transform:translateX(-50%);font-size:11px;font-weight:800;color:var(--acc2);white-space:nowrap}
+.dots{position:relative;display:flex;justify-content:center;gap:7px}
+.dots b{width:24px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);transition:background .3s}
+.dots b.on{background:var(--acc2)}
+</style>
+<div id="game">
+  <div class="gtop">
+    <div class="prow"><div id="players" style="display:contents"></div><button class="icon" data-act="settings" aria-label="Меню"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+    <div class="tray">
+      <div class="status"><span class="conn" id="conn" hidden></span><span id="status"></span></div>
+      <div class="dice" id="dice"></div>
+      <div class="dots" id="dots"></div>
+      <div class="peer" id="peerBox" hidden></div>
+      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button></div>
+    </div>
+  </div>
+
+<style>
+.card{margin:4px 12px 0;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.card table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+.card th{font-size:12px;color:var(--mute);font-weight:800;padding:9px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card th:first-child{text-align:left;padding-left:14px;width:46%}
+.card td{border-top:1px solid var(--line);height:44px;padding:0 6px}
+.lb{padding-left:12px!important;font-weight:700;font-size:15px}
+.lb div{display:flex;align-items:center;gap:9px;white-space:nowrap;overflow:hidden}
+.lb em{font-style:normal;color:var(--mute);font-size:12px;font-weight:700}
+.mini{display:inline-grid;flex:none;width:20px;height:20px;padding:3px;border-radius:5px;background:var(--ink);grid-template:repeat(3,1fr)/repeat(3,1fr)}
+.mini i{width:3.5px;height:3.5px;border-radius:50%;background:var(--panel);place-self:center}
+.c{text-align:center;font-weight:800;font-size:17px}
+.c.cur{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.c.pot{color:var(--acc);cursor:pointer}
+.c.pot.zero{color:var(--mute);opacity:.55}
+.c.sel{background:var(--acc);color:#fff;opacity:1;border-radius:10px;animation:pulse 1s infinite}
+.c.fresh{animation:pop .55s}
+@keyframes pulse{50%{filter:brightness(1.18)}}
+@keyframes pop{40%{transform:scale(1.4);color:var(--good)}}
+tr.sum td{background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:14px;height:40px}
+tr.total td{background:var(--ink);color:var(--bg);font-weight:800;font-size:18px;height:52px}
+.bar{display:block;height:4px;border-radius:2px;background:var(--line);margin:3px auto 0;width:70%;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--good);transition:width .4s}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.foot>div{max-width:536px;margin:0 auto;display:flex;gap:10px}
+.foot .icon{width:56px;height:56px;border-radius:18px;display:none}
+.foot .icon.show{display:grid}
+.spacer{height:110px}
+</style>
+  <div class="card"><table id="sheet"></table></div>
+  <div class="spacer"></div>
+  <div class="foot"><div>
+    <button class="icon" id="undoBtn" aria-label="Отменить последний ход"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="btn" id="rollBtn">Бросить</button>
+    <button class="icon" id="reactBtn" aria-label="Реакция"><span style="font-size:24px;line-height:1">😊</span></button>
+  </div></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.ov.show{display:flex}
+.sheet{width:100%;max-width:560px;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 18px max(24px,env(safe-area-inset-bottom));max-height:90svh;overflow:auto;animation:up .28s cubic-bezier(.2,.9,.3,1)}
+.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.sheet h2{font-family:Unbounded,sans-serif;font-size:22px;margin:0 0 14px}
+.opt{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:8px;font-weight:800;width:100%}
+.sw{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on{background:var(--good)}.sw.on::after{transform:translateX(20px)}
+.skins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0 16px}
+.skins button{border-radius:14px;padding:8px 2px;border:2px solid var(--line);font-size:11px;font-weight:800;display:grid;gap:6px;justify-items:center}
+.skins button.on{border-color:var(--acc)}
+.skins i{width:34px;height:34px;border-radius:10px;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.lbl{font-size:13px;color:var(--mute);font-weight:800;margin:14px 4px 6px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:8px}
+summary{font-weight:800;cursor:pointer}
+details li{font-size:14px;color:var(--mute);margin-bottom:4px}
+details ul{padding-left:18px;margin:10px 0 0}
+.end{text-align:center}
+.end .big{font-family:Unbounded,sans-serif;font-size:clamp(28px,8vw,38px);font-weight:800;line-height:1.1;margin:6px 0 4px}
+.end .score{font-size:20px;color:var(--mute);font-weight:800;margin-bottom:18px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,180px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;z-index:30;transition:transform .3s cubic-bezier(.2,.9,.3,1.2);max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:25}
+</style>
+<div class="ov" id="setOv"><div class="sheet">
+  <h2>Настройки</h2>
+  <button class="opt" data-tg="sound">Звук <span class="sw"></span></button>
+  <button class="opt" data-tg="vibro">Вибрация <span class="sw"></span></button>
+  <div class="lbl">Тема</div>
+  <div class="skins" id="skins"></div>
+  <details><summary>Правила</summary><ul>
+    <li>За ход до 3 бросков. Нажми на кубик, чтобы оставить его, и перебрось остальные.</li>
+    <li>После хода обязательно впиши результат в любую свободную клетку. Если комбинации нет, будет 0.</li>
+    <li>1–6: сумма кубиков с этим числом. Если наберёшь 63 и больше, получишь бонус +50.</li>
+    <li>Пара, тройка, каре: сумма одинаковых кубиков. Две пары: две разные пары.</li>
+    <li>Малый стрит 1-2-3-4-5 = 15, большой 2-3-4-5-6 = 20.</li>
+    <li>Фулл-хаус: тройка плюс пара, считается сумма всех кубиков. Шанс: сумма любых.</li>
+    <li>ЕЦЦЫ: пять одинаковых, 50 очков. Всего 15 ходов, максимум 374.</li>
+  </ul></details>
+  <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
+  <button class="btn" data-act="close" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov" id="endOv"><div class="sheet end">
+  <div id="endTxt"></div>
+  <button class="btn" id="againBtn">Ещё партия</button>
+  <button class="btn ghost" id="endMenu" style="margin-top:12px">В меню</button>
+</div></div>
+<div class="toast" id="toast"></div>
+<div class="rbar" id="reactBar" hidden></div>
+<div class="upd" id="updBar" hidden><span>Есть обновление</span><button type="button" id="updBtn">Обновить</button></div>
+<style>
+[hidden]{display:none!important}
+.peer{position:relative;margin:12px auto 0;width:max-content;max-width:100%;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-weight:800;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.6}}
+.wait{position:relative;margin-top:12px;text-align:center;color:#fff}
+.wcode{font-family:Unbounded,sans-serif;font-weight:800;font-size:34px;letter-spacing:.18em;margin-bottom:10px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.wait .btn{min-height:48px;font-size:16px;max-width:320px}
+.foot .icon.react{display:grid}
+.rbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:8;display:flex;gap:4px;padding:6px;border-radius:20px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.3);animation:up .2s}
+.rbar button{width:48px;height:48px;border-radius:14px;font-size:28px;line-height:1}
+.rbar button:active{transform:scale(.85);background:var(--line)}
+.fly{position:fixed;z-index:40;pointer-events:none;font-size:64px;line-height:1;animation:fly 2.2s cubic-bezier(.2,.8,.3,1) forwards}
+.fly.mine{font-size:40px}
+@keyframes fly{0%{transform:translate(-50%,10px) scale(.3);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}30%{transform:translate(-50%,-10px) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-140px) scale(.9);opacity:0}}
+.upd{position:fixed;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));z-index:50;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.upd button{background:var(--acc);color:#fff;border-radius:12px;padding:10px 14px;font-weight:800}
+</style>
+<canvas id="confetti"></canvas>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
