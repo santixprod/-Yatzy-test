@@ -1,4 +1,5 @@
 import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
+import { botMove, LEVELS } from './ai.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,7 +26,11 @@ function setCube(cw, n, spin, tilt) {
 }
 
 /* ---------- settings, sound, vibro ---------- */
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto' }, LS.get('cfg', {}));
+// Реакции: первые 6 — как в рабочей версии (индексы совпадают), дальше новые
+const EMO = ['👍', '😂', '😱', '🔥', '😤', '🎲', '😢', '😭', '😳', '🤯', '😎', '🥳', '👏', '🙏', '💪', '🤡', '😡', '🤬', '😴', '🤔', '🫠', '💀', '❤️', '🍀', '🐢', '😏', '🥲', '🤞', '👀', '🫡'];
+const EMO_MAX = 8;
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5] }, LS.get('cfg', {}));
+cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i]).slice(0, EMO_MAX); if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64']];
 function applySkin() {
   let s = cfg.skin; if (s === 'auto') s = matchMedia('(prefers-color-scheme:light)').matches ? 'snow' : 'graphite';
@@ -38,6 +43,8 @@ const ctx = () => { ac = ac || new (window.AudioContext || window.webkitAudioCon
 function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
 function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t); } catch (e) {} }
 function rattle() { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .55 * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, .5 - i * .12)); }
+// Звук разблокируется первым касанием — тогда ЕЦЦЫ соперника или бота тоже слышно
+addEventListener('pointerdown', () => { if (cfg.sound) try { ctx(); } catch (e) {} }, { passive: true, capture: true });
 const vib = p => { if (cfg.vibro) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const sfx = {
   tick: () => { tone(880, 0, .05, 'square', .04); vib(8); }, write: () => { tone(660, 0, .1); tone(990, .08, .14); vib(20); }, zero: () => { tone(260, 0, .2, 'triangle'); vib([30, 40, 30]); },
@@ -65,9 +72,11 @@ const NET = { code: null, uid: null, off: null, peerOn: false, presLoaded: false
 let net = null; // модуль net.js (грузится по требованию)
 const loadNet = async () => { if (net) return net; const { firebaseConfig } = await import('./firebase-config.js'); if (!firebaseConfig) throw Object.assign(new Error('nodb'), { code: 'nodb' }); return (net = await import('./net.js')); };
 
-const fresh = (players, mode, room) => ({ mode, room, v: 1, players, sc: [{}, {}], dice: [1, 2, 3, 4, 5], held: [0, 0, 0, 0, 0], rolls: 0, cur: 0, rollId: 0, over: false, gid: Date.now(), first: 0 });
-const ready = () => S && S.players[0] && S.players[1];
-const myTurn = () => S && !S.over && ready() && (S.mode === 'local' || S.players[S.cur].id === NET.uid);
+const fresh = (players, mode, room) => ({ mode, room, v: 1, players, sc: players.map(() => ({})), dice: [1, 2, 3, 4, 5], held: [0, 0, 0, 0, 0], rolls: 0, cur: 0, rollId: 0, over: false, gid: Date.now(), first: 0 });
+const ready = () => S && S.players.length >= 2 && S.players.every(Boolean);
+const isBot = i => !!(S && S.mode === 'local' && S.players[i] && S.players[i].bot);
+const hasBots = () => !!(S && S.players.some(p => p && p.bot));
+const myTurn = () => S && !S.over && ready() && (S.mode === 'local' ? !isBot(S.cur) : S.players[S.cur].id === NET.uid);
 const bump = () => { S.v++; };
 function save() { if (!S) return; if (S.mode === 'local') LS.set('game', S.over ? null : S); else commit(); }
 
@@ -97,9 +106,10 @@ function commit() {
 let diceBuilt = false;
 function buildDice() { $('#dice').innerHTML = Array.from({ length: 5 }, cubeHTML).join(''); diceBuilt = true; [...$('#dice').children].forEach((c, i) => setCube(c, S.dice[i], false)); }
 function renderPlayers() {
-  $('#players').innerHTML = [0, 1].map(i => {
-    const p = S.players[i]; const me = S.mode === 'net' && p && p.id === NET.uid;
-    return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}" data-pi="${i}"><div class="nm">${p ? esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
+  $('#game').dataset.n = S.players.length;
+  $('#players').innerHTML = S.players.map((p, i) => {
+    const me = S.mode === 'net' && p && p.id === NET.uid;
+    return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}" data-pi="${i}"><div class="nm">${p ? (p.bot ? '🤖 ' : '') + esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
   }).join('');
 }
 function renderDice() {
@@ -110,6 +120,7 @@ function renderDice() {
   const isNet = S.mode === 'net';
   if (isNet && !ready()) st = NET.code ? 'Ждём партнёра…' : 'Подключаемся…';
   else if (S.over) st = 'Партия окончена';
+  else if (isBot(S.cur)) st = p.name + ' думает…';
   else if (!myTurn()) st = 'Ходит ' + p.name + '…';
   else if (S.rolls === 0) st = (S.mode === 'local' ? p.name + ', бросай!' : 'Твой ход, бросай!');
   else if (S.rolls < 3) st = 'Тапни кубики, чтобы оставить';
@@ -127,13 +138,14 @@ function renderDice() {
   $('#reactBtn').classList.toggle('react', isNet && !!ready());
   if (!(isNet && ready())) $('#reactBar').hidden = true;
   const b = $('#rollBtn'); b.disabled = !myTurn() || S.rolls >= 3 || animating;
-  b.textContent = !ready() ? 'Ждём партнёра' : !myTurn() && !S.over ? 'Ход соперника' : S.rolls >= 3 ? 'Запиши результат' : S.rolls === 0 ? 'Бросить кубики' : 'Перебросить · ещё ' + (3 - S.rolls);
-  $('#undoBtn').classList.toggle('show', S.mode === 'local' && hist.length > 0 && S.rolls === 0);
+  b.textContent = !ready() ? 'Ждём партнёра' : !myTurn() && !S.over ? (isBot(S.cur) ? 'Ходит бот' : 'Ход соперника') : S.rolls >= 3 ? 'Запиши результат' : S.rolls === 0 ? 'Бросить кубики' : 'Перебросить · ещё ' + (3 - S.rolls);
+  $('#undoBtn').classList.toggle('show', S.mode === 'local' && !hasBots() && hist.length > 0 && S.rolls === 0);
 }
 function renderSheet() {
   const pot = myTurn() && S.rolls > 0 && !animating; const c = cnt(S.dice);
   const nm = i => S.players[i] ? esc(S.players[i].name) : '—';
-  let h = `<thead><tr><th>Комбинация</th><th>${nm(0)}</th><th>${nm(1)}</th></tr></thead><tbody>`;
+  const ix = S.players.map((_, i) => i);
+  let h = `<thead><tr><th>Комбинация</th>${ix.map(i => `<th>${nm(i)}</th>`).join('')}</tr></thead><tbody>`;
   const cell = (i, k) => {
     const v = S.sc[i][k.id]; const cur = i === S.cur && !S.over && ready();
     if (v != null) return `<td class="c${cur ? ' cur' : ''}" data-done="${k.id}" data-p="${i}">${v}</td>`;
@@ -141,13 +153,13 @@ function renderSheet() {
     return `<td class="c${cur ? ' cur' : ''}"></td>`;
   };
   CATS.forEach((k, idx) => {
-    h += `<tr><td class="lb"><div>${k.up ? mini(k.up) : ''}${k.name}${k.hint ? `<em>${k.hint}</em>` : ''}</div></td>${cell(0, k)}${cell(1, k)}</tr>`;
+    h += `<tr><td class="lb"><div>${k.up ? mini(k.up) : ''}${k.name}${k.hint ? `<em>${k.hint}</em>` : ''}</div></td>${ix.map(i => cell(i, k)).join('')}</tr>`;
     if (idx === 5) {
-      h += `<tr class="sum"><td class="lb"><div>Сумма</div></td>${[0, 1].map(i => { const u = upper(S.sc[i]); return `<td class="c">${u}<span class="bar"><b style="width:${Math.min(100, u / 63 * 100)}%"></b></span></td>`; }).join('')}</tr>`;
-      h += `<tr class="sum"><td class="lb"><div>Бонус <em>от 63</em></div></td>${[0, 1].map(i => { const u = upper(S.sc[i]); return `<td class="c">${bonus(S.sc[i]) ? '+50' : u ? `<span style="color:var(--mute);font-size:13px">ещё ${63 - u}</span>` : ''}</td>`; }).join('')}</tr>`;
+      h += `<tr class="sum"><td class="lb"><div>Сумма</div></td>${ix.map(i => { const u = upper(S.sc[i]); return `<td class="c">${u}<span class="bar"><b style="width:${Math.min(100, u / 63 * 100)}%"></b></span></td>`; }).join('')}</tr>`;
+      h += `<tr class="sum"><td class="lb"><div>Бонус <em>от 63</em></div></td>${ix.map(i => { const u = upper(S.sc[i]); return `<td class="c">${bonus(S.sc[i]) ? '+50' : u ? `<span style="color:var(--mute);font-size:13px">ещё ${63 - u}</span>` : ''}</td>`; }).join('')}</tr>`;
     }
   });
-  h += `<tr class="total"><td class="lb"><div>Итого</div></td><td class="c">${total(S.sc[0])}</td><td class="c">${total(S.sc[1])}</td></tr></tbody>`;
+  h += `<tr class="total"><td class="lb"><div>Итого</div></td>${ix.map(i => `<td class="c">${total(S.sc[i])}</td>`).join('')}</tr></tbody>`;
   $('#sheet').innerHTML = h;
 }
 function render() { renderPlayers(); renderDice(); renderSheet(); }
@@ -156,6 +168,9 @@ function render() { renderPlayers(); renderDice(); renderSheet(); }
 function doRoll() {
   if (!myTurn() || S.rolls >= 3 || animating) return;
   cfg.sound && ctx();
+  rollNow();
+}
+function rollNow() {
   sel = null; if (S.rolls === 0) S.held = [0, 0, 0, 0, 0];
   S.dice = S.dice.map((v, i) => S.held[i] ? v : 1 + Math.floor(Math.random() * 6));
   S.rolls++; S.rollId++; bump(); lastRollSeen = S.rollId;
@@ -168,7 +183,16 @@ function animateRoll() {
   cws.forEach((c, i) => { c.classList.remove('dim'); if (!S.held[i] || S.rolls === 1) setCube(c, S.dice[i], true); else setCube(c, S.dice[i], false); });
   renderPlayers(); renderDice(); renderSheet();
   clearTimeout(animateRoll.t);
-  animateRoll.t = setTimeout(() => { animating = false; render(); if (cnt(S.dice).includes(5)) { toast('ЕЦЦЫ! Пять одинаковых'); sfx.yatzy(); burst(); } }, 1000);
+  animateRoll.t = setTimeout(() => {
+    animating = false; render();
+    if (cnt(S.dice).includes(5)) {
+      const p = S.players[S.cur];
+      // у всех: и у того, кто бросил, и у соперника по сети, и когда выбросил бот
+      toast(myTurn() && (S.mode === 'net' || S.players.length === 2 && !hasBots()) ? 'ЕЦЦЫ! Пять одинаковых' : 'ЕЦЦЫ у ' + p.name + '!');
+      sfx.yatzy(); burst();
+    }
+    botKick();
+  }, 1000);
 }
 function syncDice() { if (!diceBuilt) return; [...$('#dice').children].forEach((c, i) => setCube(c, S.dice[i], false)); }
 function toggleHold(i) {
@@ -178,27 +202,121 @@ function toggleHold(i) {
 function pick(k) {
   if (!myTurn() || S.rolls === 0 || animating || S.sc[S.cur][k] != null) return;
   if (sel !== k) { sel = k; sfx.tick(); renderSheet(); return; }
+  commitPick(k);
+}
+function commitPick(k) {
   const pts = CATS.find(c => c.id === k).f(S.dice, cnt(S.dice));
   if (S.mode === 'local') hist.push(JSON.stringify(S));
   const hadBonus = bonus(S.sc[S.cur]), who = S.cur;
   S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero();
-  if (!hadBonus && bonus(S.sc[who])) setTimeout(() => { toast('Бонус +50!'); sfx.yatzy(); }, 300);
+  if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
   S.rolls = 0; S.held = [0, 0, 0, 0, 0];
-  if (filled(S.sc[0]) === 15 && filled(S.sc[1]) === 15) S.over = true; else S.cur = 1 - S.cur;
+  if (S.sc.every(x => filled(x) === 15)) S.over = true; else S.cur = (S.cur + 1) % S.players.length;
   bump(); render();
   const td = document.querySelector(`td[data-done="${k}"][data-p="${who}"]`); if (td) td.classList.add('fresh');
-  save(); if (S.over) finish(); else if (S.mode === 'local') toast('Ход: ' + S.players[S.cur].name);
+  save(); if (S.over) finish(); else if (S.mode === 'local' && !isBot(S.cur) && (S.players.length > 2 || !hasBots())) toast('Ход: ' + S.players[S.cur].name);
+  botKick();
+}
+
+/* ---------- бот ---------- */
+let botT = 0;
+function botKick() { clearTimeout(botT); if (!S || S.mode !== 'local' || S.over || !isBot(S.cur)) return; botT = setTimeout(botStep, 800); }
+function botStep() {
+  if (!S || S.mode !== 'local' || S.over || !isBot(S.cur)) return;
+  if (animating || document.hidden || $('#setOv').classList.contains('show')) { botKick(); return; }
+  if (S.rolls === 0) { rollNow(); return; }
+  const mv = botMove(S.dice, S.rolls, S.sc[S.cur], S.players[S.cur].bot);
+  if (mv.cat) {
+    sel = mv.cat; sfx.tick(); renderSheet();
+    botT = setTimeout(() => { if (S && isBot(S.cur) && sel === mv.cat && !S.over) commitPick(mv.cat); else botKick(); }, 750);
+    return;
+  }
+  S.held = mv.hold; bump(); sfx.tick(); renderDice(); save();
+  botT = setTimeout(() => { if (S && isBot(S.cur) && !animating && !S.over) rollNow(); else botKick(); }, 650);
 }
 function undo() { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = null; syncDice(); save(); render(); toast('Ход отменён'); }
+/* ---------- статистика: по профилю/устройству, а не по нику ---------- */
+// Локально: профили p_… (переименование не сбрасывает счёт). По сети: u_<uid устройства>. Боты: bot_<уровень>_<n>.
+const ST = () => Object.assign({ p: {}, h: {}, top: [], seen: [] }, LS.get('stats', {}));
+const sid = p => S.mode === 'net' ? 'u_' + p.id : p.id;
+const pname = (st, id, d) => (st.p[id] && st.p[id].name) || d || '?';
+const newPid = () => 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// Имена → id профилей. prev — какие профили стояли в этих полях в прошлый раз (чтобы понять переименование).
+function resolveLocal(names, prev) {
+  const st = ST(), used = new Set(), lower = names.map(n => n.toLowerCase());
+  const ids = names.map((nm, i) => {
+    let id = Object.keys(st.p).find(k => k.startsWith('p_') && !used.has(k) && st.p[k].name.toLowerCase() === nm.toLowerCase());
+    if (!id) {
+      const pid = prev[i], old = pid && st.p[pid];
+      if (old && !used.has(pid) && !lower.includes(old.name.toLowerCase()) &&
+        confirm(`«${nm}» — это ${old.name} с новым именем?\n\nОК — да, тот же игрок: статистика и рекорды сохранятся.\nОтмена — это новый игрок.`)) { id = pid; old.name = nm; }
+      else { id = newPid(); st.p[id] = { name: nm, g: 0, w: 0, best: 0, yz: 0, pts: 0 }; }
+    }
+    used.add(id); return id;
+  });
+  LS.set('stats', st); return ids;
+}
 function finish() {
   if (finish.done === S.gid) return; finish.done = S.gid;
-  const t = [total(S.sc[0]), total(S.sc[1])], w = t[0] === t[1] ? -1 : t[0] > t[1] ? 0 : 1;
-  const key = S.players.map(p => p.name.trim().toLowerCase()).sort().join('|');
-  const all = LS.get('wins', {}), rec = all[key] || { names: {}, games: [] };
-  if (!rec.games.includes(S.gid)) { S.players.forEach(p => rec.names[p.name] = rec.names[p.name] || 0); if (w >= 0) rec.names[S.players[w].name]++; rec.games = rec.games.concat(S.gid).slice(-50); all[key] = rec; LS.set('wins', all); }
-  const line = S.players.map(p => `${esc(p.name)} <span style="display:inline;font-size:inherit;color:var(--acc)">${rec.names[p.name] || 0}</span>`).join(' : ');
-  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : esc(S.players[w].name) + ' победил'}</div><div class="score">${t[0]} : ${t[1]}</div><div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
+  const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = ST();
+  if (!st.seen.includes(S.gid)) {
+    st.seen = st.seen.concat(S.gid).slice(-300);
+    const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
+    S.players.forEach((p, i) => {
+      const r = st.p[ids[i]] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[ids[i]]);
+      r.name = p.name; if (p.bot) r.bot = p.bot; if (S.mode === 'net' && p.id === NET.uid) r.me = 1;
+      r.g++; r.pts += t[i]; r.best = Math.max(r.best, t[i]); if (S.sc[i].yz === 50) r.yz++; if (i === w) r.w++;
+      st.top.push({ s: t[i], id: ids[i], n: p.name, d: Date.now(), m, k: S.players.length });
+    });
+    st.top.sort((a, b) => b.s - a.s); st.top = st.top.slice(0, 30);
+    const h = st.h[key] = Object.assign({ w: {}, d: 0, g: 0 }, st.h[key]); h.g++; h.t = Date.now();
+    if (w >= 0) h.w[ids[w]] = (h.w[ids[w]] || 0) + 1; else h.d++;
+    LS.set('stats', st);
+  }
+  const h = st.h[key] || { w: {} };
+  const line = S.players.map((p, i) => `${esc(p.name)} <span style="display:inline;font-size:inherit;color:var(--acc)">${h.w[ids[i]] || 0}</span>`).join(' : ');
+  const rec = t[w] != null && t[w] >= (st.top[0] || {}).s && st.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
+  const score = S.players.length === 2 ? `<div class="score">${t[0]} : ${t[1]}</div>`
+    : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
+  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : esc(S.players[w].name) + ' победил'}</div>${rec}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   setTimeout(() => { if (S && S.over) { $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
+}
+
+/* ---------- рекорды ---------- */
+const MODE = { local: 'вдвоём', group: 'группа', bot: 'с ботом', net: 'по сети' };
+const LVN = Object.fromEntries(LEVELS);
+function renderRecords() {
+  const st = ST();
+  const top = st.top.slice(0, 10).map((x, i) => `<li><b>${i + 1}</b><span>${esc(pname(st, x.id, x.n))}<small>${MODE[x.m] || ''} · ${new Date(x.d).toLocaleDateString('ru')}</small></span><em>${x.s}</em></li>`).join('');
+  const ps = Object.entries(st.p).filter(([, r]) => r.g > 0).sort((a, b) => b[1].w - a[1].w || b[1].best - a[1].best);
+  const rows = ps.map(([id, r]) => `<tr><td class="rn">${r.bot ? `🤖 ${esc(r.name)} <small>${LVN[r.bot] || ''}</small>` : `<button data-ren="${esc(id)}">${esc(r.name)}${r.me ? ' <small>это ты</small>' : ''} <i>✎</i></button>`}</td><td>${r.g}</td><td>${r.w}</td><td>${r.best}</td><td>${Math.round(r.pts / r.g)}</td><td>${r.yz}</td></tr>`).join('');
+  $('#recBody').innerHTML = ps.length ? `<div class="lbl">Лучшие партии</div><ol class="rank top">${top}</ol>
+    <div class="lbl">Игроки</div><div class="rtw"><table class="rt"><thead><tr><th>Игрок</th><th>Игр</th><th>Побед</th><th>Рекорд</th><th>Сред.</th><th>ЕЦЦЫ</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">Счёт привязан к игроку, а не к нику. Нажми на имя, чтобы переименовать. Если переименовать в имя другого игрока — профили объединятся.</p>`
+    : '<p class="note" style="text-align:center;margin:20px 0">Пока пусто. Сыграй партию — здесь появятся рекорды.</p>';
+}
+function renameProfile(id) {
+  const st = ST(), r = st.p[id]; if (!r) return;
+  const nm = (prompt('Новое имя для «' + r.name + '»', r.name) || '').trim().slice(0, 14);
+  if (!nm || nm === r.name) return;
+  const other = Object.keys(st.p).find(k => k !== id && !st.p[k].bot && st.p[k].name.toLowerCase() === nm.toLowerCase());
+  if (other) {
+    if (!confirm(`Игрок «${st.p[other].name}» уже есть. Объединить их в одного? Статистика сложится.`)) return;
+    const a = st.p[other], b = r; ['g', 'w', 'yz', 'pts'].forEach(f => a[f] = (a[f] || 0) + (b[f] || 0)); a.best = Math.max(a.best || 0, b.best || 0); if (b.me) a.me = 1;
+    delete st.p[id];
+    st.top.forEach(x => { if (x.id === id) x.id = other; });
+    const H = {};
+    Object.entries(st.h).forEach(([k, h]) => {
+      const ids = k.split('|').map(x => x === id ? other : x); if (new Set(ids).size < ids.length) return; // партии друг с другом — убираем
+      const nk = ids.sort().join('|'), w = {}; Object.entries(h.w).forEach(([x, n]) => { const y = x === id ? other : x; w[y] = (w[y] || 0) + n; });
+      const t = H[nk] || { w: {}, d: 0, g: 0, t: 0 }; Object.entries(w).forEach(([x, n]) => t.w[x] = (t.w[x] || 0) + n); t.d += h.d || 0; t.g += h.g || 0; t.t = Math.max(t.t, h.t || 0); H[nk] = t;
+    });
+    st.h = H;
+    ['slots', 'botSlot'].forEach(k => LS.set(k, LS.get(k, []).map(x => x === id ? other : x)));
+    toast('Профили объединены');
+  } else { r.name = nm; toast('Переименовано'); }
+  LS.set('stats', st); renderRecords();
 }
 
 /* ---------- confetti ---------- */
@@ -211,7 +329,6 @@ function burst() {
 }
 
 /* ---------- сеть (Firebase) ---------- */
-const EMO = ['👍', '😂', '😱', '🔥', '😤', '🎲'];
 const myName = () => ($('#nn').value.trim() || 'Игрок').slice(0, 14);
 const validCode = c => /^[A-HJ-NP-Z]{4}$/.test(c);
 
@@ -338,11 +455,15 @@ function sendReact(i) {
   if (!net || !NET.code || Date.now() - reactT < 1200) return;
   reactT = Date.now();
   flyEmoji(EMO[i], true); sfx.tick();
-  net.react(NET.code, i).catch(e => console.warn(e));
+  net.react(NET.code, i).catch(e => { console.warn(e); toast('Реакция не отправилась'); });
 }
 
 /* ---------- screens & events ---------- */
-function setMode(m) { document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); $('#localForm').hidden = m !== 'local'; $('#netForm').hidden = m === 'local'; }
+function setMode(m) {
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $('#localForm').hidden = m !== 'local'; $('#botForm').hidden = m !== 'bot'; $('#netForm').hidden = m !== 'net';
+  LS.set('tab', m);
+}
 let invite = null;
 function setInvite(code) {
   invite = code;
@@ -350,43 +471,113 @@ function setInvite(code) {
   $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code;
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
-function start() { sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); }
-function valid(n) { return n && typeof n === 'object' && Array.isArray(n.dice) && n.dice.length === 5 && n.dice.every(d => d >= 1 && d <= 6) && Array.isArray(n.players) && n.players.length === 2 && Array.isArray(n.sc) && n.sc.length === 2 && n.players.every(p => p === null || (p && typeof p.name === 'string' && typeof p.id === 'string')) && (n.cur === 0 || n.cur === 1); }
+function start() { sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
+function valid(n) {
+  if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
+  const k = n.players.length;
+  return Array.isArray(n.dice) && n.dice.length === 5 && n.dice.every(d => d >= 1 && d <= 6) && k >= 2 && k <= 4 && n.sc.length === k &&
+    n.players.every(p => p === null || (p && typeof p.name === 'string' && typeof p.id === 'string')) && Number.isInteger(n.cur) && n.cur >= 0 && n.cur < k;
+}
+
+// --- «Один телефон»: 2–4 игрока ---
+const pInputs = () => [...document.querySelectorAll('#plist input')];
+function renderPlist(names) {
+  $('#plist').innerHTML = names.map((n, i) => `<div class="prow2"><label class="field"><span>Игрок ${i + 1}</span><input data-pn="${i}" maxlength="14" placeholder="${['Саша', 'Партнёр', 'Третий', 'Четвёртый'][i]}" autocomplete="off" enterkeyhint="${i < names.length - 1 ? 'next' : 'go'}" value="${esc(n)}"></label>${i >= 2 ? `<button type="button" class="icon rm" data-rm="${i}" aria-label="Убрать игрока">✕</button>` : ''}</div>`).join('');
+  $('#addP').hidden = names.length >= 4;
+  $('#localGo').textContent = ['Играть', 'Играть', 'Играть', 'Играть втроём', 'Играть вчетвером'][names.length];
+  renderChips();
+}
+function renderChips() {
+  const st = ST(), used = new Set(pInputs().map(i => i.value.trim().toLowerCase()));
+  const ps = Object.entries(st.p).filter(([k, r]) => k.startsWith('p_') && !used.has(r.name.toLowerCase())).sort((a, b) => (b[1].g || 0) - (a[1].g || 0)).slice(0, 8);
+  $('#chips').innerHTML = ps.length ? '<span>Быстрый выбор:</span>' + ps.map(([k, r]) => `<button type="button" data-chip="${esc(r.name)}">${esc(r.name)}</button>`).join('') : '';
+}
+let lastFocus = 0;
+document.addEventListener('focusin', e => { if (e.target.matches('#plist input')) lastFocus = +e.target.dataset.pn; });
+
+// --- «С ботом» ---
+const BOTN = ['Кубик', 'Фишка', 'Шанс'];
+const botCfg = Object.assign({ lv: 'normal', n: 1 }, LS.get('botCfg', {}));
+function renderBotForm() {
+  $('#lvSeg').innerHTML = LEVELS.map(([id, n]) => `<button type="button" data-lv="${id}" class="${botCfg.lv === id ? 'on' : ''}">${n}</button>`).join('');
+  $('#bcSeg').innerHTML = [1, 2, 3].map(n => `<button type="button" data-bc="${n}" class="${botCfg.n === n ? 'on' : ''}">${n}</button>`).join('');
+}
+
 function renderSetup() {
   $('#setup').style.display = 'flex'; $('#game').style.display = 'none'; hero();
   const g = LS.get('game', null); $('#resumeBtn').style.display = g && !g.over && valid(g) ? 'block' : 'none';
-  const n = LS.get('names', []); if (n[0]) $('#n1').value = n[0]; if (n[1]) $('#n2').value = n[1]; $('#nn').value = LS.get('name', '');
-  const all = LS.get('wins', {}), ks = Object.keys(all).filter(k => all[k] && all[k].names);
-  const box = $('#winsBox'); box.classList.toggle('show', ks.length > 0);
-  box.innerHTML = '<span>Счёт побед</span>' + ks.slice(-4).map(k => Object.entries(all[k].names).map(([a, b]) => esc(a) + ' ' + (b | 0)).join(' : ')).join('<br>');
+  const n = LS.get('names', []); renderPlist(n.length >= 2 ? n.slice(0, 4) : [n[0] || '', n[1] || '']);
+  $('#nn').value = LS.get('name', ''); $('#bn').value = LS.get('botName', '') || n[0] || '';
+  renderBotForm();
+  const st = ST(), hs = Object.entries(st.h).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 3);
+  const box = $('#winsBox'); box.classList.toggle('show', hs.length > 0);
+  box.innerHTML = '<span>Счёт побед</span>' + hs.map(([k, h]) => k.split('|').map(id => (id.startsWith('bot_') ? '🤖 ' : '') + esc(pname(st, id)) + ' ' + (h.w[id] | 0)).join(' : ')).join('<br>');
   busy(false);
 }
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
   $('#skins').innerHTML = SKINS.map(([id, n, c]) => `<button data-skin="${id}" class="${cfg.skin === id ? 'on' : ''}"><i style="background:${c}"></i>${n}</button>`).join('');
+  $('#emoPick').innerHTML = EMO.map((e, i) => `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${e}">${e}</button>`).join('');
+  $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
   $('#menuBtn').style.display = $('#game').style.display === 'block' ? 'block' : 'none';
 }
+const renderReactBar = () => { $('#reactBar').innerHTML = cfg.emo.map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${EMO[i]}">${EMO[i]}</button>`).join(''); };
+
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo]');
+  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
-  if (t.dataset.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
-  else if (t.dataset.act === 'close') $('#setOv').classList.remove('show');
-  else if (t.dataset.tg) { cfg[t.dataset.tg] = !cfg[t.dataset.tg]; LS.set('cfg', cfg); renderSettings(); t.dataset.tg === 'vibro' ? vib(40) : sfx.tick(); }
-  else if (t.dataset.skin) { cfg.skin = t.dataset.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); }
-  else if (t.dataset.mode) setMode(t.dataset.mode);
-  else if (t.dataset.emo) sendReact(+t.dataset.emo);
+  const d = t.dataset;
+  if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
+  else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
+  else if (d.act === 'records') { renderRecords(); $('#recOv').classList.add('show'); }
+  else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
+  else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); renderSettings(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
+  else if (d.skin) { cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); }
+  else if (d.pick != null) {
+    const i = +d.pick, on = cfg.emo.includes(i);
+    if (on && cfg.emo.length <= 1) { toast('Нужна хотя бы одна реакция'); return; }
+    if (!on && cfg.emo.length >= EMO_MAX) { toast('Не больше ' + EMO_MAX + ' — чтобы не засорять экран'); return; }
+    cfg.emo = on ? cfg.emo.filter(x => x !== i) : cfg.emo.concat(i).sort((a, b) => a - b);
+    LS.set('cfg', cfg); renderSettings(); renderReactBar(); sfx.tick();
+  }
+  else if (d.mode) setMode(d.mode);
+  else if (d.lv) { botCfg.lv = d.lv; LS.set('botCfg', botCfg); renderBotForm(); sfx.tick(); }
+  else if (d.bc) { botCfg.n = +d.bc; LS.set('botCfg', botCfg); renderBotForm(); sfx.tick(); }
+  else if (d.chip != null) {
+    const ins = pInputs(); let tgt = ins[lastFocus] && !ins[lastFocus].value.trim() ? ins[lastFocus] : ins.find(x => !x.value.trim());
+    if (!tgt && ins.length < 4) { renderPlist(ins.map(x => x.value).concat('')); tgt = pInputs().pop(); }
+    if (tgt) { tgt.value = d.chip; renderChips(); sfx.tick(); } else toast('Все места заняты');
+  }
+  else if (d.rm != null) { const v = pInputs().map(x => x.value); v.splice(+d.rm, 1); renderPlist(v); }
+  else if (d.ren) renameProfile(d.ren);
+  else if (d.emo) sendReact(+d.emo);
   else if (t.matches('#dice .cw')) toggleHold([...t.parentNode.children].indexOf(t));
-  else if (t.dataset.k) pick(t.dataset.k);
+  else if (d.k) pick(d.k);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('td[data-k]')) pick(e.target.dataset.k); });
-document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'setOv') o.classList.remove('show'); }));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('td[data-k]')) pick(e.target.dataset.k);
+  if (e.key === 'Enter' && e.target.matches('#plist input')) { const ins = pInputs(), i = ins.indexOf(e.target); if (i < ins.length - 1) { e.preventDefault(); ins[i + 1].focus(); } }
+});
+document.addEventListener('input', e => { if (e.target.matches('#plist input')) renderChips(); });
+document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'setOv') { o.classList.remove('show'); botKick(); } }));
+$('#addP').addEventListener('click', () => { const v = pInputs().map(x => x.value); if (v.length < 4) { renderPlist(v.concat('')); pInputs().pop().focus(); } });
 $('#localForm').addEventListener('submit', e => {
   e.preventDefault();
-  const a = ($('#n1').value.trim() || 'Игрок 1').slice(0, 14), b = ($('#n2').value.trim() || 'Игрок 2').slice(0, 14);
-  if (a.toLowerCase() === b.toLowerCase()) { toast('Имена должны отличаться'); return; }
-  LS.set('names', [a, b]); S = fresh([{ name: a, id: 'a' }, { name: b, id: 'b' }], 'local'); hist = []; start(); save();
+  const names = pInputs().map((x, i) => (x.value.trim() || 'Игрок ' + (i + 1)).slice(0, 14));
+  if (new Set(names.map(n => n.toLowerCase())).size < names.length) { toast('Имена должны отличаться'); return; }
+  LS.set('names', names);
+  const ids = resolveLocal(names, LS.get('slots', [])); LS.set('slots', ids);
+  S = fresh(names.map((name, i) => ({ name, id: ids[i] })), 'local'); hist = []; start(); save();
 });
-$('#n1').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#n2').focus(); } });
+$('#botForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const me = ($('#bn').value.trim() || 'Игрок').slice(0, 14);
+  if (BOTN.some(b => b.toLowerCase() === me.toLowerCase())) { toast('Это имя занято ботом'); return; }
+  LS.set('botName', me);
+  const [id] = resolveLocal([me], LS.get('botSlot', [])); LS.set('botSlot', [id]);
+  const bots = Array.from({ length: botCfg.n }, (_, k) => ({ name: BOTN[k], id: `bot_${botCfg.lv}_${k}`, bot: botCfg.lv }));
+  S = fresh([{ name: me, id }].concat(bots), 'local'); hist = []; start(); save();
+});
 $('#nn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invite ? join(invite) : host(); } });
 $('#resumeBtn').addEventListener('click', () => { const g = LS.get('game', null); if (!g || !valid(g)) return; S = g; hist = []; start(); });
 $('#hostBtn').addEventListener('click', host);
@@ -397,9 +588,10 @@ $('#rollBtn').addEventListener('click', doRoll);
 $('#undoBtn').addEventListener('click', undo);
 $('#shareBtn').addEventListener('click', share);
 $('#shareBtn').textContent = navigator.share ? 'Поделиться ссылкой' : 'Скопировать ссылку';
-$('#reactBar').innerHTML = EMO.map((e, i) => `<button type="button" data-emo="${i}" aria-label="Реакция ${e}">${e}</button>`).join('');
+renderReactBar();
 $('#reactBtn').addEventListener('click', () => { $('#reactBar').hidden = !$('#reactBar').hidden; });
 const toMenu = () => {
+  clearTimeout(botT);
   $('#setOv').classList.remove('show'); $('#endOv').classList.remove('show'); $('#reactBar').hidden = true;
   if (S && S.mode === 'net') LS.set('room', null);
   stopNet(); S = null; renderSetup(); scrollTo(0, 0);
@@ -407,7 +599,7 @@ const toMenu = () => {
 $('#menuBtn').addEventListener('click', toMenu); $('#endMenu').addEventListener('click', toMenu);
 $('#againBtn').addEventListener('click', () => {
   $('#endOv').classList.remove('show');
-  const v = S.v, first = 1 - (S.first || 0); S = Object.assign(fresh(S.players, S.mode, S.room), { cur: first, first, v: v + 1 }); hist = []; sel = null; lastRollSeen = 0; syncDice(); render(); save();
+  const v = S.v, first = ((S.first || 0) + 1) % S.players.length; S = Object.assign(fresh(S.players, S.mode, S.room), { cur: first, first, v: v + 1 }); hist = []; sel = null; lastRollSeen = 0; syncDice(); render(); save(); botKick();
 });
 try { matchMedia('(prefers-color-scheme:light)').addEventListener('change', applySkin); } catch (e) {}
 
@@ -438,7 +630,7 @@ $('#installBtn').addEventListener('click', async () => { if (!installEvt) return
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-applySkin(); renderSetup();
+applySkin(); renderSetup(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
 {
   const q = new URLSearchParams(location.search).get('room');
   const inv = q && q.trim().toUpperCase();

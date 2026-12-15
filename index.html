@@ -116,18 +116,24 @@ button{cursor:pointer;border:0;background:none;padding:0}
     <div class="tapme">Нажми на кубики</div>
   </section>
   <section class="panel">
-    <div class="seg" id="modeSeg">
+    <div class="seg seg3" id="modeSeg">
       <button data-mode="local" class="on">Один телефон</button>
+      <button data-mode="bot">С ботом</button>
       <button data-mode="net">По сети</button>
     </div>
     <form id="localForm">
-      <div class="vs">
-        <label class="field" style="margin:0"><span>Игрок 1</span><input id="n1" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="next"></label>
-        <b>vs</b>
-        <label class="field" style="margin:0"><span>Игрок 2</span><input id="n2" maxlength="14" placeholder="Партнёр" autocomplete="off" enterkeyhint="go"></label>
-      </div>
-      <button class="btn" type="submit">Играть</button>
-      <button class="btn ghost" type="button" id="resumeBtn" style="margin-top:12px;display:none">Продолжить партию</button>
+      <div id="plist"></div>
+      <button type="button" class="addp" id="addP">+ Добавить игрока <small>до 4</small></button>
+      <div class="chips" id="chips"></div>
+      <button class="btn" type="submit" id="localGo">Играть</button>
+    </form>
+    <form id="botForm" hidden>
+      <label class="field"><span>Твоё имя</span><input id="bn" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="go"></label>
+      <div class="lbl">Сложность бота</div>
+      <div class="seg seg3" id="lvSeg"></div>
+      <div class="lbl">Сколько ботов</div>
+      <div class="seg seg3" id="bcSeg"></div>
+      <button class="btn" type="submit">Играть с ботом</button>
     </form>
     <form id="netForm" hidden>
       <div class="info" id="inviteBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><div><b>Тебя позвали в игру <span id="invCode"></span></b><span>Впиши своё имя и нажми «Войти в игру».</span></div></div>
@@ -142,7 +148,9 @@ button{cursor:pointer;border:0;background:none;padding:0}
       <p class="note" id="netNote">Создай игру и отправь партнёру ссылку. Или он выбирает «По сети» и вводит код из 4 букв.</p>
       <div class="info" id="netInfo" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b id="netInfoT"></b><span id="netInfoD"></span></div></div>
     </form>
+    <button class="btn ghost" type="button" id="resumeBtn" style="margin-top:12px;display:none">Продолжить партию</button>
     <div class="wins" id="winsBox"></div>
+    <button class="btn ghost" type="button" data-act="records" style="margin-top:12px">🏆 Рекорды и игроки</button>
     <div class="info" id="installBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><div style="flex:1"><b>Поставь игру на телефон</b><span id="installTxt"></span><div class="row" style="margin-top:10px"><button class="btn" type="button" id="installBtn" style="min-height:44px;font-size:15px;width:auto" hidden>Установить</button><button class="btn ghost" type="button" id="installX" style="min-height:44px;font-size:15px;width:auto">Понятно</button></div></div></div>
   </section>
 </div>
@@ -254,6 +262,9 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="opt" data-tg="vibro">Вибрация <span class="sw"></span></button>
   <div class="lbl">Тема</div>
   <div class="skins" id="skins"></div>
+  <div class="lbl">Реакции в игре по сети <em id="emoCnt"></em></div>
+  <div class="emos" id="emoPick"></div>
+  <p class="note" style="margin:0 4px 14px">Выбери до 8 — только они будут на панели реакций.</p>
   <details><summary>Правила</summary><ul>
     <li>За ход до 3 бросков. Нажми на кубик, чтобы оставить его, и перебрось остальные.</li>
     <li>После хода обязательно впиши результат в любую свободную клетку. Если комбинации нет, будет 0.</li>
@@ -265,6 +276,11 @@ details ul{padding-left:18px;margin:10px 0 0}
   </ul></details>
   <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
   <button class="btn" data-act="close" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov" id="recOv"><div class="sheet">
+  <h2>Рекорды</h2>
+  <div id="recBody"></div>
+  <button class="btn" data-act="closeRec" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="endOv"><div class="sheet end">
   <div id="endTxt"></div>
@@ -290,6 +306,49 @@ details ul{padding-left:18px;margin:10px 0 0}
 @keyframes fly{0%{transform:translate(-50%,10px) scale(.3);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}30%{transform:translate(-50%,-10px) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-140px) scale(.9);opacity:0}}
 .upd{position:fixed;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));z-index:50;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .upd button{background:var(--acc);color:#fff;border-radius:12px;padding:10px 14px;font-weight:800}
+
+/* --- тест-версия: новые режимы --- */
+.seg.seg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.seg3 button{font-size:14px;padding:0 4px}
+#botForm .seg{margin-bottom:6px}
+.prow2{display:flex;gap:8px;align-items:flex-end}
+.prow2 .field{flex:1}
+.prow2 .rm{margin-bottom:17px;width:44px;height:44px;font-size:16px;color:var(--mute)}
+.addp{width:100%;min-height:46px;border-radius:16px;border:2px dashed var(--line);color:var(--mute);font-weight:800;margin:2px 0 12px}
+.addp small{font-weight:700;opacity:.7}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;align-items:center}
+.chips:empty{display:none}
+.chips span{font-size:12px;color:var(--mute);font-weight:800;margin-right:2px}
+.chips button{padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:14px}
+.lbl em{font-style:normal;font-weight:700;opacity:.8}
+.emos{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:6px 0 8px}
+.emos button{height:46px;border-radius:12px;font-size:26px;line-height:1;border:2px solid transparent;background:var(--panel);opacity:.45;filter:grayscale(.6);transition:all .15s}
+.emos button.on{border-color:var(--acc);opacity:1;filter:none}
+.rbar{max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+.rbar button{width:44px;height:44px;font-size:26px}
+#game[data-n="3"] .prow{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}
+#game[data-n="4"] .prow{grid-template-columns:repeat(4,minmax(0,1fr)) 44px}
+#game[data-n="3"] .pl,#game[data-n="4"] .pl{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:5px 8px}
+#game[data-n="3"] .pl .sc,#game[data-n="4"] .pl .sc{font-size:17px}
+#game[data-n="3"] .card th:first-child,#game[data-n="4"] .card th:first-child{width:36%}
+#game[data-n="4"] .lb{font-size:13px}#game[data-n="4"] .lb .mini{display:none}
+#game[data-n="4"] .c{font-size:15px}
+.newrec{display:inline-block;margin:4px 0 10px;padding:4px 12px;border-radius:999px;background:var(--acc2);color:#1b1d22;font-weight:800}
+.rank{list-style:none;padding:0;margin:0 0 18px;text-align:left}
+.rank li{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:6px;font-weight:800}
+.rank li b{width:28px;text-align:center;flex:none}
+.rank li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank li span small{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.rank li em{font-style:normal;font-family:Unbounded,sans-serif;font-size:17px}
+.rank.top li{padding:7px 12px}
+.rtw{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:auto}
+.rt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.rt th{font-size:11px;color:var(--mute);font-weight:800;padding:8px 4px}
+.rt td{border-top:1px solid var(--line);padding:8px 4px;text-align:center;font-weight:800}
+.rt td.rn{text-align:left;padding-left:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt td.rn button{font-weight:800;text-align:left}
+.rt td.rn i{font-style:normal;color:var(--mute);font-size:12px}
+.rt small{color:var(--mute);font-size:11px;font-weight:700}
 </style>
 <canvas id="confetti"></canvas>
 
