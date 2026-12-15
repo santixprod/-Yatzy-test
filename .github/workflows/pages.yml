@@ -24,6 +24,6 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html app.js scoring.js net.js firebase-config.js sw.js manifest.webmanifest icons fonts _site/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
       - id: deployment
         uses: actions/deploy-pages@v4
