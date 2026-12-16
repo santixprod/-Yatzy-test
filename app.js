@@ -84,7 +84,7 @@ function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try
 function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t); } catch (e) {} }
 function rattle() { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .55 * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, .5 - i * .12)); }
 // Звук разблокируется первым касанием — тогда ЕЦЦЫ соперника или бота тоже слышно
-// Первое касание «разблокирует» звук и речь — после этого слышно и чужие реакции
+// Первое касание «разблокирует» звук и подгружает мемы — после этого слышно и чужие реакции
 let unlocked = false;
 addEventListener('pointerdown', () => {
   if (!cfg.sound) return;
@@ -92,8 +92,8 @@ addEventListener('pointerdown', () => {
     const a = ctx();
     if (!unlocked) {
       const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0);
-      if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
       unlocked = true;
+      MEME.forEach((_, i) => loadMeme(i).catch(() => {}));
     }
   } catch (e) {}
 }, { passive: true, capture: true });
@@ -123,31 +123,33 @@ const SND = [
   ['❌', 'Мимо', () => { tone(140, 0, .35, 'square', .1); tone(147, 0, .35, 'square', .08); }],
 ];
 const playSnd = i => { if (cfg.sound && SND[i]) { ctx(); SND[i][2](); } };
-// Мем-реакции: фразы произносит голос телефона (синтез речи), записи мемов не используются
-let voices = [];
-const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (e) {} };
-if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {} }
-function say(text, lang = 'ru-RU', o = {}) {
-  if (!('speechSynthesis' in window)) return false;
-  try {
-    const u = new SpeechSynthesisUtterance(text), l2 = lang.slice(0, 2).toLowerCase();
-    u.lang = lang; const v = voices.find(v => (v.lang || '').toLowerCase().replace('_', '-') === lang.toLowerCase()) || voices.find(v => (v.lang || '').toLowerCase().startsWith(l2)); if (v) u.voice = v;
-    u.rate = o.rate || 1; u.pitch = o.pitch || 1; u.volume = 1;
-    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); speechSynthesis.speak(u); return true;
-  } catch (e) { return false; }
-}
-function meow() { slide(520, 900, 0, .2, 'triangle', .14); slide(900, 430, .2, .4, 'triangle', .14); slide(1040, 1800, 0, .2, 'sine', .03); }
+// Мем-реакции: оригинальные записи из sounds/, играют через Web Audio (как и остальные звуки)
 const MEME = [
-  ['😱', 'Омагад', () => say('Oh my god!', 'en-US', { rate: .85, pitch: 1.25 })],
-  ['👌', 'Мм, найс', () => say('Mmm... nice.', 'en-US', { rate: .75, pitch: .8 })],
-  ['😳', 'Оу май', () => say('Oh my...', 'en-US', { rate: .7, pitch: 1.4 })],
-  ['🐱', 'Мяу', () => { meow(); }],
-  ['🤣', 'Вот это прикол', () => say('Вот это прикол!', 'ru-RU', { rate: 1.05, pitch: 1.15 })],
-  ['🚪', 'Даже дверь открыта', () => say('Ваще похуй, даже дверь открыта.', 'ru-RU', { rate: .95, pitch: .85 })],
-  ['😎', 'Изи', () => say('Изи катка.', 'ru-RU', { rate: .9, pitch: .9 })],
-  ['🙄', 'Ой всё', () => say('Ой, всё!', 'ru-RU', { rate: 1.1, pitch: 1.3 })],
+  ['😱', 'Омагад', 'omagad'],
+  ['👌', 'Мм, найс', 'nice'],
+  ['😳', 'Оу май', 'ohmy'],
+  ['🐱', 'Мяу', 'meow'],
+  ['🤣', 'Вот это прикол', 'prikol'],
+  ['🤷', 'Мне ваще похуй', 'dver'],
+  ['😎', 'EZ', 'ez'],
+  ['👍', 'Very nice!', 'borat'],
 ];
-const playMeme = i => { if (cfg.sound && MEME[i]) { ctx(); MEME[i][2](); } };
+const memeBuf = {};
+function loadMeme(i) {
+  if (!memeBuf[i]) memeBuf[i] = fetch('sounds/' + MEME[i][2] + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(b => new Promise((ok, no) => ctx().decodeAudioData(b, ok, no)))
+    .catch(e => { delete memeBuf[i]; throw e; });
+  return memeBuf[i];
+}
+let memeSrc = null;
+const playMeme = i => {
+  if (!cfg.sound || !MEME[i]) return;
+  const a = ctx();
+  loadMeme(i).then(buf => {
+    try { if (memeSrc) memeSrc.stop(); } catch (e) {}
+    const s = a.createBufferSource(), g = a.createGain(); g.gain.value = .9; s.buffer = buf; s.connect(g).connect(a.destination); s.start(); memeSrc = s;
+  }).catch(e => console.warn('meme', e));
+};
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2300); }
 
 /* ---------- hero ---------- */
