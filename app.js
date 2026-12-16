@@ -31,11 +31,38 @@ const EMO = ['👍', '😂', '😱', '🔥', '😤', '🎲', '😢', '😭', '�
   '🫪', '😮‍💨', '🥺', '😬', '🙄', '😅', '🤣', '😇', '🤑', '🤪', '😵‍💫', '🫣', '🤐', '🥶', '🥵', '😈', '👻', '🙈', '🎉', '🏆', '💩', '🤦', '🤷', '✌️', '👋', '💔', '⚡', '🚀', '🐐', '🦆', '🍿', '🧂'];
 const EMO_MAX = 10;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 2 }, LS.get('cfg', {}));
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 2, sndReact: true, loud: false, dice: 'classic' }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i]).slice(0, EMO_MAX); if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64']];
+// Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
+const DICE = [
+  ['classic', 'Классика', null, '', '', ''],
+  ['mint', 'Мята', ['easy', 1], '#c9f5e4', '#0f5c45', '#ff6b4a'],
+  ['lemon', 'Лимон', ['easy', 3], '#fff1a1', '#5a4a00', '#e0302b'],
+  ['sky', 'Небо', ['normal', 1], '#bfe0ff', '#0d3b73', '#ff7a00'],
+  ['ruby', 'Рубин', ['normal', 3], '#d7263d', '#ffffff', '#ffd36b'],
+  ['gold', 'Золото', ['hard', 1], '#f5c542', '#4a3300', '#ffffff'],
+  ['obsidian', 'Обсидиан', ['hard', 3], '#25272d', '#f4f4f4', '#ff3b30'],
+  ['galaxy', 'Галактика', ['hard', 5], '#3b1d6e', '#ffe27a', '#7cf0ff'],
+];
+const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.' };
+const LVL = { easy: 'лёгкого', normal: 'среднего', hard: 'сложного' };
+const unl = () => Object.assign({ easy: 0, normal: 0, hard: 0 }, LS.get('unlock', {}));
+const isOpen = (d, u = unl()) => !d[2] || (u[d[2][0]] | 0) >= d[2][1];
+function applyDice() {
+  let d = DICE.find(x => x[0] === cfg.dice);
+  if (!d || !isOpen(d)) d = DICE[0];
+  const st = document.documentElement.style;
+  if (d[3]) { st.setProperty('--die', d[3]); st.setProperty('--pip', d[4]); st.setProperty('--pip1', d[5]); }
+  else ['--die', '--pip', '--pip1'].forEach(k => st.removeProperty(k));
+}
+function pickDice(id) {
+  const d = DICE.find(x => x[0] === id); if (!d) return;
+  if (!isOpen(d)) { const u = unl(); toast(`Победи ${LVL[d[2][0]]} бота: ${u[d[2][0]] | 0} из ${d[2][1]}`); return; }
+  cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); sfx.tick();
+}
 function applySkin() {
   let s = cfg.skin; if (s === 'auto') s = matchMedia('(prefers-color-scheme:light)').matches ? 'snow' : 'graphite';
   if (s === 'graphite') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = s;
@@ -43,12 +70,34 @@ function applySkin() {
   if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111317';
 }
 let ac;
-const ctx = () => { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; };
+// Звук: заново поднимаем контекст после звонка/сворачивания (на iPhone состояние «interrupted», не «suspended»)
+const ctx = () => {
+  if (!ac || ac.state === 'closed') ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state !== 'running') { const p = ac.resume(); p && p.catch && p.catch(() => {}); }
+  return ac;
+};
+// На iPhone: звук даже при беззвучном переключателе (по желанию, в настройках)
+const hasSession = 'audioSession' in navigator;
+const applySession = () => { try { if (hasSession) navigator.audioSession.type = cfg.loud ? 'playback' : 'auto'; } catch (e) {} };
+applySession();
 function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
 function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t); } catch (e) {} }
 function rattle() { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .55 * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, .5 - i * .12)); }
 // Звук разблокируется первым касанием — тогда ЕЦЦЫ соперника или бота тоже слышно
-addEventListener('pointerdown', () => { if (cfg.sound) try { ctx(); } catch (e) {} }, { passive: true, capture: true });
+// Первое касание «разблокирует» звук и речь — после этого слышно и чужие реакции
+let unlocked = false;
+addEventListener('pointerdown', () => {
+  if (!cfg.sound) return;
+  try {
+    const a = ctx();
+    if (!unlocked) {
+      const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0);
+      if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+      unlocked = true;
+    }
+  } catch (e) {}
+}, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && cfg.sound) { const p = ac.resume(); p && p.catch && p.catch(() => {}); } });
 const vib = p => { if (cfg.vibro) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const sfx = {
   tick: () => { tone(880, 0, .05, 'square', .04); vib(8); }, write: () => { tone(660, 0, .1); tone(990, .08, .14); vib(20); }, zero: () => { tone(260, 0, .2, 'triangle'); vib([30, 40, 30]); },
@@ -73,7 +122,32 @@ const SND = [
   ['🔔', 'Динь!', () => { tone(1568, 0, 1.2, 'sine', .14); tone(3136, 0, .6, 'sine', .04); }],
   ['❌', 'Мимо', () => { tone(140, 0, .35, 'square', .1); tone(147, 0, .35, 'square', .08); }],
 ];
-const playSnd = i => { if (cfg.sound && SND[i]) SND[i][2](); };
+const playSnd = i => { if (cfg.sound && SND[i]) { ctx(); SND[i][2](); } };
+// Мем-реакции: фразы произносит голос телефона (синтез речи), записи мемов не используются
+let voices = [];
+const loadVoices = () => { try { voices = speechSynthesis.getVoices() || []; } catch (e) {} };
+if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {} }
+function say(text, lang = 'ru-RU', o = {}) {
+  if (!('speechSynthesis' in window)) return false;
+  try {
+    const u = new SpeechSynthesisUtterance(text), l2 = lang.slice(0, 2).toLowerCase();
+    u.lang = lang; const v = voices.find(v => (v.lang || '').toLowerCase().replace('_', '-') === lang.toLowerCase()) || voices.find(v => (v.lang || '').toLowerCase().startsWith(l2)); if (v) u.voice = v;
+    u.rate = o.rate || 1; u.pitch = o.pitch || 1; u.volume = 1;
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); speechSynthesis.speak(u); return true;
+  } catch (e) { return false; }
+}
+function meow() { slide(520, 900, 0, .2, 'triangle', .14); slide(900, 430, .2, .4, 'triangle', .14); slide(1040, 1800, 0, .2, 'sine', .03); }
+const MEME = [
+  ['😱', 'Омагад', () => say('Oh my god!', 'en-US', { rate: .85, pitch: 1.25 })],
+  ['👌', 'Мм, найс', () => say('Mmm... nice.', 'en-US', { rate: .75, pitch: .8 })],
+  ['😳', 'Оу май', () => say('Oh my...', 'en-US', { rate: .7, pitch: 1.4 })],
+  ['🐱', 'Мяу', () => { meow(); }],
+  ['🤣', 'Вот это прикол', () => say('Вот это прикол!', 'ru-RU', { rate: 1.05, pitch: 1.15 })],
+  ['🚪', 'Даже дверь открыта', () => say('Ваще похуй, даже дверь открыта.', 'ru-RU', { rate: .95, pitch: .85 })],
+  ['😎', 'Изи', () => say('Изи катка.', 'ru-RU', { rate: .9, pitch: .9 })],
+  ['🙄', 'Ой всё', () => say('Ой, всё!', 'ru-RU', { rate: 1.1, pitch: 1.3 })],
+];
+const playMeme = i => { if (cfg.sound && MEME[i]) { ctx(); MEME[i][2](); } };
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2300); }
 
 /* ---------- hero ---------- */
@@ -294,6 +368,11 @@ function finish() {
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = ST();
   if (!st.seen.includes(S.gid)) {
     st.seen = st.seen.concat(S.gid).slice(-300);
+    const bot = S.mode === 'local' && S.players.find(p => p.bot);
+    if (bot && w >= 0 && !S.players[w].bot) {
+      const u = unl(); u[bot.bot] = (u[bot.bot] | 0) + 1; LS.set('unlock', u);
+      finish.gift = DICE.filter(d => d[2] && d[2][0] === bot.bot && d[2][1] === u[bot.bot]).map(d => d[1]);
+    } else finish.gift = [];
     const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
     S.players.forEach((p, i) => {
       const r = st.p[ids[i]] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[ids[i]]);
@@ -311,7 +390,7 @@ function finish() {
   const rec = t[w] != null && t[w] >= (st.top[0] || {}).s && st.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
   const score = S.players.length === 2 ? `<div class="score">${t[0]} : ${t[1]}</div>`
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
-  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : esc(S.players[w].name) + ' победил'}</div>${rec}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : esc(S.players[w].name) + ' победил'}</div>${rec}${(finish.gift || []).map(g => `<div class="gift" data-act="settings">🎁 Открыт цвет кубиков: <b>${esc(g)}</b><small>Выбрать в настройках</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   setTimeout(() => { if (S && S.over) { $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
 }
 
@@ -409,7 +488,8 @@ function onReact(r) {
   if (!NET.reactSeen) { NET.reactSeen = true; NET.lastReact = r && r.t || 0; return; }
   if (!r || r.by === NET.uid || r.t === NET.lastReact) return;
   NET.lastReact = r.t;
-  if (r.k === 's') { if (SND[r.e]) { flyEmoji(SND[r.e][0], false, r.by); playSnd(r.e); } }
+  if (r.k === 's') { if (SND[r.e]) { flyEmoji(SND[r.e][0], false, r.by); if (cfg.sndReact) playSnd(r.e); } }
+  else if (r.k === 'm') { if (MEME[r.e]) { flyEmoji(MEME[r.e][0], false, r.by); if (cfg.sndReact) playMeme(r.e); } }
   else if (EMO[r.e]) { flyEmoji(EMO[r.e], false, r.by); sfx.pop(); }
 }
 // Чат
@@ -530,7 +610,7 @@ function sendReact(i, k = 'e') {
   $('#reactBar').hidden = true;
   if (!net || !NET.code || Date.now() - reactT < 1200) return;
   reactT = Date.now();
-  if (k === 's') { flyEmoji(SND[i][0], true); playSnd(i); } else { flyEmoji(EMO[i], true); sfx.tick(); }
+  if (k === 's') { flyEmoji(SND[i][0], true); playSnd(i); } else if (k === 'm') { flyEmoji(MEME[i][0], true); playMeme(i); } else { flyEmoji(EMO[i], true); sfx.tick(); }
   net.react(NET.code, i, k).catch(e => { console.warn(e); toast('Реакция не отправилась'); });
 }
 
@@ -575,6 +655,7 @@ document.addEventListener('focusin', e => { if (e.target.matches('#plist input')
 const BOTN = ['Кубик', 'Фишка', 'Шанс'];
 const botCfg = Object.assign({ lv: 'normal', n: 1 }, LS.get('botCfg', {}));
 function renderBotForm() {
+  const u = unl(); $('#botHint').textContent = `Побеждай ботов — открывай цвета кубиков: открыто ${DICE.filter(d => isOpen(d, u)).length} из ${DICE.length}. Победы: лёгкий ${u.easy}, средний ${u.normal}, сложный ${u.hard}.`;
   $('#lvSeg').innerHTML = LEVELS.map(([id, n]) => `<button type="button" data-lv="${id}" class="${botCfg.lv === id ? 'on' : ''}">${n}</button>`).join('');
   $('#bcSeg').innerHTML = [1, 2, 3].map(n => `<button type="button" data-bc="${n}" class="${botCfg.n === n ? 'on' : ''}">${n}</button>`).join('');
 }
@@ -596,24 +677,32 @@ function renderSettings() {
   $('#skins').innerHTML = SKINS.map(([id, n, c]) => `<button data-skin="${id}" class="${cfg.skin === id ? 'on' : ''}"><i style="background:${c}"></i>${n}</button>`).join('');
   $('#emoPick').innerHTML = EMO.map((e, i) => `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${e}">${e}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
+  const u = unl();
+  $('#dicePick').innerHTML = DICE.map(d => { const open = isOpen(d, u), on = cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
+    return `<button type="button" data-dice="${d[0]}" class="${on ? 'on' : ''}${open ? '' : ' lock'}"><i style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}<small>${open ? (d[2] ? 'открыт' : 'всегда') : `🔒 ${Math.min(u[d[2][0]] | 0, d[2][1])}/${d[2][1]} ${LVS[d[2][0]]}`}</small></button>`; }).join('');
+  $('#diceCnt').textContent = DICE.filter(d => isOpen(d, u)).length + ' из ' + DICE.length;
+  $('#loudOpt').hidden = !hasSession;
   $('#menuBtn').style.display = $('#game').style.display === 'block' ? 'block' : 'none';
 }
 let reactTab = 'e';
 const renderReactBar = () => {
-  $('#reactBar').innerHTML = `<div class="rtabs"><button type="button" data-rtab="e" class="${reactTab === 'e' ? 'on' : ''}">Эмодзи</button><button type="button" data-rtab="s" class="${reactTab === 's' ? 'on' : ''}">Звуки 🔊</button></div><div class="rgrid${reactTab === 's' ? ' snd' : ''}">` +
+  const tab = (id, n) => `<button type="button" data-rtab="${id}" class="${reactTab === id ? 'on' : ''}">${n}</button>`;
+  const list = reactTab === 's' ? SND : MEME, kind = reactTab === 's' ? 'snd' : 'meme';
+  $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : ' snd'}">` +
     (reactTab === 'e' ? cfg.emo.map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${EMO[i]}">${EMO[i]}</button>`).join('')
-      : SND.map(([ic, n], i) => `<button type="button" data-snd="${i}" aria-label="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')) + '</div>';
+      : list.map(([ic, n], i) => `<button type="button" data-${kind}="${i}" aria-label="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')) + '</div>' +
+    (reactTab !== 'e' && (!cfg.sound || !cfg.sndReact) ? `<div class="rnote">${!cfg.sound ? 'Звук выключен в настройках' : 'Чужие звуковые реакции выключены — у тебя они не играют'}</div>` : '');
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-seats],[data-quick]');
+  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
   else if (d.act === 'records') { renderRecords(); $('#recOv').classList.add('show'); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
-  else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); renderSettings(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
+  else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
   else if (d.skin) { cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); }
   else if (d.pick != null) {
     const i = +d.pick, on = cfg.emo.includes(i);
@@ -634,6 +723,8 @@ document.addEventListener('click', e => {
   else if (d.ren) renameProfile(d.ren);
   else if (d.emo) sendReact(+d.emo);
   else if (d.snd != null) sendReact(+d.snd, 's');
+  else if (d.meme != null) sendReact(+d.meme, 'm');
+  else if (d.dice) pickDice(d.dice);
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
   else if (d.seats) { netSeats = +d.seats; LS.set('seats', netSeats); renderSeats(); sfx.tick(); }
   else if (d.quick != null) sendChat(QUICK[+d.quick]);
@@ -722,7 +813,7 @@ $('#installBtn').addEventListener('click', async () => { if (!installEvt) return
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-applySkin(); renderSetup(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
+applySkin(); applyDice(); renderSetup(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
 {
   const q = new URLSearchParams(location.search).get('room');
   const inv = q && q.trim().toUpperCase();

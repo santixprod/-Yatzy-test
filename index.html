@@ -49,10 +49,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .cw::after{content:"";position:absolute;left:8%;right:8%;bottom:-18%;height:22%;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(5px);z-index:-1;transition:all .3s}
 .dice .cw::after{left:2%;right:2%;top:10%;bottom:-8%;height:auto;border-radius:24%;filter:blur(6px);background:rgba(0,0,0,.45)}
 .cube{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.18,.85,.25,1.04)}
-.fc{position:absolute;inset:0;border-radius:0;background:radial-gradient(circle at 32% 28%,#fff 0,var(--die) 60%,color-mix(in srgb,var(--die) 92%,#000) 100%);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;box-shadow:inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.6),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.14)}
+.fc{position:absolute;inset:0;border-radius:0;background:radial-gradient(circle at 32% 28%,color-mix(in srgb,var(--die) 55%,#fff) 0,var(--die) 60%,color-mix(in srgb,var(--die) 92%,#000) 100%);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;box-shadow:inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.6),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.14)}
 .cw.rest .fc{border-radius:17%}.cw.rest .fc:not(.up),.cw.rest .core{visibility:hidden}
 .fc i{width:calc(var(--s)*.17);height:calc(var(--s)*.17);border-radius:50%;background:var(--pip);place-self:center;box-shadow:inset 0 calc(var(--s)*.025) calc(var(--s)*.03) rgba(0,0,0,.55)}
-.fc.p1 i{width:calc(var(--s)*.24);height:calc(var(--s)*.24);background:var(--acc)}
+.fc.p1 i{width:calc(var(--s)*.24);height:calc(var(--s)*.24);background:var(--pip1,var(--acc))}
 .fc.f{transform:translateZ(calc(var(--s)/2 - .6px))}.fc.b{transform:rotateY(180deg) translateZ(calc(var(--s)/2 - .6px))}
 .fc.r{transform:rotateY(90deg) translateZ(calc(var(--s)/2 - .6px))}.fc.l{transform:rotateY(-90deg) translateZ(calc(var(--s)/2 - .6px))}
 .fc.t{transform:rotateX(90deg) translateZ(calc(var(--s)/2 - .6px))}.fc.u{transform:rotateX(-90deg) translateZ(calc(var(--s)/2 - .6px))}
@@ -134,6 +134,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
       <div class="lbl">Сколько ботов</div>
       <div class="seg seg3" id="bcSeg"></div>
       <button class="btn" type="submit">Играть с ботом</button>
+      <p class="note" id="botHint"></p>
     </form>
     <form id="netForm" hidden>
       <div class="info" id="inviteBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><div><b>Тебя позвали в игру <span id="invCode"></span></b><span>Впиши своё имя и нажми «Войти в игру».</span></div></div>
@@ -261,9 +262,14 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="ov" id="setOv"><div class="sheet">
   <h2>Настройки</h2>
   <button class="opt" data-tg="sound">Звук <span class="sw"></span></button>
+  <button class="opt" data-tg="sndReact">Звуковые реакции соперников <span class="sw"></span></button>
+  <button class="opt" data-tg="loud" id="loudOpt">Звук в беззвучном режиме iPhone <span class="sw"></span></button>
   <button class="opt" data-tg="vibro">Вибрация <span class="sw"></span></button>
   <div class="lbl">Тема</div>
   <div class="skins" id="skins"></div>
+  <div class="lbl">Цвет кубиков <em id="diceCnt"></em></div>
+  <div class="dpick" id="dicePick"></div>
+  <p class="note" style="margin:0 4px 14px">Новые цвета открываются за победы над ботами в режиме «С ботом».</p>
   <div class="lbl">Реакции в игре по сети <em id="emoCnt"></em></div>
   <div class="emos" id="emoPick"></div>
   <p class="note" style="margin:0 4px 14px">Выбери до 10 — только они будут на панели реакций. Звуковые реакции — во вкладке «Звуки» прямо в игре.</p>
@@ -393,6 +399,21 @@ details ul{padding-left:18px;margin:10px 0 0}
 .bubble{position:fixed;left:50%;top:max(70px,calc(env(safe-area-inset-top) + 60px));transform:translate(-50%,-160px);z-index:31;max-width:86vw;padding:10px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.3);font-weight:700;transition:transform .3s cubic-bezier(.2,.9,.3,1.2)}
 .bubble.show{transform:translate(-50%,0)}
 .bubble b{display:block;font-size:12px;color:var(--acc)}
+
+/* --- цвета кубиков, мемы --- */
+.dpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 8px}
+.dpick button{border-radius:14px;padding:8px 2px;border:2px solid var(--line);font-size:12px;font-weight:800;display:grid;gap:4px;justify-items:center;background:var(--panel)}
+.dpick button.on{border-color:var(--acc)}
+.dpick button.lock{opacity:.6}.dpick button.lock i{filter:grayscale(.85)}
+.dpick small{font-size:10px;color:var(--mute);font-weight:700;white-space:nowrap}
+.dpick i{width:36px;height:36px;border-radius:9px;background:var(--d,var(--die));box-shadow:inset 0 0 0 1px rgba(0,0,0,.15),0 2px 0 rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(3,1fr);place-items:center;padding:5px}
+.dpick i b{width:7px;height:7px;border-radius:50%;background:var(--p,var(--pip))}
+.dpick i b:nth-child(1){grid-area:1/1}.dpick i b.c{grid-area:2/2;background:var(--p1,var(--acc))}.dpick i b:nth-child(3){grid-area:3/3}
+.gift{display:block;margin:0 auto 14px;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--good) 18%,var(--panel));border:1px solid var(--good);font-weight:800;cursor:pointer}
+.gift small{display:block;font-size:12px;color:var(--mute)}
+.rtabs{grid-template-columns:repeat(3,1fr)}
+#setOv{z-index:22}
+.rnote{font-size:12px;color:var(--mute);font-weight:700;text-align:center;padding:2px 4px}
 </style>
 <canvas id="confetti"></canvas>
 
