@@ -28,13 +28,19 @@ function setCube(cw, n, spin, tilt) {
 /* ---------- settings, sound, vibro ---------- */
 // Реакции: первые 6 — как в рабочей версии (индексы совпадают), дальше новые
 const EMO = ['👍', '😂', '😱', '🔥', '😤', '🎲', '😢', '😭', '😳', '🤯', '😎', '🥳', '👏', '🙏', '💪', '🤡', '😡', '🤬', '😴', '🤔', '🫠', '💀', '❤️', '🍀', '🐢', '😏', '🥲', '🤞', '👀', '🫡',
-  '🫪', '😮‍💨', '🥺', '😬', '🙄', '😅', '🤣', '😇', '🤑', '🤪', '😵‍💫', '🫣', '🤐', '🥶', '🥵', '😈', '👻', '🙈', '🎉', '🏆', '💩', '🤦', '🤷', '✌️', '👋', '💔', '⚡', '🚀', '🐐', '🦆', '🍿', '🧂'];
+  '🫪', '😮‍💨', '🥺', '😬', '🙄', '😅', '🤣', '😇', '🤑', '🤪', '😵‍💫', '🫣', '🤐', '🥶', '🥵', '😈', '👻', '🙈', '🎉', '🏆', '💩', '🤦', '🤷', '✌️', '👋', '💔', '⚡', '🚀', '🐐', '🦆', '🍿', '🧂', 'img:cry'];
+// Стикеры: элемент вида 'img:имя' — картинка stickers/имя.png вместо символа
+const emoHtml = e => e.startsWith('img:') ? `<img class="stk" src="stickers/${e.slice(4)}.png" alt="" draggable="false">` : e;
+const emoName = e => e.startsWith('img:') ? 'стикер' : e;
+const EMO_STK = EMO.indexOf('img:cry');
 const EMO_MAX = 10;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 2, sndReact: true, loud: false, dice: 'classic' }, LS.get('cfg', {}));
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW, EMO_STK], emoV: 3, sndReact: true, loud: false, dice: 'classic' }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i]).slice(0, EMO_MAX); if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
+// стикер добавляем всем один раз
+if ((cfg.emoV | 0) < 3) { cfg.emoV = 3; if (!cfg.emo.includes(EMO_STK)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_STK); LS.set('cfg', cfg); }
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64']];
 // Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
 const DICE = [
@@ -603,7 +609,7 @@ function flyEmoji(e, mine, by) {
   const pi = S && S.players.findIndex(p => p && (who ? p.id === who : p.id !== NET.uid));
   const box = document.querySelector(`.pl[data-pi="${pi}"]`);
   const rc = box ? box.getBoundingClientRect() : { left: innerWidth / 2 - 50, width: 100, bottom: 120 };
-  const el = document.createElement('div'); el.className = 'fly' + (mine ? ' mine' : ''); el.textContent = e;
+  const el = document.createElement('div'); el.className = 'fly' + (mine ? ' mine' : ''); el.innerHTML = emoHtml(e);
   el.style.left = (rc.left + rc.width / 2) + 'px'; el.style.top = (rc.bottom + 8) + 'px';
   document.body.appendChild(el); setTimeout(() => el.remove(), 2300);
 }
@@ -677,7 +683,7 @@ function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button t
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
   $('#skins').innerHTML = SKINS.map(([id, n, c]) => `<button data-skin="${id}" class="${cfg.skin === id ? 'on' : ''}"><i style="background:${c}"></i>${n}</button>`).join('');
-  $('#emoPick').innerHTML = EMO.map((e, i) => `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${e}">${e}</button>`).join('');
+  $('#emoPick').innerHTML = EMO.map((e, i) => `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
   const u = unl();
   $('#dicePick').innerHTML = DICE.map(d => { const open = isOpen(d, u), on = cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
@@ -691,7 +697,7 @@ const renderReactBar = () => {
   const tab = (id, n) => `<button type="button" data-rtab="${id}" class="${reactTab === id ? 'on' : ''}">${n}</button>`;
   const list = reactTab === 's' ? SND : MEME, kind = reactTab === 's' ? 'snd' : 'meme';
   $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : ' snd'}">` +
-    (reactTab === 'e' ? cfg.emo.map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${EMO[i]}">${EMO[i]}</button>`).join('')
+    (reactTab === 'e' ? cfg.emo.map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
       : list.map(([ic, n], i) => `<button type="button" data-${kind}="${i}" aria-label="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')) + '</div>' +
     (reactTab !== 'e' && (!cfg.sound || !cfg.sndReact) ? `<div class="rnote">${!cfg.sound ? 'Звук выключен в настройках' : 'Чужие звуковые реакции выключены — у тебя они не играют'}</div>` : '');
 };

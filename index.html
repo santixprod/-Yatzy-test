@@ -319,6 +319,8 @@ details ul{padding-left:18px;margin:10px 0 0}
 .rbar button:active{transform:scale(.85);background:var(--line)}
 .fly{position:fixed;z-index:40;pointer-events:none;font-size:64px;line-height:1;animation:fly 2.2s cubic-bezier(.2,.8,.3,1) forwards}
 .fly.mine{font-size:40px}
+img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;pointer-events:none;-webkit-user-drag:none}
+.fly img.stk{width:1.6em;height:1.6em;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 @keyframes fly{0%{transform:translate(-50%,10px) scale(.3);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}30%{transform:translate(-50%,-10px) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-140px) scale(.9);opacity:0}}
 .upd{position:fixed;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));z-index:50;max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 16px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .upd button{background:var(--acc);color:#fff;border-radius:12px;padding:10px 14px;font-weight:800}
