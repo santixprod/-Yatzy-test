@@ -28,19 +28,21 @@ function setCube(cw, n, spin, tilt) {
 /* ---------- settings, sound, vibro ---------- */
 // Реакции: первые 6 — как в рабочей версии (индексы совпадают), дальше новые
 const EMO = ['👍', '😂', '😱', '🔥', '😤', '🎲', '😢', '😭', '😳', '🤯', '😎', '🥳', '👏', '🙏', '💪', '🤡', '😡', '🤬', '😴', '🤔', '🫠', '💀', '❤️', '🍀', '🐢', '😏', '🥲', '🤞', '👀', '🫡',
-  '🫪', '😮‍💨', '🥺', '😬', '🙄', '😅', '🤣', '😇', '🤑', '🤪', '😵‍💫', '🫣', '🤐', '🥶', '🥵', '😈', '👻', '🙈', '🎉', '🏆', '💩', '🤦', '🤷', '✌️', '👋', '💔', '⚡', '🚀', '🐐', '🦆', '🍿', '🧂', 'img:cry'];
+  '🫪', '😮‍💨', '🥺', '😬', '🙄', '😅', '🤣', '😇', '🤑', '🤪', '😵‍💫', '🫣', '🤐', '🥶', '🥵', '😈', '👻', '🙈', '🎉', '🏆', '💩', '🤦', '🤷', '✌️', '👋', '💔', '⚡', '🚀', '🐐', '🦆', '🍿', '🧂', 'img:cry', 'img:shock', 'img:kiss', 'img:sob', 'img:eyes', 'img:grin'];
 // Стикеры: элемент вида 'img:имя' — картинка stickers/имя.png вместо символа
 const emoHtml = e => e.startsWith('img:') ? `<img class="stk" src="stickers/${e.slice(4)}.png" alt="" draggable="false">` : e;
 const emoName = e => e.startsWith('img:') ? 'стикер' : e;
 const EMO_STK = EMO.indexOf('img:cry');
-const EMO_MAX = 10;
+const EMO_MAX = 15;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW, EMO_STK], emoV: 3, sndReact: true, loud: false, dice: 'classic' }, LS.get('cfg', {}));
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW, ...EMO.map((e, i) => e.startsWith('img:') ? i : -1).filter(i => i >= 0)], emoV: 4, sndReact: true, loud: false, dice: 'classic' }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i]).slice(0, EMO_MAX); if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
 // стикер добавляем всем один раз
 if ((cfg.emoV | 0) < 3) { cfg.emoV = 3; if (!cfg.emo.includes(EMO_STK)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_STK); LS.set('cfg', cfg); }
+// новые фото-стикеры добавляем всем один раз (сколько влезет)
+if ((cfg.emoV | 0) < 4) { cfg.emoV = 4; EMO.forEach((e, i) => { if (e.startsWith('img:') && !cfg.emo.includes(i) && cfg.emo.length < EMO_MAX) cfg.emo.push(i); }); LS.set('cfg', cfg); }
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64']];
 // Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
 const DICE = [
