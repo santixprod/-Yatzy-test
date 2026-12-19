@@ -1,0 +1,76 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.child('hostUid').val() === auth.uid",
+        ".validate": "$code.matches(/^[A-Z]{4}$/) && newData.hasChildren(['hostUid', 'state', 'createdAt'])",
+        "hostUid": { ".validate": "newData.isString()" },
+        "guestUid": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid && data.parent().child('hostUid').val() !== auth.uid",
+          ".validate": "newData.isString()"
+        },
+        "names": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && (data.parent().parent().child('hostUid').val() === auth.uid || data.parent().parent().child('guestUid').val() === auth.uid)",
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14"
+          }
+        },
+        "state": {
+          ".write": "auth != null && (data.parent().child('hostUid').val() === auth.uid || data.parent().child('guestUid').val() === auth.uid) && ((data.child('over').val() !== true && ((data.child('cur').val() === 0 && data.child('players/0/id').val() === auth.uid) || (data.child('cur').val() === 1 && data.child('players/1/id').val() === auth.uid))) || (!data.child('players/1').exists() && newData.child('players/1/id').val() === auth.uid && data.parent().child('guestUid').val() === auth.uid) || (data.child('over').val() === true && newData.child('gid').val() !== data.child('gid').val()))",
+          ".validate": "newData.hasChildren(['players', 'dice', 'held', 'rolls', 'cur', 'rollId', 'over', 'gid', 'v']) && (!data.exists() || newData.child('v').val() === data.child('v').val() + 1)",
+          "players": {
+            "$i": {
+              ".validate": "$i.matches(/^[01]$/) && newData.hasChildren(['name', 'id'])",
+              "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
+              "id": { ".validate": "newData.isString()" },
+              "$other": { ".validate": false }
+            }
+          },
+          "sc": {
+            "$p": {
+              ".validate": "$p.matches(/^[01]$/)",
+              "$k": { ".validate": "$k.matches(/^(n[1-6]|p1|p2|k3|k4|ss|ls|fh|ch|yz)$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 50" }
+            }
+          },
+          "dice": {
+            "$i": { ".validate": "$i.matches(/^[0-4]$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 6" }
+          },
+          "held": {
+            "$i": { ".validate": "$i.matches(/^[0-4]$/) && (newData.val() === 0 || newData.val() === 1)" }
+          },
+          "rolls": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+          "cur": { ".validate": "newData.val() === 0 || newData.val() === 1" },
+          "rollId": { ".validate": "newData.isNumber()" },
+          "over": { ".validate": "newData.isBoolean()" },
+          "gid": { ".validate": "newData.isNumber()" },
+          "v": { ".validate": "newData.isNumber()" },
+          "first": { ".validate": "newData.val() === 0 || newData.val() === 1" },
+          "$other": { ".validate": false }
+        },
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && (data.parent().parent().child('hostUid').val() === auth.uid || data.parent().parent().child('guestUid').val() === auth.uid)",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "react": {
+          ".write": "auth != null && (data.parent().child('hostUid').val() === auth.uid || data.parent().child('guestUid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['e', 'by', 't']) && newData.child('by').val() === auth.uid",
+          "e": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5" },
+          "by": { ".validate": "newData.isString()" },
+          "t": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "updatedAt": {
+          ".write": "auth != null && (data.parent().child('hostUid').val() === auth.uid || data.parent().child('guestUid').val() === auth.uid)",
+          ".validate": "newData.isNumber()"
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
