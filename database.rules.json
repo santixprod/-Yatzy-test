@@ -33,6 +33,12 @@
             ".validate": "newData.child('by').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length >= 1 && newData.child('x').val().length <= 200 && newData.child('n').isString() && newData.child('n').val().length <= 30"
           }
         },
+        "av": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 20000"
+          }
+        },
         "presence": {
           "$uid": { ".write": "auth != null && $uid === auth.uid" }
         }

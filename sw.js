@@ -3,9 +3,9 @@
 const VERSION = 'test-20261215-125828';
 const CACHE = 'eccy-test-' + VERSION;
 const FONTS = 'eccy-test-fonts';
-const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'env.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
-  'sounds/omagad.mp3', 'sounds/nice.mp3', 'sounds/ohmy.mp3', 'sounds/meow.mp3', 'sounds/prikol.mp3', 'sounds/dver.mp3', 'sounds/ez.mp3', 'sounds/borat.mp3', 'stickers/cry.png', 'stickers/shock.png', 'stickers/kiss.png', 'stickers/sob.png', 'stickers/eyes.png', 'stickers/grin.png',
+  'sounds/omagad.mp3', 'sounds/nice.mp3', 'sounds/ohmy.mp3', 'sounds/meow.mp3', 'sounds/prikol.mp3', 'sounds/pofig.mp3', 'sounds/fiasko.mp3', 'sounds/ez.mp3', 'sounds/borat.mp3', 'stickers/cry.png', 'stickers/shock.png', 'stickers/kiss.png', 'stickers/sob.png', 'stickers/eyes.png', 'stickers/grin.png',
   'fonts/fonts.css', 'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin-ext.woff2', 'fonts/manrope-latin.woff2', 'fonts/unbounded-cyrillic-ext.woff2', 'fonts/unbounded-cyrillic.woff2', 'fonts/unbounded-latin-ext.woff2', 'fonts/unbounded-latin.woff2'];
 
 self.addEventListener('install', e => {

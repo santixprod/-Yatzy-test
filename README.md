@@ -20,3 +20,8 @@
 
 ## Локальный запуск
 `python3 -m http.server 8766` → http://localhost:8766/
+
+## Релиз на рабочий сайт
+
+`release/build.sh` собирает релиз (рабочий Firebase-проект `yatzy-by-santix`, без пометок «ТЕСТ», ключи `eccy_` — старая статистика переносится).
+Выкладка: `cd _release && firebase deploy --only hosting,database --project yatzy-by-santix`.

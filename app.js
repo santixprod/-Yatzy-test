@@ -1,11 +1,12 @@
 import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
 import { botMove, LEVELS } from './ai.js';
+import { ENV } from './env.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = {
-  get(k, d) { try { const v = localStorage.getItem('eccy_test_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('eccy_test_' + k, JSON.stringify(v)); } catch (e) {} },
+  get(k, d) { try { const v = localStorage.getItem(ENV.ls + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(ENV.ls + k, JSON.stringify(v)); } catch (e) {} },
 };
 const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const pips = n => Array.from({ length: 9 }, (_, i) => PIPS[n].includes(i) ? '<i></i>' : '<span></span>').join('');
@@ -32,17 +33,13 @@ const EMO = ['👍', '😂', '😱', '🔥', '😤', '🎲', '😢', '😭', '�
 // Стикеры: элемент вида 'img:имя' — картинка stickers/имя.png вместо символа
 const emoHtml = e => e.startsWith('img:') ? `<img class="stk" src="stickers/${e.slice(4)}.png" alt="" draggable="false">` : e;
 const emoName = e => e.startsWith('img:') ? 'стикер' : e;
-const EMO_STK = EMO.indexOf('img:cry');
-const EMO_MAX = 15;
+const EMO_MAX = 10;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW, ...EMO.map((e, i) => e.startsWith('img:') ? i : -1).filter(i => i >= 0)], emoV: 4, sndReact: true, loud: false, dice: 'classic' }, LS.get('cfg', {}));
-cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i]).slice(0, EMO_MAX); if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic' }, LS.get('cfg', {}));
+cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i] && !EMO[i].startsWith('img:')).slice(0, EMO_MAX); // стикеры — в своей вкладке if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
-// стикер добавляем всем один раз
-if ((cfg.emoV | 0) < 3) { cfg.emoV = 3; if (!cfg.emo.includes(EMO_STK)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_STK); LS.set('cfg', cfg); }
-// новые фото-стикеры добавляем всем один раз (сколько влезет)
-if ((cfg.emoV | 0) < 4) { cfg.emoV = 4; EMO.forEach((e, i) => { if (e.startsWith('img:') && !cfg.emo.includes(i) && cfg.emo.length < EMO_MAX) cfg.emo.push(i); }); LS.set('cfg', cfg); }
+const STK = EMO.map((e, i) => e.startsWith('img:') ? i : -1).filter(i => i >= 0);
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64']];
 // Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
 const DICE = [
@@ -138,9 +135,10 @@ const MEME = [
   ['😳', 'Оу май', 'ohmy'],
   ['🐱', 'Мяу', 'meow'],
   ['🤣', 'Вот это прикол', 'prikol'],
-  ['🚪', 'Даже дверь открыта', 'dver'],
+  ['🤷', 'А мне пофиг', 'pofig'],
   ['😎', 'EZ', 'ez'],
   ['👍', 'Very nice!', 'borat'],
+  ['🫠', 'Это фиаско, братан', 'fiasko'],
 ];
 const memeBuf = {};
 function loadMeme(i) {
@@ -217,7 +215,8 @@ function renderPlayers() {
   $('#game').dataset.n = S.players.length;
   $('#players').innerHTML = S.players.map((p, i) => {
     const me = S.mode === 'net' && p && p.id === NET.uid;
-    return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}" data-pi="${i}"><div class="nm">${p ? (p.bot ? '🤖 ' : '') + esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
+    const av = !p || p.bot ? null : S.mode === 'net' ? (me ? ME().av : (NET.av || {})[p.id]) : avOf(p.id);
+    return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}${av ? ' hasav' : ''}" data-pi="${i}">${av ? `<img class="pav" src="${av}" alt="">` : ''}<div class="nm">${p ? (p.bot ? '🤖 ' : '') + esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
   }).join('');
 }
 function renderDice() {
@@ -354,18 +353,36 @@ function undo() { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = nu
 /* ---------- статистика: по профилю/устройству, а не по нику ---------- */
 // Локально: профили p_… (переименование не сбрасывает счёт). По сети: u_<uid устройства>. Боты: bot_<уровень>_<n>.
 const ST = () => Object.assign({ p: {}, h: {}, top: [], seen: [] }, LS.get('stats', {}));
-const sid = p => S.mode === 'net' ? 'u_' + p.id : p.id;
+const sid = p => S.mode === 'net' ? (p.id === NET.uid ? ME().id : 'u_' + p.id) : p.id;
+/* ---------- мой профиль: имя, аватарка, один id для всех режимов ---------- */
+function ME() {
+  let me = LS.get('me', null);
+  if (!me || !me.id) {
+    const n = LS.get('names', []);
+    me = { id: (LS.get('botSlot', [])[0]) || (LS.get('slots', [])[0]) || newPid(), name: (LS.get('name', '') || LS.get('botName', '') || n[0] || 'Игрок').slice(0, 14), av: null };
+    LS.set('me', me);
+  }
+  return me;
+}
+function setMe(patch) {
+  const me = Object.assign(ME(), patch); LS.set('me', me);
+  const st = ST(); st.p[me.id] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[me.id], { name: me.name }); LS.set('stats', st);
+  return me;
+}
+const avOf = id => id === ME().id ? ME().av : null;
+const avHtml = (src, name, cls = 'av') => src ? `<img class="${cls}" src="${src}" alt="">` : `<span class="${cls} noav">${esc((name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
 const pname = (st, id, d) => (st.p[id] && st.p[id].name) || d || '?';
 const newPid = () => 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // Имена → id профилей. prev — какие профили стояли в этих полях в прошлый раз (чтобы понять переименование).
 function resolveLocal(names, prev) {
-  const st = ST(), used = new Set(), lower = names.map(n => n.toLowerCase());
+  const st = ST(), used = new Set(), lower = names.map(n => n.toLowerCase()), me = ME();
+  if (!st.p[me.id]) st.p[me.id] = { name: me.name, g: 0, w: 0, best: 0, yz: 0, pts: 0 };
   const ids = names.map((nm, i) => {
     let id = Object.keys(st.p).find(k => k.startsWith('p_') && !used.has(k) && st.p[k].name.toLowerCase() === nm.toLowerCase());
     if (!id) {
       const pid = prev[i], old = pid && st.p[pid];
       if (old && !used.has(pid) && !lower.includes(old.name.toLowerCase()) &&
-        confirm(`«${nm}» — это ${old.name} с новым именем?\n\nОК — да, тот же игрок: статистика и рекорды сохранятся.\nОтмена — это новый игрок.`)) { id = pid; old.name = nm; }
+        confirm(`«${nm}» — это ${old.name} с новым именем?\n\nОК — да, тот же игрок: статистика и рекорды сохранятся.\nОтмена — это новый игрок.`)) { id = pid; old.name = nm; if (pid === me.id) { me.name = nm; LS.set('me', me); } }
       else { id = newPid(); st.p[id] = { name: nm, g: 0, w: 0, best: 0, yz: 0, pts: 0 }; }
     }
     used.add(id); return id;
@@ -411,12 +428,79 @@ function renderRecords() {
   const st = ST();
   const top = st.top.slice(0, 10).map((x, i) => `<li><b>${i + 1}</b><span>${esc(pname(st, x.id, x.n))}<small>${MODE[x.m] || ''} · ${new Date(x.d).toLocaleDateString('ru')}</small></span><em>${x.s}</em></li>`).join('');
   const ps = Object.entries(st.p).filter(([, r]) => r.g > 0).sort((a, b) => b[1].w - a[1].w || b[1].best - a[1].best);
-  const rows = ps.map(([id, r]) => `<tr><td class="rn">${r.bot ? `🤖 ${esc(r.name)} <small>${LVN[r.bot] || ''}</small>` : `<button data-ren="${esc(id)}">${esc(r.name)}${r.me ? ' <small>это ты</small>' : ''} <i>✎</i></button>`}</td><td>${r.g}</td><td>${r.w}</td><td>${r.best}</td><td>${Math.round(r.pts / r.g)}</td><td>${r.yz}</td></tr>`).join('');
+  const rows = ps.map(([id, r]) => `<tr><td class="rn">${r.bot ? `🤖 ${esc(r.name)} <small>${LVN[r.bot] || ''}</small>` : `<button data-ren="${esc(id)}">${id === ME().id ? avHtml(ME().av, r.name, 'rav') : ''}${esc(r.name)}${r.me || id === ME().id ? ' <small>это ты</small>' : ''} <i>✎</i></button>`}</td><td>${r.g}</td><td>${r.w}</td><td>${r.best}</td><td>${Math.round(r.pts / r.g)}</td><td>${r.yz}</td></tr>`).join('');
   $('#recBody').innerHTML = ps.length ? `<div class="lbl">Лучшие партии</div><ol class="rank top">${top}</ol>
     <div class="lbl">Игроки</div><div class="rtw"><table class="rt"><thead><tr><th>Игрок</th><th>Игр</th><th>Побед</th><th>Рекорд</th><th>Сред.</th><th>ЕЦЦЫ</th></tr></thead><tbody>${rows}</tbody></table></div>
     <p class="note">Счёт привязан к игроку, а не к нику. Нажми на имя, чтобы переименовать. Если переименовать в имя другого игрока — профили объединятся.</p>`
     : '<p class="note" style="text-align:center;margin:20px 0">Пока пусто. Сыграй партию — здесь появятся рекорды.</p>';
 }
+/* ---------- перенос счёта из старой версии (ключ wins: «имя|имя» → победы по именам) ---------- */
+(function migrateWins() {
+  if (LS.get('stats', null) || LS.get('winsMoved', false)) return;
+  const old = LS.get('wins', null); if (!old || typeof old !== 'object') return;
+  const st = ST(), byName = {};
+  const pid = nm => { const k = nm.trim().toLowerCase(); if (!byName[k]) byName[k] = Object.keys(st.p).find(id => st.p[id].name.toLowerCase() === k) || newPid(); return byName[k]; };
+  Object.values(old).forEach(rec => {
+    if (!rec || !rec.names) return;
+    const names = Object.keys(rec.names); if (names.length < 2) return;
+    const g = Array.isArray(rec.games) ? rec.games.length : 0;
+    const ids = names.map(nm => { const id = pid(nm); st.p[id] = Object.assign({ name: nm.slice(0, 14), g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[id]); return id; });
+    let won = 0;
+    names.forEach((nm, i) => { const w = rec.names[nm] | 0; won += w; st.p[ids[i]].g += g; st.p[ids[i]].w += w; });
+    const key = ids.slice().sort().join('|'), h = st.h[key] = Object.assign({ w: {}, d: 0, g: 0, t: Date.now() }, st.h[key]);
+    names.forEach((nm, i) => { h.w[ids[i]] = (h.w[ids[i]] || 0) + (rec.names[nm] | 0); });
+    h.g += g; h.d += Math.max(0, g - won);
+    if (Array.isArray(rec.games)) st.seen = st.seen.concat(rec.games).slice(-300);
+  });
+  // в полях «Один телефон» — те же профили, чтобы счёт продолжился
+  const n = LS.get('names', []); if (n.length) LS.set('slots', n.map(nm => byName[String(nm).trim().toLowerCase()] || null));
+  LS.set('stats', st); LS.set('winsMoved', true);
+})();
+/* ---------- экран профиля ---------- */
+function renderMeBtn() { const me = ME(); $('#meBtn').innerHTML = avHtml(me.av, me.name, 'mav'); }
+function myStats() {
+  const st = ST(), me = ME(), mine = Object.entries(st.p).filter(([id, r]) => id === me.id || r.me).map(([, r]) => r);
+  const t = mine.reduce((a, r) => { ['g', 'w', 'yz', 'pts'].forEach(f => a[f] += r[f] || 0); a.best = Math.max(a.best, r.best || 0); return a; }, { g: 0, w: 0, yz: 0, pts: 0, best: 0 });
+  const ids = new Set([me.id, ...Object.keys(st.p).filter(k => st.p[k].me)]);
+  t.top = st.top.filter(x => ids.has(x.id)).slice(0, 5);
+  return t;
+}
+function renderProfile() {
+  const me = ME(), t = myStats(), u = unl();
+  $('#profAv').innerHTML = avHtml(me.av, me.name, 'bav');
+  $('#profRm').hidden = !me.av;
+  $('#profName').value = me.name;
+  const c = (n, l) => `<div class="pst"><b>${n}</b><span>${l}</span></div>`;
+  $('#profStats').innerHTML = c(t.g, 'партий') + c(t.w, 'побед') + c(t.g ? Math.round(t.w / t.g * 100) + '%' : '—', 'побед, %') +
+    c(t.best || '—', 'рекорд') + c(t.g ? Math.round(t.pts / t.g) : '—', 'в среднем') + c(t.yz, 'ЕЦЦЫ');
+  $('#profBots').innerHTML = LEVELS.map(([lv, n]) => c(u[lv] | 0, n.toLowerCase())).join('');
+  $('#profDice').textContent = DICE.filter(isOpen).length + ' из ' + DICE.length;
+  $('#profTop').innerHTML = t.top.length ? t.top.map((x, i) => `<li><b>${i + 1}</b><span>${MODE[x.m] || ''}<small>${new Date(x.d).toLocaleDateString('ru')}</small></span><em>${x.s}</em></li>`).join('') : '<p class="note" style="text-align:center;margin:8px 0">Сыграй партию — здесь появятся твои лучшие результаты.</p>';
+}
+function saveProfName() {
+  const nm = $('#profName').value.trim().slice(0, 14); if (!nm) { $('#profName').value = ME().name; return; }
+  if (nm === ME().name) return;
+  setMe({ name: nm }); LS.set('name', nm); LS.set('botName', nm);
+  const n = LS.get('names', []), sl = LS.get('slots', []); const k = sl.indexOf(ME().id); if (k >= 0 && n[k] != null) { n[k] = nm; LS.set('names', n); }
+  renderMeBtn(); renderSetup(); toast('Имя сохранено');
+}
+// Фото → квадрат 112×112 JPEG (~5 КБ): влезает в базу и быстро грузится у соперников
+function loadAvatar(file) {
+  saveProfName();
+  if (!file || !/^image\//.test(file.type)) { toast('Нужна картинка'); return; }
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const S2 = 112, cv = document.createElement('canvas'); cv.width = cv.height = S2;
+    const k = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - k) / 2, sy = (img.naturalHeight - k) / 2.6;
+    cv.getContext('2d').drawImage(img, sx, Math.max(0, sy), k, k, 0, 0, S2, S2);
+    URL.revokeObjectURL(url);
+    let d = cv.toDataURL('image/jpeg', .82); if (d.length > 15000) d = cv.toDataURL('image/jpeg', .6);
+    setMe({ av: d }); renderProfile(); renderMeBtn(); pushAv(); toast('Аватарка обновлена');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Не удалось открыть фото'); };
+  img.src = url;
+}
+function pushAv() { if (S && S.mode === 'net' && NET.code && net) { net.setAv(NET.code, ME().av).catch(e => console.warn('av', e)); renderPlayers(); } else if (S) renderPlayers(); }
 function renameProfile(id) {
   const st = ST(), r = st.p[id]; if (!r) return;
   const nm = (prompt('Новое имя для «' + r.name + '»', r.name) || '').trim().slice(0, 14);
@@ -426,6 +510,7 @@ function renameProfile(id) {
     if (!confirm(`Игрок «${st.p[other].name}» уже есть. Объединить их в одного? Статистика сложится.`)) return;
     const a = st.p[other], b = r; ['g', 'w', 'yz', 'pts'].forEach(f => a[f] = (a[f] || 0) + (b[f] || 0)); a.best = Math.max(a.best || 0, b.best || 0); if (b.me) a.me = 1;
     delete st.p[id];
+    if (id === ME().id) { const me = ME(); me.id = other; me.name = st.p[other].name; LS.set('me', me); }
     st.top.forEach(x => { if (x.id === id) x.id = other; });
     const H = {};
     Object.entries(st.h).forEach(([k, h]) => {
@@ -436,7 +521,7 @@ function renameProfile(id) {
     st.h = H;
     ['slots', 'botSlot'].forEach(k => LS.set(k, LS.get(k, []).map(x => x === id ? other : x)));
     toast('Профили объединены');
-  } else { r.name = nm; toast('Переименовано'); }
+  } else { r.name = nm; if (id === ME().id) { const me = ME(); me.name = nm; LS.set('me', me); } toast('Переименовано'); }
   LS.set('stats', st); renderRecords();
 }
 
@@ -544,7 +629,9 @@ function enterRoom(code, uid, raw) {
   S = Object.assign(n || fresh([null, null], 'net', code), { mode: 'net', room: code });
   lastRollSeen = S.rollId; hist = []; start();
   if (S.over) finish();
-  NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, conn: onConn, error: e => console.warn(e) });
+  NET.av = {};
+  NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, av: a => { NET.av = a || {}; if (S && S.mode === 'net') renderPlayers(); }, conn: onConn, error: e => console.warn(e) });
+  net.setAv(code, ME().av).catch(e => console.warn('av', e));
   if (location.search) history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('sep') ? '?sep' : ''));
 }
 function stopNet() { if (NET.off) { try { NET.off(); } catch (e) {} } NET.off = null; NET.code = null; NET.peerOn = false; NET.pres = {}; $('#chatOv').classList.remove('show'); }
@@ -674,7 +761,8 @@ function renderSetup() {
   $('#setup').style.display = 'flex'; $('#game').style.display = 'none'; hero();
   const g = LS.get('game', null); $('#resumeBtn').style.display = g && !g.over && valid(g) ? 'block' : 'none';
   const n = LS.get('names', []); renderPlist(n.length >= 2 ? n.slice(0, 4) : [n[0] || '', n[1] || '']);
-  $('#nn').value = LS.get('name', ''); $('#bn').value = LS.get('botName', '') || n[0] || '';
+  $('#nn').value = LS.get('name', '') || ME().name; $('#bn').value = LS.get('botName', '') || ME().name || n[0] || '';
+  renderMeBtn();
   renderBotForm(); renderSeats();
   const st = ST(), hs = Object.entries(st.h).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 3);
   const box = $('#winsBox'); box.classList.toggle('show', hs.length > 0);
@@ -685,7 +773,7 @@ function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button t
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
   $('#skins').innerHTML = SKINS.map(([id, n, c]) => `<button data-skin="${id}" class="${cfg.skin === id ? 'on' : ''}"><i style="background:${c}"></i>${n}</button>`).join('');
-  $('#emoPick').innerHTML = EMO.map((e, i) => `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
+  $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
   const u = unl();
   $('#dicePick').innerHTML = DICE.map(d => { const open = isOpen(d, u), on = cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
@@ -698,10 +786,10 @@ let reactTab = 'e';
 const renderReactBar = () => {
   const tab = (id, n) => `<button type="button" data-rtab="${id}" class="${reactTab === id ? 'on' : ''}">${n}</button>`;
   const list = reactTab === 's' ? SND : MEME, kind = reactTab === 's' ? 'snd' : 'meme';
-  $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : ' snd'}">` +
-    (reactTab === 'e' ? cfg.emo.map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
+  $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${tab('t', 'Стикеры')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : reactTab === 't' ? ' stk' : ' snd'}">` +
+    (reactTab === 'e' || reactTab === 't' ? (reactTab === 't' ? STK : cfg.emo.filter(i => !STK.includes(i))).map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
       : list.map(([ic, n], i) => `<button type="button" data-${kind}="${i}" aria-label="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')) + '</div>' +
-    (reactTab !== 'e' && (!cfg.sound || !cfg.sndReact) ? `<div class="rnote">${!cfg.sound ? 'Звук выключен в настройках' : 'Чужие звуковые реакции выключены — у тебя они не играют'}</div>` : '');
+    (reactTab !== 'e' && reactTab !== 't' && (!cfg.sound || !cfg.sndReact) ? `<div class="rnote">${!cfg.sound ? 'Звук выключен в настройках' : 'Чужие звуковые реакции выключены — у тебя они не играют'}</div>` : '');
 };
 
 document.addEventListener('click', e => {
@@ -711,6 +799,10 @@ document.addEventListener('click', e => {
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
   else if (d.act === 'records') { renderRecords(); $('#recOv').classList.add('show'); }
+  else if (d.act === 'profile') { renderProfile(); $('#profOv').classList.add('show'); }
+  else if (d.act === 'closeProf') { saveProfName(); $('#profOv').classList.remove('show'); }
+  else if (d.act === 'avPick') $('#avFile').click();
+  else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
   else if (d.skin) { cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); }
@@ -770,6 +862,9 @@ $('#botForm').addEventListener('submit', e => {
 $('#nn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invite ? join(invite) : host(); } });
 $('#resumeBtn').addEventListener('click', () => { const g = LS.get('game', null); if (!g || !valid(g)) return; S = g; hist = []; start(); });
 $('#hostBtn').addEventListener('click', host);
+$('#avFile').addEventListener('change', e => { loadAvatar(e.target.files[0]); e.target.value = ''; });
+$('#profName').addEventListener('change', saveProfName);
+$('#profName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 $('#inviteBtn').addEventListener('click', () => join(invite));
 $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value = ''; history.replaceState(null, '', location.pathname); });
 $('#netForm').addEventListener('submit', e => { e.preventDefault(); join($('#code').value); });
@@ -782,18 +877,33 @@ $('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar'
 $('#startBtn').addEventListener('click', startLobby);
 $('#chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('#chatIn').value); });
 $('#quick').innerHTML = QUICK.map((q, i) => `<button type="button" data-quick="${i}">${esc(q)}</button>`).join('');
-document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'chatOv') o.classList.remove('show'); }));
+document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'chatOv') o.classList.remove('show'); if (e.target === o && o.id === 'profOv') { saveProfName(); o.classList.remove('show'); } }));
 const toMenu = () => {
   clearTimeout(botT);
   $('#setOv').classList.remove('show'); $('#endOv').classList.remove('show'); $('#reactBar').hidden = true;
   if (S && S.mode === 'net') LS.set('room', null);
-  stopNet(); S = null; renderSetup(); scrollTo(0, 0);
+  stopNet(); S = null; renderSetup(); syncScrollLock(); scrollTo(0, 0);
 };
 $('#menuBtn').addEventListener('click', toMenu); $('#endMenu').addEventListener('click', toMenu);
 $('#againBtn').addEventListener('click', () => {
   $('#endOv').classList.remove('show');
   const v = S.v, first = ((S.first || 0) + 1) % S.players.length; S = Object.assign(fresh(S.players, S.mode, S.room), { cur: first, first, v: v + 1, started: true }); hist = []; sel = null; lastRollSeen = 0; syncDice(); render(); save(); botKick();
 });
+/* ---------- пока открыта шторка, главный экран под ней не прокручивается ---------- */
+let lockY = null;
+function syncScrollLock() {
+  const open = !!document.querySelector('.ov.show');
+  if (open && lockY === null) {
+    lockY = scrollY; const b = document.body.style;
+    b.position = 'fixed'; b.top = -lockY + 'px'; b.left = '0'; b.right = '0'; b.width = '100%';
+  } else if (!open && lockY !== null) {
+    const b = document.body.style, y = lockY; lockY = null;
+    b.position = b.top = b.left = b.right = b.width = ''; scrollTo(0, y);
+  }
+}
+new MutationObserver(syncScrollLock).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+// касание по затемнённому фону шторки не должно тянуть страницу
+document.addEventListener('touchmove', e => { if (e.target.classList && e.target.classList.contains('ov')) e.preventDefault(); }, { passive: false });
 try { matchMedia('(prefers-color-scheme:light)').addEventListener('change', applySkin); } catch (e) {}
 
 /* ---------- PWA: service worker, обновления, установка ---------- */

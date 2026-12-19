@@ -108,6 +108,12 @@ export function react(code, e, k = 'e') {
   return set(r(code + '/react'), { e, k, by: auth.currentUser.uid, t: serverTimestamp() });
 }
 
+// Аватарка игрока в комнате (маленький JPEG data:URL) или null — убрать.
+export function setAv(code, av) {
+  const p = r(code + '/av/' + auth.currentUser.uid);
+  return av ? set(p, av) : remove(p);
+}
+
 // Сообщение в чат комнаты.
 export function say(code, name, x) {
   return push(r(code + '/chat'), { by: auth.currentUser.uid, n: name, x, t: serverTimestamp() });
@@ -123,6 +129,7 @@ export function watch(code, h) {
     onValue(r(code + '/react'), s => h.react(s.val()), () => {}),
     onChildAdded(query(r(code + '/chat'), limitToLast(60)), s => h.chat && h.chat(s.key, s.val()), () => {}),
     onValue(r(code + '/hostUid'), s => h.host && h.host(s.val()), () => {}),
+    onValue(r(code + '/av'), s => h.av && h.av(s.val()), () => {}),
     onValue(ref(db, '.info/connected'), s => {
       const on = s.val() === true;
       h.conn(on);

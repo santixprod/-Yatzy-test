@@ -110,7 +110,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 </style>
 <div id="setup">
   <section class="hero">
-    <div class="hbar"><button class="icon" data-act="settings" aria-label="Настройки"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div class="hbar"><button class="icon me" id="meBtn" data-act="profile" aria-label="Профиль"></button><button class="icon" data-act="settings" aria-label="Настройки"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     <div class="title"><div class="logo"><span>Е</span><span>Ц</span><span>Ц</span><span>Ы</span></div><div class="by">by <b>Santix</b> <span class="testtag">ТЕСТ</span></div></div>
     <div class="stage" id="stage"></div>
     <div class="tapme">Нажми на кубики</div>
@@ -152,7 +152,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     </form>
     <button class="btn ghost" type="button" id="resumeBtn" style="margin-top:12px;display:none">Продолжить партию</button>
     <div class="wins" id="winsBox"></div>
-    <button class="btn ghost" type="button" data-act="records" style="margin-top:12px">🏆 Рекорды и игроки</button>
+    <div class="row2" style="margin-top:12px"><button class="btn ghost" type="button" data-act="profile">👤 Профиль</button><button class="btn ghost" type="button" data-act="records">🏆 Рекорды</button></div>
     <div class="info" id="installBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><div style="flex:1"><b>Поставь игру на телефон</b><span id="installTxt"></span><div class="row" style="margin-top:10px"><button class="btn" type="button" id="installBtn" style="min-height:44px;font-size:15px;width:auto" hidden>Установить</button><button class="btn ghost" type="button" id="installX" style="min-height:44px;font-size:15px;width:auto">Понятно</button></div></div></div>
   </section>
 </div>
@@ -235,7 +235,7 @@ tr.total td{background:var(--ink);color:var(--bg);font-weight:800;font-size:18px
 <style>
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .ov.show{display:flex}
-.sheet{width:100%;max-width:560px;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 18px max(24px,env(safe-area-inset-bottom));max-height:90svh;overflow:auto;animation:up .28s cubic-bezier(.2,.9,.3,1)}
+.sheet{width:100%;max-width:560px;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 18px max(24px,env(safe-area-inset-bottom));max-height:90svh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;animation:up .28s cubic-bezier(.2,.9,.3,1)}
 .sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 @keyframes up{from{transform:translateY(60px);opacity:0}}
 .sheet h2{font-family:Unbounded,sans-serif;font-size:22px;margin:0 0 14px}
@@ -261,6 +261,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 </style>
 <div class="ov" id="setOv"><div class="sheet">
   <h2>Настройки</h2>
+  <button class="opt" data-act="profile">👤 Профиль и аватарка <span style="color:var(--mute)">›</span></button>
   <button class="opt" data-tg="sound">Звук <span class="sw"></span></button>
   <button class="opt" data-tg="sndReact">Звуковые реакции соперников <span class="sw"></span></button>
   <button class="opt" data-tg="loud" id="loudOpt">Звук в беззвучном режиме iPhone <span class="sw"></span></button>
@@ -293,6 +294,21 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn ghost" data-act="closeChat" style="margin-top:10px">Закрыть</button>
 </div></div>
 <div class="bubble" id="bubble"></div>
+<div class="ov" id="profOv"><div class="sheet">
+  <h2>Профиль</h2>
+  <div class="prof">
+    <button type="button" class="avpick" data-act="avPick" aria-label="Загрузить аватарку"><span id="profAv"></span><i>📷</i></button>
+    <div class="pname"><label for="profName">Имя</label><input id="profName" maxlength="14" autocomplete="nickname" placeholder="Твоё имя">
+      <div class="avbtns"><button type="button" class="lnk" data-act="avPick">Загрузить фото</button><button type="button" class="lnk" id="profRm" data-act="avRm">Убрать</button></div></div>
+  </div>
+  <input type="file" id="avFile" accept="image/*" hidden>
+  <div class="lbl">Статистика</div><div class="pgrid" id="profStats"></div>
+  <div class="lbl">Победы над ботами</div><div class="pgrid" id="profBots"></div>
+  <div class="lbl">Цвета кубиков открыто: <em id="profDice"></em></div>
+  <div class="lbl">Мои лучшие партии</div><ol class="rank top" id="profTop"></ol>
+  <p class="note">Аватарку видят соперники в игре по сети. Статистика хранится на этом устройстве.</p>
+  <div class="row2"><button class="btn ghost" type="button" data-act="records">🏆 Все рекорды</button><button class="btn" type="button" data-act="closeProf">Готово</button></div>
+</div></div>
 <div class="ov" id="recOv"><div class="sheet">
   <h2>Рекорды</h2>
   <div id="recBody"></div>
@@ -413,8 +429,27 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 .dpick i b:nth-child(1){grid-area:1/1}.dpick i b.c{grid-area:2/2;background:var(--p1,var(--acc))}.dpick i b:nth-child(3){grid-area:3/3}
 .gift{display:block;margin:0 auto 14px;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--good) 18%,var(--panel));border:1px solid var(--good);font-weight:800;cursor:pointer}
 .gift small{display:block;font-size:12px;color:var(--mute)}
-.rtabs{grid-template-columns:repeat(3,1fr)}
+.rtabs{grid-template-columns:repeat(4,1fr)}
+.rgrid.stk{grid-template-columns:repeat(3,1fr);gap:6px}.rgrid.stk button{height:96px;font-size:72px}
 #setOv{z-index:22}
+#profOv,#recOv{z-index:23}
+.hbar{justify-content:space-between}
+.hbar .icon.me{padding:0;overflow:hidden;border-radius:50%}
+.mav{width:100%;height:100%;object-fit:cover;display:grid;place-items:center;font-weight:900;font-size:18px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row2 .btn{margin:0}
+.prof{display:flex;gap:16px;align-items:center;margin:0 0 6px}
+.avpick{position:relative;flex:none;width:96px;height:96px;border-radius:50%;padding:0}
+.avpick i{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-style:normal;font-size:16px;border:3px solid var(--bg)}
+.bav{width:96px;height:96px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);font:900 38px Unbounded,sans-serif;color:var(--mute)}
+.pname{flex:1;min-width:0}.pname label{font-size:12px;font-weight:800;color:var(--mute)}
+.pname input{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:800 17px Manrope,sans-serif}
+.avbtns{display:flex;gap:14px}.lnk{font-weight:800;font-size:13px;color:var(--acc);padding:4px 0}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px}
+.pst{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.pst b{display:block;font:900 20px Unbounded,sans-serif}.pst span{font-size:11px;font-weight:800;color:var(--mute)}
+.pl.hasav{justify-content:flex-start}.pl .pav{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none}.pl.hasav .sc{margin-left:auto}
+#game[data-n="3"] .pl .pav,#game[data-n="4"] .pl .pav{display:none}
+.rav{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:6px;display:inline-grid;place-items:center;font-size:11px;background:var(--line)}
 .rnote{font-size:12px;color:var(--mute);font-weight:700;text-align:center;padding:2px 4px}
 </style>
 <canvas id="confetti"></canvas>
