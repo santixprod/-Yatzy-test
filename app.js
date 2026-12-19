@@ -387,6 +387,10 @@ function resolveLocal(names, prev) {
     }
     used.add(id); return id;
   });
+  // пустой профиль «я» ещё ни разу не играл — значит я это первый игрок
+  if (ids[0] !== me.id && !((st.p[me.id] || {}).g)) {
+    delete st.p[me.id]; me.id = ids[0]; me.name = st.p[ids[0]].name; LS.set('me', me);
+  }
   LS.set('stats', st); return ids;
 }
 function finish() {
