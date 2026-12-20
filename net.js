@@ -2,7 +2,7 @@
 // Этот модуль грузится только когда нужен сетевой режим, поэтому «Один телефон» работает без интернета.
 import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, GoogleAuthProvider, linkWithPopup, signInWithPopup, signInWithCredential } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getDatabase, ref, get, set, push, remove, runTransaction, onValue, onChildAdded, onDisconnect, serverTimestamp, query, limitToLast } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 const app = initializeApp(firebaseConfig);
@@ -231,23 +231,39 @@ export async function signUp(email, pass) {
   return { uid: auth.currentUser.uid, email: auth.currentUser.email };
 }
 function dropPresence() { if (meOff) { meOff(); meOff = null; } }
-export async function signIn(email, pass) {
+// Сменить игрока на аккаунт (вход на другом устройстве). Друзья анонимного игрока этого устройства переезжают в аккаунт.
+async function switchTo(doSign) {
   const old = await ready();
   await online();
-  const fr = Object.keys((await get(ref(db, 'friends/' + old))).val() || {});
+  const anon = auth.currentUser.isAnonymous;
+  const fr = anon ? Object.keys((await get(ref(db, 'friends/' + old))).val() || {}) : [];
   const link = (a, on) => Promise.all(fr.map(fid => (on
     ? Promise.all([set(ref(db, 'friends/' + a + '/' + fid), true), set(ref(db, 'friends/' + fid + '/' + a), true)])
     : Promise.all([remove(ref(db, 'friends/' + fid + '/' + a)), remove(ref(db, 'friends/' + a + '/' + fid))])).catch(() => {})));
   // связи анонимного игрока снимаем, пока мы ещё он (после входа прав на это уже не будет)
-  const anon = auth.currentUser.isAnonymous;
-  if (anon) await link(old, false);
+  await link(old, false);
   let res;
-  try { res = await signInWithEmailAndPassword(auth, email, pass); }
-  catch (e) { if (anon) await link(old, true); throw errCode(e); }
+  try { res = await doSign(); }
+  catch (e) { await link(old, true); throw errCode(e); }
   const uid = res.user.uid; uidP = Promise.resolve(uid);
   if (uid !== old) dropPresence();
-  if (anon) await link(uid, true);
-  return { uid, email: res.user.email };
+  await link(uid, true);
+  return { uid, email: res.user.email, name: res.user.displayName || '' };
+}
+export const signIn = (email, pass) => switchTo(() => signInWithEmailAndPassword(auth, email, pass));
+// Google: новый аккаунт привязываем к текущему игроку (uid тот же), существующий — обычный вход
+export async function google() {
+  await ready();
+  const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+  if (auth.currentUser.isAnonymous) {
+    try { const r = await linkWithPopup(auth.currentUser, prov); return { uid: r.user.uid, email: r.user.email, name: r.user.displayName || '' }; }
+    catch (e) {
+      if (e.code !== 'auth/credential-already-in-use') throw errCode(e);
+      const cred = GoogleAuthProvider.credentialFromError(e);
+      return switchTo(() => signInWithCredential(auth, cred));
+    }
+  }
+  return switchTo(() => signInWithPopup(auth, prov));
 }
 export async function signOutAcc() {
   await ready();

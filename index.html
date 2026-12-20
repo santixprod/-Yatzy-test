@@ -27,6 +27,12 @@
 :root[data-skin=sakura]{color-scheme:light;--bg:#fff0f5;--panel:#fff;--line:#f6d3e1;--ink:#3a1027;--mute:#9a6a80;--acc:#e8467f;--acc2:#ff9eb8;--felt:#f37aa6;--felt2:#b8326a;--die:#fff;--pip:#3a1027;--good:#2e9d6a}
 :root[data-skin=royal]{color-scheme:dark;--bg:#0e1430;--panel:#172048;--line:#26326a;--ink:#f6efd9;--mute:#a7a9c4;--acc:#e0b84c;--acc2:#ffdf8a;--felt:#1b2a66;--felt2:#0a1233;--die:#fffaf0;--pip:#14204a;--good:#7fd6a8}
 :root[data-skin=cyber]{color-scheme:dark;--bg:#07081a;--panel:#10122e;--line:#232659;--ink:#e9fbff;--mute:#8a93c4;--acc:#00e5ff;--acc2:#ff2bd6;--felt:#1a0f4a;--felt2:#05061a;--die:#ffffff;--pip:#07081a;--good:#39ff14}
+:root[data-skin=ocean]{color-scheme:dark;--bg:#0b1d26;--panel:#11303d;--line:#1d4555;--ink:#e6fbff;--mute:#8fb6c3;--acc:#2ee6c5;--acc2:#ffd36b;--felt:#0e6e8c;--felt2:#063244;--die:#ffffff;--pip:#0b2a36;--good:#2ee6a0}
+:root[data-skin=lavender]{color-scheme:light;--bg:#f5f1ff;--panel:#fff;--line:#e3dbf7;--ink:#231a3d;--mute:#7c719a;--acc:#7b5cff;--acc2:#ff9f43;--felt:#8f7bea;--felt2:#4f3aa8;--die:#fff;--pip:#231a3d;--good:#22a06b}
+:root[data-skin=xmas]{color-scheme:dark;--bg:#0f1f19;--panel:#173027;--line:#24473a;--ink:#fff7ea;--mute:#a9c2b5;--acc:#ff4d4d;--acc2:#ffd166;--felt:#b3202e;--felt2:#5c0d16;--die:#fffaf2;--pip:#1b3a2e;--good:#5fe39b}
+:root[data-skin=forest]{color-scheme:dark;--bg:#121a12;--panel:#1b281b;--line:#2b3d2a;--ink:#eef6e6;--mute:#9db09a;--acc:#9be15d;--acc2:#ffc857;--felt:#2f5d2a;--felt2:#132a12;--die:#fbf8ef;--pip:#1c2a1b;--good:#7fe06a}
+:root[data-skin=coffee]{color-scheme:light;--bg:#f6efe8;--panel:#fffaf5;--line:#e6d8ca;--ink:#2b1b12;--mute:#80695a;--acc:#b5651d;--acc2:#e0a458;--felt:#6f4a33;--felt2:#3b2418;--die:#fffaf3;--pip:#2b1b12;--good:#3f8f5a}
+:root[data-skin=midnight]{color-scheme:dark;--bg:#000;--panel:#0d0d10;--line:#1e1e24;--ink:#f2f2f7;--mute:#8a8a96;--acc:#5e8bff;--acc2:#b388ff;--felt:#121428;--felt2:#000;--die:#f5f5f7;--pip:#000;--good:#30d158}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;transition:background .3s}
@@ -95,6 +101,69 @@ button{cursor:pointer;border:0;background:none;padding:0}
 #collOv,#accOv{z-index:24}
 .accerr{margin:4px 2px 10px;color:#e5484d;font-weight:700;font-size:14px}
 #accOn .acard{cursor:default}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.gbtn.wait{opacity:.6}
+.orl{display:flex;align-items:center;gap:10px;margin:14px 2px;color:var(--mute);font-size:13px;font-weight:700}.orl::before,.orl::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* профиль 2.0 */
+.phero{position:relative;margin:2px 0 12px;padding:20px 16px 14px;border-radius:24px;color:#fff;display:grid;justify-items:center;gap:6px;text-align:center;overflow:hidden;
+  background:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.22),transparent 55%),linear-gradient(140deg,var(--felt),var(--felt2))}
+.phero::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px);pointer-events:none}
+.phero > *{position:relative;z-index:1}
+.phero .avpick{width:100px;height:100px}.phero .bav{width:100px;height:100px;border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.phero .avpick i{border-color:var(--felt2)}
+#profName{width:min(100%,280px);text-align:center;background:transparent;border:2px dashed transparent;border-radius:14px;color:#fff;font:900 22px Unbounded,sans-serif;padding:6px 10px;margin:4px 0 0}
+#profName:focus{outline:none;border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.15)}
+.pacc{font-size:12px;font-weight:800;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.16);backdrop-filter:blur(6px)}
+.phero .avbtns{justify-content:center}.phero .lnk{color:rgba(255,255,255,.85)}
+.pcta{display:grid;gap:8px;padding:16px;border-radius:20px;background:var(--panel);border:1px solid var(--line);margin:0 0 12px;text-align:center}
+.pcta b{font-size:16px}.pcta span{font-size:13px;color:var(--mute);font-weight:600;line-height:1.35}
+.pcta .btn{margin-top:4px}.pcta .lnk{justify-self:center}
+.pwin{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--panel);border:1px solid var(--line);margin-bottom:8px}
+.ring{--p:0;width:96px;height:96px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--panel) 76%,transparent 77% 100%),conic-gradient(var(--good) calc(var(--p)*1%),var(--line) 0)}
+.ring b{font:900 19px/1 Unbounded,sans-serif}.ring small{font-size:11px;font-weight:800;color:var(--mute)}
+.pwt b{display:block;font:900 30px/1.1 Unbounded,sans-serif}.pwt span{font-size:13px;font-weight:700;color:var(--mute)}
+.pgrid .pst{position:relative;padding:12px 6px 10px}.pst i{display:block;font-style:normal;font-size:18px;margin-bottom:2px}
+.pbots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pbots div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.pbots i{width:10px;height:10px;border-radius:50%;background:var(--c)}.pbots b{font:900 18px Unbounded,sans-serif;justify-self:end}.pbots span{grid-column:1/3;font-size:11px;font-weight:800;color:var(--mute)}
+
+/* коллекция 2.0: без полос прогресса, один блок «как открыть» */
+.ctabs button em{font-style:normal;font-size:11px;opacity:.6;margin-left:3px}
+.cinfo{position:relative;display:grid;gap:2px;padding:10px 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);margin:0 0 12px;min-height:42px;align-content:center;overflow:hidden}
+.cinfo span{font-size:12.5px;color:var(--mute);font-weight:700;line-height:1.35}
+.cinfo.show{grid-template-columns:1fr auto;border-color:var(--acc);animation:up .2s}
+.cinfo.show b{grid-column:1;font-size:15px}.cinfo.show span{grid-column:1;color:var(--ink);opacity:.8}.cinfo.show em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font:900 15px Unbounded,sans-serif;color:var(--acc)}
+.cinfo.show i{position:absolute;left:0;bottom:0;height:3px;width:var(--w);background:var(--acc)}
+#collOv .dpick,#collOv .skins,#collOv .apick{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#collOv .dpick button,#collOv .skins button,#collOv .apick button{position:relative;padding:12px 2px 10px;border-radius:16px;gap:6px;font-size:12px}
+#collOv .dpick button.lock,#collOv .skins button.lock,#collOv .apick button.lock{opacity:.62;border-style:dashed}
+#collOv .dpick button.lock i,#collOv .skins button.lock i,#collOv .apick button.lock span{filter:saturate(.6)}
+#collOv u{position:absolute;top:4px;right:5px;text-decoration:none;font-size:11px}
+#collOv .dpick button.on,#collOv .skins button.on,#collOv .apick button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+#collOv .dpick button,#collOv .skins button,#collOv .apick button{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px}
+#collOv .apick span{font-size:30px}
+#collOv .skins i{width:40px;height:40px;border-radius:12px}
+#collOv .dpick i{width:40px;height:40px}
+
+/* приветственный экран */
+.ov.wel{align-items:stretch;background:linear-gradient(160deg,var(--felt),var(--felt2));backdrop-filter:none}
+.welc{width:100%;max-width:460px;margin:auto;padding:max(28px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));color:#fff;text-align:center;animation:up .4s cubic-bezier(.2,.9,.3,1.1);overflow:auto;max-height:100svh;box-sizing:border-box}
+.wlogo{position:relative;height:96px;margin:6px auto 4px;width:150px}
+.wd{position:absolute;top:8px;left:18px;font-size:82px;line-height:1;transform:rotate(-14deg);filter:drop-shadow(0 8px 14px rgba(0,0,0,.35));animation:wbob 3s ease-in-out infinite}
+.wd.w2{left:66px;top:-4px;transform:rotate(12deg);animation-delay:-1.5s}
+@keyframes wbob{50%{translate:0 -8px}}
+.welc h1{font:900 54px/1 Unbounded,sans-serif;margin:8px 0 2px;letter-spacing:.02em;text-shadow:0 6px 0 rgba(0,0,0,.18)}
+.wsub{margin:0 0 18px;font-weight:700;opacity:.85}.wsub b{color:#ffd36b}
+.wfeat{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px;text-align:left}
+.wfeat li{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+.wfeat i{font-style:normal;font-size:26px;text-align:center}.wfeat b{display:block;font-size:15px}.wfeat small{display:block;font-size:12px;opacity:.85;font-weight:600;line-height:1.3}
+.wname{text-align:left}.wname span{color:rgba(255,255,255,.85)!important}
+.wname input{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:0;background:#fff;color:#121a24;font:800 17px Manrope,sans-serif}
+.welc .btn.ghost{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)}
+.wskip{display:block;margin:14px auto 0;color:#fff!important;opacity:.9;font-size:15px!important}
+.wnote{font-size:12px;opacity:.75;margin:10px 0 0;font-weight:600}
+#welOv{z-index:26}
 </style>
 </head>
 <body>
@@ -376,33 +445,42 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="bubble" id="bubble"></div>
 <div class="ov" id="profOv"><div class="sheet">
-  <h2>Профиль</h2>
-  <div class="prof">
+  <div class="phero">
     <button type="button" class="avpick" data-act="avPick" aria-label="Загрузить аватарку"><span id="profAv"></span><i>📷</i></button>
-    <div class="pname"><label for="profName">Имя</label><input id="profName" maxlength="14" autocomplete="nickname" placeholder="Твоё имя">
-      <div class="avbtns"><button type="button" class="lnk" data-act="avPick">Загрузить фото</button><button type="button" class="lnk" id="profRm" data-act="avRm">Убрать</button></div></div>
+    <input id="profName" maxlength="14" autocomplete="nickname" placeholder="Твоё имя" aria-label="Имя">
+    <div class="pacc" id="profAcc"></div>
+    <div class="avbtns"><button type="button" class="lnk" data-act="avPick">Загрузить фото</button><button type="button" class="lnk" id="profRm" data-act="avRm">Убрать фото</button></div>
   </div>
   <input type="file" id="avFile" accept="image/*" hidden>
-  <div class="lbl">Статистика</div><div class="pgrid" id="profStats"></div>
-  <div class="lbl">Победы над ботами</div><div class="pgrid" id="profBots"></div>
-  <button class="opt" data-act="coll" style="margin-top:14px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
+  <div class="pcta" id="profCta" hidden>
+    <b>☁️ Сохрани прогресс</b>
+    <span>Войди — и профиль, статистика, коллекция и друзья будут на всех твоих устройствах.</span>
+    <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
+    <button type="button" class="lnk" data-act="account">Войти по почте</button>
+  </div>
+  <div class="pwin"><div class="ring" id="profRing"><b id="profPct">—</b><small>побед</small></div><div class="pwt"><b id="profG">0</b><span id="profW"></span></div></div>
+  <div class="pgrid" id="profStats"></div>
+  <div class="lbl">Победы над ботами</div><div class="pbots" id="profBots"></div>
+  <button class="opt" data-act="coll" style="margin-top:12px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
   <div class="lbl">Мои лучшие партии</div><ol class="rank top" id="profTop"></ol>
-  <p class="note" id="profNote">Аватарку видят соперники в игре по сети.</p>
-  <div class="row2"><button class="btn ghost" type="button" data-act="records">🏆 Все рекорды</button><button class="btn" type="button" data-act="closeProf">Готово</button></div>
+  <p class="note" id="profNote"></p>
+  <div class="row2"><button class="btn ghost" type="button" data-act="records">🏆 Рекорды</button><button class="btn" type="button" data-act="closeProf">Готово</button></div>
 </div></div>
 <div class="ov" id="collOv"><div class="sheet">
   <h2>Коллекция <em class="hcnt" id="collCnt"></em></h2>
   <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button></div>
+  <div class="cinfo" id="collInfo"></div>
   <div data-cp="dice"><div class="dpick" id="dicePick"></div></div>
   <div data-cp="skin" hidden><div class="skins" id="skins"></div></div>
-  <div data-cp="react" hidden><div class="apick" id="animPick"></div><p class="note" style="margin:0 4px 10px">Нажми, чтобы посмотреть. Отправить можно в игре по сети: 😊 → «Анимации».</p></div>
-  <div class="lbl" id="collHowL">Как открыть</div><div class="ach" id="collHow"></div>
+  <div data-cp="react" hidden><div class="apick" id="animPick"></div></div>
   <button class="btn" data-act="closeColl" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="accOv"><div class="sheet">
   <h2>Аккаунт</h2>
   <div id="accOut">
     <p class="note" style="margin:0 2px 14px;text-align:left">Один аккаунт на всех устройствах: профиль, аватарка, статистика, рекорды, коллекция и друзья. Войди с той же почтой на телефоне, планшете или компьютере.</p>
+    <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
+    <div class="orl"><span>или по почте</span></div>
     <form id="accForm" novalidate>
       <label class="field"><span>Почта</span><input id="accEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@mail.ru"></label>
       <label class="field"><span>Пароль</span><input id="accPass" type="password" autocomplete="current-password" placeholder="не меньше 6 символов"></label>
@@ -419,6 +497,20 @@ details ul{padding-left:18px;margin:10px 0 0}
     <button class="btn ghost" type="button" id="accOutBtn" style="margin-top:8px;color:var(--bad,#e5484d)">Выйти из аккаунта</button>
   </div>
   <button class="btn" type="button" data-act="closeAcc" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov wel" id="welOv"><div class="welc">
+  <div class="wlogo"><span class="wd">⚂</span><span class="wd w2">⚄</span></div>
+  <h1>ЕЦЦЫ</h1><p class="wsub">by <b>Santix</b></p>
+  <ul class="wfeat">
+    <li><i>🎲</i><span><b>Играй как хочешь</b><small>Вдвоём на одном телефоне, с ботом или по сети до 4 игроков</small></span></li>
+    <li><i>👥</i><span><b>Друзья</b><small>Добавляй по коду и зови в игру одной кнопкой</small></span></li>
+    <li><i>🎁</i><span><b>Коллекция</b><small>Открывай кубики, темы и анимированные реакции</small></span></li>
+  </ul>
+  <label class="field wname"><span>Как тебя зовут?</span><input id="welName" maxlength="14" autocomplete="nickname" placeholder="Имя"></label>
+  <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
+  <button type="button" class="btn ghost" data-act="welMail" style="margin-top:8px">Войти по почте</button>
+  <button type="button" class="lnk wskip" data-act="welSkip">Играть без аккаунта</button>
+  <p class="wnote">С аккаунтом прогресс сохраняется и доступен на всех твоих устройствах.</p>
 </div></div>
 <div class="ov" id="frOv"><div class="sheet">
   <h2>Друзья</h2>

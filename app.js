@@ -44,7 +44,9 @@ if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo 
 const STK = EMO.map((e, i) => e.startsWith('img:') ? i : -1).filter(i => i >= 0);
 // Темы: [id, имя, образец, условие открытия | нет]
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64'],
-  ['sakura', 'Сакура', 'linear-gradient(135deg,#ffd1e3,#ff7eb3)', ['friend', 1]], ['royal', 'Королевская', 'linear-gradient(135deg,#14204a,#d4a537)', ['hard', 3]], ['cyber', 'Кибер', 'linear-gradient(135deg,#0b0d1f,#00f0ff 60%,#ff2bd6)', ['net', 5]]];
+  ['sakura', 'Сакура', 'linear-gradient(135deg,#ffd1e3,#ff7eb3)', ['friend', 1]], ['royal', 'Королевская', 'linear-gradient(135deg,#14204a,#d4a537)', ['hard', 3]], ['cyber', 'Кибер', 'linear-gradient(135deg,#0b0d1f,#00f0ff 60%,#ff2bd6)', ['net', 5]],
+  ['ocean', 'Океан', 'linear-gradient(135deg,#0e6e8c,#2ee6c5)'], ['lavender', 'Лаванда', 'linear-gradient(135deg,#c9bbff,#7b5cff)'], ['xmas', 'Новый год', 'linear-gradient(135deg,#b3202e 50%,#173027 50%)'],
+  ['forest', 'Лес', 'linear-gradient(135deg,#2f5d2a,#9be15d)', ['easy', 2]], ['coffee', 'Кофе', 'linear-gradient(135deg,#3b2418,#e0a458)', ['normal', 2]], ['midnight', 'Полночь', 'linear-gradient(135deg,#000 55%,#5e8bff)', ['hard', 2]]];
 // Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
 const DICE = [
   ['classic', 'Классика', null, '', '', ''],
@@ -77,18 +79,6 @@ const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1];
 // Всё, что открывается достижениями: кубики, темы, анимированные реакции.
 // Анимированные реакции: [id, название, иконка, условие|null, эффект]
 // эффект: t — тип (rain падают, rise всплывают, burst разлетаются, fire салют, drop — одна большая), p — частицы, x — крупная надпись
-// Звук к каждой анимации — синтез, как у звуковых реакций
-const ASND = {
-  salute: () => { for (let b = 0; b < 4; b++) { const d = .2 + b * .42; slide(500, 1700, Math.max(0, d - .28), .26, 'sine', .04); noise(d, .55, 1, 260, .6); noise(d + .02, .3, .5, 1200, .7); for (let k = 0; k < 6; k++) noise(d + .15 + k * .07 + Math.random() * .04, .03, .45, 4000 + Math.random() * 3000, 2); } },
-  snow: () => [1568, 1760, 2093, 1760, 1568, 2093, 2349, 2093].forEach((f, i) => { tone(f, i * .16, .5, 'sine', .07); tone(f * 2, i * .16, .2, 'sine', .02); noise(i * .16, .06, .25, 7000, 1.5); }),
-  fire: () => { noise(0, 1.4, .9, 500, .4); noise(.1, 1.2, .5, 1500, .5); for (let k = 0; k < 10; k++) noise(.1 + Math.random() * 1.3, .025, .6, 2500 + Math.random() * 3000, 3); },
-  lol: () => [0, .14, .28, .44, .62].forEach((t, i) => slide(700 - i * 50, 480 - i * 50, t, .12, 'triangle', .14)),
-  love: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .9, 'sine', .08)); tone(2093, .7, .6, 'sine', .03); },
-  boom: () => { slide(140, 38, 0, 1.1, 'sine', .45); noise(0, 1.2, 1.2, 180, .4); noise(0, .4, .6, 900, .5); },
-  cash: () => { noise(0, .07, .8, 3500, 2); [2093, 2637].forEach(f => tone(f, .09, .7, 'sine', .1)); for (let k = 0; k < 8; k++) tone(3000 + Math.random() * 2000, .35 + k * .09, .08, 'sine', .04); },
-  king: () => { [392, 523, 659, 784].forEach((f, i) => tone(f, i * .13, .2, 'triangle', .14)); [523, 659, 784, 1047].forEach(f => tone(f, .6, 1, 'triangle', .1)); },
-  yatzy: () => { for (let k = 0; k < 9; k++) noise(k * .05, .04, .7, 1800 + Math.random() * 1500, 2); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .55 + i * .09, .3, 'triangle', .16)); },
-};
 const ANIM = [
   ['salute', 'Салют', '🎆', null, { t: 'fire', x: 'С НОВЫМ ГОДОМ!' }],
   ['snow', 'Снегопад', '❄️', null, { t: 'rain', p: ['❄️', '❄️', '❄️', '⛄', '☃️'], n: 34 }],
@@ -122,8 +112,8 @@ function applyDice() {
 }
 function pickDice(id) {
   const d = DICE.find(x => x[0] === id); if (!d) return;
-  if (!isOpen(d)) { toast(needTxt(d[2])); return; }
-  cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); sfx.tick();
+  if (!isOpen(d)) { collSel = ['dice', id]; if ($('#collOv').classList.contains('show')) { renderColl(); sfx.tick(); } else toast(needTxt(d[2])); return; }
+  collSel = null; cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); sfx.tick();
 }
 function applySkin() {
   let s = cfg.skin; const k = SKINS.find(x => x[0] === s); if (!k || !skinOpen(k)) s = 'auto';
@@ -136,7 +126,7 @@ let ac;
 // Звук: заново поднимаем контекст после звонка/сворачивания (на iPhone состояние «interrupted», не «suspended»)
 const ctx = () => {
   if (!ac || ac.state === 'closed') ac = new (window.AudioContext || window.webkitAudioContext)();
-  if (ac.state !== 'running') { const p = ac.resume(); p && p.catch && p.catch(() => {}); }
+  if (ac.state !== 'running') { const p = ac.resume(); p && p.catch && p.catch(() => {}); } // suspended / interrupted (звонок, сворачивание)
   return ac;
 };
 // На iPhone: звук даже при беззвучном переключателе (по желанию, в настройках)
@@ -148,19 +138,25 @@ function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1
 function rattle() { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .55 * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, .5 - i * .12)); }
 // Звук разблокируется первым касанием — тогда ЕЦЦЫ соперника или бота тоже слышно
 // Первое касание «разблокирует» звук и подгружает мемы — после этого слышно и чужие реакции
-let unlocked = false;
-addEventListener('pointerdown', () => {
+// iOS считает «жестом» только touchend/click/keydown, поэтому будим звук на всех касаниях.
+// После сворачивания iOS иногда оставляет «немой» контекст — тогда пересоздаём его при возвращении.
+let unlocked = false, hiddenAt = 0;
+function wakeAudio() {
   if (!cfg.sound) return;
   try {
     const a = ctx();
-    if (!unlocked) {
-      const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0);
-      unlocked = true;
-      MEME.forEach((_, i) => loadMeme(i).catch(() => {}));
-    }
+    if (!unlocked || a.state !== 'running') { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); }
+    if (!unlocked) { unlocked = true; MEME.forEach((_, i) => loadMeme(i).catch(() => {})); preloadSounds(); }
   } catch (e) {}
-}, { passive: true, capture: true });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && cfg.sound) { const p = ac.resume(); p && p.catch && p.catch(() => {}); } });
+}
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, wakeAudio, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (ac && hiddenAt && Date.now() - hiddenAt > 1500) { try { ac.close(); } catch (e) {} ac = null; unlocked = false; } // свежий контекст на следующее касание
+  else if (ac && cfg.sound) { const p = ac.resume(); p && p.catch && p.catch(() => {}); }
+  hiddenAt = 0;
+});
+addEventListener('pageshow', e => { if (e.persisted && ac) { try { ac.close(); } catch (e2) {} ac = null; unlocked = false; } });
 const vib = p => { if (cfg.vibro) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const sfx = {
   tick: () => { tone(880, 0, .05, 'square', .04); vib(8); }, write: () => { tone(660, 0, .1); tone(990, .08, .14); vib(20); }, zero: () => { tone(260, 0, .2, 'triangle'); vib([30, 40, 30]); },
@@ -168,24 +164,13 @@ const sfx = {
   win: () => { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .12, .3, 'triangle', .16)); vib([100, 60, 100, 60, 300]); },
   pop: () => { tone(740, 0, .08, 'sine', .1); tone(1100, .06, .1, 'sine', .08); vib(15); },
 };
-// Звуковые реакции — синтез, без файлов
-function noise(t, dur, vol, f = 1800, q = 1) { try { const a = ctx(), n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; g.gain.value = vol; s.buffer = b; s.connect(fl).connect(g).connect(a.destination); s.start(a.currentTime + t); } catch (e) {} }
-function slide(f1, f2, t, dur, type = 'sine', vol = .15) { try { const a = ctx(), o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime + t; o.type = type; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + dur); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur); o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + .02); } catch (e) {} }
+// Звуковые реакции — настоящие записи из sounds/ (порядок не менять: по сети уходит номер)
 const SND = [
-  ['😆', 'Ха-ха', () => [0, .16, .32, .5].forEach((t, i) => slide(520 - i * 40, 380 - i * 40, t, .13, 'triangle', .16))],
-  ['🎺', 'Фанфары', () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .11 + (i > 3 ? .1 : 0), i > 3 ? .35 : .14, 'square', .07))],
-  ['👎', 'Бу-у', () => { slide(220, 110, 0, 1.1, 'sawtooth', .09); slide(225, 112, .02, 1.1, 'sawtooth', .06); }],
-  ['🥁', 'Барабаны', () => { for (let i = 0; i < 14; i++) noise(i * .055, .05, .5 + i * .03, 900, .8); noise(.8, .6, .7, 5000, .5); }],
-  ['🎷', 'Тромбон', () => { [[311, 0], [294, .4], [277, .8]].forEach(([f, t]) => slide(f, f * .97, t, .35, 'sawtooth', .08)); slide(262, 220, 1.2, 1, 'sawtooth', .08); }],
-  ['👏', 'Аплодисменты', () => { for (let i = 0; i < 26; i++) noise(i * .045 + Math.random() * .03, .04, .55, 1400 + Math.random() * 1600, 1.2); }],
-  ['📯', 'Клаксон', () => { tone(440, 0, .22, 'square', .08); tone(554, 0, .22, 'square', .06); tone(440, .3, .4, 'square', .08); tone(554, .3, .4, 'square', .06); }],
-  ['🦗', 'Сверчки', () => { for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) tone(4200, k * .45 + i * .045, .03, 'sine', .05); }],
-  ['😮', 'Ого!', () => slide(300, 1400, 0, .5, 'sine', .15)],
-  ['⏰', 'Тик-так', () => [0, .35, .7, 1.05].forEach((t, i) => noise(t, .03, .9, i % 2 ? 2600 : 3400, 4))],
-  ['🔔', 'Динь!', () => { tone(1568, 0, 1.2, 'sine', .14); tone(3136, 0, .6, 'sine', .04); }],
-  ['❌', 'Мимо', () => { tone(140, 0, .35, 'square', .1); tone(147, 0, .35, 'square', .08); }],
+  ['😆', 'Ха-ха', 'r-laugh'], ['🎺', 'Фанфары', 'r-fanfare'], ['👎', 'Бу-у', 'r-boo'], ['🥁', 'Барабаны', 'r-drums'],
+  ['🎷', 'Тромбон', 'r-trombone'], ['👏', 'Аплодисменты', 'r-applause'], ['📯', 'Гудок', 'r-horn'], ['🦗', 'Сверчки', 'r-crickets'],
+  ['😮', 'Вау!', 'r-wow'], ['⏰', 'Тик-так', 'r-tick'], ['🔔', 'Динь!', 'r-ding'], ['❌', 'Мимо', 'r-wrong'],
 ];
-const playSnd = i => { if (cfg.sound && SND[i]) { ctx(); SND[i][2](); } };
+const playSnd = i => { if (SND[i]) playFile(SND[i][2]); };
 // Мем-реакции: оригинальные записи из sounds/, играют через Web Audio (как и остальные звуки)
 const MEME = [
   ['😱', 'Омагад', 'omagad'],
@@ -198,22 +183,27 @@ const MEME = [
   ['👍', 'Very nice!', 'borat'],
   ['🫠', 'Это фиаско, братан', 'fiasko'],
 ];
-const memeBuf = {};
-function loadMeme(i) {
-  if (!memeBuf[i]) memeBuf[i] = fetch('sounds/' + MEME[i][2] + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+// Все записи (мемы, звуки, анимации) играют через Web Audio: так их слышно и без жеста, если звук уже разбужен
+const bufs = {};
+function loadFile(f) {
+  if (!bufs[f]) bufs[f] = fetch('sounds/' + f + '.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(b => new Promise((ok, no) => ctx().decodeAudioData(b, ok, no)))
-    .catch(e => { delete memeBuf[i]; throw e; });
-  return memeBuf[i];
+    .catch(e => { delete bufs[f]; throw e; });
+  return bufs[f];
 }
-let memeSrc = null;
-const playMeme = i => {
-  if (!cfg.sound || !MEME[i]) return;
+const loadMeme = i => loadFile(MEME[i][2]);
+let curSrc = null;
+function playFile(f, vol = .9) {
+  if (!cfg.sound || !f) return;
   const a = ctx();
-  loadMeme(i).then(buf => {
-    try { if (memeSrc) memeSrc.stop(); } catch (e) {}
-    const s = a.createBufferSource(), g = a.createGain(); g.gain.value = .9; s.buffer = buf; s.connect(g).connect(a.destination); s.start(); memeSrc = s;
-  }).catch(e => console.warn('meme', e));
-};
+  loadFile(f).then(buf => {
+    try { if (curSrc) curSrc.stop(); } catch (e) {}
+    const s = a.state === 'closed' ? null : a.createBufferSource(); if (!s) return;
+    const g = a.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g).connect(a.destination); s.start(); curSrc = s;
+  }).catch(e => console.warn('sound', f, e));
+}
+const playMeme = i => { if (MEME[i]) playFile(MEME[i][2]); };
+function preloadSounds() { SND.forEach(x => loadFile(x[2]).catch(() => {})); ANIM.forEach(a => loadFile('a-' + a[0]).catch(() => {})); }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2300); }
 
 /* ---------- hero ---------- */
@@ -632,16 +622,21 @@ function myStats() {
   return t;
 }
 function renderProfile() {
-  const me = ME(), t = myStats(), u = unl();
+  const me = ME(), t = myStats(), u = unl(), acc = LS.get('acct', null);
   $('#profAv').innerHTML = avHtml(me.av, me.name, 'bav');
   $('#profRm').hidden = !me.av;
   $('#profName').value = me.name;
-  const c = (n, l) => `<div class="pst"><b>${n}</b><span>${l}</span></div>`;
-  $('#profStats').innerHTML = c(t.g, 'партий') + c(t.w, 'побед') + c(t.g ? Math.round(t.w / t.g * 100) + '%' : '—', 'побед, %') +
-    c(t.best || '—', 'рекорд') + c(t.g ? Math.round(t.pts / t.g) : '—', 'в среднем') + c(t.yz, 'ЕЦЦЫ');
-  $('#profBots').innerHTML = LEVELS.map(([lv, n]) => c(u[lv] | 0, n.toLowerCase())).join('');
+  $('#profAcc').textContent = acc ? '☁️ ' + acc.email : '📱 Только на этом устройстве';
+  $('#profCta').hidden = !!acc;
+  const pct = t.g ? Math.round(t.w / t.g * 100) : 0;
+  $('#profRing').style.setProperty('--p', pct); $('#profPct').textContent = t.g ? pct + '%' : '—';
+  $('#profG').textContent = t.g; $('#profW').textContent = `${['партия', 'партии', 'партий'][t.g % 10 === 1 && t.g % 100 !== 11 ? 0 : t.g % 10 >= 2 && t.g % 10 <= 4 && (t.g % 100 < 10 || t.g % 100 >= 20) ? 1 : 2]} · ${t.w} ${t.w % 10 === 1 && t.w % 100 !== 11 ? 'победа' : t.w % 10 >= 2 && t.w % 10 <= 4 && (t.w % 100 < 10 || t.w % 100 >= 20) ? 'победы' : 'побед'}`;
+  const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
+  $('#profStats').innerHTML = c('🏆', t.best || '—', 'рекорд') + c('📊', t.g ? Math.round(t.pts / t.g) : '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ');
+  const LC = { easy: '#3ddc97', normal: '#ffb020', hard: '#ff4d4f' };
+  $('#profBots').innerHTML = LEVELS.map(([lv, n]) => `<div><i style="--c:${LC[lv] || 'var(--acc)'}"></i><b>${u[lv] | 0}</b><span>${n.toLowerCase()}</span></div>`).join('');
   renderColl();
-  $('#profNote').textContent = LS.get('acct', null) ? 'Профиль, статистика и награды сохраняются в аккаунте ☁️ и есть на всех твоих устройствах.' : 'Аватарку видят соперники в игре по сети. Статистика хранится на этом устройстве — войди в аккаунт в настройках, чтобы она была на всех устройствах.';
+  $('#profNote').textContent = LS.get('acct', null) ? 'Всё сохраняется в аккаунте ☁️ — на всех твоих устройствах. Аватарку видят соперники в игре по сети.' : 'Аватарку видят соперники в игре по сети.';
   $('#profTop').innerHTML = t.top.length ? t.top.map((x, i) => `<li><b>${i + 1}</b><span>${MODE[x.m] || ''}<small>${new Date(x.d).toLocaleDateString('ru')}</small></span><em>${x.s}</em></li>`).join('') : '<p class="note" style="text-align:center;margin:8px 0">Сыграй партию — здесь появятся твои лучшие результаты.</p>';
 }
 function saveProfName() {
@@ -715,7 +710,7 @@ function cloudSave() {
       .catch(e => console.warn('cloud', e));
   }, 1200);
 }
-async function cloudLoad() {
+async function cloudLoad(gName) {
   const n = await loadNet(), d = await n.cloudGet();
   const devs = Object.assign({}, d.dev || {}); delete devs[DEV()]; LS.set('cloudDevs', devs);
   const me = ME();
@@ -723,7 +718,7 @@ async function cloudLoad() {
     // профиль этого устройства становится профилем аккаунта
     if (d.me.id !== me.id) { const st = STown(); if (st.p[me.id]) { mergeIds(st, me.id, d.me.id); LS.set('stats', st); } }
     LS.set('me', { id: d.me.id, name: d.me.name || me.name, av: d.me.av || null });
-  }
+  } else if (gName && me.name === 'Игрок') setMe({ name: gName.split(' ')[0].slice(0, 14) }); // имя из Google для нового аккаунта
   if (d.prefs) {
     SYNC_CFG.forEach(k => { if (d.prefs[k] != null) cfg[k] = k === 'emo' ? Object.values(d.prefs.emo).filter(i => EMO[i]).slice(0, EMO_MAX) : d.prefs[k]; });
     LS.set('cfg', cfg); applySkin(); applyDice();
@@ -749,7 +744,10 @@ const ACC_ERR = {
   'invalid-email': 'Проверь почту — похоже, в ней ошибка.', 'missing-email': 'Введи почту.', 'weak-password': 'Пароль — не меньше 6 символов.', 'missing-password': 'Введи пароль.',
   'invalid-credential': 'Неверная почта или пароль.', 'wrong-password': 'Неверная почта или пароль.', 'user-not-found': 'Неверная почта или пароль.', 'invalid-login-credentials': 'Неверная почта или пароль.',
   'too-many-requests': 'Слишком много попыток. Подожди пару минут.', 'network-request-failed': 'Нет связи. Проверь интернет.', 'offline': 'Нет связи. Проверь интернет.',
-  'provider-already-linked': 'Ты уже вошёл в аккаунт.', 'nodb': 'Онлайн сейчас недоступен.',
+  'provider-already-linked': 'Ты уже вошёл в аккаунт.', 'nodb': 'Онлайн сейчас недоступен.', 'busy': 'Сначала доиграй партию по сети.',
+  'operation-not-allowed': 'Этот способ входа пока не включён.', 'popup-closed-by-user': 'Окно входа закрыто — попробуй ещё раз.', 'cancelled-popup-request': 'Окно входа закрыто — попробуй ещё раз.',
+  'popup-blocked': 'Браузер заблокировал окно входа. Разреши всплывающие окна или войди по почте.', 'unauthorized-domain': 'Вход с этого адреса не разрешён.',
+  'operation-not-supported-in-this-environment': 'Тут вход через Google не работает — войди по почте.',
 };
 function accErr(e) { console.warn('acc', e); const el = $('#accErr'); el.hidden = false; el.textContent = ACC_ERR[e && e.code] || 'Не получилось' + (e && e.code ? ' (' + e.code + ')' : '') + '. Попробуй ещё раз.'; }
 function renderAcc() {
@@ -758,27 +756,30 @@ function renderAcc() {
   if (acc) { $('#accAv').innerHTML = avHtml(me.av, me.name, 'bav'); $('#accName').textContent = me.name; $('#accMail').textContent = '☁️ ' + acc.email; }
 }
 function openAcc() { renderAcc(); $('#accOv').classList.add('show'); }
-const accBusy = on => ['#accInBtn', '#accUpBtn', '#accReset', '#accOutBtn'].forEach(q => $(q).disabled = on);
+const accBusy = on => { ['#accInBtn', '#accUpBtn', '#accReset', '#accOutBtn'].forEach(q => $(q).disabled = on); document.querySelectorAll('[data-act=google]').forEach(b => { b.disabled = on; b.classList.toggle('wait', on); }); };
 const inNetGame = () => S && S.mode === 'net' && !S.over && NET.code;
-async function accSubmit(up) {
-  const email = $('#accEmail').value.trim(), pass = $('#accPass').value;
-  if (!email || !/.+@.+\..+/.test(email)) return accErr({ code: 'invalid-email' });
-  if (pass.length < 6) return accErr({ code: 'weak-password' });
-  if (inNetGame()) return accErr({ code: 'busy' }), ($('#accErr').textContent = 'Сначала доиграй партию по сети.');
+// Вход: 'up' — новый аккаунт по почте, 'in' — вход по почте, 'google' — через Google
+async function accGo(kind) {
+  const err = e => { accErr(e); if (!$('#accOv').classList.contains('show')) toast(ACC_ERR[e && e.code] || 'Не получилось войти'); };
+  let email = '', pass = '';
+  if (kind !== 'google') {
+    email = $('#accEmail').value.trim(); pass = $('#accPass').value;
+    if (!email || !/.+@.+\..+/.test(email)) return err({ code: 'invalid-email' });
+    if (pass.length < 6) return err({ code: 'weak-password' });
+  }
+  if (inNetGame()) return err({ code: 'busy' });
   accBusy(true); $('#accErr').hidden = true;
   try {
-    const n = await loadNet();
-    if (up) {
-      const a = await n.signUp(email, pass); LS.set('acct', a); await cloudLoad();
-      toast('Аккаунт создан ☁️');
-    } else {
-      stopFriends(); LS.set('room', null);
-      const a = await n.signIn(email, pass); LS.set('acct', a); await cloudLoad();
-      startFriends().catch(e => console.warn('friends', e));
-      toast('Вход выполнен ☁️');
-    }
-    $('#accPass').value = ''; renderAcc();
-  } catch (e) { accErr(e); if (!up && !FR.on) startFriends().catch(() => {}); }
+    const n = await loadNet(), before = await n.ready();
+    const a = kind === 'up' ? await n.signUp(email, pass) : kind === 'in' ? await n.signIn(email, pass) : await n.google();
+    if (a.uid !== before) { stopFriends(); LS.set('room', null); }
+    LS.set('acct', { uid: a.uid, email: a.email });
+    await cloudLoad(a.name);
+    if (!FR.on) startFriends().catch(e => console.warn('friends', e));
+    $('#accPass').value = ''; renderAcc(); refreshUi();
+    toast(a.uid === before ? 'Аккаунт создан ☁️ Прогресс сохранён' : 'Вход выполнен ☁️');
+    welDone();
+  } catch (e) { err(e); }
   finally { accBusy(false); }
 }
 async function accOut() {
@@ -800,6 +801,11 @@ async function accReset() {
   accBusy(true);
   try { await (await loadNet()).resetPass(email); toast('Письмо для сброса пароля отправлено на ' + email); } catch (e) { accErr(e); } finally { accBusy(false); }
 }
+
+/* ---------- приветствие при первом запуске ---------- */
+function welName() { const n = $('#welName').value.trim().slice(0, 14); if (n && n !== ME().name) { setMe({ name: n }); LS.set('name', n); LS.set('botName', n); renderMeBtn(); renderSetup(); } }
+function welDone() { LS.set('welcomed', true); $('#welOv').classList.remove('show'); }
+function showWelcome() { const me = ME(); $('#welName').value = me.name === 'Игрок' ? '' : me.name; $('#welOv').classList.add('show'); }
 
 /* ---------- confetti ---------- */
 function burst() {
@@ -1007,7 +1013,7 @@ function playAnim(i, by) {
   const p = by && S && S.players.find(z => z && z.id === by);
   if (p) h += `<small>${esc(p.name)}</small>`;
   box.innerHTML = h; document.body.appendChild(box);
-  if (cfg.sound && (!by || cfg.sndReact) && ASND[a[0]]) { ctx(); ASND[a[0]](); } vib(30);
+  if (!by || cfg.sndReact) playFile('a-' + a[0], .85); vib(30);
   setTimeout(() => box.remove(), 3600);
 }
 let reactT = 0;
@@ -1091,24 +1097,29 @@ function renderSettings() {
 }
 /* ---------- коллекция: кубики, темы, анимации ---------- */
 let collTab = 'dice';
+let collSel = null; // [вид, id] закрытого предмета — показываем, как открыть
 function renderColl() {
-  const uu = unl();
-  $('#skins').innerHTML = SKINS.map(k => { const [id, n, c] = k, op = skinOpen(k, uu); return `<button data-skin="${id}" class="${cfg.skin === id && op ? 'on' : ''}${op ? '' : ' lock'}"><i style="background:${c}">${op ? '' : '🔒'}</i>${n}</button>`; }).join('');
-  const u = uu;
-  $('#dicePick').innerHTML = DICE.map(d => { const open = isOpen(d, u), on = cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
-    return `<button type="button" data-dice="${d[0]}" class="${on ? 'on' : ''}${open ? '' : ' lock'}"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}<small>${open ? (d[2] ? 'открыт' : 'всегда') : `🔒 ${Math.min(u[d[2][0]] | 0, d[2][1])}/${d[2][1]} ${LVS[d[2][0]]}`}</small></button>`; }).join('');
-  $('#animPick').innerHTML = ANIM.map((a, i) => { const op = animOpen(a, u); return `<button type="button" data-apv="${i}" class="${op ? '' : 'lock'}"><span>${a[2]}</span>${esc(a[1])}<small>${op ? (a[3] ? 'открыта' : 'всегда') : `🔒 ${Math.min(u[a[3][0]] | 0, a[3][1])}/${a[3][1]} ${LVS[a[3][0]]}`}</small></button>`; }).join('');
-  const all = DICE.length + SKINS.length + ANIM.length, open = DICE.filter(d => isOpen(d, u)).length + SKINS.filter(k => skinOpen(k, u)).length + ANIM.filter(a => animOpen(a, u)).length;
-  const cnt = open + ' из ' + all;
+  const u = unl(), sortOpen = (arr, op) => arr.filter(op).concat(arr.filter(x => !op(x)));
+  const dOn = d => cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
+  $('#dicePick').innerHTML = sortOpen(DICE, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
+    return `<button type="button" data-dice="${d[0]}" class="${on ? 'on' : ''}${op ? '' : ' lock'}"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
+  $('#skins').innerHTML = sortOpen(SKINS, k => skinOpen(k, u)).map(k => { const [id, n, c] = k, op = skinOpen(k, u);
+    return `<button data-skin="${id}" class="${cfg.skin === id && op ? 'on' : ''}${op ? '' : ' lock'}"><i style="background:${c}"></i>${n}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
+  $('#animPick').innerHTML = sortOpen(ANIM.map((a, i) => [a, i]), ([a]) => animOpen(a, u)).map(([a, i]) => { const op = animOpen(a, u);
+    return `<button type="button" data-apv="${i}" class="${op ? '' : 'lock'}"><span>${a[2]}</span>${esc(a[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
+  const nD = DICE.filter(d => isOpen(d, u)).length, nS = SKINS.filter(k => skinOpen(k, u)).length, nA = ANIM.filter(a => animOpen(a, u)).length;
+  const cnt = (nD + nS + nA) + ' из ' + (DICE.length + SKINS.length + ANIM.length);
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt;
-  document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('on', b.dataset.ctab === collTab));
+  const tabN = { dice: `Кубики <em>${nD}/${DICE.length}</em>`, skin: `Темы <em>${nS}/${SKINS.length}</em>`, react: `Анимации <em>${nA}/${ANIM.length}</em>` };
+  document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);
-  const rw = REWARDS().filter(x => x.kind === collTab && (u[x.c[0]] | 0) < x.c[1]);
-  $('#collHowL').textContent = rw.length ? 'Как открыть' : '';
-  $('#collHow').innerHTML = rw.length ? rw.map(x => {
+  // карточка «как открыть» — только для выбранного закрытого предмета
+  const x = collSel && collSel[0] === collTab && REWARDS().find(r => r.kind === collSel[0] && r.id === collSel[1]);
+  const el = $('#collInfo');
+  if (x && (u[x.c[0]] | 0) < x.c[1]) {
     const have = Math.min(u[x.c[0]] | 0, x.c[1]);
-    return `<div><span class="ai aem">🔒</span><span><b>${esc(x.name)}</b><small>${NEED[x.c[0]]}${x.c[1] > 1 ? ' ×' + x.c[1] : ''}</small></span><em>${have}/${x.c[1]}</em><span class="bar"><i style="width:${have / x.c[1] * 100}%"></i></span></div>`;
-  }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Всё открыто 🎉</p>';
+    el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${esc(x.name)}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
+  } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
 function openColl(tab) { if (tab) collTab = tab; renderColl(); $('#collOv').classList.add('show'); }
 let reactTab = 'e';
@@ -1132,6 +1143,9 @@ document.addEventListener('click', e => {
   else if (d.act === 'profile') { $('#accOv').classList.remove('show'); renderProfile(); $('#profOv').classList.add('show'); }
   else if (d.act === 'coll') openColl(d.cto);
   else if (d.act === 'account') openAcc();
+  else if (d.act === 'google') { welName(); accGo('google'); }
+  else if (d.act === 'welMail') { welName(); welDone(); openAcc(); }
+  else if (d.act === 'welSkip') { welName(); welDone(); }
   else if (d.act === 'closeAcc') $('#accOv').classList.remove('show');
   else if (d.act === 'closeColl') $('#collOv').classList.remove('show');
   else if (d.act === 'friends') openFriends();
@@ -1141,7 +1155,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
-  else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { toast(needTxt(k[3])); return; } cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); }
+  else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); sfx.tick(); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); sfx.tick(); }
   else if (d.pick != null) {
     const i = +d.pick, on = cfg.emo.includes(i);
     if (on && cfg.emo.length <= 1) { toast('Нужна хотя бы одна реакция'); return; }
@@ -1167,8 +1181,8 @@ document.addEventListener('click', e => {
   else if (d.frm) { const f = FR.list[d.frm] || {}; if (confirm(`Удалить ${f.n || 'игрока'} из друзей?`)) net.removeFriend(d.frm).catch(() => toast('Не получилось — проверь интернет')); }
   else if (d.ijoin) acceptInvite(d.ijoin);
   else if (d.ino) declineInvite(d.ino);
-  else if (d.ctab) { collTab = d.ctab; renderColl(); sfx.tick(); }
-  else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) toast(needTxt(a[3])); else playAnim(+d.apv); }
+  else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(); sfx.tick(); }
+  else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { collSel = ['react', a[0]]; renderColl(); sfx.tick(); } else { collSel = null; renderColl(); playAnim(+d.apv); } }
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
   else if (d.seats) { netSeats = +d.seats; LS.set('seats', netSeats); renderSeats(); sfx.tick(); }
   else if (d.quick != null) sendChat(QUICK[+d.quick]);
@@ -1182,7 +1196,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('#plist input')) { const ins = pInputs(), i = ins.indexOf(e.target); if (i < ins.length - 1) { e.preventDefault(); ins[i + 1].focus(); } }
 });
 document.addEventListener('input', e => { if (e.target.matches('#plist input')) renderChips(); });
-document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'setOv') { o.classList.remove('show'); botKick(); } }));
 $('#addP').addEventListener('click', () => { const v = pInputs().map(x => x.value); if (v.length < 4) { renderPlist(v.concat('')); pInputs().pop().focus(); } });
 $('#localForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -1206,7 +1219,6 @@ $('#resumeBtn').addEventListener('click', () => { const g = LS.get('game', null)
 $('#hostBtn').addEventListener('click', host);
 $('#frAdd').addEventListener('submit', e => { e.preventDefault(); addFriendCode($('#frIn').value); });
 $('#frShare').addEventListener('click', shareFriendCode);
-document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'frOv') o.classList.remove('show'); }));
 setInterval(() => { if (FR.on) renderInvite(); }, 30000);
 $('#avFile').addEventListener('change', e => { loadAvatar(e.target.files[0]); e.target.value = ''; });
 $('#profName').addEventListener('change', saveProfName);
@@ -1223,7 +1235,6 @@ $('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar'
 $('#startBtn').addEventListener('click', startLobby);
 $('#chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('#chatIn').value); });
 $('#quick').innerHTML = QUICK.map((q, i) => `<button type="button" data-quick="${i}">${esc(q)}</button>`).join('');
-document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'chatOv') o.classList.remove('show'); if (e.target === o && o.id === 'profOv') { saveProfName(); o.classList.remove('show'); } }));
 const toMenu = () => {
   clearTimeout(botT);
   $('#setOv').classList.remove('show'); $('#endOv').classList.remove('show'); $('#reactBar').hidden = true;
@@ -1247,8 +1258,19 @@ function syncScrollLock() {
     b.position = b.top = b.left = b.right = b.width = ''; scrollTo(0, y);
   }
 }
-new MutationObserver(syncScrollLock).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+// Окно, открытое последним, всегда сверху (например, «Профиль» из «Аккаунта» или «Коллекция» из итогов партии)
+let ovZ = 0;
+new MutationObserver(ms => {
+  ms.forEach(m => { const o = m.target; if (o.classList && o.classList.contains('ov')) { const on = o.classList.contains('show'); if (on && !o._on) o.style.zIndex = 21 + Math.min(8, ++ovZ); o._on = on; } });
+  if (!document.querySelector('.ov.show')) ovZ = 0;
+  syncScrollLock();
+}).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 // касание по затемнённому фону шторки не должно тянуть страницу
+// Любое окно закрывается тапом по фону или Esc (кроме итогов партии — там свои кнопки)
+const OV_CLOSE = { setOv: () => botKick(), profOv: () => saveProfName() };
+function closeOv(o) { if (!o || o.id === 'endOv' || !o.classList.contains('show')) return; if (OV_CLOSE[o.id]) OV_CLOSE[o.id](); o.classList.remove('show'); }
+document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeOv(o); }));
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const top = [...document.querySelectorAll('.ov.show')].sort((a, b) => (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0))[0]; closeOv(top); });
 document.addEventListener('touchmove', e => { if (e.target.classList && e.target.classList.contains('ov')) e.preventDefault(); }, { passive: false });
 try { matchMedia('(prefers-color-scheme:light)').addEventListener('change', applySkin); } catch (e) {}
 
@@ -1276,8 +1298,8 @@ function showInstall(txt, btn) {
 if (isIOS) showInstall('Нажми «Поделиться» внизу Safari → «На экран „Домой“». Игра откроется как приложение и будет работать без интернета.', false);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall('Игра откроется как приложение и будет работать без интернета.', true); });
 $('#installBtn').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('#installBox').hidden = true; });
-$('#accForm').addEventListener('submit', e => { e.preventDefault(); accSubmit(false); });
-$('#accUpBtn').addEventListener('click', () => accSubmit(true));
+$('#accForm').addEventListener('submit', e => { e.preventDefault(); accGo('in'); });
+$('#accUpBtn').addEventListener('click', () => accGo('up'));
 $('#accReset').addEventListener('click', accReset);
 $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
@@ -1297,4 +1319,7 @@ applySkin(); applyDice(); renderSetup(); setMode(['local', 'bot', 'net'].include
   const saved = LS.get('room', null);
   if (inv && validCode(inv) && inv !== saved) { setMode('net'); setInvite(inv); setTimeout(() => $('#nn').focus(), 300); }
   else if (saved && validCode(saved)) rejoin(saved, inv && validCode(inv) ? inv : null);
+  // первый запуск (и нет аккаунта) — приветствие; по ссылкам-приглашениям не мешаем
+  const autoTest = navigator.webdriver && !/welcome/.test(location.search); // автотесты приветствие не видят (кроме ?welcome)
+  if (!autoTest && !LS.get('welcomed', false) && !LS.get('acct', null) && !inv && !saved && !/^[A-Z]{6}$/.test(fq)) setTimeout(showWelcome, 250);
 }
