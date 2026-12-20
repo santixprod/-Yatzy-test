@@ -828,7 +828,7 @@ async function share() {
   if (!S || !NET.code) return;
   const url = location.origin + location.pathname + '?room=' + NET.code;
   if (navigator.share) {
-    try { await navigator.share({ title: 'ЕЦЦЫ by Santix (тест)', text: 'Сыграем в ЕЦЦЫ? Код игры: ' + NET.code, url }); } catch (e) {}
+    try { await navigator.share({ title: 'ЕЦЦЫ by Santix' + (ENV.test ? ' (тест)' : ''), text: 'Сыграем в ЕЦЦЫ? Код игры: ' + NET.code, url }); } catch (e) {}
   } else {
     try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch (e) { prompt('Скопируй ссылку', url); }
   }
