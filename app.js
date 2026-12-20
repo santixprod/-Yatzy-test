@@ -40,7 +40,9 @@ cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i] && !EMO[i].
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
 const STK = EMO.map((e, i) => e.startsWith('img:') ? i : -1).filter(i => i >= 0);
-const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64']];
+// Темы: [id, имя, образец, условие открытия | нет]
+const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64'],
+  ['sakura', 'Сакура', 'linear-gradient(135deg,#ffd1e3,#ff7eb3)', ['friend', 1]], ['royal', 'Королевская', 'linear-gradient(135deg,#14204a,#d4a537)', ['hard', 3]], ['cyber', 'Кибер', 'linear-gradient(135deg,#0b0d1f,#00f0ff 60%,#ff2bd6)', ['net', 5]]];
 // Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
 const DICE = [
   ['classic', 'Классика', null, '', '', ''],
@@ -51,10 +53,30 @@ const DICE = [
   ['gold', 'Золото', ['hard', 1], '#f5c542', '#4a3300', '#ffffff'],
   ['obsidian', 'Обсидиан', ['hard', 3], '#25272d', '#f4f4f4', '#ff3b30'],
   ['galaxy', 'Галактика', ['hard', 5], '#3b1d6e', '#ffe27a', '#7cf0ff'],
+  // за друзей и победы по сети — с эффектами (fx)
+  ['love', 'Дружба', ['friend', 1], '#ffe1ee', '#d81b60', '#ff2d75', 'love'],
+  ['party', 'Тусовка', ['friend', 3], '#ffffff', '#7c4dff', '#ff9100', 'party'],
+  ['neon', 'Неон', ['net', 3], '#12131c', '#39ff14', '#ff2bd6', 'neon'],
+  ['chrome', 'Хром', ['net', 5], '#d6dce4', '#1b1f27', '#2f63e0', 'chrome'],
+  ['legend', 'Легенда', ['net', 10], '#1a1033', '#ffd76a', '#ffffff', 'holo'],
 ];
-const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.' };
-const LVL = { easy: 'лёгкого', normal: 'среднего', hard: 'сложного' };
-const unl = () => Object.assign({ easy: 0, normal: 0, hard: 0 }, LS.get('unlock', {}));
+const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', net: 'по сети', friend: 'друзья' };
+const unl = () => Object.assign({ easy: 0, normal: 0, hard: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
+// Что нужно сделать, чтобы открыть: [вид, сколько]
+const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', net: 'Победи соперника по сети', friend: 'Добавь друзей' };
+const needTxt = (c, u = unl()) => `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
+const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1];
+// Всё, что открывается достижениями (кубики и темы). Позже сюда же — анимированные реакции.
+const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0], name: d[1], c: d[2], label: 'Цвет кубиков' }))
+  .concat(SKINS.filter(k => k[3]).map(k => ({ kind: 'skin', id: k[0], name: k[1], c: k[3], label: 'Тема' })));
+const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
+// Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
+function gain(kind, { add = 0, set = null } = {}) {
+  const u = unl(), before = new Set(opened(u));
+  u[kind] = set != null ? Math.max(u[kind] | 0, set) : (u[kind] | 0) + add;
+  LS.set('unlock', u);
+  return REWARDS().filter(x => !before.has(x.kind + ':' + x.id) && (u[x.c[0]] | 0) >= x.c[1]);
+}
 const isOpen = (d, u = unl()) => !d[2] || (u[d[2][0]] | 0) >= d[2][1];
 function applyDice() {
   let d = DICE.find(x => x[0] === cfg.dice);
@@ -62,14 +84,16 @@ function applyDice() {
   const st = document.documentElement.style;
   if (d[3]) { st.setProperty('--die', d[3]); st.setProperty('--pip', d[4]); st.setProperty('--pip1', d[5]); }
   else ['--die', '--pip', '--pip1'].forEach(k => st.removeProperty(k));
+  if (d[6]) document.documentElement.dataset.dfx = d[6]; else delete document.documentElement.dataset.dfx;
 }
 function pickDice(id) {
   const d = DICE.find(x => x[0] === id); if (!d) return;
-  if (!isOpen(d)) { const u = unl(); toast(`Победи ${LVL[d[2][0]]} бота: ${u[d[2][0]] | 0} из ${d[2][1]}`); return; }
+  if (!isOpen(d)) { toast(needTxt(d[2])); return; }
   cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); sfx.tick();
 }
 function applySkin() {
-  let s = cfg.skin; if (s === 'auto') s = matchMedia('(prefers-color-scheme:light)').matches ? 'snow' : 'graphite';
+  let s = cfg.skin; const k = SKINS.find(x => x[0] === s); if (!k || !skinOpen(k)) s = 'auto';
+  if (s === 'auto') s = matchMedia('(prefers-color-scheme:light)').matches ? 'snow' : 'graphite';
   if (s === 'graphite') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = s;
   const m = document.querySelector('meta[name=theme-color]');
   if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111317';
@@ -366,6 +390,7 @@ function ME() {
 }
 function setMe(patch) {
   const me = Object.assign(ME(), patch); LS.set('me', me);
+  if (FR.on && net) net.updateMe(me.name, me.av).catch(e => console.warn('me', e));
   const st = ST(); st.p[me.id] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[me.id], { name: me.name }); LS.set('stats', st);
   return me;
 }
@@ -400,10 +425,9 @@ function finish() {
   if (!st.seen.includes(S.gid)) {
     st.seen = st.seen.concat(S.gid).slice(-300);
     const bot = S.mode === 'local' && S.players.find(p => p.bot);
-    if (bot && w >= 0 && !S.players[w].bot) {
-      const u = unl(); u[bot.bot] = (u[bot.bot] | 0) + 1; LS.set('unlock', u);
-      finish.gift = DICE.filter(d => d[2] && d[2][0] === bot.bot && d[2][1] === u[bot.bot]).map(d => d[1]);
-    } else finish.gift = [];
+    if (bot && w >= 0 && !S.players[w].bot) finish.gift = gain(bot.bot, { add: 1 });
+    else if (S.mode === 'net' && w >= 0 && S.players[w].id === NET.uid) finish.gift = gain('net', { add: 1 });
+    else finish.gift = [];
     const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
     S.players.forEach((p, i) => {
       const r = st.p[ids[i]] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[ids[i]]);
@@ -421,7 +445,7 @@ function finish() {
   const rec = t[w] != null && t[w] >= (st.top[0] || {}).s && st.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
   const score = S.players.length === 2 ? `<div class="score">${t[0]} : ${t[1]}</div>`
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
-  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : esc(S.players[w].name) + ' победил'}</div>${rec}${(finish.gift || []).map(g => `<div class="gift" data-act="settings">🎁 Открыт цвет кубиков: <b>${esc(g)}</b><small>Выбрать в настройках</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>${rec}${(finish.gift || []).map(g => `<div class="gift" data-act="settings">🎁 ${g.label}: <b>${esc(g.name)}</b><small>Выбрать в настройках</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   setTimeout(() => { if (S && S.over) { $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
 }
 
@@ -460,6 +484,96 @@ function renderRecords() {
   const n = LS.get('names', []); if (n.length) LS.set('slots', n.map(nm => byName[String(nm).trim().toLowerCase()] || null));
   LS.set('stats', st); LS.set('winsMoved', true);
 })();
+/* ---------- друзья и приглашения ---------- */
+const FR = { on: false, starting: null, list: {}, offF: null, offI: null, inv: {}, hidden: new Set() };
+// Подключиться к друзьям: своя карточка, код, список и входящие приглашения
+function startFriends() {
+  if (FR.on) return Promise.resolve();
+  if (FR.starting) return FR.starting;
+  FR.starting = (async () => {
+    const n = await loadNet(), me = ME();
+    const code = await n.initMe(me.name, me.av, LS.get('fcode', null));
+    LS.set('fcode', code); FR.on = true;
+    FR.offF = n.watchFriends(list => { FR.list = list; onFriends(); });
+    FR.offI = n.watchInvites(inv => { FR.inv = inv; renderInvite(); });
+  })().catch(e => { FR.starting = null; throw e; });
+  return FR.starting;
+}
+function onFriends() {
+  const ids = Object.keys(FR.list);
+  const g = gain('friend', { set: ids.length });
+  if (g.length) setTimeout(() => toast('🎁 Открыто: ' + g.map(x => `${x.label.toLowerCase()} «${x.name}»`).join(', ')), 400);
+  $('#frDot').hidden = !ids.some(id => FR.list[id].on);
+  if ($('#frOv').classList.contains('show')) renderFriends();
+}
+const seenAgo = t => { if (!t) return 'давно'; const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; };
+function renderFriends() {
+  $('#frCode').textContent = LS.get('fcode', '') || '······';
+  const ids = Object.keys(FR.list).sort((a, b) => (FR.list[b].on ? 1 : 0) - (FR.list[a].on ? 1 : 0) || String(FR.list[a].n).localeCompare(String(FR.list[b].n)));
+  $('#frCnt').textContent = ids.length ? ids.length : '';
+  $('#frList').innerHTML = !FR.on ? '<p class="note" style="text-align:center">Подключаемся…</p>' : ids.length ? ids.map(id => {
+    const f = FR.list[id];
+    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}">${avHtml(f.av, f.n)}</span><span><b>${esc(f.n || 'Игрок')}</b><small>${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
+  }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Пока никого. Отправь другу свой код или ссылку — он добавит тебя одним нажатием.</p>';
+}
+async function openFriends() {
+  $('#reactBar').hidden = true; renderFriends(); $('#frOv').classList.add('show');
+  try { await startFriends(); renderFriends(); } catch (e) { console.warn(e); $('#frList').innerHTML = '<p class="note" style="text-align:center">Нет связи. Проверь интернет и открой ещё раз.</p>'; FR.starting = null; }
+}
+async function addFriendCode(code) {
+  code = (code || '').trim().toUpperCase();
+  if (!/^[A-Z]{6}$/.test(code)) { toast('Код друга — 6 букв'); return; }
+  try {
+    await startFriends();
+    const f = await net.addFriend(code);
+    $('#frIn').value = ''; toast(`${f.n || 'Игрок'} теперь в друзьях`);
+  } catch (e) {
+    console.warn(e);
+    toast(e && e.code === 'nofriend' ? 'Нет игрока с таким кодом' : e && e.code === 'self' ? 'Это твой код 🙂' : 'Не получилось — проверь интернет');
+  }
+}
+async function inviteFriend(fid) {
+  const f = FR.list[fid] || {};
+  try {
+    if (!(S && S.mode === 'net' && NET.code && !S.over)) {
+      if (S && S.mode === 'local' && !S.over && !confirm('Начать игру по сети и позвать ' + (f.n || 'друга') + '? Текущая партия сохранится.')) return;
+      $('#frOv').classList.remove('show');
+      if (S) toMenu();
+      setMode('net'); netSeats = Math.max(2, netSeats); await host();
+      if (!NET.code) return;
+    }
+    await net.invite(fid, NET.code, ME().name);
+    $('#frOv').classList.remove('show');
+    toast(`Приглашение отправлено: ${f.n || 'друг'}`);
+  } catch (e) { console.warn(e); toast('Не получилось позвать — проверь интернет'); }
+}
+// Входящее приглашение — плашка сверху на любом экране
+function renderInvite() {
+  const now = Date.now(), list = Object.entries(FR.inv).filter(([from, x]) => x && x.room && !FR.hidden.has(from + x.t) && now - (x.t || 0) < 15 * 6e4 && !(NET.code === x.room));
+  const bar = $('#invBar');
+  if (!list.length) { bar.hidden = true; return; }
+  const [from, x] = list.sort((a, b) => b[1].t - a[1].t)[0], f = FR.list[from] || {};
+  bar.innerHTML = `${avHtml(f.av, x.n)}<span><b>${esc(x.n || f.n || 'Друг')}</b><small>зовёт в игру</small></span><button type="button" class="btn" data-ijoin="${esc(from)}">Играть</button><button type="button" class="x" data-ino="${esc(from)}" aria-label="Отказаться">✕</button>`;
+  bar.hidden = false; sfx.tick(); vib(30);
+}
+async function acceptInvite(from) {
+  const x = FR.inv[from]; if (!x) return;
+  $('#invBar').hidden = true; FR.hidden.add(from + x.t);
+  net.dropInvite(from).catch(() => {});
+  if (S && S.mode === 'local' && !S.over && !confirm('Перейти в игру по сети? Текущая партия сохранится.')) return;
+  document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show'));
+  if (S) toMenu();
+  setMode('net'); join(x.room);
+}
+function declineInvite(from) { const x = FR.inv[from]; if (x) FR.hidden.add(from + x.t); $('#invBar').hidden = true; net && net.dropInvite(from).catch(() => {}); renderInvite(); }
+async function shareFriendCode() {
+  const code = LS.get('fcode', ''); if (!code) return;
+  const url = location.origin + location.pathname + '?friend=' + code;
+  const text = 'Добавь меня в друзья в ЕЦЦЫ — код ' + code;
+  if (navigator.share) { try { await navigator.share({ title: 'ЕЦЦЫ', text, url }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(text + ' ' + url); toast('Ссылка скопирована'); } catch (e) { toast('Код: ' + code); } }
+}
+
 /* ---------- экран профиля ---------- */
 function renderMeBtn() { const me = ME(); $('#meBtn').innerHTML = avHtml(me.av, me.name, 'mav'); }
 function myStats() {
@@ -478,7 +592,14 @@ function renderProfile() {
   $('#profStats').innerHTML = c(t.g, 'партий') + c(t.w, 'побед') + c(t.g ? Math.round(t.w / t.g * 100) + '%' : '—', 'побед, %') +
     c(t.best || '—', 'рекорд') + c(t.g ? Math.round(t.pts / t.g) : '—', 'в среднем') + c(t.yz, 'ЕЦЦЫ');
   $('#profBots').innerHTML = LEVELS.map(([lv, n]) => c(u[lv] | 0, n.toLowerCase())).join('');
-  $('#profDice').textContent = DICE.filter(isOpen).length + ' из ' + DICE.length;
+  const rw = REWARDS(), done = rw.filter(x => (u[x.c[0]] | 0) >= x.c[1]).length;
+  $('#profDice').textContent = done + ' из ' + rw.length;
+  $('#profAch').innerHTML = rw.map(x => {
+    const have = Math.min(u[x.c[0]] | 0, x.c[1]), ok = have >= x.c[1];
+    const d = x.kind === 'dice' && DICE.find(z => z[0] === x.id), k = x.kind === 'skin' && SKINS.find(z => z[0] === x.id);
+    const sw = d ? `<span class="ai dpick"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="--d:${d[3]};--p:${d[4]};--p1:${d[5]}"><b></b><b class="c"></b><b></b></i></span>` : `<span class="ai" style="background:${k[2]}"></span>`;
+    return `<div class="${ok ? 'ok' : ''}">${sw}<span><b>${esc(x.name)}</b><small>${x.label} · ${NEED[x.c[0]]}${x.c[1] > 1 ? ' ×' + x.c[1] : ''}</small></span><em>${ok ? '✓' : have + '/' + x.c[1]}</em>${ok ? '' : `<span class="bar"><i style="width:${have / x.c[1] * 100}%"></i></span>`}</div>`;
+  }).join('');
   $('#profTop').innerHTML = t.top.length ? t.top.map((x, i) => `<li><b>${i + 1}</b><span>${MODE[x.m] || ''}<small>${new Date(x.d).toLocaleDateString('ru')}</small></span><em>${x.s}</em></li>`).join('') : '<p class="note" style="text-align:center;margin:8px 0">Сыграй партию — здесь появятся твои лучшие результаты.</p>';
 }
 function saveProfName() {
@@ -754,11 +875,10 @@ document.addEventListener('focusin', e => { if (e.target.matches('#plist input')
 
 // --- «С ботом» ---
 const BOTN = ['Кубик', 'Фишка', 'Шанс'];
-const botCfg = Object.assign({ lv: 'normal', n: 1 }, LS.get('botCfg', {}));
+const botCfg = Object.assign({ lv: 'normal' }, LS.get('botCfg', {}));
 function renderBotForm() {
-  const u = unl(); $('#botHint').textContent = `Побеждай ботов — открывай цвета кубиков: открыто ${DICE.filter(d => isOpen(d, u)).length} из ${DICE.length}. Победы: лёгкий ${u.easy}, средний ${u.normal}, сложный ${u.hard}.`;
+  const u = unl(); $('#botHint').textContent = `Побеждай бота — открывай цвета кубиков и темы. Победы: лёгкий ${u.easy}, средний ${u.normal}, сложный ${u.hard}.`;
   $('#lvSeg').innerHTML = LEVELS.map(([id, n]) => `<button type="button" data-lv="${id}" class="${botCfg.lv === id ? 'on' : ''}">${n}</button>`).join('');
-  $('#bcSeg').innerHTML = [1, 2, 3].map(n => `<button type="button" data-bc="${n}" class="${botCfg.n === n ? 'on' : ''}">${n}</button>`).join('');
 }
 
 function renderSetup() {
@@ -776,12 +896,13 @@ function renderSetup() {
 function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button type="button" data-seats="${n}" class="${netSeats === n ? 'on' : ''}">${n}</button>`).join(''); }
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
-  $('#skins').innerHTML = SKINS.map(([id, n, c]) => `<button data-skin="${id}" class="${cfg.skin === id ? 'on' : ''}"><i style="background:${c}"></i>${n}</button>`).join('');
+  const uu = unl();
+  $('#skins').innerHTML = SKINS.map(k => { const [id, n, c] = k, op = skinOpen(k, uu); return `<button data-skin="${id}" class="${cfg.skin === id && op ? 'on' : ''}${op ? '' : ' lock'}"><i style="background:${c}">${op ? '' : '🔒'}</i>${n}</button>`; }).join('');
   $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
   const u = unl();
   $('#dicePick').innerHTML = DICE.map(d => { const open = isOpen(d, u), on = cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
-    return `<button type="button" data-dice="${d[0]}" class="${on ? 'on' : ''}${open ? '' : ' lock'}"><i style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}<small>${open ? (d[2] ? 'открыт' : 'всегда') : `🔒 ${Math.min(u[d[2][0]] | 0, d[2][1])}/${d[2][1]} ${LVS[d[2][0]]}`}</small></button>`; }).join('');
+    return `<button type="button" data-dice="${d[0]}" class="${on ? 'on' : ''}${open ? '' : ' lock'}"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}<small>${open ? (d[2] ? 'открыт' : 'всегда') : `🔒 ${Math.min(u[d[2][0]] | 0, d[2][1])}/${d[2][1]} ${LVS[d[2][0]]}`}</small></button>`; }).join('');
   $('#diceCnt').textContent = DICE.filter(d => isOpen(d, u)).length + ' из ' + DICE.length;
   $('#loudOpt').hidden = !hasSession;
   $('#menuBtn').style.display = $('#game').style.display === 'block' ? 'block' : 'none';
@@ -797,19 +918,21 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice]');
+  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
   else if (d.act === 'records') { renderRecords(); $('#recOv').classList.add('show'); }
   else if (d.act === 'profile') { renderProfile(); $('#profOv').classList.add('show'); }
+  else if (d.act === 'friends') openFriends();
+  else if (d.act === 'closeFr') $('#frOv').classList.remove('show');
   else if (d.act === 'closeProf') { saveProfName(); $('#profOv').classList.remove('show'); }
   else if (d.act === 'avPick') $('#avFile').click();
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
-  else if (d.skin) { cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); }
+  else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { toast(needTxt(k[3])); return; } cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); }
   else if (d.pick != null) {
     const i = +d.pick, on = cfg.emo.includes(i);
     if (on && cfg.emo.length <= 1) { toast('Нужна хотя бы одна реакция'); return; }
@@ -819,7 +942,6 @@ document.addEventListener('click', e => {
   }
   else if (d.mode) setMode(d.mode);
   else if (d.lv) { botCfg.lv = d.lv; LS.set('botCfg', botCfg); renderBotForm(); sfx.tick(); }
-  else if (d.bc) { botCfg.n = +d.bc; LS.set('botCfg', botCfg); renderBotForm(); sfx.tick(); }
   else if (d.chip != null) {
     const ins = pInputs(); let tgt = ins[lastFocus] && !ins[lastFocus].value.trim() ? ins[lastFocus] : ins.find(x => !x.value.trim());
     if (!tgt && ins.length < 4) { renderPlist(ins.map(x => x.value).concat('')); tgt = pInputs().pop(); }
@@ -831,6 +953,10 @@ document.addEventListener('click', e => {
   else if (d.snd != null) sendReact(+d.snd, 's');
   else if (d.meme != null) sendReact(+d.meme, 'm');
   else if (d.dice) pickDice(d.dice);
+  else if (d.finv) inviteFriend(d.finv);
+  else if (d.frm) { const f = FR.list[d.frm] || {}; if (confirm(`Удалить ${f.n || 'игрока'} из друзей?`)) net.removeFriend(d.frm).catch(() => toast('Не получилось — проверь интернет')); }
+  else if (d.ijoin) acceptInvite(d.ijoin);
+  else if (d.ino) declineInvite(d.ino);
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
   else if (d.seats) { netSeats = +d.seats; LS.set('seats', netSeats); renderSeats(); sfx.tick(); }
   else if (d.quick != null) sendChat(QUICK[+d.quick]);
@@ -860,12 +986,16 @@ $('#botForm').addEventListener('submit', e => {
   if (BOTN.some(b => b.toLowerCase() === me.toLowerCase())) { toast('Это имя занято ботом'); return; }
   LS.set('botName', me);
   const [id] = resolveLocal([me], LS.get('botSlot', [])); LS.set('botSlot', [id]);
-  const bots = Array.from({ length: botCfg.n }, (_, k) => ({ name: BOTN[k], id: `bot_${botCfg.lv}_${k}`, bot: botCfg.lv }));
+  const bots = [{ name: BOTN[0], id: `bot_${botCfg.lv}_0`, bot: botCfg.lv }];
   S = fresh([{ name: me, id }].concat(bots), 'local'); hist = []; start(); save();
 });
 $('#nn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invite ? join(invite) : host(); } });
 $('#resumeBtn').addEventListener('click', () => { const g = LS.get('game', null); if (!g || !valid(g)) return; S = g; hist = []; start(); });
 $('#hostBtn').addEventListener('click', host);
+$('#frAdd').addEventListener('submit', e => { e.preventDefault(); addFriendCode($('#frIn').value); });
+$('#frShare').addEventListener('click', shareFriendCode);
+document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o && o.id === 'frOv') o.classList.remove('show'); }));
+setInterval(() => { if (FR.on) renderInvite(); }, 30000);
 $('#avFile').addEventListener('change', e => { loadAvatar(e.target.files[0]); e.target.value = ''; });
 $('#profName').addEventListener('change', saveProfName);
 $('#profName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
@@ -939,6 +1069,11 @@ $('#installX').addEventListener('click', () => { $('#installBox').hidden = true;
 /* ---------- старт ---------- */
 applySkin(); applyDice(); renderSetup(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
 {
+  const fq = (new URLSearchParams(location.search).get('friend') || '').trim().toUpperCase();
+  if (/^[A-Z]{6}$/.test(fq)) {
+    history.replaceState(null, '', location.pathname);
+    setTimeout(async () => { await openFriends(); if (fq !== LS.get('fcode', '') && confirm('Добавить в друзья игрока с кодом ' + fq + '?')) addFriendCode(fq); }, 400);
+  } else if (LS.get('fcode', null)) startFriends().catch(e => console.warn('friends', e));
   const q = new URLSearchParams(location.search).get('room');
   const inv = q && q.trim().toUpperCase();
   const saved = LS.get('room', null);

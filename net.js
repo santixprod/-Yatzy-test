@@ -142,3 +142,78 @@ export function watch(code, h) {
     remove(me).catch(() => {});
   };
 }
+
+/* ---------- друзья ---------- */
+// users/<uid>: { n: имя, av: аватарка, c: код друга, on: в сети, t: когда был }
+// codes/<КОД>: uid — по коду друга находим игрока. friends/<uid>/<uid друга>: true — у обоих.
+// invites/<кому>/<от кого>: { room, n, t } — приглашение в комнату, видит только адресат.
+const u = p => ref(db, 'users/' + p);
+const newFcode = () => Array.from({ length: 6 }, () => CH[Math.floor(Math.random() * CH.length)]).join('');
+let meOff = null;
+
+// Завести (или обновить) свою карточку и код друга. Возвращает код.
+export async function initMe(name, av, code) {
+  const uid = await ready();
+  await online();
+  if (code) { const s = await get(ref(db, 'codes/' + code)); if (s.val() !== uid) code = null; }
+  for (let k = 0; !code && k < 8; k++) {
+    const c = newFcode();
+    const res = await runTransaction(ref(db, 'codes/' + c), cur => cur === null ? uid : undefined);
+    if (res.committed) code = c;
+  }
+  if (!code) throw fail('nocode');
+  await set(u(uid), { n: name, av: av || null, c: code, on: true, t: serverTimestamp() });
+  if (!meOff) {
+    meOff = onValue(ref(db, '.info/connected'), s => {
+      if (s.val() !== true) return;
+      onDisconnect(u(uid + '/on')).set(false).then(() => set(u(uid + '/on'), true)).catch(() => {});
+      onDisconnect(u(uid + '/t')).set(serverTimestamp()).catch(() => {});
+    });
+  }
+  return code;
+}
+export async function updateMe(name, av) {
+  const uid = await ready();
+  await Promise.all([set(u(uid + '/n'), name), av ? set(u(uid + '/av'), av) : remove(u(uid + '/av'))]);
+}
+// Найти игрока по коду друга и добавить в друзья (у обоих)
+export async function addFriend(code) {
+  const uid = await ready();
+  await online();
+  const s = await get(ref(db, 'codes/' + code.trim().toUpperCase()));
+  const fid = s.val();
+  if (!fid) throw fail('nofriend');
+  if (fid === uid) throw fail('self');
+  await set(ref(db, 'friends/' + uid + '/' + fid), true);
+  await set(ref(db, 'friends/' + fid + '/' + uid), true);
+  const p = await get(u(fid));
+  return { uid: fid, ...(p.val() || {}) };
+}
+export async function removeFriend(fid) {
+  const uid = await ready();
+  await Promise.all([remove(ref(db, 'friends/' + uid + '/' + fid)), remove(ref(db, 'friends/' + fid + '/' + uid))]);
+}
+// Список друзей с карточками, обновляется вживую. cb({ uid: { n, av, on, t, c } })
+export function watchFriends(cb) {
+  const uid = auth.currentUser.uid, subs = {}, data = {};
+  const emit = () => cb(Object.assign({}, data));
+  const off = onValue(ref(db, 'friends/' + uid), s => {
+    const ids = Object.keys(s.val() || {});
+    Object.keys(subs).forEach(id => { if (!ids.includes(id)) { subs[id](); delete subs[id]; delete data[id]; } });
+    ids.forEach(id => { if (!subs[id]) { data[id] = data[id] || {}; subs[id] = onValue(u(id), x => { data[id] = x.val() || {}; emit(); }, () => {}); } });
+    emit();
+  }, () => {});
+  return () => { off(); Object.values(subs).forEach(f => f()); };
+}
+export async function invite(fid, room, name) {
+  await ready();
+  return set(ref(db, 'invites/' + fid + '/' + auth.currentUser.uid), { room, n: name, t: serverTimestamp() });
+}
+export function watchInvites(cb) {
+  const uid = auth.currentUser.uid;
+  return onValue(ref(db, 'invites/' + uid), s => cb(s.val() || {}), () => {});
+}
+export function dropInvite(from) {
+  return remove(ref(db, 'invites/' + auth.currentUser.uid + '/' + from));
+}
+export function serverNow() { return new Promise(res => onValue(ref(db, '.info/serverTimeOffset'), s => res(Date.now() + (s.val() || 0)), { onlyOnce: true })); }
