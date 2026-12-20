@@ -66,9 +66,23 @@ const unl = () => Object.assign({ easy: 0, normal: 0, hard: 0, net: 0, friend: 0
 const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', net: 'Победи соперника по сети', friend: 'Добавь друзей' };
 const needTxt = (c, u = unl()) => `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
 const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1];
-// Всё, что открывается достижениями (кубики и темы). Позже сюда же — анимированные реакции.
+// Всё, что открывается достижениями: кубики, темы, анимированные реакции.
+// Анимированные реакции: [id, название, иконка, условие|null, эффект]
+// эффект: t — тип (rain падают, rise всплывают, burst разлетаются, fire салют, drop — одна большая), p — частицы, x — крупная надпись
+const ANIM = [
+  ['salute', 'Салют', '🎆', null, { t: 'fire', x: 'С НОВЫМ ГОДОМ!' }],
+  ['snow', 'Снегопад', '❄️', null, { t: 'rain', p: ['❄️', '❄️', '❄️', '⛄', '☃️'], n: 34 }],
+  ['fire', 'Огонь', '🔥', null, { t: 'rise', p: ['🔥', '🔥', '💥'], n: 26, x: 'ОГОНЬ!' }],
+  ['lol', 'Ржака', '😂', ['friend', 1], { t: 'burst', p: ['😂', '🤣', '😹'], n: 22 }],
+  ['love', 'Сердечки', '💖', ['friend', 3], { t: 'rise', p: ['💖', '💕', '💗', '❤️'], n: 30 }],
+  ['boom', 'Бум', '💥', ['hard', 1], { t: 'drop', p: ['💥'], x: 'БУМ!' }],
+  ['cash', 'Деньги', '💸', ['net', 1], { t: 'rain', p: ['💸', '💵', '💰', '🪙'], n: 32 }],
+  ['king', 'Корона', '👑', ['net', 3], { t: 'drop', p: ['👑'], x: 'КОРОЛЬ!' }],
+  ['yatzy', 'ЕЦЦЫ!', '🎲', ['net', 5], { t: 'rain', p: ['🎲'], n: 26, x: 'ЕЦЦЫ!' }]
+];
 const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0], name: d[1], c: d[2], label: 'Цвет кубиков' }))
-  .concat(SKINS.filter(k => k[3]).map(k => ({ kind: 'skin', id: k[0], name: k[1], c: k[3], label: 'Тема' })));
+  .concat(SKINS.filter(k => k[3]).map(k => ({ kind: 'skin', id: k[0], name: k[1], c: k[3], label: 'Тема' })))
+  .concat(ANIM.filter(a => a[3]).map(a => ({ kind: 'react', id: a[0], name: a[1], c: a[3], label: 'Анимация' })));
 const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
 // Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
 function gain(kind, { add = 0, set = null } = {}) {
@@ -445,7 +459,7 @@ function finish() {
   const rec = t[w] != null && t[w] >= (st.top[0] || {}).s && st.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
   const score = S.players.length === 2 ? `<div class="score">${t[0]} : ${t[1]}</div>`
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
-  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>${rec}${(finish.gift || []).map(g => `<div class="gift" data-act="settings">🎁 ${g.label}: <b>${esc(g.name)}</b><small>Выбрать в настройках</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>${rec}${(finish.gift || []).map(g => `<div class="gift"${g.kind === 'react' ? '' : ' data-act="settings"'}>🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Ищи во вкладке «Анимации» в реакциях' : 'Выбрать в настройках'}</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   setTimeout(() => { if (S && S.over) { $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
 }
 
@@ -597,7 +611,7 @@ function renderProfile() {
   $('#profAch').innerHTML = rw.map(x => {
     const have = Math.min(u[x.c[0]] | 0, x.c[1]), ok = have >= x.c[1];
     const d = x.kind === 'dice' && DICE.find(z => z[0] === x.id), k = x.kind === 'skin' && SKINS.find(z => z[0] === x.id);
-    const sw = d ? `<span class="ai dpick"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="--d:${d[3]};--p:${d[4]};--p1:${d[5]}"><b></b><b class="c"></b><b></b></i></span>` : `<span class="ai" style="background:${k[2]}"></span>`;
+    const sw = d ? `<span class="ai dpick"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="--d:${d[3]};--p:${d[4]};--p1:${d[5]}"><b></b><b class="c"></b><b></b></i></span>` : k ? `<span class="ai" style="background:${k[2]}"></span>` : `<span class="ai aem">${(ANIM.find(z => z[0] === x.id) || [])[2] || '✨'}</span>`;
     return `<div class="${ok ? 'ok' : ''}">${sw}<span><b>${esc(x.name)}</b><small>${x.label} · ${NEED[x.c[0]]}${x.c[1] > 1 ? ' ×' + x.c[1] : ''}</small></span><em>${ok ? '✓' : have + '/' + x.c[1]}</em>${ok ? '' : `<span class="bar"><i style="width:${have / x.c[1] * 100}%"></i></span>`}</div>`;
   }).join('');
   $('#profTop').innerHTML = t.top.length ? t.top.map((x, i) => `<li><b>${i + 1}</b><span>${MODE[x.m] || ''}<small>${new Date(x.d).toLocaleDateString('ru')}</small></span><em>${x.s}</em></li>`).join('') : '<p class="note" style="text-align:center;margin:8px 0">Сыграй партию — здесь появятся твои лучшие результаты.</p>';
@@ -710,6 +724,7 @@ function onReact(r) {
   NET.lastReact = r.t;
   if (r.k === 's') { if (SND[r.e]) { flyEmoji(SND[r.e][0], false, r.by); if (cfg.sndReact) playSnd(r.e); } }
   else if (r.k === 'm') { if (MEME[r.e]) { flyEmoji(MEME[r.e][0], false, r.by); if (cfg.sndReact) playMeme(r.e); } }
+  else if (r.k === 'a') { if (ANIM[r.e]) playAnim(r.e, r.by); }
   else if (EMO[r.e]) { flyEmoji(EMO[r.e], false, r.by); sfx.pop(); }
 }
 // Чат
@@ -827,12 +842,43 @@ function flyEmoji(e, mine, by) {
   el.style.left = (rc.left + rc.width / 2) + 'px'; el.style.top = (rc.bottom + 8) + 'px';
   document.body.appendChild(el); setTimeout(() => el.remove(), 2300);
 }
+// Анимированные реакции — на весь экран у всех игроков
+const animOpen = (a, u = unl()) => !a[3] || (u[a[3][0]] | 0) >= a[3][1];
+function playAnim(i, by) {
+  const a = ANIM[i]; if (!a) return;
+  const fx = a[4], R = (x, y) => x + Math.random() * (y - x);
+  const box = document.createElement('div'); box.className = 'anim ' + fx.t; box.setAttribute('aria-hidden', 'true');
+  let h = '';
+  const pick = () => fx.p[Math.floor(Math.random() * fx.p.length)];
+  if (fx.t === 'rain' || fx.t === 'rise') for (let k = 0; k < fx.n; k++)
+    h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(0, 1.2).toFixed(2)}s;--s:${R(1.6, 2.6).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(26, 54).toFixed(0)}px">${pick()}</i>`;
+  if (fx.t === 'burst') for (let k = 0; k < fx.n; k++) {
+    const ang = R(0, Math.PI * 2), dist = R(120, 260);
+    h += `<i style="--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist).toFixed(0)}px;--d:${R(0, .25).toFixed(2)}s;--r:${R(-360, 360).toFixed(0)}deg;font-size:${R(30, 58).toFixed(0)}px">${pick()}</i>`;
+  }
+  if (fx.t === 'fire') {
+    const C = ['#ff3b47', '#ffd34d', '#39d0ff', '#7cff6b', '#ff7ae0', '#ffffff'];
+    for (let b = 0; b < 4; b++) {
+      const cx = R(20, 80), cy = R(18, 55), col = C[b % C.length], d = .2 + b * .42;
+      h += `<b class="flash" style="left:${cx}%;top:${cy}%;--d:${d}s;--c:${col}"></b>`;
+      for (let k = 0; k < 24; k++) { const ang = k / 24 * Math.PI * 2, dist = R(80, 150);
+        h += `<b style="left:${cx}%;top:${cy}%;--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist).toFixed(0)}px;--d:${d}s;--c:${k % 3 ? col : C[(b + 2) % C.length]}"></b>`; }
+    }
+  }
+  if (fx.t === 'drop') h += `<i class="big">${fx.p[0]}</i><u></u>`;
+  if (fx.x) h += `<em>${fx.x}</em>`;
+  const p = by && S && S.players.find(z => z && z.id === by);
+  if (p) h += `<small>${esc(p.name)}</small>`;
+  box.innerHTML = h; document.body.appendChild(box);
+  sfx.pop(); vib(30);
+  setTimeout(() => box.remove(), 3600);
+}
 let reactT = 0;
 function sendReact(i, k = 'e') {
   $('#reactBar').hidden = true;
   if (!net || !NET.code || Date.now() - reactT < 1200) return;
   reactT = Date.now();
-  if (k === 's') { flyEmoji(SND[i][0], true); playSnd(i); } else if (k === 'm') { flyEmoji(MEME[i][0], true); playMeme(i); } else { flyEmoji(EMO[i], true); sfx.tick(); }
+  if (k === 's') { flyEmoji(SND[i][0], true); playSnd(i); } else if (k === 'm') { flyEmoji(MEME[i][0], true); playMeme(i); } else if (k === 'a') { playAnim(i); } else { flyEmoji(EMO[i], true); sfx.tick(); }
   net.react(NET.code, i, k).catch(e => { console.warn(e); toast('Реакция не отправилась'); });
 }
 
@@ -911,14 +957,15 @@ let reactTab = 'e';
 const renderReactBar = () => {
   const tab = (id, n) => `<button type="button" data-rtab="${id}" class="${reactTab === id ? 'on' : ''}">${n}</button>`;
   const list = reactTab === 's' ? SND : MEME, kind = reactTab === 's' ? 'snd' : 'meme';
-  $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${tab('t', 'Стикеры')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : reactTab === 't' ? ' stk' : ' snd'}">` +
-    (reactTab === 'e' || reactTab === 't' ? (reactTab === 't' ? STK : cfg.emo.filter(i => !STK.includes(i))).map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
+  $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${tab('t', 'Стикеры')}${tab('a', 'Анимации')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : reactTab === 't' ? ' stk' : reactTab === 'a' ? ' snd agrid' : ' snd'}">` +
+    (reactTab === 'a' ? ANIM.map((a, i) => { const op = animOpen(a); return `<button type="button" data-anim="${i}" class="${op ? '' : 'lock'}" aria-label="${a[1]}"><span>${op ? a[2] : '🔒'}</span><small>${a[1]}</small></button>`; }).join('')
+    : reactTab === 'e' || reactTab === 't' ? (reactTab === 't' ? STK : cfg.emo.filter(i => !STK.includes(i))).map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
       : list.map(([ic, n], i) => `<button type="button" data-${kind}="${i}" aria-label="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')) + '</div>' +
-    (reactTab !== 'e' && reactTab !== 't' && (!cfg.sound || !cfg.sndReact) ? `<div class="rnote">${!cfg.sound ? 'Звук выключен в настройках' : 'Чужие звуковые реакции выключены — у тебя они не играют'}</div>` : '');
+    (reactTab !== 'e' && reactTab !== 't' && reactTab !== 'a' && (!cfg.sound || !cfg.sndReact) ? `<div class="rnote">${!cfg.sound ? 'Звук выключен в настройках' : 'Чужие звуковые реакции выключены — у тебя они не играют'}</div>` : '');
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino]');
+  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -952,6 +999,7 @@ document.addEventListener('click', e => {
   else if (d.emo) sendReact(+d.emo);
   else if (d.snd != null) sendReact(+d.snd, 's');
   else if (d.meme != null) sendReact(+d.meme, 'm');
+  else if (d.anim != null) { const a = ANIM[+d.anim]; if (a && !animOpen(a)) toast('🔒 ' + a[1] + ': ' + needTxt(a[3]).replace(/^🔒\s*/, '')); else sendReact(+d.anim, 'a'); }
   else if (d.dice) pickDice(d.dice);
   else if (d.finv) inviteFriend(d.finv);
   else if (d.frm) { const f = FR.list[d.frm] || {}; if (confirm(`Удалить ${f.n || 'игрока'} из друзей?`)) net.removeFriend(d.frm).catch(() => toast('Не получилось — проверь интернет')); }

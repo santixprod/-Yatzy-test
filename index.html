@@ -42,6 +42,36 @@ button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .testtag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#ff3b30;color:#fff;font-size:.8em;font-weight:800;letter-spacing:.05em;vertical-align:1px}
+
+/* Анимированные реакции */
+.anim{position:fixed;inset:0;z-index:41;pointer-events:none;overflow:hidden}
+.anim i{position:absolute;font-style:normal;line-height:1;will-change:transform}
+.anim.rain i{top:-70px;animation:a-rain var(--s) var(--d) ease-in forwards;opacity:0}
+.anim.rise i{bottom:-70px;animation:a-rise var(--s) var(--d) ease-out forwards;opacity:0}
+@keyframes a-rain{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:1;transform:translate(var(--w),calc(100vh + 140px)) rotate(var(--r))}}
+@keyframes a-rise{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--w),calc(-100vh - 80px)) scale(1.1)}}
+.anim.burst i{left:50%;top:45%;opacity:0;animation:a-burst 1.9s var(--d) cubic-bezier(.15,.8,.3,1) forwards}
+@keyframes a-burst{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y) + 60px)) scale(1.1) rotate(var(--r))}}
+.anim.fire{background:radial-gradient(circle at 50% 35%,rgba(10,16,60,.55),rgba(5,8,30,.75));animation:a-veil 3.4s forwards}
+@keyframes a-veil{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.anim.fire b{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c),0 0 26px var(--c);opacity:0;animation:a-spark 1.9s var(--d) cubic-bezier(.1,.7,.3,1) forwards}
+.anim.fire b.flash{width:24px;height:24px;margin:-12px;background:#fff;animation:a-flash .5s var(--d) ease-out forwards}
+@keyframes a-spark{0%{opacity:1;transform:translate(0,0) scale(1.2)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 40px)) scale(.4)}}
+@keyframes a-flash{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(5)}}
+.anim.drop i.big{left:50%;top:40%;font-size:150px;animation:a-drop 3s cubic-bezier(.3,1.4,.5,1) forwards;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45))}
+@keyframes a-drop{0%{opacity:0;transform:translate(-50%,-160%) scale(.4) rotate(-20deg)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(6deg)}32%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+.anim.drop u{position:absolute;left:50%;top:40%;width:160px;height:160px;margin:-80px;border-radius:50%;border:8px solid #ffd34d;opacity:0;animation:a-ring 1s .6s ease-out forwards}
+@keyframes a-ring{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(3)}}
+.anim em{position:absolute;left:50%;top:60%;width:94vw;text-align:center;font:900 clamp(30px,11vw,56px)/1.1 Unbounded,var(--font,system-ui),sans-serif;font-style:normal;color:#fff;letter-spacing:.02em;text-shadow:0 6px 0 #ff3b47,0 12px 28px rgba(0,0,0,.45);opacity:0;animation:a-text 2.6s .35s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes a-text{0%{opacity:0;transform:translate(-50%,0) scale(.3) rotate(-8deg)}20%{opacity:1;transform:translate(-50%,0) scale(1.1) rotate(3deg)}30%{transform:translate(-50%,0) scale(1) rotate(-2deg)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px) scale(1)}}
+.anim small{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:800;font-size:14px;animation:a-text 3s forwards}
+.rgrid.agrid button.lock{opacity:.55}
+.rgrid.agrid button span{display:inline-block;animation:a-wig 2.4s ease-in-out infinite}
+.rgrid.agrid button:nth-child(2n) span{animation-delay:-1.2s}
+@keyframes a-wig{0%,70%,100%{transform:none}78%{transform:scale(1.25) rotate(-10deg)}86%{transform:scale(1.15) rotate(8deg)}}
+.rtabs{grid-template-columns:repeat(5,1fr)!important}.rtabs button{font-size:12px!important;padding:0 2px}
+.ach .ai.aem{font-size:20px;background:var(--line)}
+@media (prefers-reduced-motion:reduce){.rgrid.agrid button span{animation:none}}
 </style>
 </head>
 <body>
