@@ -2,7 +2,7 @@
 // Этот модуль грузится только когда нужен сетевой режим, поэтому «Один телефон» работает без интернета.
 import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, signOut, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getDatabase, ref, get, set, push, remove, runTransaction, onValue, onChildAdded, onDisconnect, serverTimestamp, query, limitToLast } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 const app = initializeApp(firebaseConfig);
@@ -156,6 +156,7 @@ export async function initMe(name, av, code) {
   const uid = await ready();
   await online();
   if (code) { const s = await get(ref(db, 'codes/' + code)); if (s.val() !== uid) code = null; }
+  if (!code) { const c = (await get(u(uid + '/c'))).val(); if (c && (await get(ref(db, 'codes/' + c))).val() === uid) code = c; }
   for (let k = 0; !code && k < 8; k++) {
     const c = newFcode();
     const res = await runTransaction(ref(db, 'codes/' + c), cur => cur === null ? uid : undefined);
@@ -217,3 +218,53 @@ export function dropInvite(from) {
   return remove(ref(db, 'invites/' + auth.currentUser.uid + '/' + from));
 }
 export function serverNow() { return new Promise(res => onValue(ref(db, '.info/serverTimeOffset'), s => res(Date.now() + (s.val() || 0)), { onlyOnce: true })); }
+
+/* ---------- аккаунт: почта + пароль ---------- */
+// Анонимный игрок «повышается» до аккаунта (uid тот же — друзья и код сохраняются).
+// Вход на другом устройстве: uid меняется на uid аккаунта, друзья этого устройства переезжают в аккаунт.
+const errCode = e => fail((e && e.code || 'auth/unknown').replace('auth/', ''));
+export async function account() { await ready(); const x = auth.currentUser; return x && !x.isAnonymous ? { uid: x.uid, email: x.email } : null; }
+export async function signUp(email, pass) {
+  await ready();
+  try { await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(email, pass)); }
+  catch (e) { throw errCode(e); }
+  return { uid: auth.currentUser.uid, email: auth.currentUser.email };
+}
+function dropPresence() { if (meOff) { meOff(); meOff = null; } }
+export async function signIn(email, pass) {
+  const old = await ready();
+  await online();
+  const fr = Object.keys((await get(ref(db, 'friends/' + old))).val() || {});
+  const link = (a, on) => Promise.all(fr.map(fid => (on
+    ? Promise.all([set(ref(db, 'friends/' + a + '/' + fid), true), set(ref(db, 'friends/' + fid + '/' + a), true)])
+    : Promise.all([remove(ref(db, 'friends/' + fid + '/' + a)), remove(ref(db, 'friends/' + a + '/' + fid))])).catch(() => {})));
+  // связи анонимного игрока снимаем, пока мы ещё он (после входа прав на это уже не будет)
+  const anon = auth.currentUser.isAnonymous;
+  if (anon) await link(old, false);
+  let res;
+  try { res = await signInWithEmailAndPassword(auth, email, pass); }
+  catch (e) { if (anon) await link(old, true); throw errCode(e); }
+  const uid = res.user.uid; uidP = Promise.resolve(uid);
+  if (uid !== old) dropPresence();
+  if (anon) await link(uid, true);
+  return { uid, email: res.user.email };
+}
+export async function signOutAcc() {
+  await ready();
+  try { await set(u(auth.currentUser.uid + '/on'), false); } catch (e) {}
+  dropPresence();
+  await signOut(auth);
+  uidP = null;
+  return ready();
+}
+export async function resetPass(email) { try { await sendPasswordResetEmail(auth, email); } catch (e) { throw errCode(e); } }
+// Личные данные аккаунта: priv/uid = { me, prefs, dev: { <устройство>: { stats, unlock, t } } }
+const pv = p => ref(db, 'priv/' + auth.currentUser.uid + (p ? '/' + p : ''));
+export async function cloudGet() { await ready(); await online(); return (await get(pv())).val() || {}; }
+export async function cloudPut(dev, data, top) {
+  await ready();
+  const w = [set(pv('dev/' + dev), data)];
+  if (top) Object.entries(top).forEach(([k, v]) => w.push(set(pv(k), v)));
+  await Promise.all(w);
+}
+export function cloudWatch(cb) { return onValue(pv('dev'), s => cb(s.val() || {}), () => {}); }

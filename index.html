@@ -72,6 +72,29 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .rtabs{grid-template-columns:repeat(5,1fr)!important}.rtabs button{font-size:12px!important;padding:0 2px}
 .ach .ai.aem{font-size:20px;background:var(--line)}
 @media (prefers-reduced-motion:reduce){.rgrid.agrid button span{animation:none}}
+
+/* настройки: группы, карточка аккаунта, коллекция */
+.grp{display:grid;gap:6px;margin-bottom:6px}
+.opt .go{color:var(--mute);font-weight:800}.opt .go em{font-style:normal;font-size:13px;margin-right:4px}
+.opt > span:first-child small{display:block;font-size:12px;font-weight:600;color:var(--mute);margin-top:2px}
+.opt > span:first-child{text-align:left}
+.acard{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 14px;margin:0 0 10px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.acard .bav,.acard .av{width:48px;height:48px;border-radius:50%;font-size:20px}
+.acard b{display:block;font-size:17px}.acard small{display:block;font-size:12px;color:var(--mute);font-weight:700;margin-top:2px}
+.acard small.on{color:var(--good)}.acard i{font-style:normal;color:var(--mute);font-weight:800;font-size:20px}
+.hcnt{font-style:normal;font-size:15px;color:var(--mute);font-weight:800;margin-left:6px}
+.ctabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--line);margin:0 0 12px}
+.ctabs button{min-height:38px;border-radius:11px;font-weight:800;font-size:14px;color:var(--mute)}
+.ctabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.apick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.apick button{border-radius:14px;padding:10px 2px;border:2px solid var(--line);background:var(--panel);display:grid;gap:4px;justify-items:center;font-size:13px;font-weight:800}
+.apick button span{font-size:34px;line-height:1.1}.apick button small{font-size:10px;color:var(--mute);font-weight:700}
+.apick button.lock{opacity:.6}.apick button.lock span{filter:grayscale(1)}
+.row3.row4{grid-template-columns:1fr 1fr}
+.grp .opt{margin:0}.opt:has(small){padding-top:10px;padding-bottom:10px}
+#collOv,#accOv{z-index:24}
+.accerr{margin:4px 2px 10px;color:#e5484d;font-weight:700;font-size:14px}
+#accOn .acard{cursor:default}
 </style>
 </head>
 <body>
@@ -184,7 +207,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
     </form>
     <button class="btn ghost" type="button" id="resumeBtn" style="margin-top:12px;display:none">Продолжить партию</button>
     <div class="wins" id="winsBox"></div>
-    <div class="row3" style="margin-top:12px"><button class="btn ghost" type="button" data-act="profile">👤 Профиль</button><button class="btn ghost" type="button" data-act="friends">👥 Друзья<span class="fdot" id="frDot" hidden></span></button><button class="btn ghost" type="button" data-act="records">🏆 Рекорды</button></div>
+    <div class="row3 row4" style="margin-top:12px"><button class="btn ghost" type="button" data-act="profile">👤 Профиль</button><button class="btn ghost" type="button" data-act="friends">👥 Друзья<span class="fdot" id="frDot" hidden></span></button><button class="btn ghost" type="button" data-act="coll">🎁 Коллекция</button><button class="btn ghost" type="button" data-act="records">🏆 Рекорды</button></div>
     <div class="info" id="installBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><div style="flex:1"><b>Поставь игру на телефон</b><span id="installTxt"></span><div class="row" style="margin-top:10px"><button class="btn" type="button" id="installBtn" style="min-height:44px;font-size:15px;width:auto" hidden>Установить</button><button class="btn ghost" type="button" id="installX" style="min-height:44px;font-size:15px;width:auto">Понятно</button></div></div></div>
   </section>
 </div>
@@ -209,7 +232,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .dice .cw.held{transform:scale(1.08)}
 .dice .cw.held::after{background:var(--acc2);opacity:.75;filter:blur(7px)}
 .dice .cw.held::before{content:"держу";position:absolute;left:50%;bottom:calc(var(--s)*-.62);transform:translateX(-50%);font-size:11px;font-weight:800;color:var(--acc2);white-space:nowrap}
-.dots{position:relative;display:flex;justify-content:center;gap:7px}
+.dots{position:relative;display:flex;justify-content:center;gap:7px;margin-top:20px}
 .dots b{width:24px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);transition:background .3s}
 .dots b.on{background:var(--acc2)}
 </style>
@@ -312,16 +335,23 @@ details ul{padding-left:18px;margin:10px 0 0}
 </style>
 <div class="ov" id="setOv"><div class="sheet">
   <h2>Настройки</h2>
-  <button class="opt" data-act="profile">👤 Профиль и аватарка <span style="color:var(--mute)">›</span></button>
-  <button class="opt" data-tg="sound">Звук <span class="sw"></span></button>
-  <button class="opt" data-tg="sndReact">Звуковые реакции соперников <span class="sw"></span></button>
-  <button class="opt" data-tg="loud" id="loudOpt">Звук в беззвучном режиме iPhone <span class="sw"></span></button>
-  <button class="opt" data-tg="vibro">Вибрация <span class="sw"></span></button>
-  <div class="lbl">Тема</div>
-  <div class="skins" id="skins"></div>
-  <div class="lbl">Цвет кубиков <em id="diceCnt"></em></div>
-  <div class="dpick" id="dicePick"></div>
-  <p class="note" style="margin:0 4px 14px">Новые цвета открываются за победы над ботами в режиме «С ботом».</p>
+  <button type="button" class="acard" data-act="account"><span id="setAv"></span><span><b id="setName"></b><small id="setAcc"></small></span><i>›</i></button>
+  <div class="grp">
+    <button class="opt" data-act="profile">👤 Профиль и статистика <span class="go">›</span></button>
+    <button class="opt" data-act="coll">🎁 Коллекция <span class="go"><em id="setColl"></em> ›</span></button>
+  </div>
+  <div class="lbl">Игра</div>
+  <div class="grp">
+    <button class="opt" data-tg="hints"><span>Подсказывать очки<small>Показывать в бланке, сколько даст каждая клетка</small></span><span class="sw"></span></button>
+    <button class="opt" data-tg="tips"><span>Подсказки по ходу игры<small>«Тапни кубики, чтобы оставить» и т. п.</small></span><span class="sw"></span></button>
+  </div>
+  <div class="lbl">Звук и вибрация</div>
+  <div class="grp">
+    <button class="opt" data-tg="sound">Звук <span class="sw"></span></button>
+    <button class="opt" data-tg="sndReact">Звуки реакций соперников <span class="sw"></span></button>
+    <button class="opt" data-tg="loud" id="loudOpt">Звук в беззвучном режиме iPhone <span class="sw"></span></button>
+    <button class="opt" data-tg="vibro">Вибрация <span class="sw"></span></button>
+  </div>
   <div class="lbl">Реакции в игре по сети <em id="emoCnt"></em></div>
   <div class="emos" id="emoPick"></div>
   <p class="note" style="margin:0 4px 14px">Выбери до 10 — только они будут на панели реакций. Звуковые реакции — во вкладке «Звуки» прямо в игре.</p>
@@ -355,10 +385,40 @@ details ul{padding-left:18px;margin:10px 0 0}
   <input type="file" id="avFile" accept="image/*" hidden>
   <div class="lbl">Статистика</div><div class="pgrid" id="profStats"></div>
   <div class="lbl">Победы над ботами</div><div class="pgrid" id="profBots"></div>
-  <div class="lbl">Достижения <em id="profDice"></em></div><div class="ach" id="profAch"></div>
+  <button class="opt" data-act="coll" style="margin-top:14px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
   <div class="lbl">Мои лучшие партии</div><ol class="rank top" id="profTop"></ol>
-  <p class="note">Аватарку видят соперники в игре по сети. Статистика хранится на этом устройстве.</p>
+  <p class="note" id="profNote">Аватарку видят соперники в игре по сети.</p>
   <div class="row2"><button class="btn ghost" type="button" data-act="records">🏆 Все рекорды</button><button class="btn" type="button" data-act="closeProf">Готово</button></div>
+</div></div>
+<div class="ov" id="collOv"><div class="sheet">
+  <h2>Коллекция <em class="hcnt" id="collCnt"></em></h2>
+  <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button></div>
+  <div data-cp="dice"><div class="dpick" id="dicePick"></div></div>
+  <div data-cp="skin" hidden><div class="skins" id="skins"></div></div>
+  <div data-cp="react" hidden><div class="apick" id="animPick"></div><p class="note" style="margin:0 4px 10px">Нажми, чтобы посмотреть. Отправить можно в игре по сети: 😊 → «Анимации».</p></div>
+  <div class="lbl" id="collHowL">Как открыть</div><div class="ach" id="collHow"></div>
+  <button class="btn" data-act="closeColl" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov" id="accOv"><div class="sheet">
+  <h2>Аккаунт</h2>
+  <div id="accOut">
+    <p class="note" style="margin:0 2px 14px;text-align:left">Один аккаунт на всех устройствах: профиль, аватарка, статистика, рекорды, коллекция и друзья. Войди с той же почтой на телефоне, планшете или компьютере.</p>
+    <form id="accForm" novalidate>
+      <label class="field"><span>Почта</span><input id="accEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@mail.ru"></label>
+      <label class="field"><span>Пароль</span><input id="accPass" type="password" autocomplete="current-password" placeholder="не меньше 6 символов"></label>
+      <p class="accerr" id="accErr" hidden></p>
+      <button class="btn" type="submit" id="accInBtn">Войти</button>
+      <button class="btn ghost" type="button" id="accUpBtn" style="margin-top:8px">Создать аккаунт</button>
+      <button class="lnk" type="button" id="accReset" style="margin:14px auto 0;display:block">Забыл пароль</button>
+    </form>
+  </div>
+  <div id="accOn" hidden>
+    <div class="acard"><span id="accAv"></span><span><b id="accName"></b><small class="on" id="accMail"></small></span><i></i></div>
+    <p class="note" style="text-align:left">Всё синхронизируется само. Войди с этой почтой на другом устройстве — там будет тот же профиль, статистика, награды и друзья.</p>
+    <button class="btn ghost" type="button" data-act="profile">👤 Профиль и статистика</button>
+    <button class="btn ghost" type="button" id="accOutBtn" style="margin-top:8px;color:var(--bad,#e5484d)">Выйти из аккаунта</button>
+  </div>
+  <button class="btn" type="button" data-act="closeAcc" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="frOv"><div class="sheet">
   <h2>Друзья</h2>

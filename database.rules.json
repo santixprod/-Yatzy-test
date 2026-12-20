@@ -4,12 +4,24 @@
       "$uid": {
         ".read": "auth != null",
         ".write": "auth != null && $uid === auth.uid",
-        "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
-        "av": { ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 20000" },
-        "c": { ".validate": "newData.isString() && root.child('codes/' + newData.val()).val() === auth.uid" },
-        "on": { ".validate": "newData.isBoolean()" },
-        "t": { ".validate": "newData.isNumber()" },
-        "$other": { ".validate": false }
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+        },
+        "av": {
+          ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 20000"
+        },
+        "c": {
+          ".validate": "newData.isString() && root.child('codes/' + newData.val()).val() === auth.uid"
+        },
+        "on": {
+          ".validate": "newData.isBoolean()"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "codes": {
@@ -41,7 +53,9 @@
       "$code": {
         ".read": "auth != null",
         ".write": "auth != null && !data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('members').child(auth.uid).val() === true",
-        "max": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 4" },
+        "max": {
+          ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 4"
+        },
         "members": {
           "$uid": {
             ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/state/started').val() !== true && root.child('rooms/' + $code).exists()",
@@ -77,8 +91,16 @@
           }
         },
         "presence": {
-          "$uid": { ".write": "auth != null && $uid === auth.uid" }
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid"
+          }
         }
+      }
+    },
+    "priv": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
       }
     }
   }
