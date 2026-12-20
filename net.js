@@ -2,7 +2,7 @@
 // Этот модуль грузится только когда нужен сетевой режим, поэтому «Один телефон» работает без интернета.
 import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, GoogleAuthProvider, linkWithPopup, signInWithPopup, signInWithCredential } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, GoogleAuthProvider, linkWithPopup, signInWithPopup, signInWithCredential, linkWithRedirect, signInWithRedirect, getRedirectResult } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getDatabase, ref, get, set, push, remove, runTransaction, onValue, onChildAdded, onDisconnect, serverTimestamp, query, limitToLast } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 const app = initializeApp(firebaseConfig);
@@ -251,19 +251,50 @@ async function switchTo(doSign) {
   return { uid, email: res.user.email, name: res.user.displayName || '' };
 }
 export const signIn = (email, pass) => switchTo(() => signInWithEmailAndPassword(auth, email, pass));
-// Google: новый аккаунт привязываем к текущему игроку (uid тот же), существующий — обычный вход
-export async function google() {
-  await ready();
-  const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
-  if (auth.currentUser.isAnonymous) {
-    try { const r = await linkWithPopup(auth.currentUser, prov); return { uid: r.user.uid, email: r.user.email, name: r.user.displayName || '' }; }
-    catch (e) {
-      if (e.code !== 'auth/credential-already-in-use') throw errCode(e);
-      const cred = GoogleAuthProvider.credentialFromError(e);
-      return switchTo(() => signInWithCredential(auth, cred));
-    }
+// Google: новый аккаунт привязываем к текущему игроку (uid тот же), существующий — обычный вход.
+// Окно Google нужно открыть сразу по нажатию (iPhone блокирует окна, открытые после ожидания сети),
+// поэтому вход заранее «прогрет» (warm), и до popup здесь нет ни одного сетевого ожидания.
+const gProv = () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return p; };
+const gRes = r => ({ uid: r.user.uid, email: r.user.email, name: r.user.displayName || '' });
+// Сайт и окно входа на одном адресе (web.app) — тогда работает и вход с переходом на страницу Google (для установленного приложения)
+export const sameOrigin = () => firebaseConfig.authDomain === location.hostname;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+export const warm = () => ready().catch(() => {});
+async function gAfter(e) {
+  if (e.code !== 'auth/credential-already-in-use') throw errCode(e);
+  const cred = GoogleAuthProvider.credentialFromError(e);
+  return switchTo(() => signInWithCredential(auth, cred));
+}
+export function google() {
+  const cur = auth.currentUser;
+  if (!cur) return ready().then(() => google()); // ещё не прогрелись — обычный путь
+  const prov = gProv();
+  // установленное приложение: окна там часто не работают — уходим на страницу Google и возвращаемся
+  if (standalone() && sameOrigin()) {
+    try { sessionStorage.setItem('gRedirect', '1'); localStorage.setItem('gRedirect', cur.uid); } catch (e) {}
+    return (cur.isAnonymous ? linkWithRedirect(cur, prov) : signInWithRedirect(auth, prov)).then(() => new Promise(() => {}), e => { throw errCode(e); });
   }
-  return switchTo(() => signInWithPopup(auth, prov));
+  const p = cur.isAnonymous ? linkWithPopup(cur, prov).then(gRes, gAfter)
+    : signInWithPopup(auth, prov).then(r => { if (r.user.uid !== cur.uid) dropPresence(); uidP = Promise.resolve(r.user.uid); return gRes(r); });
+  return p.catch(e => {
+    // окно заблокировано, но адрес позволяет — пробуем через переход
+    if ((e.code === 'popup-blocked' || e.code === 'auth/popup-blocked') && sameOrigin()) {
+      try { localStorage.setItem('gRedirect', cur.uid); } catch (x) {}
+      return (cur.isAnonymous ? linkWithRedirect(cur, prov) : signInWithRedirect(auth, prov)).then(() => new Promise(() => {}), x => { throw errCode(x); });
+    }
+    throw e.code && !String(e.code).startsWith('auth/') ? e : errCode(e);
+  });
+}
+// Возврат со страницы Google: { before, a } или null
+export async function googleResult() {
+  let before = null; try { before = localStorage.getItem('gRedirect'); localStorage.removeItem('gRedirect'); } catch (e) {}
+  if (!before) return null;
+  await auth.authStateReady();
+  let a;
+  try { const r = await getRedirectResult(auth); if (!r) return null; a = gRes(r); }
+  catch (e) { a = await gAfter(e); }
+  uidP = Promise.resolve(a.uid);
+  return { before, a };
 }
 export async function signOutAcc() {
   await ready();

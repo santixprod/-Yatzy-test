@@ -746,7 +746,7 @@ const ACC_ERR = {
   'too-many-requests': 'Слишком много попыток. Подожди пару минут.', 'network-request-failed': 'Нет связи. Проверь интернет.', 'offline': 'Нет связи. Проверь интернет.',
   'provider-already-linked': 'Ты уже вошёл в аккаунт.', 'nodb': 'Онлайн сейчас недоступен.', 'busy': 'Сначала доиграй партию по сети.',
   'operation-not-allowed': 'Этот способ входа пока не включён.', 'popup-closed-by-user': 'Окно входа закрыто — попробуй ещё раз.', 'cancelled-popup-request': 'Окно входа закрыто — попробуй ещё раз.',
-  'popup-blocked': 'Браузер заблокировал окно входа. Разреши всплывающие окна или войди по почте.', 'unauthorized-domain': 'Вход с этого адреса не разрешён.',
+  'popup-blocked': 'Окно Google не открылось — нажми кнопку ещё раз. Не помогло — разреши всплывающие окна или войди по почте.', 'unauthorized-domain': 'Вход с этого адреса не разрешён.',
   'operation-not-supported-in-this-environment': 'Тут вход через Google не работает — войди по почте.',
 };
 function accErr(e) { console.warn('acc', e); const el = $('#accErr'); el.hidden = false; el.textContent = ACC_ERR[e && e.code] || 'Не получилось' + (e && e.code ? ' (' + e.code + ')' : '') + '. Попробуй ещё раз.'; }
@@ -755,7 +755,7 @@ function renderAcc() {
   $('#accOut').hidden = !!acc; $('#accOn').hidden = !acc; $('#accErr').hidden = true;
   if (acc) { $('#accAv').innerHTML = avHtml(me.av, me.name, 'bav'); $('#accName').textContent = me.name; $('#accMail').textContent = '☁️ ' + acc.email; }
 }
-function openAcc() { renderAcc(); $('#accOv').classList.add('show'); }
+function openAcc() { warmNet(); renderAcc(); $('#accOv').classList.add('show'); }
 const accBusy = on => { ['#accInBtn', '#accUpBtn', '#accReset', '#accOutBtn'].forEach(q => $(q).disabled = on); document.querySelectorAll('[data-act=google]').forEach(b => { b.disabled = on; b.classList.toggle('wait', on); }); };
 const inNetGame = () => S && S.mode === 'net' && !S.over && NET.code;
 // Вход: 'up' — новый аккаунт по почте, 'in' — вход по почте, 'google' — через Google
@@ -768,20 +768,28 @@ async function accGo(kind) {
     if (pass.length < 6) return err({ code: 'weak-password' });
   }
   if (inNetGame()) return err({ code: 'busy' });
+  // Google: окно открываем прямо сейчас, пока действует нажатие (иначе iPhone его блокирует)
+  const gp = kind === 'google' && net ? net.google() : null;
+  if (gp) gp.catch(() => {});
   accBusy(true); $('#accErr').hidden = true;
   try {
     const n = await loadNet(), before = await n.ready();
-    const a = kind === 'up' ? await n.signUp(email, pass) : kind === 'in' ? await n.signIn(email, pass) : await n.google();
-    if (a.uid !== before) { stopFriends(); LS.set('room', null); }
-    LS.set('acct', { uid: a.uid, email: a.email });
-    await cloudLoad(a.name);
-    if (!FR.on) startFriends().catch(e => console.warn('friends', e));
-    $('#accPass').value = ''; renderAcc(); refreshUi();
-    toast(a.uid === before ? 'Аккаунт создан ☁️ Прогресс сохранён' : 'Вход выполнен ☁️');
-    welDone();
+    const a = gp ? await gp : kind === 'up' ? await n.signUp(email, pass) : kind === 'in' ? await n.signIn(email, pass) : await n.google();
+    await accDone(a, before);
   } catch (e) { err(e); }
   finally { accBusy(false); }
 }
+async function accDone(a, before) {
+  if (a.uid !== before) { stopFriends(); LS.set('room', null); }
+  LS.set('acct', { uid: a.uid, email: a.email });
+  await cloudLoad(a.name);
+  if (!FR.on) startFriends().catch(e => console.warn('friends', e));
+  $('#accPass').value = ''; renderAcc(); refreshUi();
+  toast(a.uid === before ? 'Аккаунт создан ☁️ Прогресс сохранён' : 'Вход выполнен ☁️');
+  welDone();
+}
+// заранее входим анонимно, чтобы кнопка Google открывала окно мгновенно
+const warmNet = () => { if (!LS.get('acct', null)) loadNet().then(n => n.warm()).catch(() => {}); };
 async function accOut() {
   if (inNetGame()) { toast('Сначала доиграй партию по сети'); return; }
   if (!confirm('Выйти из аккаунта на этом устройстве?\n\nДанные аккаунта останутся в облаке — войди снова, и всё вернётся.')) return;
@@ -805,7 +813,7 @@ async function accReset() {
 /* ---------- приветствие при первом запуске ---------- */
 function welName() { const n = $('#welName').value.trim().slice(0, 14); if (n && n !== ME().name) { setMe({ name: n }); LS.set('name', n); LS.set('botName', n); renderMeBtn(); renderSetup(); } }
 function welDone() { LS.set('welcomed', true); $('#welOv').classList.remove('show'); }
-function showWelcome() { const me = ME(); $('#welName').value = me.name === 'Игрок' ? '' : me.name; $('#welOv').classList.add('show'); }
+function showWelcome() { warmNet(); const me = ME(); $('#welName').value = me.name === 'Игрок' ? '' : me.name; $('#welOv').classList.add('show'); }
 
 /* ---------- confetti ---------- */
 function burst() {
@@ -1312,6 +1320,8 @@ applySkin(); applyDice(); renderSetup(); setMode(['local', 'bot', 'net'].include
     history.replaceState(null, '', location.pathname);
     setTimeout(async () => { await openFriends(); if (fq !== LS.get('fcode', '') && confirm('Добавить в друзья игрока с кодом ' + fq + '?')) addFriendCode(fq); }, 400);
   } else if (LS.get('fcode', null)) startFriends().catch(e => console.warn('friends', e));
+  // вернулись со страницы входа Google (установленное приложение)
+  try { if (localStorage.getItem('gRedirect')) loadNet().then(n => n.googleResult()).then(r => r && accDone(r.a, r.before)).catch(e => { console.warn('google', e); toast(ACC_ERR[e && e.code] || 'Не получилось войти через Google'); }); } catch (e) {}
   // вошли в аккаунт раньше — подтягиваем данные с других устройств
   if (LS.get('acct', null)) loadNet().then(n => n.account()).then(a => { if (a) { LS.set('acct', a); return cloudLoad(); } LS.set('acct', null); LS.set('cloudDevs', {}); }).catch(e => console.warn('cloud', e));
   const q = new URLSearchParams(location.search).get('room');
