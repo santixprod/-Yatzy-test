@@ -119,6 +119,9 @@ export function say(code, name, x) {
   return push(r(code + '/chat'), { by: auth.currentUser.uid, n: name, x, t: serverTimestamp() });
 }
 
+// Реванш: голос «ещё партию» за законченную партию gid. Партия начинается, когда проголосуют все.
+export function rematch(code, gid) { return set(r(code + '/rm/' + auth.currentUser.uid), gid); }
+
 // Подписка на комнату. Возвращает функцию «отписаться и выйти».
 export function watch(code, h) {
   const uid = auth.currentUser.uid;
@@ -130,6 +133,7 @@ export function watch(code, h) {
     onChildAdded(query(r(code + '/chat'), limitToLast(60)), s => h.chat && h.chat(s.key, s.val()), () => {}),
     onValue(r(code + '/hostUid'), s => h.host && h.host(s.val()), () => {}),
     onValue(r(code + '/av'), s => h.av && h.av(s.val()), () => {}),
+    onValue(r(code + '/rm'), s => h.rm && h.rm(s.val() || {}), () => {}),
     onValue(ref(db, '.info/connected'), s => {
       const on = s.val() === true;
       h.conn(on);

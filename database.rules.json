@@ -93,6 +93,12 @@
             ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 20000"
           }
         },
+        "rm": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+            ".validate": "newData.isNumber()"
+          }
+        },
         "presence": {
           "$uid": {
             ".write": "auth != null && $uid === auth.uid"

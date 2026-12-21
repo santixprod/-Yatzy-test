@@ -63,33 +63,39 @@ const DICE = [
   ['neon', 'Неон', ['net', 3], '#12131c', '#39ff14', '#ff2bd6', 'neon'],
   ['chrome', 'Хром', ['net', 5], '#d6dce4', '#1b1f27', '#2f63e0', 'chrome'],
   ['legend', 'Легенда', ['net', 10], '#1a1033', '#ffd76a', '#ffffff', 'holo'],
+  // за задания дня
+  ['amber', 'Янтарь', ['dly', 20], '#ffb347', '#5a2d00', '#ffffff'],
+  ['ember', 'Угли', ['strk', 5], '#2a0f08', '#ff7a1a', '#ffd36b', 'neon'],
 ];
 const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', net: 'по сети', friend: 'друзья' };
 const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
 // Прогресс по всем устройствам аккаунта: победы складываются, друзья — максимум
 const unl = () => {
   const u = unlOwn();
-  Object.values(LS.get('cloudDevs', {})).forEach(d => { const x = (d && d.unlock) || {}; Object.keys(x).forEach(k => { u[k] = k === 'friend' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); }); });
+  Object.values(LS.get('cloudDevs', {})).forEach(d => { const x = (d && d.unlock) || {}; Object.keys(x).forEach(k => { u[k] = k === 'friend' || k === 'strk' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); }); });
   return u;
 };
 // Что нужно сделать, чтобы открыть: [вид, сколько]
 const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', net: 'Победи соперника по сети', friend: 'Добавь друзей',
   games: 'Сыграй партий', wins: 'Выиграй партий', yz: 'Выбей ЕЦЦЫ', s200: 'Набери 200+ очков', s250: 'Набери 250+ очков', s300: 'Набери 300+ очков',
-  low: 'Набери меньше 100 очков', bonus: 'Получи бонус +50 за верх', clean: 'Партия без единого вычеркнутого (0)' };
+  low: 'Набери меньше 100 очков', bonus: 'Получи бонус +50 за верх', clean: 'Партия без единого вычеркнутого (0)',
+  dly: 'Выполни заданий дня', strk: 'Серия дней со всеми заданиями дня' };
 // Задания: счётчик → иконка и название (ступени берутся из наград ниже)
 const QUEST = { games: ['🎮', 'Ветеран'], wins: ['🏆', 'Победитель'], yz: ['🎲', 'Охотник за ЕЦЦЫ'], s200: ['💯', '200+ очков'], s250: ['🔥', '250+ очков'], s300: ['👑', '300+ очков'],
-  bonus: ['📐', 'Бонус за верх'], clean: ['✨', 'Без нулей'], low: ['🥔', 'Неудачник'], easy: ['🟢', 'Лёгкий бот'], normal: ['🟡', 'Средний бот'], hard: ['🔴', 'Сложный бот'], net: ['⚔️', 'Победы по сети'], friend: ['🤝', 'Друзья'] };
+  bonus: ['📐', 'Бонус за верх'], clean: ['✨', 'Без нулей'], low: ['🥔', 'Неудачник'], easy: ['🟢', 'Лёгкий бот'], normal: ['🟡', 'Средний бот'], hard: ['🔴', 'Сложный бот'], net: ['⚔️', 'Победы по сети'], friend: ['🤝', 'Друзья'], dly: ['📅', 'Задания дня'], strk: ['🔥', 'Серия дней'] };
 // Оформление профиля: [id, название, условие|null] — вид в CSS: .phero[data-pst=id]
 const STYLES = [['base', 'Сукно', null], ['sunset', 'Закат', null], ['mint', 'Мята', null],
   ['ice', 'Лёд', ['games', 25]], ['flame', 'Пламя', ['s200', 3]], ['gold', 'Золото', ['s250', 1]], ['royal', 'Королевский', ['s300', 1]],
   ['galaxy', 'Космос', ['yz', 10]], ['neon', 'Неон', ['net', 3]], ['hearts', 'Дружба', ['friend', 3]], ['grid', 'Тетрадь', ['bonus', 10]],
-  ['matrix', 'Хакер', ['games', 100]], ['robot', 'Робот', ['hard', 5]], ['potato', 'Картошка', ['low', 1]], ['rainbow', 'Радуга', ['clean', 3]]];
+  ['matrix', 'Хакер', ['games', 100]], ['robot', 'Робот', ['hard', 5]], ['potato', 'Картошка', ['low', 1]], ['rainbow', 'Радуга', ['clean', 3]],
+  ['sunrise', 'Рассвет', ['dly', 10]], ['fireflies', 'Светлячки', ['strk', 7]]];
 // Титулы под именем: [id, текст, условие|null]
 const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везунчик', ['yz', 1]], ['yzm', '🎲 Мастер ЕЦЦЫ', ['yz', 10]], ['yzl', '🌟 Легенда ЕЦЦЫ', ['yz', 25]],
   ['rookie', '🐣 Новичок', ['games', 10]], ['vet', '🎖 Ветеран', ['games', 100]], ['champ', '🏆 Чемпион', ['wins', 50]],
   ['t200', '💯 Двухсотник', ['s200', 10]], ['sniper', '🔥 Снайпер', ['s250', 5]], ['king', '👑 Король 300', ['s300', 1]],
   ['loser', '🥔 Неудачник', ['low', 1]], ['loser5', '🤡 Неудачник со стажем', ['low', 5]], ['exc', '📐 Отличник', ['bonus', 5]], ['clean', '✨ Чистюля', ['clean', 1]],
-  ['botk', '🤖 Гроза ботов', ['hard', 10]], ['soul', '🤝 Душа компании', ['friend', 5]], ['glad', '⚔️ Гладиатор', ['net', 10]]];
+  ['botk', '🤖 Гроза ботов', ['hard', 10]], ['soul', '🤝 Душа компании', ['friend', 5]], ['glad', '⚔️ Гладиатор', ['net', 10]],
+  ['daily', '📅 Каждый день', ['strk', 3]], ['iron', '🔥 Железная серия', ['strk', 14]], ['worker', '📋 Трудяга', ['dly', 30]]];
 const needTxt = (c, u = unl()) => `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
 const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1];
 // Всё, что открывается достижениями: кубики, темы, анимированные реакции.
@@ -494,8 +500,12 @@ function finish() {
       ch.games = one; if (mi === w) ch.wins = one; if (sc.yz === 50) ch.yz = one;
       if (v >= 200) ch.s200 = one; if (v >= 250) ch.s250 = one; if (v >= 300) ch.s300 = one; if (v < 100) ch.low = one;
       if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
-    }
+      finish.day = dailyGame({ v, sc, win: mi === w, bot: bot ? bot.bot : null, net: S.mode === 'net' });
+      if (finish.day.done.length) ch.dly = { add: finish.day.done.length };
+      if (finish.day.streak) ch.strk = { set: finish.day.streak };
+    } else finish.day = null;
     finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
+    renderDailyCard();
     const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
     S.players.forEach((p, i) => {
       const r = st.p[ids[i]] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[ids[i]]);
@@ -513,8 +523,9 @@ function finish() {
   const rec = t[w] != null && t[w] >= (sv.top[0] || {}).s && sv.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
   const score = S.players.length === 2 ? `<div class="score">${t[0]} : ${t[1]}</div>`
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
-  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>${rec}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' || g.kind === 'title' ? 'Надень в «Коллекции» → «Профиль»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
-  setTimeout(() => { if (S && S.over) { $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
+  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' || g.kind === 'title' ? 'Надень в «Коллекции» → «Профиль»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  renderRematch();
+  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
 }
 
 /* ---------- рекорды ---------- */
@@ -939,6 +950,7 @@ function onPresence(p) {
   NET.presLoaded = true;
   const was = NET.peerOn;
   NET.pres = p; NET.peerOn = Object.keys(p).some(k => k !== NET.uid);
+  if (S && S.mode === 'net' && S.over) renderRematch();
   if (S && S.mode === 'net') { renderDice(); if (!was && NET.peerOn && ready() && !S.over && S.players.length === 2) toast('Соперник в сети'); }
 }
 function onReact(r) {
@@ -993,11 +1005,11 @@ function enterRoom(code, uid, raw) {
   lastRollSeen = S.rollId; hist = []; start();
   if (S.over) finish();
   NET.av = {};
-  NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, av: a => { NET.av = a || {}; if (S && S.mode === 'net') renderPlayers(); }, conn: onConn, error: e => console.warn(e) });
+  NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, av: a => { NET.av = a || {}; if (S && S.mode === 'net') renderPlayers(); }, rm: onRematch, conn: onConn, error: e => console.warn(e) });
   net.setAv(code, ME().av).catch(e => console.warn('av', e));
   if (location.search) history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('sep') ? '?sep' : ''));
 }
-function stopNet() { if (NET.off) { try { NET.off(); } catch (e) {} } NET.off = null; NET.code = null; NET.peerOn = false; NET.pres = {}; $('#chatOv').classList.remove('show'); }
+function stopNet() { if (NET.off) { try { NET.off(); } catch (e) {} } NET.off = null; NET.code = null; NET.peerOn = false; NET.pres = {}; NET.rm = {}; $('#chatOv').classList.remove('show'); }
 
 let netSeats = Math.min(4, Math.max(2, LS.get('seats', 2) | 0));
 // Хост начинает игру, не дожидаясь всех мест: пустые места убираются
@@ -1178,6 +1190,63 @@ function renderSettings() {
 /* ---------- коллекция: кубики, темы, анимации ---------- */
 let collTab = 'dice';
 let collSel = null; // [вид, id] закрытого предмета — показываем, как открыть
+/* ---------- задания дня ---------- */
+// [id, текст, сколько раз, засчитать(g) → сколько добавить]; g = { v: очки, sc: моя таблица, win, bot: уровень|null, net }
+const DAILY = {
+  easy: [['play3', 'Сыграй 3 партии', 3, g => 1], ['ss', 'Собери Малый стрит', 1, g => g.sc.ss > 0 ? 1 : 0], ['fh', 'Собери Фулл-хаус', 1, g => g.sc.fh > 0 ? 1 : 0],
+    ['ch25', 'Запиши 25+ в «Шанс»', 1, g => g.sc.ch >= 25 ? 1 : 0], ['s180', 'Набери 180+ очков', 1, g => g.v >= 180 ? 1 : 0], ['k4', 'Собери Каре', 1, g => g.sc.k4 > 0 ? 1 : 0], ['p2', 'Запиши 20+ в «Две пары»', 1, g => g.sc.p2 >= 20 ? 1 : 0]],
+  mid: [['win2', 'Выиграй 2 партии', 2, g => g.win ? 1 : 0], ['botn', 'Победи среднего или сложного бота', 1, g => g.win && (g.bot === 'normal' || g.bot === 'hard') ? 1 : 0],
+    ['ls', 'Собери Большой стрит', 1, g => g.sc.ls > 0 ? 1 : 0], ['n6', 'Запиши 24+ в «Шестёрки»', 1, g => g.sc.n6 >= 24 ? 1 : 0], ['bonus', 'Получи бонус за верх', 1, g => bonus(g.sc) ? 1 : 0],
+    ['s220', 'Набери 220+ очков', 1, g => g.v >= 220 ? 1 : 0], ['k3x', 'Запиши 15+ в «Тройку»', 1, g => g.sc.k3 >= 15 ? 1 : 0]],
+  hard: [['yz', 'Выбей ЕЦЦЫ', 1, g => g.sc.yz === 50 ? 1 : 0], ['bothard', 'Победи сложного бота', 1, g => g.win && g.bot === 'hard' ? 1 : 0],
+    ['clean', 'Сыграй партию без нулей', 1, g => CATS.every(k => (g.sc[k.id] | 0) > 0) ? 1 : 0], ['s250', 'Набери 250+ очков', 1, g => g.v >= 250 ? 1 : 0]]
+};
+const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const prevDay = k => { const [y, m, d] = k.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); };
+// Одинаковые задания у всех в этот день: лёгкое, среднее и среднее/сложное
+function dayTasks(k = dayKey()) {
+  let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return h / 4294967296; };
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const a = pick(DAILY.easy), b = pick(DAILY.mid), rest = rnd() < .5 ? DAILY.hard : DAILY.mid.filter(x => x !== b);
+  return [a, b, pick(rest)];
+}
+function dayState() {
+  const k = dayKey(), d = LS.get('daily', null);
+  return d && d.day === k ? d : { day: k, p: {} };
+}
+// Серия: сколько дней подряд выполнены все задания (сегодня или до вчера включительно)
+function streakNow() { const s = LS.get('streak', { n: 0, last: '' }), k = dayKey(); return s.last === k || s.last === prevDay(k) ? s.n : 0; }
+function dailyGame(g) {
+  const d = dayState(), tasks = dayTasks(d.day), done = [];
+  tasks.forEach(([id, txt, n, f]) => { const was = d.p[id] | 0; if (was >= n) return; d.p[id] = Math.min(n, was + f(g)); if (d.p[id] >= n) done.push(txt); });
+  LS.set('daily', d);
+  let streak = 0;
+  if (done.length && tasks.every(([id, , n]) => (d.p[id] | 0) >= n)) {
+    const s = LS.get('streak', { n: 0, last: '' });
+    if (s.last !== d.day) { s.n = s.last === prevDay(d.day) ? s.n + 1 : 1; s.last = d.day; LS.set('streak', s); }
+    streak = s.n;
+  }
+  return { done, streak, gid: S && S.gid };
+}
+function renderDailyCard() {
+  const d = dayState(), t = dayTasks(d.day), ok = t.filter(([id, , n]) => (d.p[id] | 0) >= n).length, sn = streakNow();
+  $('#dDots').innerHTML = t.map(([id, , n]) => `<i class="${(d.p[id] | 0) >= n ? 'ok' : ''}"></i>`).join('');
+  $('#dSub').textContent = (ok === 3 ? 'Все выполнены — приходи завтра' : ok + ' из 3 выполнено') + (sn ? ` · 🔥 ${sn} ${plural(sn, 'день', 'дня', 'дней')}` : '');
+  $('#dCard').classList.toggle('all', ok === 3);
+}
+function renderDaily() {
+  const d = dayState(), t = dayTasks(d.day), sn = streakNow(), u = unl();
+  const now = new Date(), left = Math.max(1, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 6e4));
+  $('#dayLeft').textContent = `Новые задания через ${left >= 60 ? Math.floor(left / 60) + ' ч ' : ''}${left % 60} мин`;
+  $('#dayList').innerHTML = t.map((x, j) => { const [id, txt, n] = x, i = DAILY.hard.includes(x) ? 2 : DAILY.mid.includes(x) ? 1 : 0, v = Math.min(n, d.p[id] | 0), ok = v >= n;
+    return `<div class="qst${ok ? ' done' : ''}"><i>${ok ? '✅' : ['🟢', '🟡', '🔴'][i]}</i><span><b>${esc(txt)}</b><small>${ok ? 'Выполнено' : n > 1 ? `${v} из ${n}` : ['Лёгкое', 'Среднее', 'Сложное'][i]}</small>${n > 1 && !ok ? `<em style="--w:${v / n * 100}%"></em>` : ''}</span></div>`; }).join('');
+  const all = t.every(([id, , n]) => (d.p[id] | 0) >= n);
+  $('#dayStreak').innerHTML = `<b>🔥 ${sn}</b><span>${sn ? plural(sn, 'день', 'дня', 'дней') + ' подряд' : 'Серия ещё не начата'}<small>${all ? 'Сегодня всё выполнено — серия продлена!' : 'Выполни все 3 задания, чтобы ' + (sn ? 'продлить серию' : 'начать серию')}</small></span>`;
+  const rw = REWARDS().filter(r => r.c[0] === 'strk' || r.c[0] === 'dly').sort((a, b) => (a.c[0] === b.c[0] ? 0 : a.c[0] === 'strk' ? -1 : 1) || a.c[1] - b.c[1]);
+  $('#dayRw').innerHTML = rw.map(r => { const ok = (u[r.c[0]] | 0) >= r.c[1]; return `<s class="${ok ? 'ok' : ''}">${ok ? '✓' : r.c[0] === 'strk' ? '🔥' + r.c[1] : '📅' + r.c[1]} · ${esc(r.name)}</s>`; }).join('');
+}
+function openDaily() { renderDaily(); $('#dayOv').classList.add('show'); }
 // Задания: по каждому счётчику — ступени наград и прогресс. Выполненной считается каждая ступень.
 function questInfo(u = unl()) {
   const by = {};
@@ -1300,6 +1369,8 @@ document.addEventListener('click', e => {
   else if (d.ttl) pickProf('title', d.ttl);
   else if (d.fp) openFriendProf(d.fp);
   else if (d.act === 'quests') openColl('quest');
+  else if (d.act === 'daily') openDaily();
+  else if (d.act === 'closeDay') $('#dayOv').classList.remove('show');
   else if (d.act === 'decor') openColl('prof');
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');
   else if (d.act === 'fpInv') { $('#fpOv').classList.remove('show'); inviteFriend(fpId); }
@@ -1365,9 +1436,33 @@ const toMenu = () => {
   stopNet(); S = null; renderSetup(); syncScrollLock(); scrollTo(0, 0);
 };
 $('#menuBtn').addEventListener('click', toMenu); $('#endMenu').addEventListener('click', toMenu);
-$('#againBtn').addEventListener('click', () => {
+// Реванш по сети: каждый жмёт «Реванш», партия начинается, когда согласны все
+function onRematch(v) {
+  const was = NET.rm || {}; NET.rm = v || {};
+  if (!S || S.mode !== 'net' || !S.over) return;
+  const fresh1 = S.players.find(p => p && p.id !== NET.uid && NET.rm[p.id] === S.gid && was[p.id] !== S.gid);
+  if (fresh1 && NET.rm[NET.uid] !== S.gid) { toast(`${fresh1.name} хочет реванш! 🔁`); sfx.pop(); vib(40); }
+  renderRematch();
+  // все согласны — партию запускает первый по списку из согласных (чтобы не запустили двое сразу)
+  const all = S.players.every(p => p && NET.rm[p.id] === S.gid);
+  if (all && S.players.find(p => p && NET.rm[p.id] === S.gid).id === NET.uid) newRound();
+}
+function renderRematch() {
+  const b = $('#againBtn'), note = $('#rmNote');
+  if (!S || S.mode !== 'net') { b.disabled = false; b.textContent = S && hasBots() ? '🔁 Реванш' : 'Ещё партия'; note.hidden = true; return; }
+  const rm = NET.rm || {}, yes = S.players.filter(p => p && rm[p.id] === S.gid), me = rm[NET.uid] === S.gid, others = yes.filter(p => p.id !== NET.uid);
+  const gone = S.players.filter(p => p && p.id !== NET.uid && NET.pres && !NET.pres[p.id]);
+  b.disabled = me; b.textContent = me ? `Ждём соперника… ${yes.length}/${S.players.length}` : others.length ? '🔁 Принять реванш' : '🔁 Реванш';
+  note.hidden = !(others.length || gone.length);
+  note.innerHTML = [others.length ? `🔁 <b>${others.map(p => esc(p.name)).join(', ')}</b> ${others.length > 1 ? 'хотят' : 'хочет'} реванш` : '', gone.length ? `${gone.map(p => esc(p.name)).join(', ')} — не в игре` : ''].filter(Boolean).join('<br>');
+}
+function newRound() {
   $('#endOv').classList.remove('show');
   const v = S.v, first = ((S.first || 0) + 1) % S.players.length; S = Object.assign(fresh(S.players, S.mode, S.room), { cur: first, first, v: v + 1, started: true }); hist = []; sel = null; lastRollSeen = 0; syncDice(); render(); save(); botKick();
+}
+$('#againBtn').addEventListener('click', () => {
+  if (S && S.mode === 'net') { if (!NET.code) return; NET.rm = Object.assign({}, NET.rm, { [NET.uid]: S.gid }); renderRematch(); net.rematch(NET.code, S.gid).catch(() => toast('Не получилось — проверь интернет')); sfx.tick(); return; }
+  newRound();
 });
 /* ---------- пока открыта шторка, главный экран под ней не прокручивается ---------- */
 let lockY = null;
@@ -1428,6 +1523,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
+renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDailyCard(); });
 // Задания появились позже — засчитываем уже сыгранное на этом устройстве (один раз)
 if (!LS.get('questV', 0)) {
   const st = STown(), me = ME(), mine = new Set([me.id, ...Object.keys(st.p).filter(k => st.p[k].me)]);
