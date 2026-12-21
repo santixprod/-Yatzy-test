@@ -329,6 +329,25 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 .phero[data-ps=cup]::after{content:'🏆';inset:auto;background:none;right:10px;bottom:4px;font-size:40px;opacity:.35;pointer-events:none}
 .phero[data-ps=cup] .fpn,.phero[data-ps=cup] #profName{text-shadow:0 2px 6px rgba(0,0,0,.45)}
 .popts .opt{white-space:nowrap}.popts .opt .go{display:inline-flex;align-items:center;gap:4px}.pq{font-style:normal;font-size:12px;color:var(--mute)}
+.title .logo{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.title .logo.poke{animation:lpoke .25s}
+@keyframes lpoke{50%{transform:scale(.94) rotate(-2deg)}}
+.title .logo.boom span{animation:lboom 2.4s cubic-bezier(.3,.6,.4,1) forwards}
+.title .logo.boom span:nth-child(1){--x:-160px;--y:-120px;--r:-280deg}.title .logo.boom span:nth-child(2){--x:-60px;--y:-220px;--r:200deg}
+.title .logo.boom span:nth-child(3){--x:70px;--y:-200px;--r:-160deg}.title .logo.boom span:nth-child(4){--x:170px;--y:-110px;--r:320deg}
+@keyframes lboom{30%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1.3);opacity:.9}60%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1.3);opacity:0}61%{transform:translateY(-40px);opacity:0}100%{transform:none;opacity:1}}
+.seg.pmode{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 10px}
+.seg.pmode button{min-height:38px;font-size:13px;padding:0 2px}
+.pmn{text-align:center;margin:0 0 8px;font-size:12px}
+.onbox{background:linear-gradient(135deg,rgba(61,220,151,.14),rgba(61,220,151,.04)),var(--panel);border:1px solid rgba(61,220,151,.45);border-radius:20px;padding:10px 12px 4px;margin-bottom:14px;animation:up .35s cubic-bezier(.2,.9,.3,1)}
+.onh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--good);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.onh i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 rgba(61,220,151,.7);animation:onp 1.6s infinite}
+@keyframes onp{70%{box-shadow:0 0 0 8px rgba(61,220,151,0)}100%{box-shadow:0 0 0 0 rgba(61,220,151,0)}}
+.onr{display:flex;align-items:center;gap:10px;padding:6px 0 8px}
+.onr+.onr{border-top:1px solid var(--line)}
+.onr .frn{flex:1;min-width:0;display:grid;cursor:pointer}.onr .frn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.onr .frn small{color:var(--mute);font-size:12px;font-weight:700}
+.onr .avw{position:relative;width:44px;height:44px;flex:none;cursor:pointer}.onr .av{width:44px;height:44px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--line);font-weight:900}.onr .avw.on::after{content:"";position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:var(--good);border:2px solid var(--panel)}
+.onr .btn.go{width:auto;min-height:40px;padding:0 14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -406,6 +425,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <div class="tapme">Нажми на кубики</div>
   </section>
   <section class="panel">
+    <div class="onbox" id="onBox" hidden></div>
     <div class="seg seg3" id="modeSeg">
       <button data-mode="local" class="on">Один телефон</button>
       <button data-mode="bot">С ботом</button>
@@ -628,9 +648,11 @@ details ul{padding-left:18px;margin:10px 0 0}
     <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
     <button type="button" class="lnk" data-act="account">Войти по почте</button>
   </div>
+  <div class="seg pmode" id="profMode"></div>
   <div class="pwin"><div class="ring" id="profRing"><b id="profPct">—</b><small>побед</small></div><div class="pwt"><b id="profG">0</b><span id="profW"></span></div></div>
   <div class="pgrid" id="profStats"></div>
-  <div class="lbl">Победы над ботами</div><div class="pbots" id="profBots"></div>
+  <p class="note pmn" id="profMNote" hidden></p>
+  <div class="lbl" id="profBotsL">Победы над ботами</div><div class="pbots" id="profBots"></div>
   <div class="popts"><button class="opt" data-act="decor">🎨 Оформление <span class="go">›</span></button><button class="opt" data-act="quests">📋 Задания <span class="go"><em id="profQ" class="pq"></em>›</span></button></div>
   <button class="opt" data-act="coll" style="margin-top:8px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
   <div class="lbl">Мои лучшие партии</div><ol class="rank top" id="profTop"></ol>
@@ -699,6 +721,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="phero" id="fpHero"><span id="fpAv"></span><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
   <button class="btn" type="button" data-act="fpInv" id="fpInvB" style="margin-bottom:12px">🎲 Позвать в игру</button>
   <div id="fpBody">
+    <div class="seg pmode" id="fpMode" style="grid-template-columns:repeat(3,minmax(0,1fr))" hidden></div>
     <div class="pwin"><div class="ring" id="fpRing"><b id="fpPct">—</b><small>побед</small></div><div class="pwt"><b id="fpG">0</b><span id="fpW"></span></div></div>
     <div class="pgrid" id="fpStats"></div>
     <div class="lbl">Ты и друг</div><div class="cmpw" id="fpCmp"></div>
@@ -889,6 +912,22 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 #game[data-n="3"] .pl .pav,#game[data-n="4"] .pl .pav{display:none}
 .rav{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:6px;display:inline-grid;place-items:center;font-size:11px;background:var(--line)}
 .rnote{font-size:12px;color:var(--mute);font-weight:700;text-align:center;padding:2px 4px}
+
+/* ===== Единый премиальный стиль: карточки, кнопки, заголовки ===== */
+:root{--card-hi:color-mix(in srgb,var(--panel) 90%,#fff);--card-sh:0 1px 0 rgba(255,255,255,.05) inset,0 8px 22px -10px rgba(0,0,0,.35)}
+.opt,.pst,.pwin,.dcard,.fr,.cmpw,.ttab,.qst,.pcta,.fph,.seg,.field input,.btn.ghost,.cinfo,.wins.show,.pbots>div,.sec,.tchip{background:linear-gradient(180deg,var(--card-hi),var(--panel) 60%);box-shadow:var(--card-sh)}
+.btn.ghost{box-shadow:var(--card-sh),0 3px 0 var(--line)}
+.btn.ghost:active{box-shadow:var(--card-sh),0 0 0 var(--line)}
+.btn:not(.ghost):not(.gbtn):not(.start){background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 82%,#fff),var(--acc) 55%,color-mix(in srgb,var(--acc) 88%,#000));box-shadow:0 5px 0 color-mix(in srgb,var(--acc) 55%,#000),0 12px 24px -10px color-mix(in srgb,var(--acc) 70%,transparent);text-shadow:0 1px 0 rgba(0,0,0,.15)}
+.btn:not(.ghost):not(.gbtn):not(.start):active{box-shadow:0 1px 0 color-mix(in srgb,var(--acc) 55%,#000),0 4px 10px -6px color-mix(in srgb,var(--acc) 70%,transparent)}
+.seg button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 88%,var(--bg)),var(--ink));box-shadow:0 4px 12px -6px rgba(0,0,0,.5)}
+.lbl{text-transform:uppercase;letter-spacing:.08em;font-size:11px;margin:18px 6px 8px}
+.sheet{box-shadow:0 -10px 40px -10px rgba(0,0,0,.45)}
+.sheet h2{letter-spacing:-.01em}
+.pst b{font-family:Unbounded,sans-serif;font-weight:800}
+.opt:active,.dcard:active,.fr:active{transform:scale(.985)}
+.opt,.dcard,.fr{transition:transform .12s}
+.ring{filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--acc) 35%,transparent))}
 </style>
 <canvas id="confetti"></canvas>
 
