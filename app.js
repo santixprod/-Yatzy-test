@@ -320,7 +320,8 @@ function hero() {
     if (Date.now() < busyT) return false; // пока кубики не упали — новый бросок не начинаем
     busyT = Date.now() + (user ? 4 * 40 : 4 * 160) + 1000;
     const v = cws.map(() => 1 + Math.floor(Math.random() * 6));
-    cws.forEach((c, i) => setTimeout(() => setCube(c, v[i], true), user ? i * 40 : i * 160)); if (user) { rattle(); vib([15, 30, 15]); }
+    const ny = document.body.classList.contains('ny') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cws.forEach((c, i) => setTimeout(() => { setCube(c, v[i], true); if (ny) { const b = c.closest('.bob'); b.classList.remove('drop'); void b.offsetWidth; b.classList.add('drop'); } }, user ? i * 40 : i * 160)); if (user) { rattle(); vib([15, 30, 15]); }
     // пасхалка: ЕЦЦЫ на главном экране
     if (user && v.every(x => x === v[0])) setTimeout(() => { document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake'); setTimeout(() => document.body.classList.remove('quake'), 900); secret('idle'); }, 700);
     return true;
@@ -787,13 +788,13 @@ function openFriendProf(id) {
   $('#fpInvB').textContent = '🎲 Позвать в игру';
   $('#fpBody').hidden = !p; $('#fpOld').hidden = !!p;
   if (!$('#fpOv').classList.contains('show')) fpMode = 'all';
-  if (!p || !(p.mm2 || p.mm)) fpMode = 'all';
-  $('#fpMode').hidden = !(p && (p.mm2 || p.mm));
+  if (!p) fpMode = 'all';
+  $('#fpMode').hidden = !p;
   if (p) $('#fpMode').innerHTML = PM.slice(0, 3).map(([k, n]) => `<button type="button" data-fm="${k}" class="${fpMode === k ? 'on' : ''}">${n}</button>`).join('');
   if (p) {
     const m2 = fpMode !== 'all' ? (p.mm2 ? p.mm2[fpMode] || [0, 0, 0, 0, 0] : p.mm && p.mm[fpMode] ? [p.mm[fpMode][0], p.mm[fpMode][1], p.mm[fpMode][2], p.mm[fpMode][3], p.mm[fpMode][0] ? Math.round(p.mm[fpMode][4] / p.mm[fpMode][0]) : 0] : [0, 0, 0, 0, 0]) : null;
     const mm = m2, v = mm ? { g: mm[0], w: mm[1], best: mm[2], yz: mm[3], avg: mm[4] } : p;
-    $('#fpMNote').hidden = !mm; $('#fpMNote').textContent = !p.mm2 && !p.mm ? 'Друг ещё не обновил приложение — статистика по режимам появится, когда он зайдёт в новую версию' : mm && !mm[0] ? 'В этом режиме у друга ещё нет партий' : 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления';
+    $('#fpMNote').hidden = !mm; $('#fpMNote').textContent = !p.mm2 && !p.mm ? 'Друг ещё не заходил в новую версию — его статистика по режимам появится, как только он откроет игру' : mm && !mm[0] ? 'В этом режиме у друга ещё нет партий' : 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления';
     $('#fpStats').classList.toggle('mm', !!mm);
     const pct = v.g ? Math.round(v.w / v.g * 100) : 0;
     $('#fpRing').style.setProperty('--p', pct); $('#fpPct').textContent = v.g ? pct + '%' : '—';

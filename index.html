@@ -929,27 +929,13 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 .tsw{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:4px 0 12px;padding:0 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:15px;color:var(--ink)}
 .tsw em{font-style:normal;font-size:13px;color:var(--mute)}.tsw.on{border-color:var(--acc)}.tsw.on em{color:var(--acc)}
 
-/* ===== Кубики под каждую тему (классика) и под каждый цвет ===== */
-:root{--pip1:var(--acc);--cdie:#fbfaf6;--cpip:#1b1d22;--cpip1:var(--acc)}
-:root[data-skin=snow]{--die:#ffffff;--pip:#1d3fae;--pip1:#ff9d00;--cdie:#ffffff;--cpip:#1d3fae;--cpip1:#ff9d00}
-:root[data-skin=dusk]{--die:#ffe9d6;--pip:#5a2350;--pip1:#ff6fa5;--cdie:#ffe9d6;--cpip:#5a2350;--cpip1:#ff6fa5}
-:root[data-skin=alp]{--die:#fffdf8;--pip:#2a5d4f;--pip1:#d9481f;--cdie:#fffdf8;--cpip:#2a5d4f;--cpip1:#d9481f}
-:root[data-skin=sakura]{--die:#ffeaf2;--pip:#b0174f;--pip1:#ff7eb3;--cdie:#ffeaf2;--cpip:#b0174f;--cpip1:#ff7eb3}
-:root[data-skin=royal]{--die:#fff4d6;--pip:#14204a;--pip1:#c8961e;--cdie:#fff4d6;--cpip:#14204a;--cpip1:#c8961e}
-:root[data-skin=cyber]{--die:#141738;--pip:#00e5ff;--pip1:#ff2bd6;--cdie:#141738;--cpip:#00e5ff;--cpip1:#ff2bd6}
-:root[data-skin=ocean]{--die:#eafcff;--pip:#0b4a5e;--pip1:#14b8a6;--cdie:#eafcff;--cpip:#0b4a5e;--cpip1:#14b8a6}
-:root[data-skin=lavender]{--die:#f3eeff;--pip:#4b37a8;--pip1:#ff9f43;--cdie:#f3eeff;--cpip:#4b37a8;--cpip1:#ff9f43}
-:root[data-skin=xmas]{--die:#fffaf2;--pip:#b3202e;--pip1:#1f7a4d;--cdie:#fffaf2;--cpip:#b3202e;--cpip1:#1f7a4d}
-:root[data-skin=forest]{--die:#f3ecd8;--pip:#2f5d2a;--pip1:#c0392b;--cdie:#f3ecd8;--cpip:#2f5d2a;--cpip1:#c0392b}
-:root[data-skin=coffee]{--die:#f3e3cf;--pip:#3b2418;--pip1:#b5651d;--cdie:#f3e3cf;--cpip:#3b2418;--cpip1:#b5651d}
-:root[data-skin=midnight]{--die:#17171d;--pip:#f2f2f7;--pip1:#5e8bff;--cdie:#17171d;--cpip:#f2f2f7;--cpip1:#5e8bff}
+/* ===== Кубики не зависят от темы: у каждого цвета свой вид ===== */
+/* «Классика» — одинаковая во всех темах: слоновая кость, графитовые точки, красная единица */
+:root,:root[data-skin]{--die:#fbfaf6;--pip:#1b1d22;--pip1:#d7263d;--cdie:#fbfaf6;--cpip:#1b1d22;--cpip1:#d7263d}
 /* грани: аккуратная фаска и тень по тону кубика */
 .fc{box-shadow:inset 0 0 0 calc(var(--s)*.018) color-mix(in srgb,var(--die) 82%,#000),inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.55),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.16)}
 :root[data-dtone=dark]:not([data-dfx]) .fc{background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--die) 70%,#fff) 0,var(--die) 55%,color-mix(in srgb,var(--die) 80%,#000) 100%);box-shadow:inset 0 0 0 calc(var(--s)*.018) color-mix(in srgb,var(--die) 60%,#fff),inset calc(var(--s)*.04) calc(var(--s)*.04) calc(var(--s)*.07) rgba(255,255,255,.18),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.45)}
 :root[data-dtone=dark]:not([data-dfx]) .fc i{box-shadow:0 0 calc(var(--s)*.05) color-mix(in srgb,var(--pip) 60%,transparent)}
-:root[data-skin=cyber][data-did=classic] .fc i{box-shadow:0 0 calc(var(--s)*.08) var(--pip)}:root[data-skin=cyber][data-did=classic] .fc.p1 i{box-shadow:0 0 calc(var(--s)*.1) var(--pip1)}
-:root[data-skin=royal][data-did=classic] .fc{box-shadow:inset 0 0 0 calc(var(--s)*.03) #d4a537,inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.6)}
-:root[data-skin=xmas][data-did=classic] .fc{box-shadow:inset 0 0 0 calc(var(--s)*.03) #b3202e,inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.6)}
 /* золото — металл, рубин — камень, галактика — звёзды, янтарь — тёплое свечение, обсидиан — глянец */
 :root[data-did=gold] .fc{background:linear-gradient(135deg,#fff3b0 0,#f5c542 28%,#c8961e 55%,#ffe38a 78%,#b78310 100%)}
 :root[data-did=ruby] .fc{background:radial-gradient(circle at 30% 25%,#ff8a9a 0,#d7263d 45%,#7a0f1f 100%)}
@@ -979,6 +965,15 @@ body.ny .title .logo span{background:linear-gradient(180deg,#fff 55%,#ffe08a);-w
 body.ny .lbl::after{content:" ✦";color:#ffd34d}
 canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:16}
 @media (prefers-reduced-motion:reduce){body.ny .garland .bl,body.ny .garland .bl2{animation:none}}
+/* Новый год: кубики на главном падают в сугробы */
+body.ny .stage .bob{position:relative}
+body.ny .stage .bob>*{position:relative;z-index:1}
+body.ny .stage .bob::after{content:'';position:absolute;left:-22%;right:-22%;bottom:calc(var(--s)*-.2);height:calc(var(--s)*.42);border-radius:50% 50% 45% 45%/80% 80% 25% 25%;background:radial-gradient(ellipse at 45% 25%,#fff 0,#f2f8ff 55%,#cfe2f5 100%);box-shadow:0 4px 8px rgba(0,0,0,.18),inset 0 -3px 6px rgba(120,160,200,.35);z-index:2;pointer-events:none}
+body.ny .stage .bob::before{content:'';position:absolute;left:50%;bottom:0;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff;opacity:0;z-index:3;pointer-events:none;box-shadow:-18px -6px 0 1px #fff,16px -10px 0 #fff,-8px -16px 0 -1px #fff,10px -4px 0 1px #fff,0 -12px 0 #fff,-24px 2px 0 -1px #fff,24px 0 0 -1px #fff}
+body.ny .stage .bob.drop>.cw,body.ny .stage .bob.drop>.cw.jump{animation:nydrop .62s cubic-bezier(.55,0,1,.45) both}
+body.ny .stage .bob.drop::before{animation:nypuff .7s .5s ease-out both}
+@keyframes nydrop{0%{transform:translateY(-180%);opacity:0}15%{opacity:1}82%{transform:translateY(6%)}100%{transform:none}}
+@keyframes nypuff{0%{opacity:1;transform:scale(.4) translateY(4px)}100%{opacity:0;transform:scale(1.8) translateY(-14px)}}
 </style>
 <canvas id="confetti"></canvas>
 
