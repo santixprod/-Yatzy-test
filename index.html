@@ -391,8 +391,9 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 .by{font-weight:700;font-size:15px;opacity:.85;margin-top:8px;letter-spacing:.02em}
 .by b{color:var(--acc2)}
 .stage{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,3.4vw,22px);height:clamp(140px,38vw,180px);padding-bottom:24px;--s:clamp(44px,13vw,70px)}
-.stage .bob{animation:bob 3.2s ease-in-out infinite}
-.stage .bob:nth-child(2){animation-delay:-.6s;margin-bottom:30px}.stage .bob:nth-child(3){animation-delay:-1.3s;margin-bottom:8px}.stage .bob:nth-child(4){animation-delay:-2s;margin-bottom:34px}.stage .bob:nth-child(5){animation-delay:-2.6s}
+.stage .bob{cursor:pointer}
+.stage.fly .bob{animation:hfly 2.4s cubic-bezier(.3,.6,.4,1) both}.stage.fly .bob:nth-child(2){animation-delay:.08s}.stage.fly .bob:nth-child(3){animation-delay:.16s}.stage.fly .bob:nth-child(4){animation-delay:.24s}.stage.fly .bob:nth-child(5){animation-delay:.32s}
+@keyframes hfly{25%{transform:translateY(-260px) rotate(540deg) scale(.7);opacity:1}45%{transform:translateY(-300px) rotate(720deg) scale(.5);opacity:0}46%{transform:translateY(-60px);opacity:0}100%{transform:none;opacity:1}}
 @keyframes bob{50%{transform:translateY(-10px)}}
 .tapme{position:relative;text-align:center;font-size:13px;font-weight:700;opacity:.7}
 .panel{flex:1;width:100%;max-width:520px;margin:0 auto;padding:22px 16px max(26px,env(safe-area-inset-bottom))}
@@ -724,6 +725,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <div class="seg pmode" id="fpMode" style="grid-template-columns:repeat(3,minmax(0,1fr))" hidden></div>
     <div class="pwin"><div class="ring" id="fpRing"><b id="fpPct">—</b><small>побед</small></div><div class="pwt"><b id="fpG">0</b><span id="fpW"></span></div></div>
     <div class="pgrid" id="fpStats"></div>
+    <p class="note pmn" id="fpMNote" hidden></p>
     <div class="lbl">Ты и друг</div><div class="cmpw" id="fpCmp"></div>
     <div id="fpTiL"><div class="lbl">Титулы</div><div class="tchips" id="fpTi"></div></div>
   </div>
@@ -928,6 +930,38 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 .opt:active,.dcard:active,.fr:active{transform:scale(.985)}
 .opt,.dcard,.fr{transition:transform .12s}
 .ring{filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--acc) 35%,transparent))}
+
+/* ===== Кубики под каждую тему (классика) и под каждый цвет ===== */
+:root{--pip1:var(--acc)}
+:root[data-skin=snow]{--die:#ffffff;--pip:#1d3fae;--pip1:#ff9d00}
+:root[data-skin=dusk]{--die:#ffe9d6;--pip:#5a2350;--pip1:#ff6fa5}
+:root[data-skin=alp]{--die:#fffdf8;--pip:#2a5d4f;--pip1:#d9481f}
+:root[data-skin=sakura]{--die:#ffeaf2;--pip:#b0174f;--pip1:#ff7eb3}
+:root[data-skin=royal]{--die:#fff4d6;--pip:#14204a;--pip1:#c8961e}
+:root[data-skin=cyber]{--die:#141738;--pip:#00e5ff;--pip1:#ff2bd6}
+:root[data-skin=ocean]{--die:#eafcff;--pip:#0b4a5e;--pip1:#14b8a6}
+:root[data-skin=lavender]{--die:#f3eeff;--pip:#4b37a8;--pip1:#ff9f43}
+:root[data-skin=xmas]{--die:#fffaf2;--pip:#b3202e;--pip1:#1f7a4d}
+:root[data-skin=forest]{--die:#f3ecd8;--pip:#2f5d2a;--pip1:#c0392b}
+:root[data-skin=coffee]{--die:#f3e3cf;--pip:#3b2418;--pip1:#b5651d}
+:root[data-skin=midnight]{--die:#17171d;--pip:#f2f2f7;--pip1:#5e8bff}
+/* грани: аккуратная фаска и тень по тону кубика */
+.fc{box-shadow:inset 0 0 0 calc(var(--s)*.018) color-mix(in srgb,var(--die) 82%,#000),inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.55),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.16)}
+:root[data-dtone=dark]:not([data-dfx]) .fc{background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--die) 70%,#fff) 0,var(--die) 55%,color-mix(in srgb,var(--die) 80%,#000) 100%);box-shadow:inset 0 0 0 calc(var(--s)*.018) color-mix(in srgb,var(--die) 60%,#fff),inset calc(var(--s)*.04) calc(var(--s)*.04) calc(var(--s)*.07) rgba(255,255,255,.18),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.45)}
+:root[data-dtone=dark]:not([data-dfx]) .fc i{box-shadow:0 0 calc(var(--s)*.05) color-mix(in srgb,var(--pip) 60%,transparent)}
+:root[data-skin=cyber][data-did=classic] .fc i{box-shadow:0 0 calc(var(--s)*.08) var(--pip)}:root[data-skin=cyber][data-did=classic] .fc.p1 i{box-shadow:0 0 calc(var(--s)*.1) var(--pip1)}
+:root[data-skin=royal][data-did=classic] .fc{box-shadow:inset 0 0 0 calc(var(--s)*.03) #d4a537,inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.6)}
+:root[data-skin=xmas][data-did=classic] .fc{box-shadow:inset 0 0 0 calc(var(--s)*.03) #b3202e,inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.6)}
+/* золото — металл, рубин — камень, галактика — звёзды, янтарь — тёплое свечение, обсидиан — глянец */
+:root[data-did=gold] .fc{background:linear-gradient(135deg,#fff3b0 0,#f5c542 28%,#c8961e 55%,#ffe38a 78%,#b78310 100%)}
+:root[data-did=ruby] .fc{background:radial-gradient(circle at 30% 25%,#ff8a9a 0,#d7263d 45%,#7a0f1f 100%)}
+:root[data-did=ruby] .fc::after,:root[data-did=obsidian] .fc::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.35) 0,rgba(255,255,255,0) 40%);pointer-events:none}
+:root[data-did=galaxy] .fc{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 70% 20%,#fff 50%,transparent 52%),radial-gradient(1.5px 1.5px at 80% 75%,#cfe9ff 50%,transparent 52%),radial-gradient(1px 1px at 35% 80%,#fff 50%,transparent 52%),radial-gradient(circle at 30% 25%,#6b3fb8 0,#3b1d6e 55%,#1a0b38 100%)}
+:root[data-did=amber] .fc{background:radial-gradient(circle at 35% 30%,#ffe0a3 0,#ffb347 45%,#d9771a 100%);box-shadow:inset 0 0 calc(var(--s)*.15) rgba(255,140,0,.55),inset 0 0 0 calc(var(--s)*.018) #c46a10}
+:root[data-did=obsidian] .fc{background:radial-gradient(circle at 30% 25%,#4a4d57 0,#25272d 50%,#0d0e11 100%)}
+:root[data-did=mint] .fc{background:radial-gradient(circle at 32% 28%,#f0fff8 0,#c9f5e4 55%,#9fe3c8 100%)}
+:root[data-did=lemon] .fc{background:radial-gradient(circle at 32% 28%,#fffbe0 0,#fff1a1 55%,#f2d84f 100%)}
+:root[data-did=sky] .fc{background:radial-gradient(circle at 32% 28%,#eef7ff 0,#bfe0ff 55%,#8fc3f5 100%)}
 </style>
 <canvas id="confetti"></canvas>
 

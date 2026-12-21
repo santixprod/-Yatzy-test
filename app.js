@@ -92,7 +92,7 @@ const SECRET = [
   ['shame', '🙈', 'Позор', 'Проиграть лёгкому боту', 'r-trombone'],
   ['photo', '📸', 'Фотофиниш', 'Победить с разницей 1–2 очка', 'r-applause'],
   ['night', '🦉', 'Ночная сова', 'Доиграть партию с 2 до 5 ночи', 'r-tick'],
-  ['egg', '🐰', 'Пасхальный кролик', 'Нашёл пасхалку в логотипе', 'r-laugh'],
+  ['egg', '🐰', 'Пасхальный кролик', 'Нашёл пасхалку: 10 быстрых тапов по кубикам или логотипу', 'r-laugh'],
   ['idle', '🎰', 'ЕЦЦЫ вхолостую', 'Выбить ЕЦЦЫ кубиками на главном экране', 'r-fanfare'],
   ['boss', '👑', 'Сам себе Santix', 'Назваться именем создателя игры', 'r-drums'],
 ];
@@ -170,6 +170,13 @@ function applyDice() {
   if (d[3]) { st.setProperty('--die', d[3]); st.setProperty('--pip', d[4]); st.setProperty('--pip1', d[5]); }
   else ['--die', '--pip', '--pip1'].forEach(k => st.removeProperty(k));
   if (d[6]) document.documentElement.dataset.dfx = d[6]; else delete document.documentElement.dataset.dfx;
+  document.documentElement.dataset.did = d[0]; diceTone();
+}
+// Тёмный кубик или светлый — от этого зависит блик и тень на гранях (классический берёт цвета темы)
+function diceTone() {
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--die').trim(), m = /^#?([0-9a-f]{6})$/i.exec(c);
+  const n = m ? parseInt(m[1], 16) : 0xffffff, l = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+  document.documentElement.dataset.dtone = l < .45 ? 'dark' : 'light';
 }
 function pickDice(id) {
   const d = DICE.find(x => x[0] === id); if (!d) return;
@@ -182,6 +189,7 @@ function applySkin() {
   if (s === 'graphite') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = s;
   const m = document.querySelector('meta[name=theme-color]');
   if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111317';
+  diceTone();
 }
 let ac;
 // Звук: заново поднимаем контекст после звонка/сворачивания (на iPhone состояние «interrupted», не «suspended»)
@@ -285,13 +293,25 @@ function hero() {
   const st = $('#stage'); st.innerHTML = [0, 1, 2, 3, 4].map(() => `<div class="bob">${cubeHTML()}</div>`).join('');
   const cws = [...st.querySelectorAll('.cw')];
   cws.forEach((c, i) => setCube(c, [6, 5, 1, 4, 3][i], false));
+  let busyT = 0;
   const roll = (user) => {
+    if (Date.now() < busyT) return false; // пока кубики не упали — новый бросок не начинаем
+    busyT = Date.now() + (user ? 4 * 40 : 4 * 160) + 1000;
     const v = cws.map(() => 1 + Math.floor(Math.random() * 6));
     cws.forEach((c, i) => setTimeout(() => setCube(c, v[i], true), user ? i * 40 : i * 160)); if (user) { rattle(); vib([15, 30, 15]); }
     // пасхалка: ЕЦЦЫ на главном экране
     if (user && v.every(x => x === v[0])) setTimeout(() => { document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake'); setTimeout(() => document.body.classList.remove('quake'), 900); secret('idle'); }, 700);
+    return true;
   };
-  st.onclick = () => { roll(true); clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); };
+  // пасхалка: 10 быстрых тапов по кубикам — кубики улетают, сверху падает дождь из кубиков
+  let taps = [];
+  const egg = () => {
+    const now = Date.now(); taps = taps.filter(t => now - t < 5000).concat(now);
+    if (taps.length < 10) return false;
+    taps = []; busyT = Date.now() + 2800; st.classList.add('fly'); setTimeout(() => st.classList.remove('fly'), 2600);
+    playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); secret('egg'); return true;
+  };
+  st.onclick = () => { if (egg()) return; if (!roll(true)) return; clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); };
   clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); setTimeout(() => roll(false), 700);
 }
 
@@ -721,13 +741,12 @@ function renderFriends() {
 // Публичная карточка (users/uid/p): статистика, оформление и титул — видят друзья
 const pubOf = f => { try { return f && f.p ? JSON.parse(f.p) : null; } catch (e) { return null; } };
 let pubT = 0, fpId = null, fpMode = 'all';
-const STmm = () => ST().mm || {};
 function pubSoon() { clearTimeout(pubT); pubT = setTimeout(pubMe, 1500); }
 function pubMe() {
   if (!FR.on || !net) return;
   const t = myStats(), q = questInfo(), u = unl();
   const p = { g: t.g, w: t.w, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, st: myStyle(), tt: cfg.ttl, q: q.done, qt: q.total, d: cfg.dice, hard: u.hard | 0, net: u.net | 0,
-    tour: u.tour | 0, sk: streakNow(), c: collStat(u), mm: Object.fromEntries(Object.entries(STmm()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.pts]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), v: 2 };
+    tour: u.tour | 0, sk: streakNow(), c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), v: 2 };
   const js = JSON.stringify(p); if (js === pubMe.last) return;
   net.setPub(js).then(() => { pubMe.last = js; }).catch(e => console.warn('pub', e));
 }
@@ -746,11 +765,12 @@ function openFriendProf(id) {
   $('#fpInvB').textContent = f.on ? '🎲 Позвать в игру' : '🎲 Позвать (придёт уведомление, если включено)';
   $('#fpBody').hidden = !p; $('#fpOld').hidden = !!p;
   if (!$('#fpOv').classList.contains('show')) fpMode = 'all';
-  $('#fpMode').hidden = !(p && p.mm);
-  if (p && p.mm) $('#fpMode').innerHTML = PM.slice(0, 3).map(([k, n]) => `<button type="button" data-fm="${k}" class="${fpMode === k ? 'on' : ''}">${n}</button>`).join('');
+  $('#fpMode').hidden = !p;
+  if (p) $('#fpMode').innerHTML = PM.slice(0, 3).map(([k, n]) => `<button type="button" data-fm="${k}" class="${fpMode === k ? 'on' : ''}">${n}</button>`).join('');
   if (p) {
-    const mm = fpMode !== 'all' && p.mm ? (p.mm[fpMode] || [0, 0, 0, 0, 0]) : null;
-    const v = mm ? { g: mm[0], w: mm[1], best: mm[2], yz: mm[3], avg: mm[0] ? Math.round(mm[4] / mm[0]) : 0 } : p;
+    const m2 = fpMode !== 'all' ? (p.mm2 ? p.mm2[fpMode] || [0, 0, 0, 0, 0] : p.mm && p.mm[fpMode] ? [p.mm[fpMode][0], p.mm[fpMode][1], p.mm[fpMode][2], p.mm[fpMode][3], p.mm[fpMode][0] ? Math.round(p.mm[fpMode][4] / p.mm[fpMode][0]) : 0] : [0, 0, 0, 0, 0]) : null;
+    const mm = m2, v = mm ? { g: mm[0], w: mm[1], best: mm[2], yz: mm[3], avg: mm[4] } : p;
+    $('#fpMNote').hidden = !mm; $('#fpMNote').textContent = !p.mm2 && !p.mm ? 'Друг ещё не обновил приложение — статистика по режимам появится, когда он зайдёт в новую версию' : mm && !mm[0] ? 'В этом режиме у друга ещё нет партий' : 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления';
     $('#fpStats').classList.toggle('mm', !!mm);
     const pct = v.g ? Math.round(v.w / v.g * 100) : 0;
     $('#fpRing').style.setProperty('--p', pct); $('#fpPct').textContent = v.g ? pct + '%' : '—';
@@ -851,10 +871,24 @@ function myStats() {
   return t;
 }
 let profMode = 'all';
+// Статистика по режимам: партии и победы — из истории встреч (считается и для старых партий), рекорд — из лучших партий,
+// ЕЦЦЫ и средний счёт — из раздельного счёта (ведётся с обновления)
+function modeStats() {
+  const st = ST(), me = ME(), mine = new Set([me.id, ...Object.keys(st.p).filter(k => st.p[k].me)]);
+  const r = { net: MM0(), bot: MM0(), local: MM0() };
+  Object.entries(st.h).forEach(([k, h]) => {
+    const ids = k.split('|'), my = ids.find(x => mine.has(x)); if (!my) return;
+    const m = ids.some(x => x.startsWith('bot_')) ? 'bot' : ids.some(x => x.startsWith('u_')) ? 'net' : 'local';
+    r[m].g += h.g | 0; r[m].w += (h.w || {})[my] | 0;
+  });
+  st.top.forEach(x => { if (!mine.has(x.id)) return; const m = x.m === 'group' ? 'local' : x.m; if (r[m]) r[m].best = Math.max(r[m].best, x.s | 0); });
+  Object.entries(st.mm || {}).forEach(([m, a]) => { if (!r[m]) return; r[m].yz = a.yz | 0; r[m].best = Math.max(r[m].best, a.best | 0); r[m].avg = a.g ? Math.round(a.pts / a.g) : 0; r[m].g = Math.max(r[m].g, a.g | 0); r[m].w = Math.max(r[m].w, a.w | 0); });
+  return r;
+}
 const PM = [['all', 'Всё'], ['net', 'По сети'], ['bot', 'С ботом'], ['local', 'Вдвоём']];
 function renderProfile() {
   const me = ME(), all = myStats(), u = unl(), acc = LS.get('acct', null), pm = profMode;
-  const t = pm === 'all' ? all : Object.assign(MM0(), ST().mm[pm]);
+  const t = pm === 'all' ? all : modeStats()[pm];
   $('#profMode').innerHTML = PM.map(([k, n]) => `<button type="button" data-pm="${k}" class="${pm === k ? 'on' : ''}">${n}</button>`).join('');
   $('#profAv').innerHTML = avHtml(me.av, me.name, 'bav');
   document.querySelector('#profOv .phero').dataset.ps = myStyle();
@@ -867,9 +901,9 @@ function renderProfile() {
   $('#profRing').style.setProperty('--p', pct); $('#profPct').textContent = t.g ? pct + '%' : '—';
   $('#profG').textContent = t.g; $('#profW').textContent = `${['партия', 'партии', 'партий'][t.g % 10 === 1 && t.g % 100 !== 11 ? 0 : t.g % 10 >= 2 && t.g % 10 <= 4 && (t.g % 100 < 10 || t.g % 100 >= 20) ? 1 : 2]} · ${t.w} ${t.w % 10 === 1 && t.w % 100 !== 11 ? 'победа' : t.w % 10 >= 2 && t.w % 10 <= 4 && (t.w % 100 < 10 || t.w % 100 >= 20) ? 'победы' : 'побед'}`;
   const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
-  $('#profStats').innerHTML = c('🏅', t.best || '—', 'рекорд') + c('📊', t.g ? Math.round(t.pts / t.g) : '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ')
+  $('#profStats').innerHTML = c('🏅', t.best || '—', 'рекорд') + c('📊', (pm === 'all' ? (t.g ? Math.round(t.pts / t.g) : 0) : t.avg) || '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ')
     + (pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия дней') + c('🎁', collStat(u).join('/'), 'коллекция') : '');
-  $('#profMNote').hidden = pm === 'all'; $('#profMNote').textContent = t.g ? 'Раздельный счёт по режимам ведётся с этого обновления' : 'В этом режиме ещё нет партий (счёт по режимам ведётся с этого обновления)';
+  $('#profMNote').hidden = pm === 'all'; $('#profMNote').textContent = t.g ? 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления' : 'В этом режиме ещё нет партий';
   $('#profBotsL').hidden = $('#profBots').hidden = !(pm === 'all' || pm === 'bot');
   const LC = { easy: '#3ddc97', normal: '#ffb020', hard: '#ff4d4f' };
   $('#profBots').innerHTML = LEVELS.map(([lv, n]) => `<div><i style="--c:${LC[lv] || 'var(--acc)'}"></i><b>${u[lv] | 0}</b><span>${n.toLowerCase()}</span></div>`).join('');
