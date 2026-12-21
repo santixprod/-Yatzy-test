@@ -388,7 +388,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 .by b{color:var(--acc2)}
 .stage{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,3.4vw,22px);height:clamp(140px,38vw,180px);padding-bottom:24px;--s:clamp(44px,13vw,70px)}
 .stage .bob{cursor:pointer}.stage .bob:nth-child(2){margin-bottom:30px}.stage .bob:nth-child(3){margin-bottom:8px}.stage .bob:nth-child(4){margin-bottom:34px}
-.stage.fly .bob{animation:hfly 2.4s cubic-bezier(.3,.6,.4,1) both}.stage.fly .bob:nth-child(2){animation-delay:.08s}.stage.fly .bob:nth-child(3){animation-delay:.16s}.stage.fly .bob:nth-child(4){animation-delay:.24s}.stage.fly .bob:nth-child(5){animation-delay:.32s}
+.stage.hfly .bob{animation:hfly 2.4s cubic-bezier(.3,.6,.4,1) both}.stage.hfly .bob:nth-child(2){animation-delay:.08s}.stage.hfly .bob:nth-child(3){animation-delay:.16s}.stage.hfly .bob:nth-child(4){animation-delay:.24s}.stage.hfly .bob:nth-child(5){animation-delay:.32s}
 @keyframes hfly{25%{transform:translateY(-260px) rotate(540deg) scale(.7);opacity:1}45%{transform:translateY(-300px) rotate(720deg) scale(.5);opacity:0}46%{transform:translateY(-60px);opacity:0}100%{transform:none;opacity:1}}
 @keyframes bob{50%{transform:translateY(-10px)}}
 .tapme{position:relative;text-align:center;font-size:13px;font-weight:700;opacity:.7}
@@ -535,6 +535,7 @@ tr.total td{background:var(--ink);color:var(--bg);font-weight:800;font-size:18px
   <div class="spacer"></div>
   <div class="foot"><div>
     <button class="icon" id="undoBtn" aria-label="Отменить последний ход"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="icon xroll" id="xrollBtn" data-act="xroll" aria-label="Доп. бросок"><span style="font-size:20px;line-height:1">🔄</span><b class="badge" id="xrollN">0</b></button>
     <button class="btn" id="rollBtn">Бросить</button>
     <button class="icon" id="chatBtn" data-act="chat" aria-label="Чат"><span style="font-size:22px;line-height:1">💬</span><b class="badge" id="chatBadge" hidden>0</b></button>
     <button class="icon" id="reactBtn" aria-label="Реакция"><span style="font-size:24px;line-height:1">😊</span></button>
@@ -593,6 +594,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="grp">
     <button class="opt" data-act="profile">👤 Профиль и статистика <span class="go">›</span></button>
     <button class="opt" data-act="coll">🎁 Коллекция <span class="go"><em id="setColl"></em> ›</span></button>
+    <button class="opt" data-act="inv">🎒 Рюкзак <span class="go"><b class="invn" hidden></b> ›</span></button>
   </div>
   <div class="lbl">Игра</div>
   <div class="grp">
@@ -603,7 +605,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="lbl">Звук и реакции</div>
   <div class="grp">
     <button class="opt" data-act="pushTg" id="pushOpt"><span>🔔 Уведомления<small id="pushSub">Друг зовёт в игру, твой ход, реванш</small></span><span class="sw" id="pushSw"></span></button>
-    <div class="opt volrow"><span>🔊 Громкость</span><span class="vseg" id="volSeg"><button type="button" data-vol="1">Тихо</button><button type="button" data-vol="2">Средне</button><button type="button" data-vol="3">Громко</button></span></div>
+    <div class="opt volrow"><span>🔊 Громкость <b id="volVal"></b></span><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Громкость"></div>
     <button class="opt" data-tgi="sound"><span>🔇 Беззвучный режим<small>Выключить все звуки в игре</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="vibro"><span>📳 Вибрация</span><span class="sw"></span></button>
     <button class="opt" data-tgi="sndReact"><span>🔕 Без звуков реакций<small>Реакции соперников видно, но не слышно</small></span><span class="sw"></span></button>
@@ -648,7 +650,8 @@ details ul{padding-left:18px;margin:10px 0 0}
   <p class="note pmn" id="profMNote" hidden></p>
   <div id="profH2H" hidden><div class="lbl">Счёт с соперниками</div><div class="h2h" id="profH2Hl"></div></div>
   <div class="lbl" id="profBotsL">Победы над ботами</div><div class="pbots" id="profBots"></div>
-  <button class="opt" data-act="coll" style="margin-top:12px">🎁 Коллекция: кубики, темы, стили, титулы <span class="go">›</span></button><em id="profDice" hidden></em>
+  <button class="opt" data-act="coll" style="margin-top:12px">🎁 Коллекция <span class="go">кубики, темы, титулы ›</span></button><em id="profDice" hidden></em>
+  <button class="opt" data-act="inv" style="margin-top:8px">🎒 Рюкзак <span class="go"><b class="invn" hidden></b> призы ›</span></button>
   <div class="pcta" id="profCta" style="margin-top:12px" hidden>
     <b>☁️ Сохрани прогресс</b>
     <span>Войди — и профиль, статистика, коллекция и друзья будут на всех твоих устройствах.</span>
@@ -752,7 +755,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="fpOv"><div class="sheet">
   <div class="phero" id="fpHero"><span id="fpAv"></span><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
-  <button class="btn" type="button" data-act="fpInv" id="fpInvB" style="margin-bottom:12px">🎲 Позвать в игру</button>
+  <div class="fpbtns"><button class="btn" type="button" data-act="fpInv" id="fpInvB">🎲 Позвать в игру</button><button class="btn ghost" type="button" data-act="fpDm">💬 Написать</button></div>
   <div id="fpBody">
     <div class="seg pmode" id="fpMode" style="grid-template-columns:repeat(3,minmax(0,1fr))" hidden></div>
     <div class="pwin"><div class="ring" id="fpRing"><b id="fpPct">—</b><small>побед</small></div><div class="pwt"><b id="fpG">0</b><span id="fpW"></span></div></div>
@@ -769,20 +772,34 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="ov" id="dayOv"><div class="sheet">
   <h2>Задания дня</h2>
   <p class="note" id="dayLeft" style="margin:-6px 2px 12px;text-align:left"></p>
+  <div class="dvisit" id="dayVisit"></div>
   <div class="dstreak" id="dayStreak"></div>
   <button type="button" class="dwheel" id="dayWheel" data-act="wheel"></button>
   <div class="qlist" id="dayList"></div>
   <div class="lbl">Награды за серию и задания</div>
   <div class="qrw" id="dayRw"></div>
   <p class="note">Задания одинаковые у всех и меняются в полночь. Засчитываются твои партии в любом режиме.</p>
-  <button class="btn" data-act="closeDay" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" type="button" data-act="inv" style="margin-top:12px">🎒 Рюкзак <b class="invn" hidden></b></button>
+  <button class="btn" data-act="closeDay" style="margin-top:8px">Готово</button>
 </div></div>
 <div class="ov" id="wheelOv"><div class="sheet">
   <h2>Колесо удачи</h2>
   <div class="wheelbox"><div class="wptr"></div><div class="wheel" id="wheel"></div><div class="whub">🎲</div></div>
   <div class="wres" id="wheelRes"></div>
   <button class="btn" type="button" id="wheelBtn" data-act="spin">Крутить!</button>
+  <button class="btn ghost" type="button" data-act="inv" style="margin-top:8px">🎒 Рюкзак <b class="invn" hidden></b></button>
   <button class="btn ghost" type="button" data-act="closeWheel" style="margin-top:8px">Готово</button>
+</div></div>
+<div class="ov" id="invOv"><div class="sheet">
+  <h2>🎒 Рюкзак</h2>
+  <div id="invList"></div>
+  <button class="btn" data-act="closeInv" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov" id="dmOv"><div class="sheet chat">
+  <div class="dmh" id="dmName"></div>
+  <div class="clist" id="dmList"></div>
+  <form class="cform" id="dmForm"><input id="dmIn" maxlength="300" placeholder="Сообщение другу…" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit">➤</button></form>
+  <button class="btn ghost" data-act="closeDm" style="margin-top:10px">Закрыть</button>
 </div></div>
 <div class="achpop" id="achPop" aria-live="polite"></div>
 <div class="fxtxt" id="fxTxt" aria-hidden="true"></div>
@@ -1032,6 +1049,32 @@ body.kb .bnav{visibility:hidden}
 .wrules{text-align:left;margin:0 0 16px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.12)}.wrules summary{font-weight:800;cursor:pointer}.wrules ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:13px;font-weight:600;line-height:1.35;color:#fff;opacity:.95}.wrules li,.wrules b{color:#fff}
 .seg.seg4{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.seg4 button{font-size:14px;padding:0 2px}
 #modeSeg button{font-size:clamp(13px,3.7vw,15px);white-space:nowrap;padding:0 4px}
+.volrow #volVal{float:right;font-size:13px;color:var(--mute)}#volRange{width:100%;accent-color:var(--acc);height:28px}
+
+/* рюкзак, серия входов, личный чат */
+.invn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--acc);color:#fff;font-size:12px;font-weight:900;font-style:normal;margin-left:4px;vertical-align:middle}
+.invn[hidden]{display:none}
+.iitem{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.iitem>i{font-size:28px;font-style:normal;text-align:center}.iitem b{display:block;font-size:15px}.iitem b em{font-style:normal;color:var(--acc)}
+.iitem small{display:block;color:var(--mute);font-size:12px;line-height:1.3;margin-top:2px}.iitem.off{opacity:.55}
+.iitem .go{min-height:38px;padding:0 12px;font-size:13px;width:auto;margin:0}
+.ipick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ipick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:12px}
+.ipick i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:30px;border:1px solid var(--line)}
+.dvisit{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px}
+.dvisit .vh b{display:block;font-size:15px}.dvisit .vh small{display:block;color:var(--mute);font-size:12px;margin:2px 0 10px}
+.vrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.vrow span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;background:var(--bg);border:1px solid var(--line);opacity:.6}
+.vrow span i{font-style:normal;font-size:18px}.vrow span small{font-size:10px;font-weight:900;color:var(--mute)}
+.vrow span.ok{opacity:1;border-color:var(--acc)}.vrow span.now{background:color-mix(in srgb,var(--acc) 18%,var(--panel))}
+.fpbtns{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px}.fpbtns .btn{margin:0}.fpbtns .ghost{width:auto;padding:0 16px}
+.fr{grid-template-columns:44px 1fr auto auto auto}
+.dmb{position:relative;font-size:20px;padding:6px;line-height:1}.dmb.new::after{content:'';position:absolute;top:2px;right:0;width:10px;height:10px;border-radius:50%;background:#ff3b30;border:2px solid var(--panel)}
+.fdot.msg{background:#ff3b30}
+.dmh{display:flex;gap:10px;align-items:center;margin:0 2px 10px}.dmh .avw{width:42px;height:42px}.dmh b{display:block;font-size:17px}.dmh small{color:var(--mute);font-size:12px}
+#dmList .msg small{display:block;font-size:10px;color:var(--mute);margin-top:2px;text-align:right}
+.foot .icon.xroll{position:relative}.foot .icon.xroll .badge{position:absolute;top:-4px;right:-4px}
+.dmh .avw{position:relative;flex:none}.dmh .av{width:42px;height:42px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--line);font-weight:900}
 </style>
 <canvas id="confetti"></canvas>
 

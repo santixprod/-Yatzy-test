@@ -194,11 +194,13 @@ const hasSession = 'audioSession' in navigator;
 const applySession = () => { try { if (hasSession) navigator.audioSession.type = 'auto'; } catch (e) {} };
 applySession();
 // Весь звук идёт через общий регулятор (громкость из настроек) и мягкий ограничитель — ничего не «орёт»
-const VOLS = [0, .35, .6, .9]; // 1 — тихо, 2 — средне, 3 — громко
-let outA = null, outG = null;
+// Громкость 0–100 (ползунок). Ограничитель стоит ДО регулятора — иначе он «съедает» разницу между тихо и громко
+if ((cfg.vol | 0) <= 3) cfg.vol = [60, 25, 60, 100][cfg.vol | 0]; // старые значения 1/2/3 → проценты
+const volGain = () => { const v = Math.max(0, Math.min(100, +cfg.vol || 0)) / 100; return v * v * 1.4; }; // на слух: квадрат
+let outA = null, outC = null, outG = null;
 function out(a) {
-  if (outA !== a) { outA = a; const comp = a.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .25; outG = a.createGain(); outG.connect(comp).connect(a.destination); }
-  outG.gain.value = VOLS[cfg.vol] ?? VOLS[2]; return outG;
+  if (outA !== a) { outA = a; outG = a.createGain(); outC = a.createDynamicsCompressor(); outC.threshold.value = -10; outC.knee.value = 6; outC.ratio.value = 8; outC.attack.value = .003; outC.release.value = .2; outC.connect(outG).connect(a.destination); }
+  outG.gain.value = volGain(); return outC;
 }
 function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(out(a)); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
 function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + t); } catch (e) {} }
@@ -357,8 +359,8 @@ function hero() {
   const egg = () => {
     const now = Date.now(); taps = now - lastTap < 5000 ? taps + 1 : 1; lastTap = now;
     if (taps < 10) return false;
-    taps = 0; busyT = Date.now() + 2800; st.classList.add('fly'); setTimeout(() => st.classList.remove('fly'), 2600);
-    playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); secret('egg'); return true;
+    taps = 0; busyT = Date.now() + 2800; st.classList.add('hfly'); setTimeout(() => st.classList.remove('hfly'), 2600);
+    playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); setTimeout(() => secret('egg'), 2700); return true;
   };
   st.onclick = () => { if (egg()) return; if (!roll(true)) return; clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); };
   clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); setTimeout(() => roll(false), 700);
@@ -468,6 +470,7 @@ function renderDice() {
   if (!(isNet && ready())) $('#reactBar').hidden = true;
   const b = $('#rollBtn'); b.disabled = !myTurn() || S.rolls >= 3 || animating;
   b.textContent = !ready() ? (S.players.length > 2 ? 'Ждём старта' : 'Ждём партнёра') : !myTurn() && !S.over ? (isBot(S.cur) ? 'Ходит бот' : 'Ход соперника') : S.rolls >= 3 ? 'Запиши результат' : S.rolls === 0 ? 'Бросить кубики' : 'Перебросить · ещё ' + (3 - S.rolls);
+  $('#xrollBtn').classList.toggle('show', xrollCan()); $('#xrollN').textContent = invGet().reroll;
   $('#undoBtn').classList.toggle('show', S.mode === 'local' && !hasBots() && hist.length > 0 && S.rolls === 0);
 }
 function renderSheet() {
@@ -557,7 +560,7 @@ function commitPick(k) {
   S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero();
   if (k === 'ch' && pts <= 10 && meAt(who)) setTimeout(() => secret('cheap'), 500);
   if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
-  S.rolls = 0; S.held = [0, 0, 0, 0, 0];
+  S.rolls = 0; S.held = [0, 0, 0, 0, 0]; S.xr = 0;
   if (S.sc.every(x => filled(x) === 15)) S.over = true; else S.cur = (S.cur + 1) % S.players.length;
   bump(); render();
   const td = document.querySelector(`td[data-done="${k}"][data-p="${who}"]`); if (td) td.classList.add('fresh');
@@ -763,7 +766,7 @@ function onFriends() {
   const ids = Object.keys(FR.list);
   const g = gain('friend', { set: ids.length });
   if (g.length) setTimeout(() => toast('🎁 Открыто: ' + g.map(x => `${x.label.toLowerCase()} «${x.name}»`).join(', ')), 400);
-  $('#frDot').hidden = !ids.some(id => FR.list[id].on); renderOnline();
+  dmSync(); dmBadges(); renderOnline();
   if ($('#frOv').classList.contains('show')) renderFriends();
 }
 const seenAgo = t => { if (!t) return 'давно'; const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; };
@@ -783,7 +786,7 @@ function renderFriends() {
   $('#frList').innerHTML = !FR.on ? '<p class="note" style="text-align:center">Подключаемся…</p>' : ids.length ? ids.map(id => {
     const f = FR.list[id];
     const pb = pubOf(f), tt = pb && TITLES.find(x => x[0] === pb.tt && x[0] !== 'none');
-    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
+    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="dmb${dmUnread(id) ? ' new' : ''}" data-dm="${esc(id)}" aria-label="Написать">💬</button><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
   }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Пока никого. Отправь другу свой код или ссылку — он добавит тебя одним нажатием.</p>';
 }
 /* ---------- профиль друга ---------- */
@@ -951,7 +954,7 @@ function renderProfile() {
   $('#profG').textContent = t.g; $('#profW').textContent = `${['партия', 'партии', 'партий'][t.g % 10 === 1 && t.g % 100 !== 11 ? 0 : t.g % 10 >= 2 && t.g % 10 <= 4 && (t.g % 100 < 10 || t.g % 100 >= 20) ? 1 : 2]} · ${t.w} ${t.w % 10 === 1 && t.w % 100 !== 11 ? 'победа' : t.w % 10 >= 2 && t.w % 10 <= 4 && (t.w % 100 < 10 || t.w % 100 >= 20) ? 'победы' : 'побед'}`;
   const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
   $('#profStats').innerHTML = c('🏅', t.best || '—', 'рекорд') + c('📊', (pm === 'all' ? (t.g ? Math.round(t.pts / t.g) : 0) : t.avg) || '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ')
-    + (pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия дней') + c('🎁', collStat(u).join('/'), 'коллекция') : '');
+    + (pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия заданий') + c('📅', visitNow(), 'входы подряд') + c('🎁', collStat(u).join('/'), 'коллекция') : '');
   $('#profMNote').hidden = pm === 'all'; $('#profMNote').textContent = t.g ? 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления' : 'В этом режиме ещё нет партий';
   $('#profBotsL').hidden = $('#profBots').hidden = !(pm === 'all' || pm === 'bot');
   // по сети — счёт с каждым соперником (партии вдвоём)
@@ -1472,7 +1475,7 @@ function renderTour() { document.querySelectorAll('.tsw').forEach(b => { b.class
 function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button type="button" data-seats="${n}" class="${netSeats === n ? 'on' : ''}">${n}</button>`).join(''); }
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
-  renderPush(); document.querySelectorAll('#volSeg [data-vol]').forEach(b => b.classList.toggle('on', +b.dataset.vol === (cfg.vol || 2)));
+  renderPush(); $('#volRange').value = cfg.vol; $('#volVal').textContent = cfg.vol + '%';
   document.querySelectorAll('[data-tgi]').forEach(b => b.querySelector('.sw').classList.toggle('on', !cfg[b.dataset.tgi]));
   renderColl();
   const me = ME(), acc = LS.get('acct', null);
@@ -1502,7 +1505,7 @@ function secShow() {
 
 /* ---------- колесо удачи: раз в день ---------- */
 // [id, иконка, название, вес]
-const WHEEL = [['freeze2', '🧊', 'Заморозка серии', 14], ['theme', '🎨', 'Тема на сутки', 14], ['empty', '🥲', 'Пустышка', 14], ['dice', '🎲', 'Кубики на сутки', 14],
+const WHEEL = [['reroll', '🔄', 'Доп. бросок', 14], ['theme', '🎨', 'Билет на тему', 14], ['empty', '🥲', 'Пустышка', 14], ['dice', '🎲', 'Билет на кубики', 14],
   ['freeze', '🧊', 'Заморозка серии', 12], ['empty2', '🙈', 'Пустышка', 14], ['jack', '🎰', 'Джекпот', 4], ['fun', '🎉', 'Салют', 14]];
 const WJOKE = ['Кубики сказали «нет» 🎲', 'Повезёт в другой раз 🥲', 'Тут могла быть ваша реклама', 'Зато ты красивый 😎', 'Колесо в отпуске, приходи завтра', 'Мимо! Но было близко… нет, не было'];
 let wheelRot = 0, wheelBusy = false;
@@ -1513,17 +1516,18 @@ function renderWheel() {
   $('#wheel').innerHTML = WHEEL.map((x, i) => `<b style="--a:${i * 45 + 22.5}deg"><span>${x[1]}</span></b>`).join('');
   const can = dayAll(); $('#wheelBtn').disabled = today || wheelBusy || !can; $('#wheelBtn').textContent = today ? 'Завтра снова 🌙' : can ? 'Крутить!' : '🔒 Сначала 3 задания дня';
   if (today && !wheelBusy) $('#wheelRes').innerHTML = w.txt || '';
-  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Награда за все 3 задания дня. Призы: тема или кубики на сутки, заморозка серии и джекпот 🎰</span>';
+  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Награда за все 3 задания дня. Призы — билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰. Всё падает в рюкзак 🎒</span>';
 }
 function openWheel() { renderWheel(); $('#wheelOv').classList.add('show'); }
 function wheelPrize(id) {
-  const k = dayKey(), lockedSkins = SKINS.filter(x => !skinOpen(x)), lockedDice = DICE.filter(x => !isOpen(x));
-  if (id === 'freeze2') id = 'freeze';
-  if (id === 'theme' && lockedSkins.length) { const x = lockedSkins[Math.floor(Math.random() * lockedSkins.length)]; LS.set('temp', Object.assign({}, LS.get('temp', {}).day === k ? LS.get('temp', {}) : {}, { day: k, skin: x[0] })); cfg.skin = x[0]; LS.set('cfg', cfg); applySkin(); return `🎨 Тема <b>«${esc(x[1])}»</b> — твоя до полуночи!`; }
-  if (id === 'dice' && lockedDice.length) { const x = lockedDice[Math.floor(Math.random() * lockedDice.length)]; LS.set('temp', Object.assign({}, LS.get('temp', {}).day === k ? LS.get('temp', {}) : {}, { day: k, dice: x[0] })); cfg.dice = x[0]; LS.set('cfg', cfg); applyDice(); return `🎲 Кубики <b>«${esc(x[1])}»</b> — твои до полуночи!`; }
-  if (id === 'theme' || id === 'dice' || id === 'freeze') { const f = Math.min(3, LS.get('freeze', 0) + 1); LS.set('freeze', f); return `🧊 <b>Заморозка серии</b>: если пропустишь день, серия не сгорит (в запасе: ${f})`; }
-  if (id === 'jack') { const g = gain('jack', { add: 1 }); setTimeout(() => playAnim(ANIM.findIndex(a => a[0] === 'cash')), 300); return `🎰 <b>ДЖЕКПОТ!</b> ${g.length ? 'Ты сорвал куш!' : 'Ты сорвал куш!'}`; }
-  if (id === 'fun') { setTimeout(() => playAnim(0), 200); return '🎉 <b>Салют в твою честь!</b> Просто потому что ты молодец'; }
+  const lockedSkins = SKINS.filter(x => !skinOpen(x)), lockedDice = DICE.filter(x => !isOpen(x));
+  const bag = ' — лежит в <b>рюкзаке 🎒</b>, применяй когда захочешь';
+  if (id === 'theme' && lockedSkins.length) { invAdd('theme'); return '🎨 <b>Билет на тему</b>' + bag; }
+  if (id === 'dice' && lockedDice.length) { invAdd('dice'); return '🎲 <b>Билет на кубики</b>' + bag; }
+  if (id === 'reroll') { invAdd('reroll'); return '🔄 <b>Доп. бросок</b> для игры с ботом' + bag; }
+  if (id === 'theme' || id === 'dice' || id === 'freeze') { const f = invAdd('freeze'); return `🧊 <b>Заморозка серии</b>: если пропустишь день, серия не сгорит (в запасе: ${f})`; }
+  if (id === 'jack') { gain('jack', { add: 1 }); setTimeout(() => playAnim(ANIM.findIndex(a => a[0] === 'cash')), 300); invAdd('salute'); return '🎰 <b>ДЖЕКПОТ!</b> Ты сорвал куш! +🎉 салют в рюкзак'; }
+  if (id === 'fun') { invAdd('salute'); setTimeout(() => playAnim(0), 200); return '🎉 <b>Салют в твою честь!</b> И ещё один' + bag; }
   return '🥲 ' + esc(WJOKE[Math.floor(Math.random() * WJOKE.length)]);
 }
 function spinWheel() {
@@ -1542,6 +1546,113 @@ function spinWheel() {
     WHEEL[i][0].startsWith('empty') ? playFile('r-trombone', .6) : playFile(WHEEL[i][0] === 'jack' ? 'a-cash' : 'r-fanfare', .7);
     renderDailyCard(); if ($('#dayOv').classList.contains('show')) renderDaily(); if ($('#collOv').classList.contains('show')) renderColl();
   }, 4300);
+}
+
+/* ---------- рюкзак: призы колеса и серии входов — применяешь, когда хочешь ---------- */
+const INV = [['theme', '🎨', 'Билет на тему', 'Любая закрытая тема — твоя до полуночи'], ['dice', '🎲', 'Билет на кубики', 'Любые закрытые кубики — твои до полуночи'],
+  ['reroll', '🔄', 'Доп. бросок', '4-й бросок в игре с ботом: кнопка появится, когда броски закончатся'], ['salute', '🎉', 'Салют', 'Запусти салют — в игре по сети его увидят все'],
+  ['freeze', '🧊', 'Заморозка серии', 'Сработает сама, если пропустишь день заданий (до 3 шт.)']];
+const invGet = () => Object.assign({ theme: 0, dice: 0, reroll: 0, salute: 0 }, LS.get('inv', {}), { freeze: LS.get('freeze', 0) });
+function invAdd(k, n = 1) {
+  if (k === 'freeze') { const f = Math.min(3, LS.get('freeze', 0) + n); LS.set('freeze', f); return f; }
+  const v = LS.get('inv', {}); v[k] = Math.max(0, (v[k] | 0) + n); LS.set('inv', v); renderInvDot(); return v[k];
+}
+const invCount = () => { const v = invGet(); return v.theme + v.dice + v.reroll + v.salute; };
+function renderInvDot() { const n = invCount(); document.querySelectorAll('.invn').forEach(b => { b.textContent = n || ''; b.hidden = !n; }); }
+let invPick = null;
+function renderInv() {
+  const v = invGet(), box = $('#invList');
+  if (invPick) {
+    const list = invPick === 'theme' ? SKINS.filter(x => !skinOpen(x)) : DICE.filter(x => !isOpen(x));
+    box.innerHTML = `<p class="note" style="margin:0 2px 10px;text-align:left">${invPick === 'theme' ? 'Выбери тему' : 'Выбери кубики'} на сегодня:</p><div class="ipick">` + (list.length ? list.map(x => `<button type="button" data-iuse="${invPick}:${esc(x[0])}"><i style="background:${invPick === 'theme' ? x[2] : x[3] || '#fff'};${invPick === 'dice' ? 'color:' + (x[4] || '#111') : ''}">${invPick === 'dice' ? '⚃' : ''}</i>${esc(x[1])}</button>`).join('') : '<p class="note">Всё уже открыто 🎉</p>') + '</div><button type="button" class="btn ghost" data-iback style="margin-top:10px">← Назад</button>';
+    return;
+  }
+  const inGame = S && $('#setup').style.display === 'none';
+  box.innerHTML = INV.map(([k, ic, nm, ds]) => { const n = v[k] | 0, can = n > 0 && k !== 'freeze' && (k !== 'reroll');
+    return `<div class="iitem${n ? '' : ' off'}"><i>${ic}</i><span><b>${nm}${n ? ` <em>×${n}</em>` : ''}</b><small>${ds}</small></span>${can ? `<button type="button" class="btn go" data-iuse="${k}">${k === 'salute' && inGame && S.mode === 'net' ? 'Всем!' : 'Применить'}</button>` : ''}</div>`; }).join('')
+    + '<p class="note" style="margin-top:10px">Призы падают с колеса удачи 🎡 и за серию входов 🔥</p>';
+}
+function openInv() { invPick = null; renderInv(); $('#invOv').classList.add('show'); }
+function invUse(a) {
+  const [k, id] = a.split(':'), v = invGet();
+  if (!(v[k] > 0)) return;
+  if ((k === 'theme' || k === 'dice') && !id) { invPick = k; renderInv(); return; }
+  const day = dayKey(), tmp = LS.get('temp', {}).day === day ? LS.get('temp', {}) : { day };
+  if (k === 'theme') { const x = SKINS.find(s => s[0] === id); if (!x) return; tmp.skin = id; LS.set('temp', tmp); cfg.skin = id; LS.set('cfg', cfg); applySkin(); toast(`🎨 Тема «${x[1]}» — твоя до полуночи!`); }
+  else if (k === 'dice') { const x = DICE.find(s => s[0] === id); if (!x) return; tmp.dice = id; LS.set('temp', tmp); cfg.dice = id; LS.set('cfg', cfg); applyDice(); toast(`🎲 Кубики «${x[1]}» — твои до полуночи!`); }
+  else if (k === 'salute') { $('#invOv').classList.remove('show'); if (S && S.mode === 'net' && NET.code && $('#setup').style.display === 'none') sendReact(0, 'a'); else playAnim(0); }
+  invAdd(k, -1); invPick = null; renderInv(); playFile('r-ding', .6);
+  if ($('#collOv').classList.contains('show')) renderColl();
+}
+// 4-й бросок в игре с ботом
+const xrollCan = () => !!(S && !S.over && S.mode === 'local' && hasBots() && myTurn() && S.rolls >= 3 && !S.xr && !animating && invGet().reroll > 0);
+function useXroll() { if (!xrollCan()) return; invAdd('reroll', -1); S.xr = 1; S.rolls = 2; toast('🔄 Доп. бросок!'); render(); doRoll(); }
+
+/* ---------- серия входов: заходи каждый день — получай призы ---------- */
+// цикл 7 дней: 2 — салют, 3 — доп. бросок, 5 — билет на кубики, 7 — билет на тему (+🧊 каждые 14)
+const VISIT_PRIZE = { 2: 'salute', 3: 'reroll', 4: 'salute', 5: 'dice', 6: 'reroll', 7: 'theme' };
+function visitTick() {
+  const k = dayKey(), s = LS.get('visit', { n: 0, last: '', best: 0 });
+  if (s.last === k) return null;
+  s.n = s.last === prevDay(k) ? s.n + 1 : 1; s.last = k; s.best = Math.max(s.best | 0, s.n); LS.set('visit', s);
+  const d = ((s.n - 1) % 7) + 1, pr = VISIT_PRIZE[d] || null, fz = s.n % 14 === 0;
+  if (pr) invAdd(pr); if (fz) invAdd('freeze');
+  return { n: s.n, pr, fz };
+}
+const visitNow = () => { const s = LS.get('visit', { n: 0, last: '' }), k = dayKey(); return s.last === k || s.last === prevDay(k) ? s.n : 0; };
+function visitShow(r) {
+  if (!r || r.n < 2) return;
+  const it = r.pr && INV.find(x => x[0] === r.pr);
+  setTimeout(() => toast(`🔥 ${r.n} ${plural(r.n, 'день', 'дня', 'дней')} подряд в игре!${it ? ` +${it[1]} ${it[2].toLowerCase()} в рюкзак` : ''}${r.fz ? ' +🧊' : ''}`), 1800);
+}
+function visitHtml() {
+  const n = visitNow(), d = n ? ((n - 1) % 7) + 1 : 0;
+  return `<div class="vrow">${[1, 2, 3, 4, 5, 6, 7].map(i => { const p = VISIT_PRIZE[i], it = p && INV.find(x => x[0] === p); return `<span class="${i <= d ? 'ok' : ''}${i === d ? ' now' : ''}"><i>${it ? it[1] : '✓'}</i><small>${i}</small></span>`; }).join('')}</div>`;
+}
+
+/* ---------- личный чат с другом (вне партии) ---------- */
+const DM = { id: null, off: null, last: {}, subs: {}, list: [] };
+const dmOpen = () => $('#dmOv').classList.contains('show') ? DM.id : null;
+const dmSeen = () => LS.get('dmSeen', {});
+const dmUnread = id => { const m = DM.last[id]; return !!(m && net && m.f !== net.myUid() && (+m.t || 0) > (+dmSeen()[id] || 0)); };
+function dmSync() {
+  if (!net || !FR.on) return;
+  const ids = Object.keys(FR.list);
+  Object.keys(DM.subs).forEach(id => { if (!ids.includes(id)) { DM.subs[id](); delete DM.subs[id]; delete DM.last[id]; } });
+  ids.forEach(id => { if (!DM.subs[id]) DM.subs[id] = net.chatLast(id, m => {
+    const was = DM.last[id]; DM.last[id] = m;
+    if (m && was !== undefined && (!was || was.k !== m.k) && m.f !== net.myUid() && dmOpen() !== id) { const f = FR.list[id] || {}; bubble((f.n || 'Друг') + ' · 💬', m.x); sfx.pop(); }
+    if (dmOpen() === id && m) { const s = dmSeen(); s[id] = +m.t || 0; LS.set('dmSeen', s); }
+    dmBadges();
+  }); });
+}
+function dmBadges() {
+  const any = Object.keys(FR.list).some(dmUnread);
+  $('#frDot').hidden = !(any || Object.keys(FR.list).some(id => FR.list[id].on));
+  $('#frDot').classList.toggle('msg', any);
+  if ($('#frOv').classList.contains('show')) renderFriends();
+}
+function openDm(id) {
+  const f = FR.list[id]; if (!f || !net) return;
+  if (DM.off) DM.off(); DM.id = id; DM.list = [];
+  $('#dmName').innerHTML = `<span class="avw${f.on ? ' on' : ''}">${avHtml(f.av, f.n)}</span><span><b>${esc(f.n || 'Друг')}</b><small>${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span>`;
+  $('#dmList').innerHTML = '<p class="note" style="text-align:center">Загружаем…</p>';
+  $('#dmOv').classList.add('show');
+  DM.off = net.chatWatch(id, (a, me) => {
+    DM.list = a; const box = $('#dmList');
+    box.innerHTML = a.length ? a.map(m => `<div class="msg${m.f === me ? ' me' : ''}">${esc(m.x)}<small>${m.t ? new Date(m.t).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }) : '…'}</small></div>`).join('') : '<p class="note" style="text-align:center">Сообщений пока нет. Напиши первым! 👋</p>';
+    box.scrollTop = box.scrollHeight;
+    const l = a[a.length - 1]; if (l && l.t && dmOpen() === id) { const s = dmSeen(); s[id] = l.t; LS.set('dmSeen', s); dmBadges(); }
+  });
+}
+function closeDm() { if (DM.off) DM.off(); DM.off = null; DM.id = null; $('#dmOv').classList.remove('show'); }
+let dmT = 0;
+async function sendDm() {
+  const x = $('#dmIn').value.trim().slice(0, 300);
+  if (!x || !DM.id || !net) return;
+  if (Date.now() - dmT < 700) { toast('Не так быстро 🙂'); return; }
+  dmT = Date.now(); $('#dmIn').value = '';
+  try { await net.chatSend(DM.id, x); sfx.tick(); } catch (e) { console.warn('dm', e); toast('Не отправилось — проверь интернет'); $('#dmIn').value = x; }
 }
 
 /* ---------- уведомления на телефон (Web Push) ---------- */
@@ -1658,6 +1769,7 @@ function renderDaily() {
   const wt = LS.get('wheel', {}).day === dayKey(), fz = LS.get('freeze', 0);
   $('#dayWheel').innerHTML = `<i>🎡</i><span><b>Колесо удачи</b><small>${wt ? 'Сегодня уже крутил — приходи завтра' : all ? 'Все задания выполнены — крути!' : 'Откроется, когда выполнишь все 3 задания'}${fz ? ` · 🧊 заморозок: ${fz}` : ''}</small></span><em>${wt ? '✓' : all ? 'Крутить ›' : '🔒'}</em>`;
   $('#dayWheel').classList.toggle('ready', !wt && all);
+  const vn = visitNow(); $('#dayVisit').innerHTML = `<div class="vh"><b>📅 Серия входов: ${vn} ${plural(vn, 'день', 'дня', 'дней')}</b><small>Заходи каждый день — призы падают в рюкзак 🎒</small></div>` + visitHtml();
   $('#dayStreak').innerHTML = `<b>🔥 ${sn}</b><span>${sn ? plural(sn, 'день', 'дня', 'дней') + ' подряд' : 'Серия ещё не начата'}<small>${all ? 'Сегодня всё выполнено — серия продлена!' : 'Выполни все 3 задания, чтобы ' + (sn ? 'продлить серию' : 'начать серию')}</small></span>`;
   const rw = REWARDS().filter(r => r.c[0] === 'strk' || r.c[0] === 'dly').sort((a, b) => (a.c[0] === b.c[0] ? 0 : a.c[0] === 'strk' ? -1 : 1) || a.c[1] - b.c[1]);
   $('#dayRw').innerHTML = rw.map(r => { const ok = (u[r.c[0]] | 0) >= r.c[1]; return `<s class="${ok ? 'ok' : ''}">${ok ? '✓' : r.c[0] === 'strk' ? '🔥' + r.c[1] : '📅' + r.c[1]} · ${esc(r.name)}</s>`; }).join('');
@@ -1737,7 +1849,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-vol],[data-tg],[data-tgi],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -1765,7 +1877,6 @@ document.addEventListener('click', e => {
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tgi) { cfg[d.tgi] = !cfg[d.tgi]; LS.set('cfg', cfg); renderSettings(); if (S) render(); if (d.tgi === 'react') $('#reactBar').hidden = true; if (cfg.sound) sfx.tick(); }
-  else if (d.vol) { cfg.vol = +d.vol; LS.set('cfg', cfg); renderSettings(); if (!cfg.sound) toast('Звук выключен — включи его ниже'); else playFile('r-ding'); }
   else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); if (d.tg === 'ny') applyNY(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
   else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); sfx.tick(); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); sfx.tick(); }
   else if (d.pick != null) {
@@ -1796,6 +1907,9 @@ document.addEventListener('click', e => {
   else if (d.pst) pickProf('style', d.pst);
   else if (d.ttl) pickProf('title', d.ttl);
   else if (d.fp) openFriendProf(d.fp);
+  else if (d.dm) openDm(d.dm);
+  else if (d.iuse) invUse(d.iuse);
+  else if (t.hasAttribute('data-iback')) { invPick = null; renderInv(); }
   else if (d.act === 'quests') openColl('quest');
   else if (d.act === 'daily') openDaily();
   else if (d.act === 'pushTg') { pushState() === 'on' ? pushOff() : pushOn(); }
@@ -1806,6 +1920,11 @@ document.addEventListener('click', e => {
   else if (d.act === 'decor') openColl('style');
   else if (d.act === 'titles') openColl('title');
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');
+  else if (d.act === 'fpDm') { $('#fpOv').classList.remove('show'); openDm(fpId); }
+  else if (d.act === 'inv') openInv();
+  else if (d.act === 'closeInv') $('#invOv').classList.remove('show');
+  else if (d.act === 'closeDm') closeDm();
+  else if (d.act === 'xroll') useXroll();
   else if (d.act === 'fpInv') { $('#fpOv').classList.remove('show'); inviteFriend(fpId); }
   else if (d.act === 'fpRm') { const id = fpId; $('#fpOv').classList.remove('show'); const b = document.querySelector(`[data-frm="${CSS.escape(id)}"]`); if (b) b.click(); }
   else if (d.pm) { profMode = d.pm; renderProfile(); sfx.tick(); }
@@ -1863,6 +1982,7 @@ $('#shareBtn').textContent = navigator.share ? 'Поделиться ссылк�
 renderReactBar();
 $('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; });
 $('#startBtn').addEventListener('click', startLobby);
+$('#dmForm').addEventListener('submit', e => { e.preventDefault(); sendDm(); });
 $('#chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('#chatIn').value); });
 $('#quick').innerHTML = QUICK.map((q, i) => `<button type="button" data-quick="${i}">${esc(q)}</button>`).join('');
 const toMenu = () => {
@@ -1959,6 +2079,9 @@ $('#installBtn').addEventListener('click', async () => { if (!installEvt) return
 $('#accForm').addEventListener('submit', e => { e.preventDefault(); accGo('in'); });
 $('#mainForm').addEventListener('submit', e => { e.preventDefault(); mainGo(); });
 $('#fromMainBtn').hidden = !ENV.test;
+// ползунок громкости: меняется сразу, при отпускании — короткий звук для пробы
+$('#volRange').addEventListener('input', e => { cfg.vol = +e.target.value; $('#volVal').textContent = cfg.vol + '%'; if (outG) outG.gain.value = volGain(); });
+$('#volRange').addEventListener('change', () => { LS.set('cfg', cfg); if (!cfg.sound) toast('Звук выключен — включи его ниже'); else { playFile.last = null; playFile('r-ding'); } });
 // iPhone: пока открыта клавиатура, нижняя панель прячется; после закрытия клавиатуры «толкаем» прокрутку,
 // иначе Safari оставляет закреплённые внизу элементы посреди экрана
 const isField = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(el.type);
@@ -1971,8 +2094,9 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { secret, applyMain, ST, unl, showWelcome, fxText, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
-renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDailyCard(); });
+if (ENV.test && navigator.webdriver) window.__t = { secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
+visitShow(visitTick()); renderInvDot();
+renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });
 // Задания появились позже — засчитываем уже сыгранное на этом устройстве (один раз)
 if (!LS.get('questV', 0)) {
   const st = STown(), me = ME(), mine = new Set([me.id, ...Object.keys(st.p).filter(k => st.p[k].me)]);

@@ -351,3 +351,18 @@ export async function xferRead(code) {
   } catch (e) { if (!e.code && /permission/i.test(e.message || '')) throw fail('bad-code'); throw e.code && !String(e.code).startsWith('auth/') ? e : errCode(e); }
   finally { signOut(ma).catch(() => {}); }
 }
+
+/* ---------- личный чат с другом (вне партии) ---------- */
+// chats/<uid1_uid2> — пара uid по алфавиту; писать можно только другу
+const pairOf = (a, b) => a < b ? a + '_' + b : b + '_' + a;
+export async function chatSend(fid, x) {
+  const uid = await ready();
+  return push(ref(db, 'chats/' + pairOf(uid, fid)), { f: uid, x: String(x).slice(0, 300), t: serverTimestamp() });
+}
+function chatQ(fid, n, cb) {
+  const uid = auth.currentUser.uid;
+  return onValue(query(ref(db, 'chats/' + pairOf(uid, fid)), limitToLast(n)), s => { const a = []; s.forEach(c => { a.push(Object.assign({ k: c.key }, c.val())); }); cb(a, uid); }, () => {});
+}
+export const chatWatch = (fid, cb) => chatQ(fid, 60, cb);
+export const chatLast = (fid, cb) => chatQ(fid, 1, a => cb(a[0] || null));
+export const myUid = () => auth.currentUser && auth.currentUser.uid;

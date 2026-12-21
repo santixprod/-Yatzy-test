@@ -133,6 +133,15 @@
         ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid) && (!newData.exists() || newData.child('u').val() === auth.uid)",
         ".validate": "!newData.exists() || ($code.length === 6 && newData.hasChildren(['u','t','d']) && newData.child('d').isString() && newData.child('d').val().length < 900000)"
       }
+    },
+    "chats": {
+      "$pair": {
+        ".read": "auth != null && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
+        "$msg": {
+          ".write": "auth != null && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid)) && root.child('friends/' + auth.uid + '/' + $pair.replace(auth.uid, '').replace('_', '')).val() === true",
+          ".validate": "newData.hasChildren(['f','x','t']) && newData.child('f').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length >= 1 && newData.child('x').val().length <= 300 && newData.child('t').isNumber()"
+        }
+      }
     }
   }
 }
