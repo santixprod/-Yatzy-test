@@ -19,6 +19,9 @@
         "t": {
           ".validate": "newData.isNumber()"
         },
+        "p": {
+          ".validate": "newData.isString() && newData.val().length <= 1500"
+        },
         "$other": {
           ".validate": false
         }

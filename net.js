@@ -144,7 +144,7 @@ export function watch(code, h) {
 }
 
 /* ---------- друзья ---------- */
-// users/<uid>: { n: имя, av: аватарка, c: код друга, on: в сети, t: когда был }
+// users/<uid>: { n: имя, av: аватарка, c: код друга, on: в сети, t: когда был, p: публичная карточка (JSON) }
 // codes/<КОД>: uid — по коду друга находим игрока. friends/<uid>/<uid друга>: true — у обоих.
 // invites/<кому>/<от кого>: { room, n, t } — приглашение в комнату, видит только адресат.
 const u = p => ref(db, 'users/' + p);
@@ -177,6 +177,8 @@ export async function updateMe(name, av) {
   const uid = await ready();
   await Promise.all([set(u(uid + '/n'), name), av ? set(u(uid + '/av'), av) : remove(u(uid + '/av'))]);
 }
+// Публичная карточка для друзей: статистика, оформление, титул (JSON-строка)
+export async function setPub(js) { const uid = await ready(); await set(u(uid + '/p'), js); }
 // Найти игрока по коду друга и добавить в друзья (у обоих)
 export async function addFriend(code) {
   const uid = await ready();

@@ -164,6 +164,65 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .wskip{display:block;margin:14px auto 0;color:#fff!important;opacity:.9;font-size:15px!important}
 .wnote{font-size:12px;opacity:.75;margin:10px 0 0;font-weight:600}
 #welOv{z-index:26}
+
+/* оформление профиля, задания, профиль друга */
+.ctabs{display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ctabs::-webkit-scrollbar{display:none}
+.ctabs button{flex:1 0 auto;padding:0 12px;white-space:nowrap}
+.pttl{font-size:13px;font-weight:800;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.22);color:#fff;border:0;margin-top:-2px}
+.pttl.empty{background:transparent;border:1.5px dashed rgba(255,255,255,.5);color:rgba(255,255,255,.85)}
+.popts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.popts .opt{margin:0;font-size:14px;padding-left:12px;padding-right:12px}
+.fpn{font:900 22px Unbounded,sans-serif;margin-top:4px}
+#fpHero .bav{width:96px;height:96px;border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#fpStats{grid-template-columns:repeat(3,1fr)}
+.fph{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:12px 16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);text-align:center}
+.fph b{font:900 26px Unbounded,sans-serif}.fph span{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fph small{grid-column:1/4;color:var(--mute);font-weight:700;font-size:12px}
+.fpd{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;padding:4px 12px 4px 6px;border-radius:99px;background:rgba(0,0,0,.2)}
+.fpd i{display:inline-grid;grid-template-columns:repeat(3,1fr);place-items:center;width:26px;height:26px;border-radius:7px;background:var(--d);padding:3px}
+.fpd i b{width:5px;height:5px;border-radius:50%;background:var(--p)}.fpd i b.c{background:var(--p1)}
+.fr [data-fp]{cursor:pointer}
+#collOv .spick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+#collOv .spick button{position:relative;display:grid;gap:6px;padding:8px 6px 8px;border-radius:16px;font-size:12px;font-weight:800;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#collOv .spick .phero{display:block;height:54px;margin:0;padding:0;border-radius:12px}
+#collOv .spick button.on,#collOv .tpick button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+#collOv .spick button.lock,#collOv .tpick button.lock{opacity:.62;border-style:dashed}
+#collOv .spick button.lock .phero{filter:saturate(.5)}
+#collOv .tpick{display:flex;flex-wrap:wrap;gap:6px}
+#collOv .tpick button{padding:8px 12px;border-radius:99px;font-size:13px;font-weight:800;border:1px solid var(--line);background:var(--panel)}
+.qlist{display:grid;gap:8px}
+.qst{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:start;padding:12px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.qst > i{font-style:normal;font-size:24px;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--line)}
+.qst b{display:block;font-size:15px}.qst small{display:block;font-size:12px;color:var(--mute);font-weight:700;margin-top:1px}
+.qst em{display:block;height:5px;border-radius:9px;background:var(--line);margin:7px 0 2px;position:relative;overflow:hidden}
+.qst em::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--acc);border-radius:9px}
+.qrw{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.qrw s{text-decoration:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--line);color:var(--mute)}
+.qrw s.ok{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--ink)}
+.qst.done{opacity:.75}.qst.done > i{background:color-mix(in srgb,var(--good) 25%,transparent)}
+/* стили карточки профиля */
+.phero[data-ps=sunset]{background:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.25),transparent 55%),linear-gradient(140deg,#ff7a59,#c2307a 60%,#4b1d6e)}
+.phero[data-ps=mint]{background:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.3),transparent 55%),linear-gradient(140deg,#1fb58f,#0b6e6e)}
+.phero[data-ps=ice]{background:radial-gradient(90% 70% at 20% 10%,rgba(255,255,255,.55),transparent 60%),linear-gradient(160deg,#bfe9ff,#5aa9e6 55%,#2b5c9e)}
+.phero[data-ps=flame]{background:linear-gradient(0deg,#ff3d00,#ff9100 45%,#3a0b00);background-size:100% 200%;animation:pfl 3s ease-in-out infinite alternate}
+@keyframes pfl{to{background-position:0 100%}}
+.phero[data-ps=gold]{background:linear-gradient(120deg,#7a5200,#f5c542 30%,#fff1b8 45%,#d4a537 60%,#7a5200);background-size:250% 100%;animation:pgl 5s linear infinite}
+@keyframes pgl{to{background-position:-250% 0}}
+.phero[data-ps=gold] .fpn,.phero[data-ps=gold] #profName{text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.phero[data-ps=royal]{background:radial-gradient(100% 80% at 50% 0%,rgba(212,165,55,.6),transparent 60%),linear-gradient(160deg,#1b1450,#3a1670 60%,#14204a);box-shadow:inset 0 0 0 3px #d4a537}
+.phero[data-ps=galaxy]{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 70% 20%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 85% 70%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 35% 80%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 55% 55%,#ffe27a 50%,transparent 51%),radial-gradient(80% 60% at 70% 30%,#7b3fe4,transparent 70%),radial-gradient(70% 60% at 20% 80%,#1f7ae0,transparent 70%),#0b0726}
+.phero[data-ps=neon]{background:#0b0c18;box-shadow:inset 0 0 0 2px #39ff14,inset 0 0 26px rgba(57,255,20,.45),inset 0 0 0 5px #0b0c18,inset 0 0 0 7px #ff2bd6}
+.phero[data-ps=neon]::after{background:repeating-linear-gradient(0deg,rgba(57,255,20,.06) 0 1px,transparent 1px 6px)}
+.phero[data-ps=hearts]{background:radial-gradient(circle at 15% 25%,rgba(255,255,255,.35) 0 6px,transparent 7px),radial-gradient(circle at 80% 70%,rgba(255,255,255,.3) 0 9px,transparent 10px),radial-gradient(circle at 65% 18%,rgba(255,255,255,.25) 0 4px,transparent 5px),linear-gradient(140deg,#ff8fb8,#e0306f)}
+.phero[data-ps=grid]{background:linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px) 0 0/18px 18px,linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px) 0 0/18px 18px,linear-gradient(140deg,#2051c9,#123180)}
+.phero[data-ps=grid]::after{display:none}
+.phero[data-ps=matrix]{background:repeating-linear-gradient(90deg,rgba(0,255,102,.16) 0 2px,transparent 2px 13px),linear-gradient(180deg,#001a0a,#00331a);background-size:100% 100%}
+.phero[data-ps=matrix]::after{background:repeating-linear-gradient(0deg,rgba(0,255,102,.12) 0 3px,transparent 3px 9px);animation:pmx 1.2s linear infinite}
+@keyframes pmx{to{background-position:0 18px}}
+.phero[data-ps=robot]{background:repeating-linear-gradient(45deg,#3b4250 0 12px,#323844 12px 24px);box-shadow:inset 0 0 0 3px #9aa6b8}
+.phero[data-ps=potato]{background:radial-gradient(circle at 25% 30%,rgba(90,60,20,.35) 0 5px,transparent 6px),radial-gradient(circle at 75% 65%,rgba(90,60,20,.3) 0 7px,transparent 8px),radial-gradient(circle at 60% 25%,rgba(90,60,20,.3) 0 3px,transparent 4px),linear-gradient(140deg,#c9a26b,#8d6a3a)}
+.phero[data-ps=potato]::after{background:none}
+.phero[data-ps=rainbow]{background:linear-gradient(120deg,#ff5f6d,#ffc371,#47e891,#3fa7ff,#b06bff,#ff5f6d);background-size:300% 100%;animation:pgl 8s linear infinite}
+@media (prefers-reduced-motion:reduce){.phero[data-ps]{animation:none!important}.phero[data-ps]::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -448,6 +507,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="phero">
     <button type="button" class="avpick" data-act="avPick" aria-label="Загрузить аватарку"><span id="profAv"></span><i>📷</i></button>
     <input id="profName" maxlength="14" autocomplete="nickname" placeholder="Твоё имя" aria-label="Имя">
+    <button type="button" class="pttl" id="profTtl" data-act="decor"></button>
     <div class="pacc" id="profAcc"></div>
     <div class="avbtns"><button type="button" class="lnk" data-act="avPick">Загрузить фото</button><button type="button" class="lnk" id="profRm" data-act="avRm">Убрать фото</button></div>
   </div>
@@ -461,18 +521,21 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="pwin"><div class="ring" id="profRing"><b id="profPct">—</b><small>побед</small></div><div class="pwt"><b id="profG">0</b><span id="profW"></span></div></div>
   <div class="pgrid" id="profStats"></div>
   <div class="lbl">Победы над ботами</div><div class="pbots" id="profBots"></div>
-  <button class="opt" data-act="coll" style="margin-top:12px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
+  <div class="popts"><button class="opt" data-act="decor">🎨 Оформление <span class="go">›</span></button><button class="opt" data-act="quests">📋 Задания <span class="go"><em id="profQ"></em> ›</span></button></div>
+  <button class="opt" data-act="coll" style="margin-top:8px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
   <div class="lbl">Мои лучшие партии</div><ol class="rank top" id="profTop"></ol>
   <p class="note" id="profNote"></p>
   <div class="row2"><button class="btn ghost" type="button" data-act="records">🏆 Рекорды</button><button class="btn" type="button" data-act="closeProf">Готово</button></div>
 </div></div>
 <div class="ov" id="collOv"><div class="sheet">
   <h2>Коллекция <em class="hcnt" id="collCnt"></em></h2>
-  <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button></div>
+  <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button><button type="button" data-ctab="prof">Профиль</button><button type="button" data-ctab="quest">Задания</button></div>
   <div class="cinfo" id="collInfo"></div>
   <div data-cp="dice"><div class="dpick" id="dicePick"></div></div>
   <div data-cp="skin" hidden><div class="skins" id="skins"></div></div>
   <div data-cp="react" hidden><div class="apick" id="animPick"></div></div>
+  <div data-cp="prof" hidden><div class="lbl">Оформление карточки</div><div class="spick" id="stylePick"></div><div class="lbl">Титул</div><div class="tpick" id="titlePick"></div></div>
+  <div data-cp="quest" hidden><div class="qlist" id="questList"></div></div>
   <button class="btn" data-act="closeColl" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="accOv"><div class="sheet">
@@ -520,6 +583,17 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="flist" id="frList"></div>
   <p class="note" id="frNote">Друзья видят, когда ты в сети, и могут позвать тебя в игру одной кнопкой — без кода комнаты. За друзей открываются цвета кубиков и темы.</p>
   <button class="btn" data-act="closeFr" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov" id="fpOv"><div class="sheet">
+  <div class="phero" id="fpHero"><span id="fpAv"></span><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
+  <div id="fpBody">
+    <div class="pwin"><div class="ring" id="fpRing"><b id="fpPct">—</b><small>побед</small></div><div class="pwt"><b id="fpG">0</b><span id="fpW"></span></div></div>
+    <div class="pgrid" id="fpStats"></div>
+  </div>
+  <p class="note" id="fpOld" style="text-align:center">Друг ещё не обновил приложение — статистика появится, когда он зайдёт в новую версию.</p>
+  <div class="lbl">Ваши игры</div><div id="fpH"></div>
+  <div class="row2" style="margin-top:12px"><button class="btn ghost" type="button" data-act="fpInv">🎲 Позвать</button><button class="btn" type="button" data-act="closeFp">Готово</button></div>
+  <button class="lnk" type="button" data-act="fpRm" style="display:block;margin:12px auto 0;color:var(--mute)">Удалить из друзей</button>
 </div></div>
 <div class="invbar" id="invBar" hidden></div>
 <div class="ov" id="recOv"><div class="sheet">

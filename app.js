@@ -6,7 +6,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(ENV.ls + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(ENV.ls + k, JSON.stringify(v)); } catch (e) {} if (CLOUD.on && CLOUD.keys.includes(k)) cloudSave(); },
+  set(k, v) { try { localStorage.setItem(ENV.ls + k, JSON.stringify(v)); } catch (e) {} if (CLOUD.on && CLOUD.keys.includes(k)) cloudSave(); if (CLOUD.keys.includes(k)) { try { if (FR.on) pubSoon(); } catch (e) {} } },
 };
 // Аккаунт: что уходит в облако при изменении (своё устройство — отдельно, см. cloudSave)
 const CLOUD = { on: false, t: 0, keys: ['stats', 'unlock', 'me', 'cfg'] };
@@ -37,7 +37,7 @@ const emoHtml = e => e.startsWith('img:') ? `<img class="stk" src="stickers/${e.
 const emoName = e => e.startsWith('img:') ? 'стикер' : e;
 const EMO_MAX = 10;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true }, LS.get('cfg', {}));
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none' }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i] && !EMO[i].startsWith('img:')).slice(0, EMO_MAX); // стикеры — в своей вкладке if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
@@ -69,11 +69,27 @@ const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, net: 0, friend
 // Прогресс по всем устройствам аккаунта: победы складываются, друзья — максимум
 const unl = () => {
   const u = unlOwn();
-  Object.values(LS.get('cloudDevs', {})).forEach(d => { const x = (d && d.unlock) || {}; ['easy', 'normal', 'hard', 'net'].forEach(k => u[k] += x[k] | 0); u.friend = Math.max(u.friend, x.friend | 0); });
+  Object.values(LS.get('cloudDevs', {})).forEach(d => { const x = (d && d.unlock) || {}; Object.keys(x).forEach(k => { u[k] = k === 'friend' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); }); });
   return u;
 };
 // Что нужно сделать, чтобы открыть: [вид, сколько]
-const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', net: 'Победи соперника по сети', friend: 'Добавь друзей' };
+const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', net: 'Победи соперника по сети', friend: 'Добавь друзей',
+  games: 'Сыграй партий', wins: 'Выиграй партий', yz: 'Выбей ЕЦЦЫ', s200: 'Набери 200+ очков', s250: 'Набери 250+ очков', s300: 'Набери 300+ очков',
+  low: 'Набери меньше 100 очков', bonus: 'Получи бонус +50 за верх', clean: 'Партия без единого вычеркнутого (0)' };
+// Задания: счётчик → иконка и название (ступени берутся из наград ниже)
+const QUEST = { games: ['🎮', 'Ветеран'], wins: ['🏆', 'Победитель'], yz: ['🎲', 'Охотник за ЕЦЦЫ'], s200: ['💯', '200+ очков'], s250: ['🔥', '250+ очков'], s300: ['👑', '300+ очков'],
+  bonus: ['📐', 'Бонус за верх'], clean: ['✨', 'Без нулей'], low: ['🥔', 'Неудачник'], easy: ['🟢', 'Лёгкий бот'], normal: ['🟡', 'Средний бот'], hard: ['🔴', 'Сложный бот'], net: ['⚔️', 'Победы по сети'], friend: ['🤝', 'Друзья'] };
+// Оформление профиля: [id, название, условие|null] — вид в CSS: .phero[data-pst=id]
+const STYLES = [['base', 'Сукно', null], ['sunset', 'Закат', null], ['mint', 'Мята', null],
+  ['ice', 'Лёд', ['games', 25]], ['flame', 'Пламя', ['s200', 3]], ['gold', 'Золото', ['s250', 1]], ['royal', 'Королевский', ['s300', 1]],
+  ['galaxy', 'Космос', ['yz', 10]], ['neon', 'Неон', ['net', 3]], ['hearts', 'Дружба', ['friend', 3]], ['grid', 'Тетрадь', ['bonus', 10]],
+  ['matrix', 'Хакер', ['games', 100]], ['robot', 'Робот', ['hard', 5]], ['potato', 'Картошка', ['low', 1]], ['rainbow', 'Радуга', ['clean', 3]]];
+// Титулы под именем: [id, текст, условие|null]
+const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везунчик', ['yz', 1]], ['yzm', '🎲 Мастер ЕЦЦЫ', ['yz', 10]], ['yzl', '🌟 Легенда ЕЦЦЫ', ['yz', 25]],
+  ['rookie', '🐣 Новичок', ['games', 10]], ['vet', '🎖 Ветеран', ['games', 100]], ['champ', '🏆 Чемпион', ['wins', 50]],
+  ['t200', '💯 Двухсотник', ['s200', 10]], ['sniper', '🔥 Снайпер', ['s250', 5]], ['king', '👑 Король 300', ['s300', 1]],
+  ['loser', '🥔 Неудачник', ['low', 1]], ['loser5', '🤡 Неудачник со стажем', ['low', 5]], ['exc', '📐 Отличник', ['bonus', 5]], ['clean', '✨ Чистюля', ['clean', 1]],
+  ['botk', '🤖 Гроза ботов', ['hard', 10]], ['soul', '🤝 Душа компании', ['friend', 5]], ['glad', '⚔️ Гладиатор', ['net', 10]]];
 const needTxt = (c, u = unl()) => `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
 const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1];
 // Всё, что открывается достижениями: кубики, темы, анимированные реакции.
@@ -92,12 +108,18 @@ const ANIM = [
 ];
 const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0], name: d[1], c: d[2], label: 'Цвет кубиков' }))
   .concat(SKINS.filter(k => k[3]).map(k => ({ kind: 'skin', id: k[0], name: k[1], c: k[3], label: 'Тема' })))
-  .concat(ANIM.filter(a => a[3]).map(a => ({ kind: 'react', id: a[0], name: a[1], c: a[3], label: 'Анимация' })));
+  .concat(ANIM.filter(a => a[3]).map(a => ({ kind: 'react', id: a[0], name: a[1], c: a[3], label: 'Анимация' })))
+  .concat(STYLES.filter(a => a[2]).map(a => ({ kind: 'style', id: a[0], name: a[1], c: a[2], label: 'Оформление профиля' })))
+  .concat(TITLES.filter(a => a[2]).map(a => ({ kind: 'title', id: a[0], name: a[1], c: a[2], label: 'Титул' })));
+const condOpen = (c, u = unl()) => !c || (u[c[0]] | 0) >= c[1];
+const tabOf = k => k === 'style' || k === 'title' ? 'prof' : k;
 const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
 // Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
-function gain(kind, { add = 0, set = null } = {}) {
+function gain(kind, { add = 0, set = null } = {}) { return gainAll({ [kind]: set != null ? { set } : { add } }); }
+// Сразу несколько счётчиков: { kind: { add } | { set } }
+function gainAll(ch) {
   const before = new Set(opened(unl())), o = unlOwn();
-  o[kind] = set != null ? Math.max(o[kind] | 0, set) : (o[kind] | 0) + add;
+  Object.entries(ch).forEach(([kind, { add = 0, set = null }]) => { o[kind] = set != null ? Math.max(o[kind] | 0, set) : (o[kind] | 0) + add; });
   LS.set('unlock', o); const u = unl();
   return REWARDS().filter(x => !before.has(x.kind + ':' + x.id) && (u[x.c[0]] | 0) >= x.c[1]);
 }
@@ -462,10 +484,18 @@ function finish() {
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown();
   if (!st.seen.includes(S.gid)) {
     st.seen = st.seen.concat(S.gid).slice(-300);
-    const bot = S.mode === 'local' && S.players.find(p => p.bot);
-    if (bot && w >= 0 && !S.players[w].bot) finish.gift = gain(bot.bot, { add: 1 });
-    else if (S.mode === 'net' && w >= 0 && S.players[w].id === NET.uid) finish.gift = gain('net', { add: 1 });
-    else finish.gift = [];
+    const bot = S.mode === 'local' && S.players.find(p => p.bot), ch = {};
+    if (bot && w >= 0 && !S.players[w].bot) ch[bot.bot] = { add: 1 };
+    else if (S.mode === 'net' && w >= 0 && S.players[w].id === NET.uid) ch.net = { add: 1 };
+    // задания — только за свою партию (я — игрок с моим профилем)
+    const mi = ids.indexOf(ME().id);
+    if (mi >= 0) {
+      const v = t[mi], sc = S.sc[mi], one = { add: 1 };
+      ch.games = one; if (mi === w) ch.wins = one; if (sc.yz === 50) ch.yz = one;
+      if (v >= 200) ch.s200 = one; if (v >= 250) ch.s250 = one; if (v >= 300) ch.s300 = one; if (v < 100) ch.low = one;
+      if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
+    }
+    finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
     const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
     S.players.forEach((p, i) => {
       const r = st.p[ids[i]] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[ids[i]]);
@@ -483,7 +513,7 @@ function finish() {
   const rec = t[w] != null && t[w] >= (sv.top[0] || {}).s && sv.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
   const score = S.players.length === 2 ? `<div class="score">${t[0]} : ${t[1]}</div>`
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
-  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>${rec}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${g.kind}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>${rec}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' || g.kind === 'title' ? 'Надень в «Коллекции» → «Профиль»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   setTimeout(() => { if (S && S.over) { $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
 }
 
@@ -531,7 +561,7 @@ function startFriends() {
   FR.starting = (async () => {
     const n = await loadNet(), me = ME();
     const code = await n.initMe(me.name, me.av, LS.get('fcode', null));
-    LS.set('fcode', code); FR.on = true;
+    LS.set('fcode', code); FR.on = true; pubMe.last = null; pubSoon();
     FR.offF = n.watchFriends(list => { FR.list = list; onFriends(); });
     FR.offI = n.watchInvites(inv => { FR.inv = inv; renderInvite(); });
   })().catch(e => { FR.starting = null; throw e; });
@@ -551,8 +581,47 @@ function renderFriends() {
   $('#frCnt').textContent = ids.length ? ids.length : '';
   $('#frList').innerHTML = !FR.on ? '<p class="note" style="text-align:center">Подключаемся…</p>' : ids.length ? ids.map(id => {
     const f = FR.list[id];
-    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}">${avHtml(f.av, f.n)}</span><span><b>${esc(f.n || 'Игрок')}</b><small>${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
+    const pb = pubOf(f), tt = pb && TITLES.find(x => x[0] === pb.tt && x[0] !== 'none');
+    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
   }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Пока никого. Отправь другу свой код или ссылку — он добавит тебя одним нажатием.</p>';
+}
+/* ---------- профиль друга ---------- */
+// Публичная карточка (users/uid/p): статистика, оформление и титул — видят друзья
+const pubOf = f => { try { return f && f.p ? JSON.parse(f.p) : null; } catch (e) { return null; } };
+let pubT = 0, fpId = null;
+function pubSoon() { clearTimeout(pubT); pubT = setTimeout(pubMe, 1500); }
+function pubMe() {
+  if (!FR.on || !net) return;
+  const t = myStats(), q = questInfo(), u = unl();
+  const p = { g: t.g, w: t.w, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, st: myStyle(), tt: cfg.ttl, q: q.done, qt: q.total, d: cfg.dice, hard: u.hard | 0, net: u.net | 0, v: 1 };
+  const js = JSON.stringify(p); if (js === pubMe.last) return;
+  net.setPub(js).then(() => { pubMe.last = js; }).catch(e => console.warn('pub', e));
+}
+function openFriendProf(id) {
+  const f = FR.list[id]; if (!f) return;
+  fpId = id; const p = pubOf(f), tt = p && TITLES.find(x => x[0] === p.tt && x[0] !== 'none');
+  const st = p && STYLES.find(x => x[0] === p.st) ? p.st : 'base';
+  $('#fpHero').dataset.ps = st;
+  $('#fpAv').innerHTML = avHtml(f.av, f.n, 'bav');
+  $('#fpName').textContent = f.n || 'Игрок';
+  $('#fpTtl').textContent = tt ? tt[1] : ''; $('#fpTtl').hidden = !tt;
+  $('#fpOn').textContent = f.on ? '🟢 в сети' : 'был(а) ' + seenAgo(f.t);
+  $('#fpBody').hidden = !p; $('#fpOld').hidden = !!p;
+  if (p) {
+    const pct = p.g ? Math.round(p.w / p.g * 100) : 0;
+    $('#fpRing').style.setProperty('--p', pct); $('#fpPct').textContent = p.g ? pct + '%' : '—';
+    $('#fpG').textContent = p.g | 0; $('#fpW').textContent = plural(p.g | 0, 'партия', 'партии', 'партий') + ' · ' + (p.w | 0) + ' ' + plural(p.w | 0, 'победа', 'победы', 'побед');
+    const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
+    $('#fpStats').innerHTML = c('🏆', p.best || '—', 'рекорд') + c('📊', p.avg || '—', 'в среднем') + c('🎲', p.yz | 0, 'ЕЦЦЫ') + c('📋', (p.q | 0) + '/' + (p.qt | 0), 'задания') + c('🔴', p.hard | 0, 'сложн. бот') + c('⚔️', p.net | 0, 'по сети');
+    const d = DICE.find(x => x[0] === p.d);
+    $('#fpDice').innerHTML = d && d[3] ? `<span class="fpd"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="--d:${d[3]};--p:${d[4]};--p1:${d[5]}"><b></b><b class="c"></b><b></b></i>Кубики «${esc(d[1])}»</span>` : '';
+  }
+  // наши общие партии (по сети, вдвоём)
+  const S2 = ST(), me = ME(), mine = new Set([me.id, ...Object.keys(S2.p).filter(k => S2.p[k].me)]), fk = 'u_' + id;
+  let a = 0, b = 0, dr = 0;
+  Object.entries(S2.h).forEach(([k, h]) => { const ids = k.split('|'); if (ids.length !== 2 || !ids.includes(fk) || !ids.some(x => mine.has(x))) return; const my = ids.find(x => x !== fk); a += h.w[my] | 0; b += h.w[fk] | 0; dr += h.d | 0; });
+  $('#fpH').innerHTML = a + b + dr ? `<div class="fph"><span>Ты</span><b>${a} : ${b}</b><span>${esc(f.n || 'Друг')}</span>${dr ? `<small>ничьих: ${dr}</small>` : ''}</div>` : '<p class="note" style="text-align:center;margin:4px 0">Вы ещё не играли друг с другом по сети. Позови — сыграйте!</p>';
+  $('#fpOv').classList.add('show'); sfx.tick();
 }
 async function openFriends() {
   $('#reactBar').hidden = true; renderFriends(); $('#frOv').classList.add('show');
@@ -614,6 +683,7 @@ async function shareFriendCode() {
 
 /* ---------- экран профиля ---------- */
 function renderMeBtn() { const me = ME(); $('#meBtn').innerHTML = avHtml(me.av, me.name, 'mav'); }
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
 function myStats() {
   const st = ST(), me = ME(), mine = Object.entries(st.p).filter(([id, r]) => id === me.id || r.me).map(([, r]) => r);
   const t = mine.reduce((a, r) => { ['g', 'w', 'yz', 'pts'].forEach(f => a[f] += r[f] || 0); a.best = Math.max(a.best, r.best || 0); return a; }, { g: 0, w: 0, yz: 0, pts: 0, best: 0 });
@@ -624,6 +694,8 @@ function myStats() {
 function renderProfile() {
   const me = ME(), t = myStats(), u = unl(), acc = LS.get('acct', null);
   $('#profAv').innerHTML = avHtml(me.av, me.name, 'bav');
+  document.querySelector('#profOv .phero').dataset.ps = myStyle();
+  const tt = myTitle(); $('#profTtl').textContent = tt || '＋ Выбрать титул'; $('#profTtl').classList.toggle('empty', !tt);
   $('#profRm').hidden = !me.av;
   $('#profName').value = me.name;
   $('#profAcc').textContent = acc ? '☁️ ' + acc.email : '📱 Только на этом устройстве';
@@ -699,7 +771,7 @@ function renameProfile(id) {
 // В облаке у каждого устройства своя ветка (priv/uid/dev/<устройство>) — устройства не затирают друг друга,
 // а статистика и прогресс складываются по всем веткам (см. ST и unl).
 const DEV = () => { let d = LS.get('dev', null); if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); LS.set('dev', d); } return d; };
-const SYNC_CFG = ['skin', 'dice', 'emo', 'hints', 'tips'];
+const SYNC_CFG = ['skin', 'dice', 'emo', 'hints', 'tips', 'pst', 'ttl'];
 function cloudSave() {
   clearTimeout(CLOUD.t);
   CLOUD.t = setTimeout(() => {
@@ -1106,6 +1178,29 @@ function renderSettings() {
 /* ---------- коллекция: кубики, темы, анимации ---------- */
 let collTab = 'dice';
 let collSel = null; // [вид, id] закрытого предмета — показываем, как открыть
+// Задания: по каждому счётчику — ступени наград и прогресс. Выполненной считается каждая ступень.
+function questInfo(u = unl()) {
+  const by = {};
+  REWARDS().forEach(r => { const [k, n] = r.c; ((by[k] = by[k] || {})[n] = by[k][n] || []).push(r); });
+  let done = 0, total = 0;
+  const list = Object.keys(QUEST).filter(k => by[k]).map(k => {
+    const v = u[k] | 0, tiers = Object.keys(by[k]).map(Number).sort((a, b) => a - b).map(n => ({ n, ok: v >= n, name: by[k][n].map(r => r.name).join(', '), label: by[k][n].map(r => r.label).join(', ') }));
+    total += tiers.length; done += tiers.filter(t => t.ok).length;
+    const nx = tiers.find(t => !t.ok);
+    return { k, ic: QUEST[k][0], name: QUEST[k][1], v, next: nx ? nx.n : 0, done: !nx, tiers };
+  });
+  list.sort((a, b) => a.done - b.done || (b.v / (b.next || 1)) - (a.v / (a.next || 1)));
+  return { list, done, total };
+}
+function pickProf(kind, id) {
+  const L = kind === 'style' ? STYLES : TITLES, x = L.find(a => a[0] === id); if (!x) return;
+  if (!condOpen(x[2])) { collSel = [kind, id]; renderColl(); sfx.tick(); return; }
+  collSel = null; cfg[kind === 'style' ? 'pst' : 'ttl'] = id; LS.set('cfg', cfg); renderColl(); sfx.tick();
+  if ($('#profOv').classList.contains('show')) renderProfile();
+  pubSoon();
+}
+const myStyle = () => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2])) || STYLES[0])[0];
+const myTitle = () => { const t = TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2])); return t && t[0] !== 'none' ? t[1] : ''; };
 function renderColl() {
   const u = unl(), sortOpen = (arr, op) => arr.filter(op).concat(arr.filter(x => !op(x)));
   const dOn = d => cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
@@ -1116,18 +1211,30 @@ function renderColl() {
   $('#animPick').innerHTML = sortOpen(ANIM.map((a, i) => [a, i]), ([a]) => animOpen(a, u)).map(([a, i]) => { const op = animOpen(a, u);
     return `<button type="button" data-apv="${i}" class="${op ? '' : 'lock'}"><span>${a[2]}</span>${esc(a[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
   const nD = DICE.filter(d => isOpen(d, u)).length, nS = SKINS.filter(k => skinOpen(k, u)).length, nA = ANIM.filter(a => animOpen(a, u)).length;
-  const cnt = (nD + nS + nA) + ' из ' + (DICE.length + SKINS.length + ANIM.length);
+  // оформление профиля: стили и титулы
+  const pOn = id => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2], u)) || STYLES[0])[0] === id;
+  const tOn = id => (TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2], u)) || TITLES[0])[0] === id;
+  $('#stylePick').innerHTML = sortOpen(STYLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
+    return `<button type="button" data-pst="${id}" class="${op && pOn(id) ? 'on' : ''}${op ? '' : ' lock'}"><i class="phero" data-ps="${id}"></i>${esc(n)}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
+  $('#titlePick').innerHTML = sortOpen(TITLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
+    return `<button type="button" data-ttl="${id}" class="${op && tOn(id) ? 'on' : ''}${op ? '' : ' lock'}">${op ? '' : '🔒 '}${esc(n)}</button>`; }).join('');
+  const nP = STYLES.filter(x => condOpen(x[2], u)).length + TITLES.filter(x => condOpen(x[2], u)).length;
+  const q = questInfo(u);
+  $('#questList').innerHTML = q.list.map(x => `<div class="qst${x.done ? ' done' : ''}"><i>${x.ic}</i><span><b>${esc(x.name)}</b><small>${x.done ? 'Все награды получены' : `${NEED[x.k]}: ${x.v} из ${x.next}`}</small>${x.done ? '' : `<em style="--w:${Math.min(100, x.v / x.next * 100)}%"></em>`}<span class="qrw">${x.tiers.map(t => `<s class="${t.ok ? 'ok' : ''}" title="${esc(t.label)}">${t.ok ? '✓' : t.n} · ${esc(t.name)}</s>`).join('')}</span></span></div>`).join('');
+  const cnt = (nD + nS + nA + nP) + ' из ' + (DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length);
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt;
-  const tabN = { dice: `Кубики <em>${nD}/${DICE.length}</em>`, skin: `Темы <em>${nS}/${SKINS.length}</em>`, react: `Анимации <em>${nA}/${ANIM.length}</em>` };
+  const tabN = { dice: `Кубики <em>${nD}/${DICE.length}</em>`, skin: `Темы <em>${nS}/${SKINS.length}</em>`, react: `Анимации <em>${nA}/${ANIM.length}</em>`, prof: `Профиль <em>${nP}/${STYLES.length + TITLES.length}</em>`, quest: `Задания <em>${q.done}/${q.total}</em>` };
+  if ($('#profQ')) $('#profQ').textContent = q.done + ' из ' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
+  const ab = document.querySelector(`[data-ctab="${collTab}"]`); if (ab && ab.scrollIntoView) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);
   // карточка «как открыть» — только для выбранного закрытого предмета
-  const x = collSel && collSel[0] === collTab && REWARDS().find(r => r.kind === collSel[0] && r.id === collSel[1]);
+  const x = collSel && tabOf(collSel[0]) === collTab && REWARDS().find(r => r.kind === collSel[0] && r.id === collSel[1]);
   const el = $('#collInfo');
   if (x && (u[x.c[0]] | 0) < x.c[1]) {
     const have = Math.min(u[x.c[0]] | 0, x.c[1]);
     el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${esc(x.name)}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
-  } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
+  } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'prof' ? 'Оформление и титул видят друзья в твоём профиле. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
 function openColl(tab) { if (tab) collTab = tab; renderColl(); $('#collOv').classList.add('show'); }
 let reactTab = 'e';
@@ -1142,7 +1249,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv]');
+  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -1189,6 +1296,14 @@ document.addEventListener('click', e => {
   else if (d.frm) { const f = FR.list[d.frm] || {}; if (confirm(`Удалить ${f.n || 'игрока'} из друзей?`)) net.removeFriend(d.frm).catch(() => toast('Не получилось — проверь интернет')); }
   else if (d.ijoin) acceptInvite(d.ijoin);
   else if (d.ino) declineInvite(d.ino);
+  else if (d.pst) pickProf('style', d.pst);
+  else if (d.ttl) pickProf('title', d.ttl);
+  else if (d.fp) openFriendProf(d.fp);
+  else if (d.act === 'quests') openColl('quest');
+  else if (d.act === 'decor') openColl('prof');
+  else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');
+  else if (d.act === 'fpInv') { $('#fpOv').classList.remove('show'); inviteFriend(fpId); }
+  else if (d.act === 'fpRm') { const id = fpId; $('#fpOv').classList.remove('show'); const b = document.querySelector(`[data-frm="${CSS.escape(id)}"]`); if (b) b.click(); }
   else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(); sfx.tick(); }
   else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { collSel = ['react', a[0]]; renderColl(); sfx.tick(); } else { collSel = null; renderColl(); playAnim(+d.apv); } }
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
@@ -1313,6 +1428,13 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
+// Задания появились позже — засчитываем уже сыгранное на этом устройстве (один раз)
+if (!LS.get('questV', 0)) {
+  const st = STown(), me = ME(), mine = new Set([me.id, ...Object.keys(st.p).filter(k => st.p[k].me)]);
+  const r = [...mine].map(id => st.p[id]).filter(Boolean), sum = f => r.reduce((a, x) => a + (x[f] | 0), 0), top = st.top.filter(x => mine.has(x.id));
+  const ch = { games: { set: sum('g') }, wins: { set: sum('w') }, yz: { set: sum('yz') }, s200: { set: top.filter(x => x.s >= 200).length }, s250: { set: top.filter(x => x.s >= 250).length }, s300: { set: top.filter(x => x.s >= 300).length } };
+  gainAll(ch); LS.set('questV', 1);
+}
 applySkin(); applyDice(); renderSetup(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
 {
   const fq = (new URLSearchParams(location.search).get('friend') || '').trim().toUpperCase();
