@@ -311,27 +311,8 @@ function applyNY() {
   hero.querySelectorAll('.garland').forEach(e => e.remove()); logo.querySelectorAll('.hat').forEach(e => e.remove()); document.querySelectorAll('#nyPill').forEach(e => e.remove());
   $('#nyOpt').hidden = !nySeason();
   if (on) { hero.insertAdjacentHTML('afterbegin', GARLAND); logo.insertAdjacentHTML('afterbegin', HAT); by.insertAdjacentHTML('afterend', `<div class="nypill" id="nyPill">${nyPill()}</div>`); }
-  startSnow(); drift();
+  startSnow();
 }
-// Новый год: один большой сугроб под кубиками — верх сугроба проходит по низу каждого кубика (кубики чуть утоплены в снег)
-function drift() {
-  const st = $('#stage'); if (!st) return; st.querySelectorAll('.drift').forEach(e => e.remove());
-  if (!document.body.classList.contains('ny')) return;
-  const R = st.getBoundingClientRect(), W = R.width, H = R.height; if (!W) return;
-  const bs = [...st.querySelectorAll('.bob')].map(b => { const r = b.getBoundingClientRect(); return [r.left - R.left + r.width / 2, r.bottom - R.top - r.height * .24, r.width]; });
-  const base = Math.max(...bs.map(b => b[1])) + 6, pts = [[-30, base + 4]];
-  // под каждым кубиком — пологая площадка, между кубиками снег чуть ниже
-  bs.forEach((b, i) => { pts.push([b[0] - b[2] * .42, b[1] + 3], [b[0] + b[2] * .42, b[1] + 3]); const n = bs[i + 1]; if (n) pts.push([(b[0] + n[0]) / 2, (Math.max(b[1], n[1]) + base) / 2 + 2]); });
-  pts.push([W + 30, base + 4]);
-  let d = `M-30,${H + 6} L${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  d += ` L${W + 30},${H + 6} Z`;
-  st.insertAdjacentHTML('beforeend', `<svg class="drift" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dftG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f1f7fd"/><stop offset=".86" stop-color="#dce9f6"/><stop offset="1" stop-color="#d4e5f6" stop-opacity="0"/></linearGradient></defs><path d="${d}" fill="url(#dftG)"/></svg>`);
-}
-addEventListener('resize', () => { clearTimeout(drift.t); drift.t = setTimeout(drift, 150); });
 function hero() {
   const st = $('#stage'); st.innerHTML = [0, 1, 2, 3, 4].map(() => `<div class="bob">${cubeHTML()}</div>`).join('');
   const cws = [...st.querySelectorAll('.cw')];
@@ -357,7 +338,6 @@ function hero() {
   };
   st.onclick = () => { if (egg()) return; if (!roll(true)) return; clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); };
   clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); setTimeout(() => roll(false), 700);
-  requestAnimationFrame(drift);
 }
 
 /* ---------- state ---------- */

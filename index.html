@@ -979,16 +979,19 @@ body.ny .title .logo span{background:linear-gradient(180deg,#fff 55%,#ffe08a);-w
 body.ny .lbl::after{content:" ✦";color:#ffd34d}
 canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:16}
 @media (prefers-reduced-motion:reduce){body.ny .garland .bl,body.ny .garland .bl2{animation:none}}
-/* Новый год: кубики на главном падают в сугробы */
-body.ny .stage .bob{position:relative}
-body.ny .stage .bob>*{position:relative;z-index:1}
-body.ny .stage .bob::before{content:'';position:absolute;left:50%;bottom:0;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff;opacity:0;z-index:3;pointer-events:none;box-shadow:-18px -6px 0 1px #fff,16px -10px 0 #fff,-8px -16px 0 -1px #fff,10px -4px 0 1px #fff,0 -12px 0 #fff,-24px 2px 0 -1px #fff,24px 0 0 -1px #fff}
 body.ny .stage .bob.drop>.cw,body.ny .stage .bob.drop>.cw.jump{animation:nydrop .62s cubic-bezier(.55,0,1,.45) both}
-body.ny .stage .bob.drop::before{animation:nypuff .7s .5s ease-out both}
 @keyframes nydrop{0%{transform:translateY(-180%);opacity:0}15%{opacity:1}82%{transform:translateY(6%)}100%{transform:none}}
-@keyframes nypuff{0%{opacity:1;transform:scale(.4) translateY(4px)}100%{opacity:0;transform:scale(1.8) translateY(-14px)}}
-body.ny .stage .drift{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2;filter:drop-shadow(0 -2px 3px rgba(0,0,0,.12))}
-body.ny .stage .bob:nth-child(2){margin-bottom:18px}body.ny .stage .bob:nth-child(3){margin-bottom:4px}body.ny .stage .bob:nth-child(4){margin-bottom:20px}
+/* ===== Главный экран: кубики дугой с глубиной — центр ближе и крупнее, края дальше ===== */
+.stage{gap:0;align-items:flex-end}
+.stage::before{content:'';position:absolute;left:50%;bottom:8px;width:78%;height:70%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.16),rgba(255,255,255,0));pointer-events:none}
+.stage .bob,.stage .bob:nth-child(n){position:relative;margin:0 calc(var(--s)*.07);transform-origin:50% 100%}
+.stage .bob:nth-child(1){transform:translateY(calc(var(--s)*-.5)) scale(.78) rotate(-8deg);z-index:1}
+.stage .bob:nth-child(2){transform:translateY(calc(var(--s)*-.2)) scale(.9) rotate(5deg);z-index:2}
+.stage .bob:nth-child(3){transform:scale(1.12);z-index:3}
+.stage .bob:nth-child(4){transform:translateY(calc(var(--s)*-.26)) scale(.9) rotate(-6deg);z-index:2}
+.stage .bob:nth-child(5){transform:translateY(calc(var(--s)*-.54)) scale(.78) rotate(7deg);z-index:1}
+.stage .bob::after{content:'';position:absolute;left:8%;right:8%;bottom:calc(var(--s)*-.1);height:calc(var(--s)*.2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));z-index:-1;pointer-events:none}
+.stage .bob>.cw{position:relative;z-index:1}
 </style>
 <canvas id="confetti"></canvas>
 
