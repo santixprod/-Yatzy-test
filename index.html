@@ -280,8 +280,8 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 .wres.pop{animation:up .3s}
 
 /* вкладки коллекции: все 5 видны сразу */
-#collOv .ctabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;gap:3px}
-#collOv .ctabs button{display:grid;justify-items:center;gap:1px;padding:6px 2px;min-height:58px;min-width:0;font-size:11px;line-height:1.15}
+#collOv .ctabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:3px}
+#collOv .ctabs button{display:grid;justify-items:center;gap:1px;padding:5px 2px;min-height:54px;min-width:0;font-size:12px;line-height:1.15}
 #collOv .ctabs button i{font-style:normal;font-size:19px}
 #collOv .ctabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #collOv .ctabs button em{margin:0;font-size:10px}
@@ -597,6 +597,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="lbl">Игра</div>
   <div class="grp">
     <button class="opt" data-tg="hints"><span>Подсказки<small>Очки в бланке и советы по ходу игры</small></span><span class="sw"></span></button>
+    <button class="opt" data-tg="ny" id="nyOpt" hidden><span>🎄 Новогоднее оформление<small>Гирлянда, шапка на логотипе и снегопад на главном</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="fx"><span>Приколы при бросках<small>Тряска на ЕЦЦЫ, грустный тромбон на пустом броске</small></span><span class="sw"></span></button>
   </div>
   <div class="lbl">Звук и реакции</div>
@@ -634,7 +635,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="phero">
     <button type="button" class="avpick" data-act="avPick" aria-label="Загрузить аватарку"><span id="profAv"></span><i>📷</i></button>
     <input id="profName" maxlength="14" autocomplete="nickname" placeholder="Твоё имя" aria-label="Имя">
-    <button type="button" class="pttl" id="profTtl" data-act="decor"></button>
+    <button type="button" class="pttl" id="profTtl" data-act="titles"></button>
     <div class="pacc" id="profAcc"></div>
     <div class="avbtns"><button type="button" class="lnk" data-act="avPick">Загрузить фото</button><button type="button" class="lnk" id="profRm" data-act="avRm">Убрать фото</button></div>
   </div>
@@ -645,7 +646,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <p class="note pmn" id="profMNote" hidden></p>
   <div id="profH2H" hidden><div class="lbl">Счёт с соперниками</div><div class="h2h" id="profH2Hl"></div></div>
   <div class="lbl" id="profBotsL">Победы над ботами</div><div class="pbots" id="profBots"></div>
-  <div class="popts"><button class="opt" data-act="decor">🎨 Оформление <span class="go">›</span></button><button class="opt" data-act="coll">🎁 Коллекция <span class="go"><em id="profDice" class="pq"></em>›</span></button></div>
+  <button class="opt" data-act="coll" style="margin-top:12px">🎁 Коллекция: кубики, темы, стили, титулы <span class="go">›</span></button><em id="profDice" hidden></em>
   <div class="pcta" id="profCta" style="margin-top:12px" hidden>
     <b>☁️ Сохрани прогресс</b>
     <span>Войди — и профиль, статистика, коллекция и друзья будут на всех твоих устройствах.</span>
@@ -657,12 +658,13 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="collOv"><div class="sheet">
   <h2>Коллекция <em class="hcnt" id="collCnt"></em></h2>
-  <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button><button type="button" data-ctab="prof">Профиль</button><button type="button" data-ctab="quest">Задания</button></div>
+  <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button><button type="button" data-ctab="style">Стили</button><button type="button" data-ctab="title">Титулы</button><button type="button" data-ctab="quest">Задания</button></div>
   <div class="cinfo" id="collInfo"></div>
   <div data-cp="dice"><div class="dpick" id="dicePick"></div></div>
   <div data-cp="skin" hidden><div class="skins" id="skins"></div></div>
   <div data-cp="react" hidden><div class="apick" id="animPick"></div></div>
-  <div data-cp="prof" hidden><div class="lbl">Оформление карточки</div><div class="spick" id="stylePick"></div><div class="lbl">Титул</div><div class="tpick" id="titlePick"></div></div>
+  <div data-cp="style" hidden><div class="spick" id="stylePick"></div></div>
+  <div data-cp="title" hidden><div class="tpick" id="titlePick"></div></div>
   <div data-cp="quest" hidden><div class="qlist" id="questList"></div></div>
   <button class="btn" data-act="closeColl" style="margin-top:12px">Готово</button>
 </div></div>
@@ -966,6 +968,17 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 :root[data-skin=royal]{--on-acc:#14204a}:root[data-skin=cyber]{--on-acc:#07081a}:root[data-skin=ocean]{--on-acc:#062a2a}:root[data-skin=forest]{--on-acc:#14240c}:root[data-skin=dusk]{--on-acc:#3a1a10}
 .btn:not(.ghost):not(.gbtn):not(.start){color:var(--on-acc);text-shadow:none}
 #profDice{display:none}
+/* ===== Новогоднее оформление ===== */
+body.ny .hero .garland{position:absolute;top:max(0px,calc(env(safe-area-inset-top) - 4px));left:0;width:100%;height:26px;pointer-events:none;z-index:1}
+body.ny .garland .bl{animation:nybl 1.6s ease-in-out infinite}body.ny .garland .bl2{animation:nybl 1.6s .8s ease-in-out infinite}
+@keyframes nybl{50%{opacity:.35}}
+body.ny .title .logo{position:relative}
+body.ny .title .logo .hat{position:absolute;width:clamp(40px,12vw,58px);left:14%;top:-27%;transform:rotate(-14deg);filter:drop-shadow(0 3px 4px rgba(0,0,0,.3));z-index:2;pointer-events:none}
+body.ny .title .logo span{background:linear-gradient(180deg,#fff 55%,#ffe08a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nypill{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:800}
+body.ny .lbl::after{content:" ✦";color:#ffd34d}
+canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:16}
+@media (prefers-reduced-motion:reduce){body.ny .garland .bl,body.ny .garland .bl2{animation:none}}
 </style>
 <canvas id="confetti"></canvas>
 

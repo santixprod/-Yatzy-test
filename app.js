@@ -37,7 +37,7 @@ const emoHtml = e => e.startsWith('img:') ? `<img class="stk" src="stickers/${e.
 const emoName = e => e.startsWith('img:') ? 'стикер' : e;
 const EMO_MAX = 10;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none', fx: true, react: true }, LS.get('cfg', {}));
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none', fx: true, react: true, ny: true }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i] && !EMO[i].startsWith('img:')).slice(0, EMO_MAX); // стикеры — в своей вкладке if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
@@ -139,7 +139,7 @@ const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0],
   .concat(STYLES.filter(a => a[2]).map(a => ({ kind: 'style', id: a[0], name: a[1], c: a[2], label: 'Оформление профиля' })))
   .concat(TITLES.filter(a => a[2]).map(a => ({ kind: 'title', id: a[0], name: a[1], c: a[2], label: 'Титул' })));
 const condOpen = (c, u = unl()) => !c || (u[c[0]] | 0) >= c[1];
-const tabOf = k => k === 'style' || k === 'title' ? 'prof' : k;
+const tabOf = k => k;
 const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
 // Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
 function gain(kind, { add = 0, set = null } = {}) { return gainAll({ [kind]: set != null ? { set } : { add } }); }
@@ -280,6 +280,37 @@ document.addEventListener('click', e => {
   playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); secret('egg');
   setTimeout(() => l.classList.remove('boom'), 2600);
 });
+/* ---------- Новогоднее оформление (как в ЕНТ): гирлянда, шапка на логотипе, снег, отсчёт до Нового года ---------- */
+// Сезон: с 10 декабря по 14 января. Выключается в настройках.
+const nySeason = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 10) || (d.getMonth() === 0 && d.getDate() <= 14);
+const nyOn = () => nySeason() && cfg.ny !== false;
+const GARLAND = `<svg class="garland" viewBox="0 0 360 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q45 22 90 6 Q135 22 180 6 Q225 22 270 6 Q315 22 360 4" stroke="#0e1a3a" stroke-width="2" fill="none" opacity=".6"/>${[['#ff4d6d', 12, 9], ['#ffd34d', 36, 15], ['#4dc3ff', 62, 15], ['#2fbf71', 102, 9], ['#ff4d6d', 126, 15], ['#b388ff', 152, 15], ['#ffd34d', 192, 9], ['#4dc3ff', 216, 15], ['#ff4d6d', 242, 15], ['#2fbf71', 282, 9], ['#ffd34d', 306, 15], ['#b388ff', 332, 15]].map((l, i) => `<ellipse class="${i % 2 ? 'bl' : 'bl2'}" cx="${l[1]}" cy="${l[2] + 4}" rx="4" ry="5.5" fill="${l[0]}"/>`).join('')}</svg>`;
+const HAT = `<svg class="hat" viewBox="0 0 60 44" aria-hidden="true"><path d="M8 34 C10 14 26 2 44 6 C52 8 56 16 54 24 L46 20 C44 26 38 32 30 34 Z" fill="#e63946"/><rect x="2" y="30" width="40" height="11" rx="5.5" fill="#fff"/><circle cx="53" cy="26" r="6" fill="#fff"/></svg>`;
+function nyPill() {
+  const now = new Date(), y = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear(), ny = new Date(y, 0, 1);
+  if (now < ny) { const d = Math.ceil((ny - now) / 864e5); return `🎄 до ${y}: ${d} ${plural(d, 'день', 'дня', 'дней')}`; }
+  return `🎉 С Новым ${y}!`;
+}
+let snowRaf = null;
+function stopSnow() { const c = document.getElementById('snow'); if (c) c.remove(); cancelAnimationFrame(snowRaf); snowRaf = null; }
+function startSnow() {
+  if (!nyOn() || matchMedia('(prefers-reduced-motion: reduce)').matches || $('#setup').style.display === 'none') { stopSnow(); return; }
+  if (document.getElementById('snow')) return;
+  const c = document.createElement('canvas'); c.id = 'snow'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c);
+  const x = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2); let W, H;
+  const size = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; };
+  size(); addEventListener('resize', size);
+  const F = Array.from({ length: Math.min(70, Math.round(innerWidth / 6)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 2.2 + .8) * dpr, s: (Math.random() * .6 + .3) * dpr, w: Math.random() * 6.28 }));
+  (function f() { if (!document.getElementById('snow')) return; if (!document.hidden) { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const p of F) { p.y += p.s; p.w += .01; p.x += Math.sin(p.w) * .4 * dpr; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } } snowRaf = requestAnimationFrame(f); })();
+}
+function applyNY() {
+  const on = nyOn(); document.body.classList.toggle('ny', on);
+  const hero = document.querySelector('#setup .hero'), logo = document.querySelector('#setup .title .logo'), by = document.querySelector('#setup .title .by');
+  hero.querySelectorAll('.garland').forEach(e => e.remove()); logo.querySelectorAll('.hat').forEach(e => e.remove()); document.querySelectorAll('#nyPill').forEach(e => e.remove());
+  $('#nyOpt').hidden = !nySeason();
+  if (on) { hero.insertAdjacentHTML('afterbegin', GARLAND); logo.insertAdjacentHTML('afterbegin', HAT); by.insertAdjacentHTML('afterend', `<div class="nypill" id="nyPill">${nyPill()}</div>`); }
+  startSnow();
+}
 function hero() {
   const st = $('#stage'); st.innerHTML = [0, 1, 2, 3, 4].map(() => `<div class="bob">${cubeHTML()}</div>`).join('');
   const cws = [...st.querySelectorAll('.cw')];
@@ -635,7 +666,7 @@ function finish() {
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const head = ts && ts.fin ? `<div class="tcup">🏆</div><div class="big">${champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)}</div>`
     : `${ts ? `<div class="tlbl">🏆 Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>`;
-  $('#endTxt').innerHTML = `${head}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' || g.kind === 'title' ? 'Надень в «Коллекции» → «Профиль»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `${head}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' ? 'Надень в «Коллекции» → «Стили»' : g.kind === 'title' ? 'Надень в «Коллекции» → «Титулы»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   renderRematch();
   setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
 }
@@ -1320,7 +1351,7 @@ function setInvite(code) {
   $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code; $('#seatBox').hidden = !!code;
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
-function start() { sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
+function start() { sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
 function valid(n) {
   if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
   const k = n.players.length;
@@ -1358,7 +1389,7 @@ function renderSetup() {
   const n = LS.get('names', []); renderPlist(n.length >= 2 ? n.slice(0, 4) : [n[0] || '', n[1] || '']);
   $('#nn').value = LS.get('name', '') || ME().name; $('#bn').value = LS.get('botName', '') || ME().name || n[0] || '';
   renderMeBtn();
-  renderBotForm(); renderSeats(); renderTour(); renderOnline();
+  renderBotForm(); renderSeats(); renderTour(); renderOnline(); startSnow();
   busy(false);
 }
 function renderTour() { document.querySelectorAll('.tsw').forEach(b => { b.classList.toggle('on', !!tourN); b.querySelector('em').textContent = tourN ? `${tourN} ${tourN === 3 ? 'партии' : 'партий'} · таблица очков` : 'выкл'; }); }
@@ -1604,7 +1635,7 @@ function renderColl() {
   const cnt = (nD + nS + nA + nP) + ' из ' + (DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length);
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt.replace(' из ', '/');
   const tb = (ic, n, a, b) => `<i>${ic}</i><span>${n}</span><em>${a}/${b}</em>`;
-  const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('✨', 'Анимации', nA, ANIM.length), prof: tb('👤', 'Профиль', nP, STYLES.length + TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
+  const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('✨', 'Анимации', nA, ANIM.length), style: tb('🖼', 'Стили', STYLES.filter(x => condOpen(x[2], u)).length, STYLES.length), title: tb('🏷', 'Титулы', TITLES.filter(x => condOpen(x[2], u)).length, TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
   if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   const ab = document.querySelector(`[data-ctab="${collTab}"]`); if (ab && ab.scrollIntoView) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -1615,7 +1646,7 @@ function renderColl() {
   if (x && (u[x.c[0]] | 0) < x.c[1]) {
     const have = Math.min(u[x.c[0]] | 0, x.c[1]);
     el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
-  } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'prof' ? 'Оформление и титул видят друзья в твоём профиле. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
+  } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
 function openColl(tab) { if (tab) collTab = tab; renderColl(); $('#collOv').classList.add('show'); }
 let reactTab = 'e';
@@ -1651,7 +1682,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tgi) { cfg[d.tgi] = !cfg[d.tgi]; LS.set('cfg', cfg); renderSettings(); if (S) render(); if (d.tgi === 'react') $('#reactBar').hidden = true; if (cfg.sound) sfx.tick(); }
-  else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
+  else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); if (d.tg === 'ny') applyNY(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
   else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); sfx.tick(); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); sfx.tick(); }
   else if (d.pick != null) {
     const i = +d.pick, on = cfg.emo.includes(i);
@@ -1688,7 +1719,8 @@ document.addEventListener('click', e => {
   else if (d.act === 'spin') spinWheel();
   else if (d.act === 'closeWheel') $('#wheelOv').classList.remove('show');
   else if (d.act === 'closeDay') $('#dayOv').classList.remove('show');
-  else if (d.act === 'decor') openColl('prof');
+  else if (d.act === 'decor') openColl('style');
+  else if (d.act === 'titles') openColl('title');
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');
   else if (d.act === 'fpInv') { $('#fpOv').classList.remove('show'); inviteFriend(fpId); }
   else if (d.act === 'fpRm') { const id = fpId; $('#fpOv').classList.remove('show'); const b = document.querySelector(`[data-frm="${CSS.escape(id)}"]`); if (b) b.click(); }
@@ -1856,7 +1888,7 @@ if (!LS.get('questV', 0)) {
   const ch = { games: { set: sum('g') }, wins: { set: sum('w') }, yz: { set: sum('yz') }, s200: { set: top.filter(x => x.s >= 200).length }, s250: { set: top.filter(x => x.s >= 250).length }, s300: { set: top.filter(x => x.s >= 300).length } };
   gainAll(ch); LS.set('questV', 1);
 }
-applySkin(); applyDice(); renderSetup(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
+applySkin(); applyDice(); renderSetup(); applyNY(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
 {
   const fq = (new URLSearchParams(location.search).get('friend') || '').trim().toUpperCase();
   if (/^[A-Z]{6}$/.test(fq)) {
