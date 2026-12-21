@@ -602,28 +602,23 @@ details ul{padding-left:18px;margin:10px 0 0}
     <button class="opt" data-tg="ny" id="nyOpt" hidden><span>🎄 Новогоднее оформление<small>Гирлянда, шапка на логотипе и снегопад на главном</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="fx"><span>Приколы при бросках<small>Тряска на ЕЦЦЫ, грустный тромбон на пустом броске</small></span><span class="sw"></span></button>
   </div>
-  <div class="lbl">Звук и реакции</div>
+  <div class="lbl">Звук</div>
   <div class="grp">
     <button class="opt" data-act="pushTg" id="pushOpt"><span>🔔 Уведомления<small id="pushSub">Друг зовёт в игру, твой ход, реванш</small></span><span class="sw" id="pushSw"></span></button>
     <div class="opt volrow"><span>🔊 Громкость <b id="volVal"></b></span><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Громкость"></div>
     <button class="opt" data-tgi="sound"><span>🔇 Беззвучный режим<small>Выключить все звуки в игре</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="vibro"><span>📳 Вибрация</span><span class="sw"></span></button>
-    <button class="opt" data-tgi="sndReact"><span>🔕 Без звуков реакций<small>Реакции соперников видно, но не слышно</small></span><span class="sw"></span></button>
-    <button class="opt" data-tgi="react"><span>🙅 Отключить реакции<small>Не показывать реакции соперников и убрать кнопку 😊</small></span><span class="sw"></span></button>
   </div>
-  <div class="lbl">Реакции в игре по сети <em id="emoCnt"></em></div>
-  <div class="emos" id="emoPick"></div>
-  <p class="note" style="margin:0 4px 14px">Выбери до 10 — только они будут на панели реакций. Звуковые реакции — во вкладке «Звуки» прямо в игре.</p>
+  <details class="sdet"><summary><span>😊 Реакции<small id="reactSum">Эмодзи, звуки, анимации в игре по сети</small></span></summary>
+    <div class="grp">
+      <button class="opt" data-tgi="react"><span>🙅 Отключить реакции<small>Не показывать реакции соперников и убрать кнопку 😊</small></span><span class="sw"></span></button>
+      <button class="opt" data-tgi="sndReact"><span>🔕 Без звуков реакций<small>Реакции соперников видно, но не слышно</small></span><span class="sw"></span></button>
+    </div>
+    <details class="sdet in"><summary><span>Эмодзи на панели <em id="emoCnt"></em><small>Выбери до 10 — только они будут в игре</small></span></summary>
+      <div class="emos" id="emoPick"></div>
+    </details>
+  </details>
   <button class="opt" data-act="welcome" style="margin:0 0 10px;width:100%"><span>👋 Возможности и правила<small>Что есть в игре и как играть</small></span><span class="go">›</span></button>
-  <details><summary>Правила</summary><ul>
-    <li>За ход до 3 бросков. Нажми на кубик, чтобы оставить его, и перебрось остальные.</li>
-    <li>После хода обязательно впиши результат в любую свободную клетку. Если комбинации нет, будет 0.</li>
-    <li>1–6: сумма кубиков с этим числом. Если наберёшь 63 и больше, получишь бонус +50.</li>
-    <li>Пара, тройка, каре: сумма одинаковых кубиков. Две пары: две разные пары.</li>
-    <li>Малый стрит 1-2-3-4-5 = 15, большой 2-3-4-5-6 = 20.</li>
-    <li>Фулл-хаус: тройка плюс пара, считается сумма всех кубиков. Шанс: сумма любых.</li>
-    <li>ЕЦЦЫ: пять одинаковых, 50 очков. Всего 15 ходов, максимум 374.</li>
-  </ul></details>
   <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
   <button class="btn" data-act="close" style="margin-top:12px">Готово</button>
 </div></div>
@@ -725,9 +720,9 @@ details ul{padding-left:18px;margin:10px 0 0}
   <h1>ЕЦЦЫ</h1><p class="wsub">by <b>Santix</b></p>
   <ul class="wfeat">
     <li><i>🎲</i><span><b>Играй как хочешь</b><small>Вдвоём на одном телефоне, с ботом (4 уровня — от лёгкого до Мастера) или по сети до 4 игроков</small></span></li>
-    <li><i>👥</i><span><b>Друзья</b><small>Добавляй по коду, смотри, кто в сети, зови в игру одной кнопкой — придёт уведомление</small></span></li>
+    <li><i>👥</i><span><b>Друзья</b><small>Добавляй по коду, смотри, кто в сети, зови в игру одной кнопкой и переписывайся — придёт уведомление</small></span></li>
     <li><i>🏆</i><span><b>Турниры и статистика</b><small>Серии из 3 или 5 партий, рекорды, счёт с каждым соперником</small></span></li>
-    <li><i>🎁</i><span><b>Коллекция и задания</b><small>Кубики, темы, стили, титулы. Задания дня и колесо удачи</small></span></li>
+    <li><i>🎁</i><span><b>Коллекция и задания</b><small>Кубики, темы, стили, титулы. Задания дня, бонус дня, колесо удачи и рюкзак с призами</small></span></li>
     <li><i>😊</i><span><b>Реакции</b><small>Эмодзи, звуки и анимации прямо в игре по сети. И пасхалки — найди сам 🤫</small></span></li>
   </ul>
   <details class="wrules"><summary>📖 Как играть — за 30 секунд</summary><ul>
@@ -737,11 +732,11 @@ details ul{padding-left:18px;margin:10px 0 0}
     <li>Пара, две пары, тройка, каре, фулл-хаус, шанс — сумма кубиков комбинации. Малый стрит (1–5) = 15, большой (2–6) = 20.</li>
     <li><b>ЕЦЦЫ</b> — пять одинаковых: 50 очков. Побеждает тот, у кого больше в сумме.</li>
   </ul></details>
-  <label class="field wname"><span>Как тебя зовут?</span><input id="welName" maxlength="14" autocomplete="nickname" placeholder="Имя"></label>
-  <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
-  <button type="button" class="btn ghost" data-act="welMail" style="margin-top:8px">Войти по почте</button>
+  <label class="field wname wacc"><span>Как тебя зовут?</span><input id="welName" maxlength="14" autocomplete="nickname" placeholder="Имя"></label>
+  <button type="button" class="btn gbtn wacc" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
+  <button type="button" class="btn ghost wacc" data-act="welMail" style="margin-top:8px">Войти по почте</button>
   <button type="button" class="lnk wskip" data-act="welSkip">Играть без аккаунта</button>
-  <p class="wnote">С аккаунтом прогресс сохраняется и доступен на всех твоих устройствах.</p>
+  <p class="wnote wacc">С аккаунтом прогресс сохраняется и доступен на всех твоих устройствах.</p>
 </div></div>
 <div class="ov" id="frOv"><div class="sheet">
   <h2>Друзья</h2>
@@ -1075,6 +1070,37 @@ body.kb .bnav{visibility:hidden}
 #dmList .msg small{display:block;font-size:10px;color:var(--mute);margin-top:2px;text-align:right}
 .foot .icon.xroll{position:relative}.foot .icon.xroll .badge{position:absolute;top:-4px;right:-4px}
 .dmh .avw{position:relative;flex:none}.dmh .av{width:42px;height:42px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--line);font-weight:900}
+
+/* ✕ в углу окон, читаемое приветствие */
+.sheet,.welc{position:relative}.sheet>h2{padding-right:40px}
+.shx{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--mute);font-size:16px;font-weight:900;z-index:3;line-height:1}
+.shx:active{transform:scale(.9)}
+.welc .shx{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;background:rgba(255,255,255,.18);color:#fff}
+#welOv .wname input{background:#fff!important;color:#121a24!important;-webkit-text-fill-color:#121a24}
+#welOv .wname input::placeholder{color:#8a96a6;-webkit-text-fill-color:#8a96a6}
+.gbtn,.gbtn:disabled{color:#1f1f1f!important;-webkit-text-fill-color:#1f1f1f}
+.gbtn:disabled{opacity:.7}
+.welc{padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 28px))}
+.welc .wskip.btn{display:block;width:100%;margin-top:14px;text-decoration:none;color:var(--on-acc)!important;opacity:1}
+
+/* раскрывающиеся блоки настроек */
+.sdet{margin:0 0 12px;border-radius:18px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.sdet>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;font-weight:800;font-size:16px;cursor:pointer}
+.sdet>summary::-webkit-details-marker{display:none}
+.sdet>summary small{display:block;font-weight:600;font-size:12px;color:var(--mute);margin-top:2px}
+.sdet>summary::after{content:'›';font-size:22px;color:var(--mute);transition:transform .2s;flex:none}
+.sdet[open]>summary::after{transform:rotate(90deg)}
+.sdet>.grp,.sdet>.emos{margin:0 10px 10px}
+.sdet .sdet.in{margin:0 10px 10px;background:var(--bg)}
+.sdet .emos{padding:0 10px 12px}
+
+/* тёмные кубики: светлый кант, чтобы не сливались с фоном; мягче свечение у неона и углей */
+:root[data-did=obsidian] .fc{background:radial-gradient(circle at 30% 25%,#7a7f8c 0,#3b3f4a 52%,#1f2128 100%)}
+:root[data-dtone=dark] .fc{box-shadow:inset 0 0 0 calc(var(--s)*.03) rgba(255,255,255,.3),inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.2),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.3)}
+:root[data-dfx=neon] .fc i,.dpick i[data-fx=neon] b{box-shadow:0 0 calc(var(--s,40px)*.05) color-mix(in srgb,var(--pip) 70%,transparent)}
+:root[data-dfx=neon] .fc.p1 i{box-shadow:0 0 calc(var(--s)*.06) color-mix(in srgb,var(--pip1) 70%,transparent)}
+:root[data-did=neon] .fc{background:radial-gradient(circle at 32% 28%,#3a4062 0,#20243a 60%,#151827 100%)}
+:root[data-did=ember] .fc{background:radial-gradient(circle at 32% 28%,#7a3a26 0,#40201a 60%,#26120d 100%)}
 </style>
 <canvas id="confetti"></canvas>
 

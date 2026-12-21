@@ -55,17 +55,17 @@ const DICE = [
   ['sky', 'Небо', ['normal', 1], '#bfe0ff', '#0d3b73', '#ff7a00'],
   ['ruby', 'Рубин', ['normal', 3], '#d7263d', '#ffffff', '#ffd36b'],
   ['gold', 'Золото', ['hard', 1], '#f5c542', '#4a3300', '#ffffff'],
-  ['obsidian', 'Обсидиан', ['hard', 3], '#25272d', '#f4f4f4', '#ff3b30'],
-  ['galaxy', 'Галактика', ['hard', 5], '#3b1d6e', '#ffe27a', '#7cf0ff'],
+  ['obsidian', 'Обсидиан', ['hard', 3], '#3b3f4a', '#ffffff', '#ff6a5c'],
+  ['galaxy', 'Галактика', ['hard', 5], '#4a2a85', '#ffe27a', '#8ff3ff'],
   // за друзей и победы по сети — с эффектами (fx)
   ['love', 'Дружба', ['friend', 1], '#ffe1ee', '#d81b60', '#ff2d75', 'love'],
   ['party', 'Тусовка', ['friend', 3], '#ffffff', '#7c4dff', '#ff9100', 'party'],
-  ['neon', 'Неон', ['net', 3], '#12131c', '#39ff14', '#ff2bd6', 'neon'],
+  ['neon', 'Неон', ['net', 3], '#20243a', '#9dffb0', '#ff8ae8', 'neon'],
   ['chrome', 'Хром', ['net', 5], '#d6dce4', '#1b1f27', '#2f63e0', 'chrome'],
   ['legend', 'Легенда', ['net', 10], '#1a1033', '#ffd76a', '#ffffff', 'holo'],
   // за задания дня
   ['amber', 'Янтарь', ['dly', 20], '#ffb347', '#5a2d00', '#ffffff'],
-  ['ember', 'Угли', ['strk', 5], '#2a0f08', '#ff7a1a', '#ffd36b', 'neon'],
+  ['ember', 'Угли', ['strk', 5], '#40201a', '#ffb070', '#ffe39a', 'neon'],
 ];
 const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', master: 'мастер', net: 'по сети', friend: 'друзья' };
 const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, master: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
@@ -1194,7 +1194,15 @@ async function accReset() {
 /* ---------- приветствие при первом запуске ---------- */
 function welName() { const n = $('#welName').value.trim().slice(0, 14); if (n && n !== ME().name) { setMe({ name: n }); LS.set('name', n); LS.set('botName', n); renderMeBtn(); renderSetup(); } }
 function welDone() { LS.set('welcomed', true); $('#welOv').classList.remove('show'); }
-function showWelcome() { warmNet(); const me = ME(); $('#welName').value = me.name === 'Игрок' ? '' : me.name; $('#welOv').classList.add('show'); }
+function showWelcome() {
+  warmNet(); const me = ME(), acc = !!LS.get('acct', null);
+  $('#welName').value = me.name === 'Игрок' ? '' : me.name;
+  // уже вошёл — кнопки входа не нужны, только «Понятно»
+  document.querySelectorAll('#welOv .wacc').forEach(x => x.hidden = acc);
+  $('#welOv .wskip').textContent = acc ? 'Понятно, играть! 🎲' : 'Играть без аккаунта'; $('#welOv .wskip').classList.toggle('btn', acc);
+  if (!document.querySelector('#welOv .gbtn.wait')) document.querySelectorAll('#welOv .gbtn').forEach(b => b.disabled = false);
+  $('#welOv').classList.add('show');
+}
 
 /* ---------- confetti ---------- */
 function burst() {
@@ -1645,6 +1653,13 @@ function openDm(id) {
     const l = a[a.length - 1]; if (l && l.t && dmOpen() === id) { const s = dmSeen(); s[id] = l.t; LS.set('dmSeen', s); dmBadges(); }
   });
 }
+// из уведомления: дождаться списка друзей и открыть переписку
+async function openDmSoon(id) {
+  if (!/^[A-Za-z0-9]{10,40}$/.test(id || '')) return;
+  try { await startFriends(); } catch (e) { return; }
+  for (let i = 0; i < 40 && !FR.list[id]; i++) await new Promise(r => setTimeout(r, 250));
+  if (FR.list[id]) { if (S && $('#setup').style.display === 'none' && S.mode === 'net') return; openDm(id); }
+}
 function closeDm() { if (DM.off) DM.off(); DM.off = null; DM.id = null; $('#dmOv').classList.remove('show'); }
 let dmT = 0;
 async function sendDm() {
@@ -1652,7 +1667,7 @@ async function sendDm() {
   if (!x || !DM.id || !net) return;
   if (Date.now() - dmT < 700) { toast('Не так быстро 🙂'); return; }
   dmT = Date.now(); $('#dmIn').value = '';
-  try { await net.chatSend(DM.id, x); sfx.tick(); } catch (e) { console.warn('dm', e); toast('Не отправилось — проверь интернет'); $('#dmIn').value = x; }
+  try { const to = DM.id; await net.chatSend(to, x); sfx.tick(); pushSend('msg', to, null, x); } catch (e) { console.warn('dm', e); toast('Не отправилось — проверь интернет'); $('#dmIn').value = x; }
 }
 
 /* ---------- уведомления на телефон (Web Push) ---------- */
@@ -1693,11 +1708,11 @@ async function pushSync() {
   const sub = LS.get('pushSub', null); if (!sub || !cfg.push || Notification.permission !== 'granted') return;
   try { const n = await loadNet(); await n.savePush(DEV(), sub); if (NET.code) await n.roomPush(NET.code, sub); } catch (e) { console.warn('push sync', e); }
 }
-async function pushSend(kind, to, room) {
-  if (!to || !room || !net) return;
+async function pushSend(kind, to, room, text) {
+  if (!to || (!room && kind !== 'msg') || !net) return;
   try {
     const tok = await net.idToken();
-    fetch(PUSH.url, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p: PUSH.p, tok, kind, to, room, name: ME().name }) }).catch(() => {});
+    fetch(PUSH.url, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p: PUSH.p, tok, kind, to, room: room || undefined, name: ME().name, text: text || undefined }) }).catch(() => {});
   } catch (e) { console.warn('push send', e); }
 }
 function renderPush() {
@@ -1705,18 +1720,24 @@ function renderPush() {
   if ($('#pushSub')) { $('#pushSub').textContent = txt; $('#pushSw').classList.toggle('on', st === 'on'); }
   if ($('#frPush')) $('#frPush').hidden = st === 'on' || st === 'no';
 }
-navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { const u = e.data && e.data.open; if (u) { try { const q = new URL(u).searchParams.get('room'); if (q && validCode(q) && NET.code !== q) { if (S) toMenu(); setMode('net'); join(q); } } catch (x) {} } });
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { const u = e.data && e.data.open; if (u) { try { const dm = new URL(u).searchParams.get('dm'); if (dm) { openDmSoon(dm); return; } const q = new URL(u).searchParams.get('room'); if (q && validCode(q) && NET.code !== q) { if (S) toMenu(); setMode('net'); join(q); } } catch (x) {} } });
 
 /* ---------- задания дня ---------- */
 // [id, текст, сколько раз, засчитать(g) → сколько добавить]; g = { v: очки, sc: моя таблица, win, bot: уровень|null, net }
 const DAILY = {
   easy: [['play3', 'Сыграй 3 партии', 3, g => 1], ['ss', 'Собери Малый стрит', 1, g => g.sc.ss > 0 ? 1 : 0], ['fh', 'Собери Фулл-хаус', 1, g => g.sc.fh > 0 ? 1 : 0],
-    ['ch25', 'Запиши 25+ в «Шанс»', 1, g => g.sc.ch >= 25 ? 1 : 0], ['s180', 'Набери 180+ очков', 1, g => g.v >= 180 ? 1 : 0], ['k4', 'Собери Каре', 1, g => g.sc.k4 > 0 ? 1 : 0], ['p2', 'Запиши 20+ в «Две пары»', 1, g => g.sc.p2 >= 20 ? 1 : 0]],
+    ['ch25', 'Запиши 25+ в «Шанс»', 1, g => g.sc.ch >= 25 ? 1 : 0], ['s180', 'Набери 180+ очков', 1, g => g.v >= 180 ? 1 : 0], ['k4', 'Собери Каре', 1, g => g.sc.k4 > 0 ? 1 : 0], ['p2', 'Запиши 20+ в «Две пары»', 1, g => g.sc.p2 >= 20 ? 1 : 0],
+    ['bot1', 'Сыграй 2 партии с ботом', 2, g => g.bot ? 1 : 0], ['net1', 'Сыграй партию по сети', 1, g => g.net ? 1 : 0], ['n5', 'Запиши 20+ в «Пятёрки»', 1, g => g.sc.n5 >= 20 ? 1 : 0],
+    ['n4', 'Запиши 16+ в «Четвёрки»', 1, g => g.sc.n4 >= 16 ? 1 : 0], ['pair12', 'Запиши 12 в «Пару» (две шестёрки)', 1, g => g.sc.p1 === 12 ? 1 : 0]],
   mid: [['win2', 'Выиграй 2 партии', 2, g => g.win ? 1 : 0], ['botn', 'Победи среднего или сложного бота', 1, g => g.win && ['normal', 'hard', 'master'].includes(g.bot) ? 1 : 0],
     ['ls', 'Собери Большой стрит', 1, g => g.sc.ls > 0 ? 1 : 0], ['n6', 'Запиши 24+ в «Шестёрки»', 1, g => g.sc.n6 >= 24 ? 1 : 0], ['bonus', 'Получи бонус за верх', 1, g => bonus(g.sc) ? 1 : 0],
-    ['s220', 'Набери 220+ очков', 1, g => g.v >= 220 ? 1 : 0], ['k3x', 'Запиши 15+ в «Тройку»', 1, g => g.sc.k3 >= 15 ? 1 : 0]],
+    ['s220', 'Набери 220+ очков', 1, g => g.v >= 220 ? 1 : 0], ['k3x', 'Запиши 15+ в «Тройку»', 1, g => g.sc.k3 >= 15 ? 1 : 0],
+    ['both', 'Собери оба стрита за одну партию', 1, g => g.sc.ss > 0 && g.sc.ls > 0 ? 1 : 0], ['netwin', 'Выиграй партию по сети', 1, g => g.net && g.win ? 1 : 0], ['k4x', 'Запиши 16+ в «Каре»', 1, g => g.sc.k4 >= 16 ? 1 : 0],
+    ['fh24', 'Фулл-хаус на 24+ очка', 1, g => g.sc.fh >= 24 ? 1 : 0], ['play5', 'Сыграй 5 партий', 5, g => 1]],
   hard: [['yz', 'Выбей ЕЦЦЫ', 1, g => g.sc.yz === 50 ? 1 : 0], ['bothard', 'Победи сложного бота', 1, g => g.win && (g.bot === 'hard' || g.bot === 'master') ? 1 : 0],
-    ['clean', 'Сыграй партию без нулей', 1, g => CATS.every(k => (g.sc[k.id] | 0) > 0) ? 1 : 0], ['s250', 'Набери 250+ очков', 1, g => g.v >= 250 ? 1 : 0]]
+    ['clean', 'Сыграй партию без нулей', 1, g => CATS.every(k => (g.sc[k.id] | 0) > 0) ? 1 : 0], ['s250', 'Набери 250+ очков', 1, g => g.v >= 250 ? 1 : 0],
+    ['mast', 'Победи Мастера', 1, g => g.win && g.bot === 'master' ? 1 : 0], ['win3', 'Выиграй 3 партии', 3, g => g.win ? 1 : 0], ['up75', 'Набери 75+ в верхней части', 1, g => ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'].reduce((a, k) => a + (g.sc[k] | 0), 0) >= 75 ? 1 : 0],
+    ['s270', 'Набери 270+ очков', 1, g => g.v >= 270 ? 1 : 0]]
 };
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const prevDay = k => { const [y, m, d] = k.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); };
@@ -1728,6 +1749,12 @@ function dayTasks(k = dayKey()) {
   const a = pick(DAILY.easy), b = pick(DAILY.mid), rest = rnd() < .5 ? DAILY.hard : DAILY.mid.filter(x => x !== b);
   return [a, b, pick(rest)];
 }
+// ⭐ Бонус дня — 4-е задание посложнее: за него приз в рюкзак (колесо от него не зависит)
+function dayBonus(k = dayKey()) {
+  const t = dayTasks(k); let h = 7; for (const c of k) h = (h * 37 + c.charCodeAt(0)) >>> 0;
+  const pool = DAILY.hard.concat(DAILY.mid).filter(x => !t.includes(x)); return pool[h % pool.length];
+}
+const BONUS_PRIZE = ['reroll', 'salute', 'dice', 'theme', 'reroll'];
 function dayState() {
   const k = dayKey(), d = LS.get('daily', null);
   return d && d.day === k ? d : { day: k, p: {} };
@@ -1738,6 +1765,8 @@ function streakNow() { const s = LS.get('streak', { n: 0, last: '' }), k = dayKe
 function dailyGame(g) {
   const d = dayState(), tasks = dayTasks(d.day), done = [];
   tasks.forEach(([id, txt, n, f]) => { const was = d.p[id] | 0; if (was >= n) return; d.p[id] = Math.min(n, was + f(g)); if (d.p[id] >= n) done.push(txt); });
+  const bx = dayBonus(d.day), bw = d.p['*' + bx[0]] | 0;
+  if (bw < bx[2]) { d.p['*' + bx[0]] = Math.min(bx[2], bw + bx[3](g)); if (d.p['*' + bx[0]] >= bx[2]) { const pr = BONUS_PRIZE[new Date().getDate() % BONUS_PRIZE.length], it = INV.find(x => x[0] === pr); invAdd(pr); done.push('⭐ ' + bx[1]); setTimeout(() => toast(`⭐ Бонус дня! +${it[1]} ${it[2].toLowerCase()} в рюкзак`), 2200); } }
   LS.set('daily', d);
   let streak = 0;
   if (done.length && tasks.every(([id, , n]) => (d.p[id] | 0) >= n)) {
@@ -1765,6 +1794,8 @@ function renderDaily() {
   $('#dayLeft').textContent = `Новые задания через ${left >= 60 ? Math.floor(left / 60) + ' ч ' : ''}${left % 60} мин`;
   $('#dayList').innerHTML = t.map((x, j) => { const [id, txt, n] = x, i = DAILY.hard.includes(x) ? 2 : DAILY.mid.includes(x) ? 1 : 0, v = Math.min(n, d.p[id] | 0), ok = v >= n;
     return `<div class="qst${ok ? ' done' : ''}"><i>${ok ? '✅' : ['🟢', '🟡', '🔴'][i]}</i><span><b>${esc(txt)}</b><small>${ok ? 'Выполнено' : n > 1 ? `${v} из ${n}` : ['Лёгкое', 'Среднее', 'Сложное'][i]}</small>${n > 1 && !ok ? `<em style="--w:${v / n * 100}%"></em>` : ''}</span></div>`; }).join('');
+  { const bx = dayBonus(d.day), v = Math.min(bx[2], d.p['*' + bx[0]] | 0), ok = v >= bx[2], pr = INV.find(x => x[0] === BONUS_PRIZE[new Date().getDate() % BONUS_PRIZE.length]);
+    $('#dayList').innerHTML += `<div class="qst bonus${ok ? ' done' : ''}"><i>${ok ? '✅' : '⭐'}</i><span><b>${esc(bx[1])}</b><small>${ok ? 'Бонус получен!' : `Бонус дня · приз: ${pr[1]} ${pr[2].toLowerCase()}${bx[2] > 1 ? ` · ${v} из ${bx[2]}` : ''}`}</small>${bx[2] > 1 && !ok ? `<em style="--w:${v / bx[2] * 100}%"></em>` : ''}</span></div>`; }
   const all = t.every(([id, , n]) => (d.p[id] | 0) >= n);
   const wt = LS.get('wheel', {}).day === dayKey(), fz = LS.get('freeze', 0);
   $('#dayWheel').innerHTML = `<i>🎡</i><span><b>Колесо удачи</b><small>${wt ? 'Сегодня уже крутил — приходи завтра' : all ? 'Все задания выполнены — крути!' : 'Откроется, когда выполнишь все 3 задания'}${fz ? ` · 🧊 заморозок: ${fz}` : ''}</small></span><em>${wt ? '✓' : all ? 'Крутить ›' : '🔒'}</em>`;
@@ -2041,14 +2072,31 @@ let ovZ = 0;
 new MutationObserver(ms => {
   ms.forEach(m => { const o = m.target; if (o.classList && o.classList.contains('ov')) { const on = o.classList.contains('show'); if (on && !o._on) o.style.zIndex = 21 + Math.min(8, ++ovZ); o._on = on; } });
   if (!document.querySelector('.ov.show')) ovZ = 0;
-  syncScrollLock();
+  syncScrollLock(); clearTimeout(ovHistSync.t); ovHistSync.t = setTimeout(ovHistSync, 0);
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 // касание по затемнённому фону шторки не должно тянуть страницу
 // Любое окно закрывается тапом по фону или Esc (кроме итогов партии — там свои кнопки)
-const OV_CLOSE = { setOv: () => botKick(), profOv: () => saveProfName() };
+const OV_CLOSE = { setOv: () => botKick(), profOv: () => saveProfName(), welOv: () => { welName(); LS.set('welcomed', true); }, dmOv: () => { if (DM.off) DM.off(); DM.off = null; DM.id = null; } };
+// ✕ в углу каждого окна — всегда понятно, как выйти
+document.querySelectorAll('.ov:not(#endOv)').forEach(o => { const sh = o.querySelector('.sheet,.welc'); if (!sh || sh.querySelector('.shx')) return; const x = document.createElement('button'); x.type = 'button'; x.className = 'shx'; x.setAttribute('aria-label', 'Закрыть'); x.textContent = '✕'; x.addEventListener('click', () => closeOv(o)); sh.prepend(x); });
+// Кнопка «назад» телефона (и жест назад) закрывает верхнее окно, а не выкидывает из игры
+const topOv = () => [...document.querySelectorAll('.ov.show')].sort((a, b) => (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0))[0];
+// одна запись в истории, пока открыто хоть одно окно: «назад» закрывает верхнее
+let backPend = false;
+function ovHistSync() {
+  if (backPend) return;
+  const open = [...document.querySelectorAll('.ov.show')].some(o => o.id !== 'endOv'), st = history.state && history.state.ov;
+  if (open && !st) history.pushState({ ov: 1 }, '');
+  else if (!open && st) { backPend = true; history.back(); }
+}
+addEventListener('popstate', () => {
+  if (backPend) { backPend = false; ovHistSync(); return; }
+  const o = topOv(); if (o && o.id !== 'endOv') closeOv(o);
+  setTimeout(ovHistSync, 0);
+});
 function closeOv(o) { if (!o || o.id === 'endOv' || !o.classList.contains('show')) return; if (OV_CLOSE[o.id]) OV_CLOSE[o.id](); o.classList.remove('show'); }
 document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeOv(o); }));
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const top = [...document.querySelectorAll('.ov.show')].sort((a, b) => (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0))[0]; closeOv(top); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; closeOv(topOv()); });
 document.addEventListener('touchmove', e => { if (e.target.classList && e.target.classList.contains('ov')) e.preventDefault(); }, { passive: false });
 try { matchMedia('(prefers-color-scheme:light)').addEventListener('change', applySkin); } catch (e) {}
 
@@ -2111,6 +2159,8 @@ applySkin(); applyDice(); renderSetup(); applyNY(); setMode(['local', 'bot', 'ne
     history.replaceState(null, '', location.pathname);
     setTimeout(async () => { await openFriends(); if (fq !== LS.get('fcode', '') && confirm('Добавить в друзья игрока с кодом ' + fq + '?')) addFriendCode(fq); }, 400);
   } else if (LS.get('fcode', null)) startFriends().catch(e => console.warn('friends', e));
+  const dmq = new URLSearchParams(location.search).get('dm'); // открыли из уведомления о сообщении
+  if (dmq && LS.get('fcode', null)) { history.replaceState(null, '', location.pathname); openDmSoon(dmq); }
   // вернулись со страницы входа Google (установленное приложение)
   try { if (localStorage.getItem('gRedirect')) loadNet().then(n => n.googleResult()).then(r => r && accDone(r.a, r.before)).catch(e => { console.warn('google', e); toast(ACC_ERR[e && e.code] || 'Не получилось войти через Google'); }); } catch (e) {}
   // вошли в аккаунт раньше — подтягиваем данные с других устройств
