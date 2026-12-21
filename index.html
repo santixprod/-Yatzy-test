@@ -311,6 +311,24 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 .pd b{font-size:15px}
 .pd1{min-height:120px;background:linear-gradient(180deg,rgba(255,200,60,.35),var(--panel))}
 .pd2{min-height:96px}.pd3{min-height:80px}
+.cmpw{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px 12px 4px;margin-bottom:10px}
+.cmph,.cmp{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;text-align:center}
+.cmph span{font-size:12px;font-weight:800;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp{padding:6px 0;border-top:1px solid var(--line)}
+.cmp b{font-weight:900;font-size:16px;color:var(--mute)}.cmp b.up{color:var(--acc)}
+.cmp>span{font-size:12px;font-weight:700;color:var(--mute);display:grid;gap:3px}
+.cmp em{display:grid;grid-template-columns:1fr 1fr;gap:3px;height:6px}
+.cmp em i{display:block;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
+.cmp em i::after{content:'';position:absolute;top:0;bottom:0;border-radius:3px;background:var(--acc)}
+.cmp em i:first-child::after{right:0;width:var(--a)}.cmp em i:last-child::after{left:0;width:var(--b);background:var(--acc2,#f5a623)}
+.cmpv{text-align:center;font-weight:800;font-size:13px;margin:6px 0 4px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tchip{padding:6px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:13px;font-weight:700}
+.tchip.on{border-color:var(--acc);color:var(--acc)}
+.phero[data-ps=cup]{background:radial-gradient(60% 50% at 50% 0%,rgba(255,240,170,.9),transparent 70%),conic-gradient(from 180deg at 50% 120%,#7a4b00,#e0a526,#fff0b0,#e0a526,#7a4b00);}
+.phero[data-ps=cup]::after{content:'🏆';inset:auto;background:none;right:10px;bottom:4px;font-size:40px;opacity:.35;pointer-events:none}
+.phero[data-ps=cup] .fpn,.phero[data-ps=cup] #profName{text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.popts .opt{white-space:nowrap}.popts .opt .go{display:inline-flex;align-items:center;gap:4px}.pq{font-style:normal;font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -613,7 +631,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="pwin"><div class="ring" id="profRing"><b id="profPct">—</b><small>побед</small></div><div class="pwt"><b id="profG">0</b><span id="profW"></span></div></div>
   <div class="pgrid" id="profStats"></div>
   <div class="lbl">Победы над ботами</div><div class="pbots" id="profBots"></div>
-  <div class="popts"><button class="opt" data-act="decor">🎨 Оформление <span class="go">›</span></button><button class="opt" data-act="quests">📋 Задания <span class="go"><em id="profQ"></em> ›</span></button></div>
+  <div class="popts"><button class="opt" data-act="decor">🎨 Оформление <span class="go">›</span></button><button class="opt" data-act="quests">📋 Задания <span class="go"><em id="profQ" class="pq"></em>›</span></button></div>
   <button class="opt" data-act="coll" style="margin-top:8px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
   <div class="lbl">Мои лучшие партии</div><ol class="rank top" id="profTop"></ol>
   <p class="note" id="profNote"></p>
@@ -679,13 +697,16 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="fpOv"><div class="sheet">
   <div class="phero" id="fpHero"><span id="fpAv"></span><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
+  <button class="btn" type="button" data-act="fpInv" id="fpInvB" style="margin-bottom:12px">🎲 Позвать в игру</button>
   <div id="fpBody">
     <div class="pwin"><div class="ring" id="fpRing"><b id="fpPct">—</b><small>побед</small></div><div class="pwt"><b id="fpG">0</b><span id="fpW"></span></div></div>
     <div class="pgrid" id="fpStats"></div>
+    <div class="lbl">Ты и друг</div><div class="cmpw" id="fpCmp"></div>
+    <div id="fpTiL"><div class="lbl">Титулы</div><div class="tchips" id="fpTi"></div></div>
   </div>
   <p class="note" id="fpOld" style="text-align:center">Друг ещё не обновил приложение — статистика появится, когда он зайдёт в новую версию.</p>
   <div class="lbl">Ваши игры</div><div id="fpH"></div>
-  <div class="row2" style="margin-top:12px"><button class="btn ghost" type="button" data-act="fpInv">🎲 Позвать</button><button class="btn" type="button" data-act="closeFp">Готово</button></div>
+  <button class="btn ghost" type="button" data-act="closeFp" style="margin-top:12px">Готово</button>
   <button class="lnk" type="button" data-act="fpRm" style="display:block;margin:12px auto 0;color:var(--mute)">Удалить из друзей</button>
 </div></div>
 <div class="ov" id="dayOv"><div class="sheet">

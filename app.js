@@ -684,10 +684,14 @@ function pubSoon() { clearTimeout(pubT); pubT = setTimeout(pubMe, 1500); }
 function pubMe() {
   if (!FR.on || !net) return;
   const t = myStats(), q = questInfo(), u = unl();
-  const p = { g: t.g, w: t.w, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, st: myStyle(), tt: cfg.ttl, q: q.done, qt: q.total, d: cfg.dice, hard: u.hard | 0, net: u.net | 0, v: 1 };
+  const p = { g: t.g, w: t.w, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, st: myStyle(), tt: cfg.ttl, q: q.done, qt: q.total, d: cfg.dice, hard: u.hard | 0, net: u.net | 0,
+    tour: u.tour | 0, sk: streakNow(), c: collStat(u), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), v: 2 };
   const js = JSON.stringify(p); if (js === pubMe.last) return;
   net.setPub(js).then(() => { pubMe.last = js; }).catch(e => console.warn('pub', e));
 }
+// Сколько собрано в коллекции: [есть, всего]
+const collStat = (u = unl()) => [DICE.filter(d => isOpen(d, u)).length + SKINS.filter(k => skinOpen(k, u)).length + ANIM.filter(a => animOpen(a, u)).length + STYLES.filter(x => condOpen(x[2], u)).length + TITLES.filter(x => condOpen(x[2], u)).length,
+  DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length];
 function openFriendProf(id) {
   const f = FR.list[id]; if (!f) return;
   fpId = id; const p = pubOf(f), tt = p && TITLES.find(x => x[0] === p.tt && x[0] !== 'none');
@@ -697,13 +701,28 @@ function openFriendProf(id) {
   $('#fpName').textContent = f.n || 'Игрок';
   $('#fpTtl').textContent = tt ? tt[1] : ''; $('#fpTtl').hidden = !tt;
   $('#fpOn').textContent = f.on ? '🟢 в сети' : 'был(а) ' + seenAgo(f.t);
+  $('#fpInvB').textContent = f.on ? '🎲 Позвать в игру' : '🎲 Позвать (придёт уведомление, если включено)';
   $('#fpBody').hidden = !p; $('#fpOld').hidden = !!p;
   if (p) {
     const pct = p.g ? Math.round(p.w / p.g * 100) : 0;
     $('#fpRing').style.setProperty('--p', pct); $('#fpPct').textContent = p.g ? pct + '%' : '—';
     $('#fpG').textContent = p.g | 0; $('#fpW').textContent = plural(p.g | 0, 'партия', 'партии', 'партий') + ' · ' + (p.w | 0) + ' ' + plural(p.w | 0, 'победа', 'победы', 'побед');
     const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
-    $('#fpStats').innerHTML = c('🏆', p.best || '—', 'рекорд') + c('📊', p.avg || '—', 'в среднем') + c('🎲', p.yz | 0, 'ЕЦЦЫ') + c('📋', (p.q | 0) + '/' + (p.qt | 0), 'задания') + c('🔴', p.hard | 0, 'сложн. бот') + c('⚔️', p.net | 0, 'по сети');
+    $('#fpStats').innerHTML = c('🏅', p.best || '—', 'рекорд') + c('📊', p.avg || '—', 'в среднем') + c('🎲', p.yz | 0, 'ЕЦЦЫ')
+      + c('🏆', p.tour | 0, 'турниры') + c('🔥', p.sk | 0, 'серия дней') + c('📋', (p.q | 0) + '/' + (p.qt | 0), 'задания')
+      + c('🔴', p.hard | 0, 'сложн. бот') + c('⚔️', p.net | 0, 'по сети') + c('🎁', p.c ? p.c[0] + '/' + p.c[1] : '—', 'коллекция');
+    // сравнение со мной
+    const t = myStats(), u = unl(), mine = { w: t.g ? Math.round(t.w / t.g * 100) : 0, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, tour: u.tour | 0 };
+    const his = { w: pct, best: p.best | 0, avg: p.avg | 0, yz: p.yz | 0, tour: p.tour | 0 };
+    let me1 = 0, he1 = 0;
+    $('#fpCmp').innerHTML = `<div class="cmph"><span>Ты</span><span></span><span>${esc(f.n || 'Друг')}</span></div>` + [['w', 'Победы, %'], ['best', 'Рекорд'], ['avg', 'Средний счёт'], ['yz', 'ЕЦЦЫ'], ['tour', 'Турниры']].map(([k, l]) => {
+      const a = mine[k] | 0, b = his[k] | 0, mx = Math.max(a, b, 1); if (a > b) me1++; else if (b > a) he1++;
+      return `<div class="cmp"><b class="${a > b ? 'up' : ''}">${a}</b><span><em style="--a:${a / mx * 100}%;--b:${b / mx * 100}%"><i></i><i></i></em>${l}</span><b class="${b > a ? 'up' : ''}">${b}</b></div>`;
+    }).join('') + `<p class="cmpv">${me1 > he1 ? '😎 Ты впереди по ' + me1 + ' из 5' : he1 > me1 ? '💪 ' + esc(f.n || 'Друг') + ' впереди по ' + he1 + ' из 5 — есть куда расти' : '🤝 Вы на равных'}</p>`;
+    // витрина титулов
+    const ti = (p.ti || []).map(x => TITLES.find(y => y[0] === x)).filter(Boolean);
+    $('#fpTi').innerHTML = ti.length ? ti.map(x => `<span class="tchip${x[0] === p.tt ? ' on' : ''}">${esc(x[1])}</span>`).join('') : '<p class="note" style="margin:2px 0">Пока без титулов</p>';
+    $('#fpTiL').hidden = !p.ti;
     const d = DICE.find(x => x[0] === p.d);
     $('#fpDice').innerHTML = d && d[3] ? `<span class="fpd"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="--d:${d[3]};--p:${d[4]};--p1:${d[5]}"><b></b><b class="c"></b><b></b></i>Кубики «${esc(d[1])}»</span>` : '';
   }
@@ -796,7 +815,7 @@ function renderProfile() {
   $('#profRing').style.setProperty('--p', pct); $('#profPct').textContent = t.g ? pct + '%' : '—';
   $('#profG').textContent = t.g; $('#profW').textContent = `${['партия', 'партии', 'партий'][t.g % 10 === 1 && t.g % 100 !== 11 ? 0 : t.g % 10 >= 2 && t.g % 10 <= 4 && (t.g % 100 < 10 || t.g % 100 >= 20) ? 1 : 2]} · ${t.w} ${t.w % 10 === 1 && t.w % 100 !== 11 ? 'победа' : t.w % 10 >= 2 && t.w % 10 <= 4 && (t.w % 100 < 10 || t.w % 100 >= 20) ? 'победы' : 'побед'}`;
   const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
-  $('#profStats').innerHTML = c('🏆', t.best || '—', 'рекорд') + c('📊', t.g ? Math.round(t.pts / t.g) : '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ');
+  $('#profStats').innerHTML = c('🏅', t.best || '—', 'рекорд') + c('📊', t.g ? Math.round(t.pts / t.g) : '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ') + c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия дней') + c('⚔️', u.net | 0, 'по сети');
   const LC = { easy: '#3ddc97', normal: '#ffb020', hard: '#ff4d4f' };
   $('#profBots').innerHTML = LEVELS.map(([lv, n]) => `<div><i style="--c:${LC[lv] || 'var(--acc)'}"></i><b>${u[lv] | 0}</b><span>${n.toLowerCase()}</span></div>`).join('');
   renderColl();
@@ -1508,7 +1527,7 @@ function renderColl() {
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt;
   const tb = (ic, n, a, b) => `<i>${ic}</i><span>${n}</span><em>${a}/${b}</em>`;
   const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('✨', 'Анимации', nA, ANIM.length), prof: tb('👤', 'Профиль', nP, STYLES.length + TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
-  if ($('#profQ')) $('#profQ').textContent = q.done + ' из ' + q.total;
+  if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   const ab = document.querySelector(`[data-ctab="${collTab}"]`); if (ab && ab.scrollIntoView) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);
