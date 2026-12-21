@@ -287,10 +287,6 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 #collOv .ctabs button em{margin:0;font-size:10px}
 .pushcta{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;width:100%;padding:10px 12px;margin:10px 0 0;border-radius:16px;background:color-mix(in srgb,var(--acc) 12%,var(--panel));border:1px solid var(--acc);text-align:left;color:var(--ink)}
 .pushcta i{font-style:normal;font-size:24px;text-align:center}.pushcta b{display:block;font-size:15px}.pushcta small{display:block;font-size:12px;color:var(--mute);font-weight:700}
-.tourRow{display:flex;align-items:center;gap:10px;margin:-6px 0 16px}
-.tourRow>span{font-weight:800;font-size:14px;white-space:nowrap}
-.tourRow .seg{flex:1;margin:0}
-.tourRow .seg button{min-height:38px;font-size:13px}
 .tlbl{font-size:13px;font-weight:800;color:var(--acc);letter-spacing:.02em;margin-bottom:-4px}
 .tcup{font-size:64px;line-height:1.1;animation:tcup 1.2s ease-in-out infinite alternate}
 @keyframes tcup{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(8deg) scale(1.08)}}
@@ -432,17 +428,18 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <button data-mode="bot">С ботом</button>
       <button data-mode="net">По сети</button>
     </div>
-    <div class="tourRow" id="tourBox"><span>🏆 Турнир</span><div class="seg seg3" id="tourSeg"></div></div>
     <form id="localForm">
       <div id="plist"></div>
       <button type="button" class="addp" id="addP">+ Добавить игрока <small>до 4</small></button>
       <div class="chips" id="chips"></div>
+      <button type="button" class="tsw" data-act="tourCycle"><span>🏆 Турнир</span><em></em></button>
       <button class="btn" type="submit" id="localGo">Играть</button>
     </form>
     <form id="botForm" hidden>
       <label class="field"><span>Твоё имя</span><input id="bn" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="go"></label>
       <div class="lbl">Сложность бота</div>
       <div class="seg seg3" id="lvSeg"></div>
+      <button type="button" class="tsw" data-act="tourCycle"><span>🏆 Турнир</span><em></em></button>
       <button class="btn" type="submit">Играть с ботом</button>
       <p class="note" id="botHint"></p>
     </form>
@@ -451,6 +448,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <label class="field"><span>Твоё имя</span><input id="nn" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="go"></label>
       <div id="seatBox"><div class="lbl">Сколько игроков в новой игре</div><div class="seg seg3" id="seatSeg"></div></div>
       <button class="btn" type="button" id="inviteBtn" hidden>Войти в игру</button>
+      <button type="button" class="tsw" data-act="tourCycle"><span>🏆 Турнир</span><em></em></button>
       <button class="btn" type="button" id="hostBtn">Создать игру</button>
       <button class="btn ghost" type="button" data-act="friends" style="margin-top:10px">👥 Позвать друга</button>
       <div class="row" id="codeRow" style="margin-top:16px">
@@ -462,11 +460,10 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <div class="info" id="netInfo" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b id="netInfoT"></b><span id="netInfoD"></span></div></div>
     </form>
     <button class="btn ghost" type="button" id="resumeBtn" style="margin-top:12px;display:none">Продолжить партию</button>
-    <div class="wins" id="winsBox"></div>
     <button type="button" class="dcard" id="dCard" data-act="daily"><span class="dic">📅</span><span class="dtx"><b>Задания дня</b><small id="dSub"></small></span><span class="ddots" id="dDots"></span><span class="go">›</span></button>
-    <div class="row3 row4" style="margin-top:12px"><button class="btn ghost" type="button" data-act="profile">👤 Профиль</button><button class="btn ghost" type="button" data-act="friends">👥 Друзья<span class="fdot" id="frDot" hidden></span></button><button class="btn ghost" type="button" data-act="coll">🎁 Коллекция</button><button class="btn ghost" type="button" data-act="records">🏆 Рекорды</button></div>
     <div class="info" id="installBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><div style="flex:1"><b>Поставь игру на телефон</b><span id="installTxt"></span><div class="row" style="margin-top:10px"><button class="btn" type="button" id="installBtn" style="min-height:44px;font-size:15px;width:auto" hidden>Установить</button><button class="btn ghost" type="button" id="installX" style="min-height:44px;font-size:15px;width:auto">Понятно</button></div></div></div>
   </section>
+  <nav class="bnav" id="bnav"><button type="button" data-act="profile"><i>👤</i>Профиль</button><button type="button" data-act="friends"><i>👥</i>Друзья<span class="fdot" id="frDot" hidden></span></button><button type="button" data-act="coll"><i>🎁</i>Коллекция</button></nav>
 </div>
 
 <style>
@@ -599,9 +596,8 @@ details ul{padding-left:18px;margin:10px 0 0}
   </div>
   <div class="lbl">Игра</div>
   <div class="grp">
-    <button class="opt" data-tg="hints"><span>Подсказывать очки<small>Показывать в бланке, сколько даст каждая клетка</small></span><span class="sw"></span></button>
+    <button class="opt" data-tg="hints"><span>Подсказки<small>Очки в бланке и советы по ходу игры</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="fx"><span>Приколы при бросках<small>Тряска на ЕЦЦЫ, грустный тромбон на пустом броске</small></span><span class="sw"></span></button>
-    <button class="opt" data-tg="tips"><span>Подсказки по ходу игры<small>«Тапни кубики, чтобы оставить» и т. п.</small></span><span class="sw"></span></button>
   </div>
   <div class="lbl">Звук и реакции</div>
   <div class="grp">
@@ -643,21 +639,19 @@ details ul{padding-left:18px;margin:10px 0 0}
     <div class="avbtns"><button type="button" class="lnk" data-act="avPick">Загрузить фото</button><button type="button" class="lnk" id="profRm" data-act="avRm">Убрать фото</button></div>
   </div>
   <input type="file" id="avFile" accept="image/*" hidden>
-  <div class="pcta" id="profCta" hidden>
-    <b>☁️ Сохрани прогресс</b>
-    <span>Войди — и профиль, статистика, коллекция и друзья будут на всех твоих устройствах.</span>
-    <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
-    <button type="button" class="lnk" data-act="account">Войти по почте</button>
-  </div>
   <div class="seg pmode" id="profMode"></div>
   <div class="pwin"><div class="ring" id="profRing"><b id="profPct">—</b><small>побед</small></div><div class="pwt"><b id="profG">0</b><span id="profW"></span></div></div>
   <div class="pgrid" id="profStats"></div>
   <p class="note pmn" id="profMNote" hidden></p>
   <div id="profH2H" hidden><div class="lbl">Счёт с соперниками</div><div class="h2h" id="profH2Hl"></div></div>
   <div class="lbl" id="profBotsL">Победы над ботами</div><div class="pbots" id="profBots"></div>
-  <div class="popts"><button class="opt" data-act="decor">🎨 Оформление <span class="go">›</span></button><button class="opt" data-act="quests">📋 Задания <span class="go"><em id="profQ" class="pq"></em>›</span></button></div>
-  <button class="opt" data-act="coll" style="margin-top:8px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
-  <div class="lbl">Мои лучшие партии</div><ol class="rank top" id="profTop"></ol>
+  <div class="popts"><button class="opt" data-act="decor">🎨 Оформление <span class="go">›</span></button><button class="opt" data-act="coll">🎁 Коллекция <span class="go"><em id="profDice" class="pq"></em>›</span></button></div>
+  <div class="pcta" id="profCta" style="margin-top:12px" hidden>
+    <b>☁️ Сохрани прогресс</b>
+    <span>Войди — и профиль, статистика, коллекция и друзья будут на всех твоих устройствах.</span>
+    <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
+    <button type="button" class="lnk" data-act="account">Войти по почте</button>
+  </div>
   <p class="note" id="profNote"></p>
   <div class="row2"><button class="btn ghost" type="button" data-act="records">🏆 Рекорды</button><button class="btn" type="button" data-act="closeProf">Готово</button></div>
 </div></div>
@@ -916,21 +910,22 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 .rav{width:22px;height:22px;border-radius:50%;object-fit:cover;vertical-align:-6px;margin-right:6px;display:inline-grid;place-items:center;font-size:11px;background:var(--line)}
 .rnote{font-size:12px;color:var(--mute);font-weight:700;text-align:center;padding:2px 4px}
 
-/* ===== Единый премиальный стиль: карточки, кнопки, заголовки ===== */
-:root{--card-hi:color-mix(in srgb,var(--panel) 90%,#fff);--card-sh:0 1px 0 rgba(255,255,255,.05) inset,0 8px 22px -10px rgba(0,0,0,.35)}
-.opt,.pst,.pwin,.dcard,.fr,.cmpw,.ttab,.qst,.pcta,.fph,.seg,.field input,.btn.ghost,.cinfo,.wins.show,.pbots>div,.sec,.tchip{background:linear-gradient(180deg,var(--card-hi),var(--panel) 60%);box-shadow:var(--card-sh)}
-.btn.ghost{box-shadow:var(--card-sh),0 3px 0 var(--line)}
-.btn.ghost:active{box-shadow:var(--card-sh),0 0 0 var(--line)}
-.btn:not(.ghost):not(.gbtn):not(.start){background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 82%,#fff),var(--acc) 55%,color-mix(in srgb,var(--acc) 88%,#000));box-shadow:0 5px 0 color-mix(in srgb,var(--acc) 55%,#000),0 12px 24px -10px color-mix(in srgb,var(--acc) 70%,transparent);text-shadow:0 1px 0 rgba(0,0,0,.15)}
-.btn:not(.ghost):not(.gbtn):not(.start):active{box-shadow:0 1px 0 color-mix(in srgb,var(--acc) 55%,#000),0 4px 10px -6px color-mix(in srgb,var(--acc) 70%,transparent)}
-.seg button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 88%,var(--bg)),var(--ink));box-shadow:0 4px 12px -6px rgba(0,0,0,.5)}
+/* ===== Единый стиль: ровные карточки с одной тенью, одинаковые кнопки и заголовки ===== */
+:root{--card-hi:var(--panel);--card-sh:0 1px 2px rgba(0,0,0,.08)}
+.opt,.pst,.pwin,.dcard,.fr,.cmpw,.ttab,.qst,.pcta,.fph,.cinfo,.pbots>div,.sec,.tchip,.onbox{border-radius:18px;box-shadow:var(--card-sh)}
 .lbl{text-transform:uppercase;letter-spacing:.08em;font-size:11px;margin:18px 6px 8px}
-.sheet{box-shadow:0 -10px 40px -10px rgba(0,0,0,.45)}
-.sheet h2{letter-spacing:-.01em}
 .pst b{font-family:Unbounded,sans-serif;font-weight:800}
-.opt:active,.dcard:active,.fr:active{transform:scale(.985)}
-.opt,.dcard,.fr{transition:transform .12s}
-.ring{filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--acc) 35%,transparent))}
+.opt,.dcard,.fr{transition:transform .12s}.opt:active,.dcard:active,.fr:active{transform:scale(.985)}
+/* нижняя панель на главном */
+.bnav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,1fr);background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px max(8px,env(safe-area-inset-bottom));z-index:15}
+.bnav button{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 0;font-size:12px;font-weight:800;color:var(--mute);border-radius:14px}
+.bnav button i{font-style:normal;font-size:22px;line-height:1}
+.bnav button:active{background:var(--line)}
+.bnav .fdot{top:4px;right:calc(50% - 22px)}
+#setup .panel{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+/* турнир — маленький переключатель над кнопкой «Играть» */
+.tsw{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:4px 0 12px;padding:0 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);font-weight:800;font-size:15px;color:var(--ink)}
+.tsw em{font-style:normal;font-size:13px;color:var(--mute)}.tsw.on{border-color:var(--acc)}.tsw.on em{color:var(--acc)}
 
 /* ===== Кубики под каждую тему (классика) и под каждый цвет ===== */
 :root{--pip1:var(--acc);--cdie:#fbfaf6;--cpip:#1b1d22;--cpip1:var(--acc)}
@@ -970,6 +965,7 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 :root{--on-acc:#fff}
 :root[data-skin=royal]{--on-acc:#14204a}:root[data-skin=cyber]{--on-acc:#07081a}:root[data-skin=ocean]{--on-acc:#062a2a}:root[data-skin=forest]{--on-acc:#14240c}:root[data-skin=dusk]{--on-acc:#3a1a10}
 .btn:not(.ghost):not(.gbtn):not(.start){color:var(--on-acc);text-shadow:none}
+#profDice{display:none}
 </style>
 <canvas id="confetti"></canvas>
 
