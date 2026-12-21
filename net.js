@@ -327,3 +327,16 @@ export async function cloudPut(dev, data, top) {
   await Promise.all(w);
 }
 export function cloudWatch(cb) { return onValue(pv('dev'), s => cb(s.val() || {}), () => {}); }
+
+// Тестовая версия: подтянуть прогресс из основной (yatzy-by-santix). Только чтение priv/<uid> основы, туда ничего не пишем.
+// Вход в основной проект отдельный (своё приложение Firebase 'main'), текущий аккаунт теста не трогаем.
+import { mainConfig } from './main-config.js';
+let mainApp = null;
+const mainAuth = () => { if (!mainApp) mainApp = initializeApp(mainConfig, 'main'); return getAuth(mainApp); };
+async function mainRead(cred) {
+  try { const v = (await get(ref(getDatabase(mainApp), 'priv/' + cred.user.uid))).val() || {}; return v; }
+  finally { signOut(mainAuth()).catch(() => {}); }
+}
+// Google: окно открываем сразу (синхронно), пока действует нажатие
+export function mainGoogle() { return signInWithPopup(mainAuth(), gProv()).then(mainRead, e => { throw errCode(e); }); }
+export function mainEmail(email, pass) { return signInWithEmailAndPassword(mainAuth(), email, pass).then(mainRead, e => { throw errCode(e); }); }

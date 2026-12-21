@@ -69,10 +69,12 @@ const DICE = [
 ];
 const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', net: 'по сети', friend: 'друзья' };
 const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
+// Другие устройства аккаунта + прогресс, подтянутый с основной версии (пока тест без аккаунта — он хранится только тут)
+const otherDevs = () => Object.values(LS.get('cloudDevs', {})).concat(Object.values(LS.get('mainDevs', null) || {}));
 // Прогресс по всем устройствам аккаунта: победы складываются, друзья — максимум
 const unl = () => {
   const u = unlOwn();
-  Object.values(LS.get('cloudDevs', {})).forEach(d => { const x = (d && d.unlock) || {}; Object.keys(x).forEach(k => { u[k] = k === 'friend' || k === 'strk' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); }); });
+  otherDevs().forEach(d => { const x = (d && d.unlock) || {}; Object.keys(x).forEach(k => { u[k] = k === 'friend' || k === 'strk' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); }); });
   return u;
 };
 // Что нужно сделать, чтобы открыть: [вид, сколько]
@@ -309,8 +311,27 @@ function applyNY() {
   hero.querySelectorAll('.garland').forEach(e => e.remove()); logo.querySelectorAll('.hat').forEach(e => e.remove()); document.querySelectorAll('#nyPill').forEach(e => e.remove());
   $('#nyOpt').hidden = !nySeason();
   if (on) { hero.insertAdjacentHTML('afterbegin', GARLAND); logo.insertAdjacentHTML('afterbegin', HAT); by.insertAdjacentHTML('afterend', `<div class="nypill" id="nyPill">${nyPill()}</div>`); }
-  startSnow();
+  startSnow(); drift();
 }
+// Новый год: один большой сугроб под кубиками — верх сугроба проходит по низу каждого кубика (кубики чуть утоплены в снег)
+function drift() {
+  const st = $('#stage'); if (!st) return; st.querySelectorAll('.drift').forEach(e => e.remove());
+  if (!document.body.classList.contains('ny')) return;
+  const R = st.getBoundingClientRect(), W = R.width, H = R.height; if (!W) return;
+  const bs = [...st.querySelectorAll('.bob')].map(b => { const r = b.getBoundingClientRect(); return [r.left - R.left + r.width / 2, r.bottom - R.top - r.height * .24, r.width]; });
+  const base = Math.max(...bs.map(b => b[1])) + 6, pts = [[-30, base + 4]];
+  // под каждым кубиком — пологая площадка, между кубиками снег чуть ниже
+  bs.forEach((b, i) => { pts.push([b[0] - b[2] * .42, b[1] + 3], [b[0] + b[2] * .42, b[1] + 3]); const n = bs[i + 1]; if (n) pts.push([(b[0] + n[0]) / 2, (Math.max(b[1], n[1]) + base) / 2 + 2]); });
+  pts.push([W + 30, base + 4]);
+  let d = `M-30,${H + 6} L${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  d += ` L${W + 30},${H + 6} Z`;
+  st.insertAdjacentHTML('beforeend', `<svg class="drift" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="dftG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#f1f7fd"/><stop offset=".86" stop-color="#dce9f6"/><stop offset="1" stop-color="#d4e5f6" stop-opacity="0"/></linearGradient></defs><path d="${d}" fill="url(#dftG)"/></svg>`);
+}
+addEventListener('resize', () => { clearTimeout(drift.t); drift.t = setTimeout(drift, 150); });
 function hero() {
   const st = $('#stage'); st.innerHTML = [0, 1, 2, 3, 4].map(() => `<div class="bob">${cubeHTML()}</div>`).join('');
   const cws = [...st.querySelectorAll('.cw')];
@@ -336,6 +357,7 @@ function hero() {
   };
   st.onclick = () => { if (egg()) return; if (!roll(true)) return; clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); };
   clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); setTimeout(() => roll(false), 700);
+  requestAnimationFrame(drift);
 }
 
 /* ---------- state ---------- */
@@ -564,7 +586,7 @@ const STown = () => Object.assign({ p: {}, h: {}, top: [], seen: [], mm: {} }, L
 const MM0 = () => ({ g: 0, w: 0, best: 0, yz: 0, pts: 0 });
 // Для показа: своё + партии с других устройств аккаунта
 function ST() {
-  const own = STown(), devs = Object.values(LS.get('cloudDevs', {})).map(d => d && d.stats).filter(Boolean);
+  const own = STown(), devs = otherDevs().map(d => d && d.stats).filter(Boolean);
   if (!devs.length) return own;
   const v = JSON.parse(JSON.stringify(own));
   devs.forEach(o => {
@@ -1026,10 +1048,50 @@ async function cloudLoad(gName) {
     SYNC_CFG.forEach(k => { if (d.prefs[k] != null) cfg[k] = k === 'emo' ? Object.values(d.prefs.emo).filter(i => EMO[i]).slice(0, EMO_MAX) : d.prefs[k]; });
     LS.set('cfg', cfg); applySkin(); applyDice();
   }
-  CLOUD.on = true; cloudSave();
+  CLOUD.on = true; cloudSave(); mainToCloud();
   if (!CLOUD.off) CLOUD.off = n.cloudWatch(all => { const x = Object.assign({}, all); delete x[DEV()]; LS.set('cloudDevs', x); if ($('#profOv').classList.contains('show')) renderProfile(); });
   if (FR.on) n.updateMe(ME().name, ME().av).catch(() => {});
   refreshUi();
+}
+/* ---------- тестовая версия: подтянуть прогресс с основы ---------- */
+// Читаем priv/<uid> основной версии и кладём её устройства как устройства «main_…» этого аккаунта.
+// Повторный перенос перезаписывает те же ветки — ничего не задваивается. В основу ничего не пишется.
+function mainToCloud() {
+  const md = LS.get('mainDevs', null); if (!md || !CLOUD.on || !net) return Promise.resolve();
+  return Promise.all(Object.entries(md).map(([k, d]) => net.cloudPut(k, d))).then(() => LS.set('mainDevs', null)).catch(e => console.warn('main→cloud', e));
+}
+async function applyMain(v) {
+  const mid = v.me && v.me.id, myId = ME().id, out = {};
+  Object.entries(v.dev || {}).forEach(([k, d]) => {
+    if (!d) return;
+    let st = null;
+    if (d.stats) { st = JSON.parse(JSON.stringify(d.stats)); st.p = st.p || {}; st.h = st.h || {}; st.top = st.top || []; st.mm = st.mm || {}; if (mid && mid !== myId && st.p[mid]) mergeIds(st, mid, myId); }
+    out['main_' + k] = { stats: st, unlock: d.unlock || {}, t: d.t || 0 };
+  });
+  const n = Object.keys(out).length;
+  if (!n) return 0;
+  LS.set('mainDevs', out);
+  if (v.me && ME().name === 'Игрок' && v.me.name) setMe({ name: v.me.name, av: v.me.av || ME().av || null });
+  await mainToCloud();
+  LS.set('mainAt', Date.now());
+  return n;
+}
+function openMain() { warmNet(); $('#mainErr').hidden = true; $('#mainOv').classList.add('show'); }
+async function mainGo(kind) {
+  const err = e => { const el = $('#mainErr'); el.hidden = false; el.textContent = e && e.code === 'empty' ? 'На основе у этого аккаунта пока нет сохранённого прогресса. Войди там в аккаунт и сыграй партию — потом попробуй ещё раз.' : ACC_ERR[e && e.code] || 'Не получилось' + (e && e.code ? ' (' + e.code + ')' : '') + '. Попробуй ещё раз.'; };
+  let gp = null;
+  if (kind === 'google') { gp = net ? net.mainGoogle() : null; if (gp) gp.catch(() => {}); }
+  const email = $('#mainEmail').value.trim(), pass = $('#mainPass').value;
+  if (kind !== 'google' && (!/.+@.+\..+/.test(email) || pass.length < 6)) return err({ code: !/.+@.+\..+/.test(email) ? 'invalid-email' : 'weak-password' });
+  const bs = document.querySelectorAll('#mainOv button'); bs.forEach(b => b.disabled = true); $('#mainErr').hidden = true;
+  try {
+    const n = await loadNet(), v = gp ? await gp : kind === 'google' ? await n.mainGoogle() : await n.mainEmail(email, pass);
+    const k = await applyMain(v);
+    if (!k) return err({ code: 'empty' });
+    $('#mainOv').classList.remove('show'); $('#mainPass').value = '';
+    applyDice(); refreshUi(); if ($('#profOv').classList.contains('show')) renderProfile(); pubSoon();
+    toast('⬇️ Прогресс с основы подтянут' + (CLOUD.on ? '' : '. Войди в аккаунт в тесте — и он будет на всех тестовых устройствах'));
+  } catch (e) { err(e); } finally { bs.forEach(b => b.disabled = false); }
 }
 function refreshUi() {
   renderMeBtn(); if (!S) renderSetup();
@@ -1675,6 +1737,9 @@ document.addEventListener('click', e => {
   else if (d.act === 'welMail') { welName(); welDone(); openAcc(); }
   else if (d.act === 'welSkip') { welName(); welDone(); }
   else if (d.act === 'closeAcc') $('#accOv').classList.remove('show');
+  else if (d.act === 'fromMain') openMain();
+  else if (d.act === 'mainG') mainGo('google');
+  else if (d.act === 'closeMain') $('#mainOv').classList.remove('show');
   else if (d.act === 'closeColl') $('#collOv').classList.remove('show');
   else if (d.act === 'friends') openFriends();
   else if (d.act === 'closeFr') $('#frOv').classList.remove('show');
@@ -1874,13 +1939,15 @@ if (isIOS) showInstall('Нажми «Поделиться» внизу Safari �
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall('Игра откроется как приложение и будет работать без интернета.', true); });
 $('#installBtn').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('#installBox').hidden = true; });
 $('#accForm').addEventListener('submit', e => { e.preventDefault(); accGo('in'); });
+$('#mainForm').addEventListener('submit', e => { e.preventDefault(); mainGo('email'); });
+$('#fromMainBtn').hidden = !ENV.test;
 $('#accUpBtn').addEventListener('click', () => accGo('up'));
 $('#accReset').addEventListener('click', accReset);
 $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { secret, fxText, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
+if (ENV.test && navigator.webdriver) window.__t = { secret, applyMain, ST, unl, fxText, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDailyCard(); });
 // Задания появились позже — засчитываем уже сыгранное на этом устройстве (один раз)
 if (!LS.get('questV', 0)) {

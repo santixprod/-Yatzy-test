@@ -689,7 +689,21 @@ details ul{padding-left:18px;margin:10px 0 0}
     <button class="btn ghost" type="button" data-act="profile">👤 Профиль и статистика</button>
     <button class="btn ghost" type="button" id="accOutBtn" style="margin-top:8px;color:var(--bad,#e5484d)">Выйти из аккаунта</button>
   </div>
+  <button class="btn ghost" type="button" data-act="fromMain" id="fromMainBtn" style="margin-top:8px" hidden>⬇️ Подтянуть прогресс с основы</button>
   <button class="btn" type="button" data-act="closeAcc" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov" id="mainOv"><div class="sheet">
+  <h2>Прогресс с основы</h2>
+  <p class="note" style="margin:0 2px 14px;text-align:left">Войди тем аккаунтом, который у тебя в основной версии (yatzy-by-santix.web.app). Статистика, рекорды и открытая коллекция появятся здесь. Основная версия при этом не меняется — оттуда только читаем. Можно повторять: подтянется свежее.</p>
+  <button type="button" class="btn gbtn" data-act="mainG">Войти через Google (основа)</button>
+  <div class="orl"><span>или по почте</span></div>
+  <form id="mainForm" novalidate>
+    <label class="field"><span>Почта</span><input id="mainEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@mail.ru"></label>
+    <label class="field"><span>Пароль</span><input id="mainPass" type="password" autocomplete="current-password" placeholder="пароль от основы"></label>
+    <p class="accerr" id="mainErr" hidden></p>
+    <button class="btn" type="submit">Подтянуть</button>
+  </form>
+  <button class="btn ghost" type="button" data-act="closeMain" style="margin-top:12px">Отмена</button>
 </div></div>
 <div class="ov wel" id="welOv"><div class="welc">
   <div class="wlogo"><span class="wd">⚂</span><span class="wd w2">⚄</span></div>
@@ -968,12 +982,13 @@ canvas#snow{position:fixed;inset:0;pointer-events:none;z-index:16}
 /* Новый год: кубики на главном падают в сугробы */
 body.ny .stage .bob{position:relative}
 body.ny .stage .bob>*{position:relative;z-index:1}
-body.ny .stage .bob::after{content:'';position:absolute;left:-22%;right:-22%;bottom:calc(var(--s)*-.2);height:calc(var(--s)*.42);border-radius:50% 50% 45% 45%/80% 80% 25% 25%;background:radial-gradient(ellipse at 45% 25%,#fff 0,#f2f8ff 55%,#cfe2f5 100%);box-shadow:0 4px 8px rgba(0,0,0,.18),inset 0 -3px 6px rgba(120,160,200,.35);z-index:2;pointer-events:none}
 body.ny .stage .bob::before{content:'';position:absolute;left:50%;bottom:0;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff;opacity:0;z-index:3;pointer-events:none;box-shadow:-18px -6px 0 1px #fff,16px -10px 0 #fff,-8px -16px 0 -1px #fff,10px -4px 0 1px #fff,0 -12px 0 #fff,-24px 2px 0 -1px #fff,24px 0 0 -1px #fff}
 body.ny .stage .bob.drop>.cw,body.ny .stage .bob.drop>.cw.jump{animation:nydrop .62s cubic-bezier(.55,0,1,.45) both}
 body.ny .stage .bob.drop::before{animation:nypuff .7s .5s ease-out both}
 @keyframes nydrop{0%{transform:translateY(-180%);opacity:0}15%{opacity:1}82%{transform:translateY(6%)}100%{transform:none}}
 @keyframes nypuff{0%{opacity:1;transform:scale(.4) translateY(4px)}100%{opacity:0;transform:scale(1.8) translateY(-14px)}}
+body.ny .stage .drift{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2;filter:drop-shadow(0 -2px 3px rgba(0,0,0,.12))}
+body.ny .stage .bob:nth-child(2){margin-bottom:18px}body.ny .stage .bob:nth-child(3){margin-bottom:4px}body.ny .stage .bob:nth-child(4){margin-bottom:20px}
 </style>
 <canvas id="confetti"></canvas>
 
