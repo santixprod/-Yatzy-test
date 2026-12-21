@@ -445,6 +445,7 @@ function commitPick(k) {
   if (S.sc.every(x => filled(x) === 15)) S.over = true; else S.cur = (S.cur + 1) % S.players.length;
   bump(); render();
   const td = document.querySelector(`td[data-done="${k}"][data-p="${who}"]`); if (td) td.classList.add('fresh');
+  if (S.mode === 'net' && !S.over && NET.code) { const nx = S.players[S.cur]; if (nx && nx.id !== NET.uid && NET.pres && !NET.pres[nx.id]) pushSend('turn', nx.id, NET.code); }
   save(); if (S.over) finish(); else if (S.mode === 'local' && !isBot(S.cur) && (S.players.length > 2 || !hasBots())) toast('Ход: ' + S.players[S.cur].name);
   botKick();
 }
@@ -618,7 +619,7 @@ function startFriends() {
   FR.starting = (async () => {
     const n = await loadNet(), me = ME();
     const code = await n.initMe(me.name, me.av, LS.get('fcode', null));
-    LS.set('fcode', code); FR.on = true; pubMe.last = null; pubSoon();
+    LS.set('fcode', code); FR.on = true; pubMe.last = null; pubSoon(); pushSync();
     FR.offF = n.watchFriends(list => { FR.list = list; onFriends(); });
     FR.offI = n.watchInvites(inv => { FR.inv = inv; renderInvite(); });
   })().catch(e => { FR.starting = null; throw e; });
@@ -633,6 +634,7 @@ function onFriends() {
 }
 const seenAgo = t => { if (!t) return 'давно'; const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; };
 function renderFriends() {
+  renderPush();
   $('#frCode').textContent = LS.get('fcode', '') || '······';
   const ids = Object.keys(FR.list).sort((a, b) => (FR.list[b].on ? 1 : 0) - (FR.list[a].on ? 1 : 0) || String(FR.list[a].n).localeCompare(String(FR.list[b].n)));
   $('#frCnt').textContent = ids.length ? ids.length : '';
@@ -707,6 +709,7 @@ async function inviteFriend(fid) {
       if (!NET.code) return;
     }
     await net.invite(fid, NET.code, ME().name);
+    if (!(FR.list[fid] || {}).on) pushSend('invite', fid, NET.code);
     $('#frOv').classList.remove('show');
     toast(`Приглашение отправлено: ${f.n || 'друг'}`);
   } catch (e) { console.warn(e); toast('Не получилось позвать — проверь интернет'); }
@@ -1052,6 +1055,7 @@ function enterRoom(code, uid, raw) {
   lastRollSeen = S.rollId; hist = []; start();
   if (S.over) finish();
   NET.av = {};
+  if (cfg.push && LS.get('pushSub', null)) net.roomPush(code, LS.get('pushSub', null)).catch(() => {});
   NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, av: a => { NET.av = a || {}; if (S && S.mode === 'net') renderPlayers(); }, rm: onRematch, conn: onConn, error: e => console.warn(e) });
   net.setAv(code, ME().av).catch(e => console.warn('av', e));
   if (location.search) history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('sep') ? '?sep' : ''));
@@ -1224,6 +1228,7 @@ function renderSetup() {
 function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button type="button" data-seats="${n}" class="${netSeats === n ? 'on' : ''}">${n}</button>`).join(''); }
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
+  renderPush();
   document.querySelectorAll('[data-tgi]').forEach(b => b.querySelector('.sw').classList.toggle('on', !cfg[b.dataset.tgi]));
   renderColl();
   const me = ME(), acc = LS.get('acct', null);
@@ -1292,6 +1297,58 @@ function spinWheel() {
     renderDailyCard(); if ($('#dayOv').classList.contains('show')) renderDaily(); if ($('#collOv').classList.contains('show')) renderColl();
   }, 4300);
 }
+
+/* ---------- уведомления на телефон (Web Push) ---------- */
+const PUSH = { url: 'https://yatzy-push.vercel.app/api/push', key: 'BIb_l49WfQVJWCIj7A2ftpL4Rrj-g98WEAuRc01fiw07ifGS-Da0P0zFtwKqt8u13BD1Wt-4aq6QV48LCkVSZUU', p: ENV.test ? 'test' : 'main' };
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushCan = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// off — выключены, on — включены, blocked — запрещены в браузере, install — на iPhone сначала «На экран Домой», no — не поддерживается
+function pushState() {
+  if (isIOS && !isStandalone()) return 'install';
+  if (!pushCan()) return 'no';
+  if (Notification.permission === 'denied') return 'blocked';
+  return LS.get('pushSub', null) && Notification.permission === 'granted' ? 'on' : 'off';
+}
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushOn() {
+  const st = pushState();
+  if (st === 'install') { alert('На iPhone уведомления работают только у игры, установленной на экран «Домой».\n\nВ Safari нажми «Поделиться» → «На экран Домой», открой игру с иконки и включи уведомления снова.'); return; }
+  if (st === 'no') { toast('Этот браузер не умеет уведомления'); return; }
+  if (st === 'blocked') { alert('Уведомления запрещены в настройках браузера/телефона. Разреши их для этого сайта и попробуй снова.'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast('Уведомления не разрешены'); renderPush(); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH.key) });
+    LS.set('pushSub', JSON.stringify(sub)); cfg.push = true; LS.set('cfg', cfg);
+    await pushSync(); toast('🔔 Уведомления включены');
+  } catch (e) { console.warn('push', e); toast('Не получилось включить уведомления'); }
+  renderPush();
+}
+async function pushOff() {
+  cfg.push = false; LS.set('cfg', cfg);
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
+  LS.set('pushSub', null); try { const n = await loadNet(); await n.dropPush(DEV()); } catch (e) {}
+  toast('Уведомления выключены'); renderPush();
+}
+// Записать подписку: для друзей (push/uid) и в текущую комнату (для соперников)
+async function pushSync() {
+  const sub = LS.get('pushSub', null); if (!sub || !cfg.push || Notification.permission !== 'granted') return;
+  try { const n = await loadNet(); await n.savePush(DEV(), sub); if (NET.code) await n.roomPush(NET.code, sub); } catch (e) { console.warn('push sync', e); }
+}
+async function pushSend(kind, to, room) {
+  if (!to || !room || !net) return;
+  try {
+    const tok = await net.idToken();
+    fetch(PUSH.url, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ p: PUSH.p, tok, kind, to, room, name: ME().name }) }).catch(() => {});
+  } catch (e) { console.warn('push send', e); }
+}
+function renderPush() {
+  const st = pushState(), txt = { on: 'Включены: друг зовёт в игру, твой ход, реванш', off: 'Друг зовёт в игру, твой ход, реванш', blocked: 'Запрещены в настройках телефона', install: 'На iPhone — только у игры на экране «Домой»', no: 'Не поддерживаются этим браузером' }[st];
+  if ($('#pushSub')) { $('#pushSub').textContent = txt; $('#pushSw').classList.toggle('on', st === 'on'); }
+  if ($('#frPush')) $('#frPush').hidden = st === 'on' || st === 'no';
+}
+navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { const u = e.data && e.data.open; if (u) { try { const q = new URL(u).searchParams.get('room'); if (q && validCode(q) && NET.code !== q) { if (S) toMenu(); setMode('net'); join(q); } } catch (x) {} } });
 
 /* ---------- задания дня ---------- */
 // [id, текст, сколько раз, засчитать(g) → сколько добавить]; g = { v: очки, sc: моя таблица, win, bot: уровень|null, net }
@@ -1496,6 +1553,7 @@ document.addEventListener('click', e => {
   else if (d.fp) openFriendProf(d.fp);
   else if (d.act === 'quests') openColl('quest');
   else if (d.act === 'daily') openDaily();
+  else if (d.act === 'pushTg') { pushState() === 'on' ? pushOff() : pushOn(); }
   else if (d.act === 'wheel') openWheel();
   else if (d.act === 'spin') spinWheel();
   else if (d.act === 'closeWheel') $('#wheelOv').classList.remove('show');
@@ -1590,7 +1648,7 @@ function newRound() {
   const v = S.v, first = ((S.first || 0) + 1) % S.players.length; S = Object.assign(fresh(S.players, S.mode, S.room), { cur: first, first, v: v + 1, started: true }); hist = []; sel = null; lastRollSeen = 0; syncDice(); render(); save(); botKick();
 }
 $('#againBtn').addEventListener('click', () => {
-  if (S && S.mode === 'net') { if (!NET.code) return; NET.rm = Object.assign({}, NET.rm, { [NET.uid]: S.gid }); renderRematch(); net.rematch(NET.code, S.gid).catch(() => toast('Не получилось — проверь интернет')); sfx.tick(); return; }
+  if (S && S.mode === 'net') { if (!NET.code) return; S.players.forEach(p => { if (p && p.id !== NET.uid && NET.pres && !NET.pres[p.id]) pushSend('rematch', p.id, NET.code); }); NET.rm = Object.assign({}, NET.rm, { [NET.uid]: S.gid }); renderRematch(); net.rematch(NET.code, S.gid).catch(() => toast('Не получилось — проверь интернет')); sfx.tick(); return; }
   newRound();
 });
 /* ---------- пока открыта шторка, главный экран под ней не прокручивается ---------- */

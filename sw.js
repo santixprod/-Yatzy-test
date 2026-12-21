@@ -35,3 +35,22 @@ self.addEventListener('fetch', e => {
   }
   // остальное (Firebase, gstatic SDK) — напрямую в сеть, без кэша
 });
+
+// Уведомления (Web Push): приглашение друга, «твой ход», реванш
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'ЕЦЦЫ', body: e.data && e.data.text() }; }
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    // игра открыта на экране — там и так видно
+    if (cs.some(c => c.visibilityState === 'visible' && c.focused)) return;
+    return self.registration.showNotification(d.title || 'ЕЦЦЫ', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'eccy', renotify: true, data: { url: d.url || './' } });
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => 'focus' in x);
+    if (c) { c.postMessage({ open: url }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
+});

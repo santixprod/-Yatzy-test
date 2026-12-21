@@ -122,6 +122,12 @@ export function say(code, name, x) {
 // Реванш: голос «ещё партию» за законченную партию gid. Партия начинается, когда проголосуют все.
 export function rematch(code, gid) { return set(r(code + '/rm/' + auth.currentUser.uid), gid); }
 
+// Уведомления: своя подписка (для друзей) и подписка в комнате (для соперников)
+export async function savePush(dev, sub) { const uid = await ready(); await set(ref(db, 'push/' + uid + '/' + dev), sub); }
+export async function dropPush(dev) { const uid = await ready(); await remove(ref(db, 'push/' + uid + '/' + dev)); }
+export function roomPush(code, sub) { return set(r(code + '/push/' + auth.currentUser.uid), sub); }
+export async function idToken() { await ready(); return auth.currentUser.getIdToken(); }
+
 // Подписка на комнату. Возвращает функцию «отписаться и выйти».
 export function watch(code, h) {
   const uid = auth.currentUser.uid;

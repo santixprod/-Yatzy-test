@@ -103,6 +103,12 @@
           "$uid": {
             ".write": "auth != null && $uid === auth.uid"
           }
+        },
+        "push": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().length <= 1500"
+          }
         }
       }
     },
@@ -110,6 +116,15 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "push": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('friends/' + $uid + '/' + auth.uid).val() === true)",
+        "$dev": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().length <= 1500"
+        }
       }
     }
   }

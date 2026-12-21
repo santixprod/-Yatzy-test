@@ -285,6 +285,8 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 #collOv .ctabs button i{font-style:normal;font-size:19px}
 #collOv .ctabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #collOv .ctabs button em{margin:0;font-size:10px}
+.pushcta{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;width:100%;padding:10px 12px;margin:10px 0 0;border-radius:16px;background:color-mix(in srgb,var(--acc) 12%,var(--panel));border:1px solid var(--acc);text-align:left;color:var(--ink)}
+.pushcta i{font-style:normal;font-size:24px;text-align:center}.pushcta b{display:block;font-size:15px}.pushcta small{display:block;font-size:12px;color:var(--mute);font-weight:700}
 </style>
 </head>
 <body>
@@ -539,6 +541,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   </div>
   <div class="lbl">Звук и реакции</div>
   <div class="grp">
+    <button class="opt" data-act="pushTg" id="pushOpt"><span>🔔 Уведомления<small id="pushSub">Друг зовёт в игру, твой ход, реванш</small></span><span class="sw" id="pushSw"></span></button>
     <button class="opt" data-tgi="sound"><span>🔇 Беззвучный режим<small>Выключить все звуки в игре</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="vibro"><span>📳 Вибрация</span><span class="sw"></span></button>
     <button class="opt" data-tgi="sndReact"><span>🔕 Без звуков реакций<small>Реакции соперников видно, но не слышно</small></span><span class="sw"></span></button>
@@ -643,6 +646,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <h2>Друзья</h2>
   <div class="fcode"><span>Твой код друга</span><b id="frCode">······</b><button type="button" class="btn ghost" id="frShare">Отправить другу</button></div>
   <form class="row" id="frAdd" style="margin:12px 0 4px"><label class="field" style="flex:1;margin:0"><span>Добавить по коду</span><input id="frIn" maxlength="6" placeholder="ABCDEF" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em"></label><button class="btn" type="submit" style="width:auto;min-height:54px">Добавить</button></form>
+  <button type="button" class="pushcta" id="frPush" data-act="pushTg" hidden><i>🔔</i><span><b>Включи уведомления</b><small>Узнаешь, когда друг зовёт в игру, даже если игра закрыта</small></span></button>
   <div class="lbl">Мои друзья <em id="frCnt"></em></div>
   <div class="flist" id="frList"></div>
   <p class="note" id="frNote">Друзья видят, когда ты в сети, и могут позвать тебя в игру одной кнопкой — без кода комнаты. За друзей открываются цвета кубиков и темы.</p>
