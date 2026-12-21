@@ -1072,6 +1072,9 @@ async function mainGo() {
     toast('⬇️ Прогресс с основы подтянут' + (CLOUD.on ? '' : '. Войди в аккаунт в тесте — и он будет на всех тестовых устройствах'));
   } catch (e) { err(e); } finally { bs.forEach(b => b.disabled = false); }
 }
+// Кнопку кода видит только владелец: сверяем отпечаток id аккаунта (сам id в код не кладём)
+const TESTER_H = 4108919674;
+const isTester = uid => { let h = 2166136261; for (const c of String(uid || '')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h === TESTER_H; };
 // Основная версия: код для переноса прогресса в тестовую (кнопку видит только тестировщик — флаг priv/<uid>/tester)
 async function makeXfer() {
   const b = $('#xferBtn'); b.disabled = true;
@@ -1103,7 +1106,7 @@ function accErr(e) { console.warn('acc', e); const el = $('#accErr'); el.hidden 
 function renderAcc() {
   const acc = LS.get('acct', null), me = ME();
   $('#accOut').hidden = !!acc; $('#accOn').hidden = !acc; $('#accErr').hidden = true;
-  $('#xferBtn').hidden = !(acc && CLOUD.tester && !ENV.test);
+  $('#xferBtn').hidden = !(acc && (CLOUD.tester || isTester(acc.uid)) && !ENV.test);
   if (acc) { $('#accAv').innerHTML = avHtml(me.av, me.name, 'bav'); $('#accName').textContent = me.name; $('#accMail').textContent = '☁️ ' + acc.email; }
 }
 function openAcc() { warmNet(); renderAcc(); $('#accOv').classList.add('show'); }
