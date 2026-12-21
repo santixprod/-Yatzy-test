@@ -687,6 +687,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <div class="acard"><span id="accAv"></span><span><b id="accName"></b><small class="on" id="accMail"></small></span><i></i></div>
     <p class="note" style="text-align:left">Всё синхронизируется само. Войди с этой почтой на другом устройстве — там будет тот же профиль, статистика, награды и друзья.</p>
     <button class="btn ghost" type="button" data-act="profile">👤 Профиль и статистика</button>
+    <button class="btn ghost" type="button" data-act="xfer" id="xferBtn" style="margin-bottom:8px" hidden>🔑 Код для тестовой версии</button>
     <button class="btn ghost" type="button" id="accOutBtn" style="margin-top:8px;color:var(--bad,#e5484d)">Выйти из аккаунта</button>
   </div>
   <button class="btn ghost" type="button" data-act="fromMain" id="fromMainBtn" style="margin-top:8px" hidden>⬇️ Подтянуть прогресс с основы</button>
@@ -694,16 +695,25 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="mainOv"><div class="sheet">
   <h2>Прогресс с основы</h2>
-  <p class="note" style="margin:0 2px 14px;text-align:left">Войди тем аккаунтом, который у тебя в основной версии (yatzy-by-santix.web.app). Статистика, рекорды и открытая коллекция появятся здесь. Основная версия при этом не меняется — оттуда только читаем. Можно повторять: подтянется свежее.</p>
-  <button type="button" class="btn gbtn" data-act="mainG">Войти через Google (основа)</button>
-  <div class="orl"><span>или по почте</span></div>
+  <ol class="note xsteps">
+    <li>Открой <b>основную</b> версию (yatzy-by-santix.web.app), где ты вошёл в аккаунт.</li>
+    <li>Аккаунт → <b>«🔑 Код для тестовой версии»</b>.</li>
+    <li>Введи 6 букв сюда. Код действует 30 минут.</li>
+  </ol>
   <form id="mainForm" novalidate>
-    <label class="field"><span>Почта</span><input id="mainEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@mail.ru"></label>
-    <label class="field"><span>Пароль</span><input id="mainPass" type="password" autocomplete="current-password" placeholder="пароль от основы"></label>
+    <label class="field"><span>Код с основы</span><input id="mainCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDEF" style="letter-spacing:.3em;text-transform:uppercase;font-weight:800"></label>
     <p class="accerr" id="mainErr" hidden></p>
     <button class="btn" type="submit">Подтянуть</button>
   </form>
-  <button class="btn ghost" type="button" data-act="closeMain" style="margin-top:12px">Отмена</button>
+  <p class="note" style="text-align:left;margin-top:10px">Основная версия при этом не меняется. Можно повторять — подтянется свежее, ничего не задвоится.</p>
+  <button class="btn ghost" type="button" data-act="closeMain" style="margin-top:8px">Отмена</button>
+</div></div>
+<div class="ov" id="xferOv"><div class="sheet">
+  <h2>Код для тестовой версии</h2>
+  <div class="xcode" id="xferCode"></div>
+  <p class="note" style="text-align:left">В тестовой версии: Аккаунт → «⬇️ Подтянуть прогресс с основы» → введи этот код. Действует 30 минут.</p>
+  <button class="btn" type="button" data-act="xferCopy">Скопировать код</button>
+  <button class="btn ghost" type="button" data-act="closeXfer" style="margin-top:8px">Готово</button>
 </div></div>
 <div class="ov wel" id="welOv"><div class="welc">
   <div class="wlogo"><span class="wd">⚂</span><span class="wd w2">⚄</span></div>
@@ -989,6 +999,11 @@ body.ny .stage .bob.drop>.cw,body.ny .stage .bob.drop>.cw.jump{animation:nydrop 
 .stage .bob:nth-child(3){margin-bottom:calc(var(--s)*.1)}
 .stage .bob::after{content:'';position:absolute;left:8%;right:8%;bottom:calc(var(--s)*-.1);height:calc(var(--s)*.2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));z-index:-1;pointer-events:none}
 .stage .bob>.cw{position:relative;z-index:1}
+.xsteps{text-align:left;margin:0 2px 14px;padding-left:20px;display:grid;gap:6px}
+.xcode{font:800 40px/1 Unbounded,sans-serif;letter-spacing:.18em;text-align:center;padding:22px 0;margin:4px 0 12px;border-radius:18px;background:var(--line);color:var(--ink)}
+/* нижняя панель: без transform (на iPhone fixed + transform иногда «застревает» посреди экрана); пока открыта клавиатура — прячем */
+.bnav{left:0;right:0;margin:0 auto;transform:none}
+body.kb .bnav{visibility:hidden}
 </style>
 <canvas id="confetti"></canvas>
 

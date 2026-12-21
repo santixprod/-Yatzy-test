@@ -328,15 +328,26 @@ export async function cloudPut(dev, data, top) {
 }
 export function cloudWatch(cb) { return onValue(pv('dev'), s => cb(s.val() || {}), () => {}); }
 
-// Тестовая версия: подтянуть прогресс из основной (yatzy-by-santix). Только чтение priv/<uid> основы, туда ничего не пишем.
-// Вход в основной проект отдельный (своё приложение Firebase 'main'), текущий аккаунт теста не трогаем.
+// Перенос прогресса основа → тест по коду (без входа в основу из теста: на iPhone окно входа в чужой проект часто не работает).
+// Основа (вошедший аккаунт) кладёт снимок priv в xfer/<код>; тест читает его анонимным входом в основной проект. В основу тест не пишет.
+export async function xferMake() {
+  await ready();
+  const d = (await get(pv())).val() || {};
+  const code = Array.from({ length: 6 }, () => CH[Math.floor(Math.random() * CH.length)]).join('');
+  await set(ref(db, 'xfer/' + code), { u: auth.currentUser.uid, t: serverTimestamp(), d: JSON.stringify({ me: d.me || null, dev: d.dev || {} }) });
+  return code;
+}
 import { mainConfig } from './main-config.js';
 let mainApp = null;
-const mainAuth = () => { if (!mainApp) mainApp = initializeApp(mainConfig, 'main'); return getAuth(mainApp); };
-async function mainRead(cred) {
-  try { const v = (await get(ref(getDatabase(mainApp), 'priv/' + cred.user.uid))).val() || {}; return v; }
-  finally { signOut(mainAuth()).catch(() => {}); }
+export async function xferRead(code) {
+  if (!mainApp) mainApp = initializeApp(mainConfig, 'main');
+  const ma = getAuth(mainApp);
+  try {
+    if (!ma.currentUser) await signInAnonymously(ma);
+    const v = (await get(ref(getDatabase(mainApp), 'xfer/' + code))).val();
+    if (!v || !v.d) throw fail('bad-code');
+    if (Date.now() - (v.t || 0) > 30 * 60e3) throw fail('old-code');
+    return JSON.parse(v.d);
+  } catch (e) { if (!e.code && /permission/i.test(e.message || '')) throw fail('bad-code'); throw e.code && !String(e.code).startsWith('auth/') ? e : errCode(e); }
+  finally { signOut(ma).catch(() => {}); }
 }
-// Google: окно открываем сразу (синхронно), пока действует нажатие
-export function mainGoogle() { return signInWithPopup(mainAuth(), gProv()).then(mainRead, e => { throw errCode(e); }); }
-export function mainEmail(email, pass) { return signInWithEmailAndPassword(mainAuth(), email, pass).then(mainRead, e => { throw errCode(e); }); }

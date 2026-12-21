@@ -126,6 +126,13 @@
           ".validate": "newData.isString() && newData.val().length <= 1500"
         }
       }
+    },
+    "xfer": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid) && (!newData.exists() || newData.child('u').val() === auth.uid)",
+        ".validate": "!newData.exists() || ($code.length === 6 && newData.hasChildren(['u','t','d']) && newData.child('d').isString() && newData.child('d').val().length < 900000)"
+      }
     }
   }
 }

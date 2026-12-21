@@ -1028,7 +1028,7 @@ async function cloudLoad(gName) {
     SYNC_CFG.forEach(k => { if (d.prefs[k] != null) cfg[k] = k === 'emo' ? Object.values(d.prefs.emo).filter(i => EMO[i]).slice(0, EMO_MAX) : d.prefs[k]; });
     LS.set('cfg', cfg); applySkin(); applyDice();
   }
-  CLOUD.on = true; cloudSave(); mainToCloud();
+  CLOUD.tester = !!d.tester; CLOUD.on = true; cloudSave(); mainToCloud();
   if (!CLOUD.off) CLOUD.off = n.cloudWatch(all => { const x = Object.assign({}, all); delete x[DEV()]; LS.set('cloudDevs', x); if ($('#profOv').classList.contains('show')) renderProfile(); });
   if (FR.on) n.updateMe(ME().name, ME().av).catch(() => {});
   refreshUi();
@@ -1056,22 +1056,27 @@ async function applyMain(v) {
   LS.set('mainAt', Date.now());
   return n;
 }
-function openMain() { warmNet(); $('#mainErr').hidden = true; $('#mainOv').classList.add('show'); }
-async function mainGo(kind) {
-  const err = e => { const el = $('#mainErr'); el.hidden = false; el.textContent = e && e.code === 'empty' ? 'На основе у этого аккаунта пока нет сохранённого прогресса. Войди там в аккаунт и сыграй партию — потом попробуй ещё раз.' : ACC_ERR[e && e.code] || 'Не получилось' + (e && e.code ? ' (' + e.code + ')' : '') + '. Попробуй ещё раз.'; };
-  let gp = null;
-  if (kind === 'google') { gp = net ? net.mainGoogle() : null; if (gp) gp.catch(() => {}); }
-  const email = $('#mainEmail').value.trim(), pass = $('#mainPass').value;
-  if (kind !== 'google' && (!/.+@.+\..+/.test(email) || pass.length < 6)) return err({ code: !/.+@.+\..+/.test(email) ? 'invalid-email' : 'weak-password' });
+function openMain() { warmNet(); $('#mainErr').hidden = true; $('#mainCode').value = ''; $('#mainOv').classList.add('show'); }
+const XFER_ERR = { 'bad-code': 'Такого кода нет. Проверь буквы или получи новый код в основной версии.', 'old-code': 'Код устарел (действует 30 минут). Получи новый в основной версии.', empty: 'В снимке с основы нет прогресса. Войди там в аккаунт и сыграй партию — потом получи код ещё раз.' };
+async function mainGo() {
+  const err = e => { console.warn('xfer', e); const el = $('#mainErr'); el.hidden = false; el.textContent = XFER_ERR[e && e.code] || ACC_ERR[e && e.code] || 'Не получилось' + (e && e.code ? ' (' + e.code + ')' : '') + '. Проверь интернет и попробуй ещё раз.'; };
+  const code = $('#mainCode').value.toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 6) return err({ code: 'bad-code' });
   const bs = document.querySelectorAll('#mainOv button'); bs.forEach(b => b.disabled = true); $('#mainErr').hidden = true;
   try {
-    const n = await loadNet(), v = gp ? await gp : kind === 'google' ? await n.mainGoogle() : await n.mainEmail(email, pass);
+    const n = await loadNet(), v = await n.xferRead(code);
     const k = await applyMain(v);
     if (!k) return err({ code: 'empty' });
-    $('#mainOv').classList.remove('show'); $('#mainPass').value = '';
+    $('#mainOv').classList.remove('show');
     applyDice(); refreshUi(); if ($('#profOv').classList.contains('show')) renderProfile(); pubSoon();
     toast('⬇️ Прогресс с основы подтянут' + (CLOUD.on ? '' : '. Войди в аккаунт в тесте — и он будет на всех тестовых устройствах'));
   } catch (e) { err(e); } finally { bs.forEach(b => b.disabled = false); }
+}
+// Основная версия: код для переноса прогресса в тестовую (кнопку видит только тестировщик — флаг priv/<uid>/tester)
+async function makeXfer() {
+  const b = $('#xferBtn'); b.disabled = true;
+  try { const n = await loadNet(), code = await n.xferMake(); $('#xferCode').textContent = code; $('#xferOv').classList.add('show'); }
+  catch (e) { console.warn('xfer', e); toast('Не получилось сделать код. Проверь интернет'); } finally { b.disabled = false; }
 }
 function refreshUi() {
   renderMeBtn(); if (!S) renderSetup();
@@ -1098,6 +1103,7 @@ function accErr(e) { console.warn('acc', e); const el = $('#accErr'); el.hidden 
 function renderAcc() {
   const acc = LS.get('acct', null), me = ME();
   $('#accOut').hidden = !!acc; $('#accOn').hidden = !acc; $('#accErr').hidden = true;
+  $('#xferBtn').hidden = !(acc && CLOUD.tester && !ENV.test);
   if (acc) { $('#accAv').innerHTML = avHtml(me.av, me.name, 'bav'); $('#accName').textContent = me.name; $('#accMail').textContent = '☁️ ' + acc.email; }
 }
 function openAcc() { warmNet(); renderAcc(); $('#accOv').classList.add('show'); }
@@ -1718,7 +1724,10 @@ document.addEventListener('click', e => {
   else if (d.act === 'welSkip') { welName(); welDone(); }
   else if (d.act === 'closeAcc') $('#accOv').classList.remove('show');
   else if (d.act === 'fromMain') openMain();
-  else if (d.act === 'mainG') mainGo('google');
+  else if (d.act === 'mainGo') mainGo();
+  else if (d.act === 'xfer') makeXfer();
+  else if (d.act === 'xferCopy') { navigator.clipboard && navigator.clipboard.writeText($('#xferCode').textContent).then(() => toast('Код скопирован'), () => {}); }
+  else if (d.act === 'closeXfer') $('#xferOv').classList.remove('show');
   else if (d.act === 'closeMain') $('#mainOv').classList.remove('show');
   else if (d.act === 'closeColl') $('#collOv').classList.remove('show');
   else if (d.act === 'friends') openFriends();
@@ -1919,8 +1928,14 @@ if (isIOS) showInstall('Нажми «Поделиться» внизу Safari �
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall('Игра откроется как приложение и будет работать без интернета.', true); });
 $('#installBtn').addEventListener('click', async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('#installBox').hidden = true; });
 $('#accForm').addEventListener('submit', e => { e.preventDefault(); accGo('in'); });
-$('#mainForm').addEventListener('submit', e => { e.preventDefault(); mainGo('email'); });
+$('#mainForm').addEventListener('submit', e => { e.preventDefault(); mainGo(); });
 $('#fromMainBtn').hidden = !ENV.test;
+// iPhone: пока открыта клавиатура, нижняя панель прячется; после закрытия клавиатуры «толкаем» прокрутку,
+// иначе Safari оставляет закреплённые внизу элементы посреди экрана
+const isField = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(el.type);
+document.addEventListener('focusin', e => { if (isField(e.target)) document.body.classList.add('kb'); });
+document.addEventListener('focusout', e => { if (!isField(e.target)) return; setTimeout(() => { if (isField(document.activeElement)) return; document.body.classList.remove('kb'); scrollTo(scrollX, scrollY + 1); scrollTo(scrollX, scrollY - 1); }, 120); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!isField(document.activeElement) && document.body.classList.contains('kb')) document.body.classList.remove('kb'); });
 $('#accUpBtn').addEventListener('click', () => accGo('up'));
 $('#accReset').addEventListener('click', accReset);
 $('#accOutBtn').addEventListener('click', accOut);
