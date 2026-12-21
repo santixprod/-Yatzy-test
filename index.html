@@ -565,8 +565,8 @@ details ul{padding-left:18px;margin:10px 0 0}
 .end{text-align:center}
 .end .big{font-family:Unbounded,sans-serif;font-size:clamp(28px,8vw,38px);font-weight:800;line-height:1.1;margin:6px 0 4px}
 .end .score{font-size:20px;color:var(--mute);font-weight:800;margin-bottom:18px}
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,180px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;z-index:30;transition:transform .3s cubic-bezier(.2,.9,.3,1.2);max-width:90vw;text-align:center}
-.toast.show{transform:translate(-50%,0)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 96px + env(safe-area-inset-bottom) + 40px));visibility:hidden;opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;z-index:30;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .2s,visibility 0s .3s;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0);visibility:visible;opacity:1;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .2s,visibility 0s}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:25}
 </style>
 <div class="ov" id="setOv"><div class="sheet">
@@ -579,7 +579,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="lbl">Игра</div>
   <div class="grp">
     <button class="opt" data-tg="hints"><span>Подсказывать очки<small>Показывать в бланке, сколько даст каждая клетка</small></span><span class="sw"></span></button>
-    <button class="opt" data-tg="fx"><span>Приколы при бросках<small>Тряска на ЕЦЦЫ, «Почти!», грустный тромбон</small></span><span class="sw"></span></button>
+    <button class="opt" data-tg="fx"><span>Приколы при бросках<small>Тряска на ЕЦЦЫ, грустный тромбон на пустом броске</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="tips"><span>Подсказки по ходу игры<small>«Тапни кубики, чтобы оставить» и т. п.</small></span><span class="sw"></span></button>
   </div>
   <div class="lbl">Звук и реакции</div>

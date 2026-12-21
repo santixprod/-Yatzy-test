@@ -426,7 +426,7 @@ function animateRoll() {
     botKick();
   }, 1000);
 }
-// Приколы при бросках: тряска на ЕЦЦЫ, «Почти!» на четырёх одинаковых, тромбон на пустом третьем броске, «спотыкание» кубика
+// Приколы при бросках: тряска на ЕЦЦЫ, тромбон на пустом третьем броске, «спотыкание» кубика
 function fxText(t, cls = '') { const el = $('#fxTxt'); el.textContent = t; el.className = 'fxtxt ' + cls; void el.offsetWidth; el.classList.add('show'); clearTimeout(fxText.t); fxText.t = setTimeout(() => el.classList.remove('show'), 1400); }
 function rollFx() {
   if (!cfg.fx || !S) return;
@@ -435,8 +435,7 @@ function rollFx() {
   if (mx === 5) {
     document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake');
     setTimeout(() => document.body.classList.remove('quake'), 900); fxText('ЕЦЦЫ!', 'yz'); vib([80, 40, 120, 40, 200]);
-  } else if (mx === 4) { fxText('ПОЧТИ!', 'almost'); playFile('r-wow', .5); }
-  else if (S.rolls === 3 && uniq === 5 && !straight) { fxText('Пусто…', 'sad'); playFile('r-trombone', .55); }
+  } else if (S.rolls === 3 && uniq === 5 && !straight) { fxText('Пусто…', 'sad'); playFile('r-trombone', .55); }
   else if (Math.random() < .07) {
     const free = [...$('#dice').children].filter((x, i) => !S.held[i]); const d = free[Math.floor(Math.random() * free.length)];
     if (d) { d.classList.remove('wobble'); void d.offsetWidth; d.classList.add('wobble'); setTimeout(() => d.classList.remove('wobble'), 1000); }
