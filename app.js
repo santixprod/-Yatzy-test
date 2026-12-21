@@ -37,7 +37,7 @@ const emoHtml = e => e.startsWith('img:') ? `<img class="stk" src="stickers/${e.
 const emoName = e => e.startsWith('img:') ? 'стикер' : e;
 const EMO_MAX = 10;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none', fx: true, react: true, ny: true }, LS.get('cfg', {}));
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none', fx: true, react: true, ny: true, vol: 2 }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i] && !EMO[i].startsWith('img:')).slice(0, EMO_MAX); // стикеры — в своей вкладке if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
@@ -67,8 +67,8 @@ const DICE = [
   ['amber', 'Янтарь', ['dly', 20], '#ffb347', '#5a2d00', '#ffffff'],
   ['ember', 'Угли', ['strk', 5], '#2a0f08', '#ff7a1a', '#ffd36b', 'neon'],
 ];
-const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', net: 'по сети', friend: 'друзья' };
-const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
+const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', master: 'мастер', net: 'по сети', friend: 'друзья' };
+const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, master: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
 // Другие устройства аккаунта + прогресс, подтянутый с основной версии (пока тест без аккаунта — он хранится только тут)
 const otherDevs = () => Object.values(LS.get('cloudDevs', {})).concat(Object.values(LS.get('mainDevs', null) || {}));
 // Прогресс по всем устройствам аккаунта: победы складываются, друзья — максимум
@@ -78,7 +78,7 @@ const unl = () => {
   return u;
 };
 // Что нужно сделать, чтобы открыть: [вид, сколько]
-const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', net: 'Победи соперника по сети', friend: 'Добавь друзей',
+const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', master: 'Победи бота-Мастера', net: 'Победи соперника по сети', friend: 'Добавь друзей',
   games: 'Сыграй партий', wins: 'Выиграй партий', yz: 'Выбей ЕЦЦЫ', s200: 'Набери 200+ очков', s250: 'Набери 250+ очков', s300: 'Набери 300+ очков',
   low: 'Набери меньше 100 очков', bonus: 'Получи бонус +50 за верх', clean: 'Партия без единого вычеркнутого (0)',
   dly: 'Выполни заданий дня', strk: 'Серия дней со всеми заданиями дня', jack: 'Выиграй джекпот в колесе удачи', tour: 'Выиграй турнир' };
@@ -97,11 +97,12 @@ const SECRET = [
   ['egg', '🐰', 'Пасхальный кролик', 'Нашёл пасхалку: 10 быстрых тапов по кубикам или логотипу', 'r-laugh'],
   ['idle', '🎰', 'ЕЦЦЫ вхолостую', 'Выбить ЕЦЦЫ кубиками на главном экране', 'r-fanfare'],
   ['boss', '👑', 'Сам себе Santix', 'Назваться именем создателя игры', 'r-drums'],
+  ['santa', '🎅', 'Хо-хо-хо!', 'Позвал Санту на главном экране под Новый год', 'r-ding'],
 ];
 SECRET.forEach(([id]) => { NEED['m_' + id] = 'Секретная ачивка — найди сам 🤫'; });
 // Задания: счётчик → иконка и название (ступени берутся из наград ниже)
 const QUEST = { games: ['🎮', 'Ветеран'], wins: ['🏆', 'Победитель'], yz: ['🎲', 'Охотник за ЕЦЦЫ'], s200: ['💯', '200+ очков'], s250: ['🔥', '250+ очков'], s300: ['👑', '300+ очков'],
-  bonus: ['📐', 'Бонус за верх'], clean: ['✨', 'Без нулей'], low: ['🥔', 'Неудачник'], easy: ['🟢', 'Лёгкий бот'], normal: ['🟡', 'Средний бот'], hard: ['🔴', 'Сложный бот'], net: ['⚔️', 'Победы по сети'], friend: ['🤝', 'Друзья'], dly: ['📅', 'Задания дня'], strk: ['🔥', 'Серия дней'], tour: ['🏆', 'Турниры'] };
+  bonus: ['📐', 'Бонус за верх'], clean: ['✨', 'Без нулей'], low: ['🥔', 'Неудачник'], easy: ['🟢', 'Лёгкий бот'], normal: ['🟡', 'Средний бот'], hard: ['🔴', 'Сложный бот'], master: ['🧠', 'Мастер'], net: ['⚔️', 'Победы по сети'], friend: ['🤝', 'Друзья'], dly: ['📅', 'Задания дня'], strk: ['🔥', 'Серия дней'], tour: ['🏆', 'Турниры'] };
 // Оформление профиля: [id, название, условие|null] — вид в CSS: .phero[data-pst=id]
 const STYLES = [['base', 'Сукно', null], ['sunset', 'Закат', null], ['mint', 'Мята', null],
   ['ice', 'Лёд', ['games', 25]], ['flame', 'Пламя', ['s200', 3]], ['gold', 'Золото', ['s250', 1]], ['royal', 'Королевский', ['s300', 1]],
@@ -111,7 +112,7 @@ const STYLES = [['base', 'Сукно', null], ['sunset', 'Закат', null], ['
 // Титулы под именем: [id, текст, условие|null]
 const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везунчик', ['yz', 1]], ['yzl', '🌟 Легенда ЕЦЦЫ', ['yz', 25]],
   ['rookie', '🐣 Новичок', ['games', 10]], ['vet', '🎖 Ветеран', ['games', 100]], ['champ', '🏆 Чемпион', ['wins', 50]], ['king', '👑 Король 300', ['s300', 1]],
-  ['loser', '🥔 Неудачник', ['low', 1]], ['botk', '🤖 Гроза ботов', ['hard', 10]], ['soul', '🤝 Душа компании', ['friend', 5]], ['glad', '⚔️ Гладиатор', ['net', 10]],
+  ['loser', '🥔 Неудачник', ['low', 1]], ['botk', '🤖 Гроза ботов', ['hard', 10]], ['mast', '🧠 Укротитель Мастера', ['master', 1]], ['soul', '🤝 Душа компании', ['friend', 5]], ['glad', '⚔️ Гладиатор', ['net', 10]],
   ['iron', '🔥 Железная серия', ['strk', 14]], ['tchamp', '🏆 Чемпион турнира', ['tour', 1]]];
 const needTxt = (c, u = unl()) => `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
 // Колесо удачи даёт тему или кубики на сутки: LS temp = { day, skin, dice }
@@ -192,9 +193,16 @@ const ctx = () => {
 const hasSession = 'audioSession' in navigator;
 const applySession = () => { try { if (hasSession) navigator.audioSession.type = 'auto'; } catch (e) {} };
 applySession();
-function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
-function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t); } catch (e) {} }
-function rattle() { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .55 * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, .5 - i * .12)); }
+// Весь звук идёт через общий регулятор (громкость из настроек) и мягкий ограничитель — ничего не «орёт»
+const VOLS = [0, .35, .6, .9]; // 1 — тихо, 2 — средне, 3 — громко
+let outA = null, outG = null;
+function out(a) {
+  if (outA !== a) { outA = a; const comp = a.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .25; outG = a.createGain(); outG.connect(comp).connect(a.destination); }
+  outG.gain.value = VOLS[cfg.vol] ?? VOLS[2]; return outG;
+}
+function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(out(a)); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
+function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + t); } catch (e) {} }
+function rattle() { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .4 * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, .36 - i * .09)); }
 // Звук разблокируется первым касанием — тогда ЕЦЦЫ соперника или бота тоже слышно
 // Первое касание «разблокирует» звук и подгружает мемы — после этого слышно и чужие реакции
 // iOS считает «жестом» только touchend/click/keydown, поэтому будим звук на всех касаниях.
@@ -252,13 +260,15 @@ function loadFile(f) {
 }
 const loadMeme = i => loadFile(MEME[i][2]);
 let curSrc = null;
-function playFile(f, vol = .9) {
+function playFile(f, vol = .8) {
   if (!cfg.sound || !f) return;
   const a = ctx();
+  const now = Date.now(); if (playFile.last === f && now - playFile.at < 700) return; // один и тот же звук не чаще раза в 0,7 с
+  playFile.last = f; playFile.at = now;
   loadFile(f).then(buf => {
     try { if (curSrc) curSrc.stop(); } catch (e) {}
     const s = a.state === 'closed' ? null : a.createBufferSource(); if (!s) return;
-    const g = a.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g).connect(a.destination); s.start(); curSrc = s;
+    const g = a.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g).connect(out(a)); s.start(); curSrc = s;
   }).catch(e => console.warn('sound', f, e));
 }
 const playMeme = i => { if (MEME[i]) playFile(MEME[i][2]); };
@@ -276,12 +286,25 @@ const crown = n => isBoss(n) ? '👑 ' : '';
 let logoTaps = [];
 document.addEventListener('click', e => {
   const l = e.target.closest('#setup .title .logo'); if (!l) return;
-  const now = Date.now(); logoTaps = logoTaps.filter(t => now - t < 4000).concat(now); sfx.tick();
+  if (e.target.closest('.hat')) { santa(); return; }
+  const now = Date.now(); logoTaps = now - (logoTaps.at || 0) < 5000 ? logoTaps.concat(now) : [now]; logoTaps.at = now; sfx.tick();
   if (logoTaps.length < 10) { l.classList.remove('poke'); void l.offsetWidth; l.classList.add('poke'); return; }
   logoTaps = []; l.classList.add('boom');
   playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); secret('egg');
   setTimeout(() => l.classList.remove('boom'), 2600);
 });
+// Новогодняя пасхалка: тап по шапке на логотипе или по отсчёту — над экраном пролетает Санта на санях, «Хо-хо-хо!» и бубенцы
+function santa() {
+  if (document.querySelector('.santa')) return;
+  const el = document.createElement('div'); el.className = 'santa'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<span class="sl"><i>🦌</i><i>🦌</i><i class="sh">🛷<b>🎅</b></i></span><em>Хо-хо-хо!</em>`;
+  for (let i = 0; i < 14; i++) el.insertAdjacentHTML('beforeend', `<u style="--d:${(i * .12).toFixed(2)}s;--y:${(Math.random() * 30 - 15).toFixed(0)}px">${['✨', '❄️', '⭐'][i % 3]}</u>`);
+  document.body.appendChild(el);
+  playFile('a-santa', .7); vib([40, 60, 40, 60, 40]);
+  setTimeout(() => secret('santa'), 4800); // ачивку показываем, когда Санта улетел
+  setTimeout(() => el.remove(), 5200);
+}
+document.addEventListener('click', e => { if (e.target.closest('#nyPill')) santa(); });
 /* ---------- Новогоднее оформление (как в ЕНТ): гирлянда, шапка на логотипе, снег, отсчёт до Нового года ---------- */
 // Сезон: с 10 декабря по 14 января. Выключается в настройках.
 const nySeason = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 10) || (d.getMonth() === 0 && d.getDate() <= 14);
@@ -329,11 +352,12 @@ function hero() {
     return true;
   };
   // пасхалка: 10 быстрых тапов по кубикам — кубики улетают, сверху падает дождь из кубиков
-  let taps = [];
+  // серия: 10 нажатий подряд, между нажатиями не больше 5 секунд (можно спокойно перебрасывать)
+  let taps = 0, lastTap = 0;
   const egg = () => {
-    const now = Date.now(); taps = taps.filter(t => now - t < 5000).concat(now);
-    if (taps.length < 10) return false;
-    taps = []; busyT = Date.now() + 2800; st.classList.add('fly'); setTimeout(() => st.classList.remove('fly'), 2600);
+    const now = Date.now(); taps = now - lastTap < 5000 ? taps + 1 : 1; lastTap = now;
+    if (taps < 10) return false;
+    taps = 0; busyT = Date.now() + 2800; st.classList.add('fly'); setTimeout(() => st.classList.remove('fly'), 2600);
     playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); secret('egg'); return true;
   };
   st.onclick = () => { if (egg()) return; if (!roll(true)) return; clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); };
@@ -939,7 +963,7 @@ function renderProfile() {
     $('#profH2H').hidden = !list.length;
     $('#profH2Hl').innerHTML = list.map(([id, r]) => { const f = FR.list[id.slice(2)]; return `<div><span>${crown(f ? f.n : pname(sv, id))}${esc(f ? f.n : pname(sv, id, 'Соперник'))}</span><b><em>${r.a}</em> : ${r.b}</b></div>`; }).join('');
   } else $('#profH2H').hidden = true;
-  const LC = { easy: '#3ddc97', normal: '#ffb020', hard: '#ff4d4f' };
+  const LC = { easy: '#3ddc97', normal: '#ffb020', hard: '#ff4d4f', master: '#a66bff' };
   $('#profBots').innerHTML = LEVELS.map(([lv, n]) => `<div><i style="--c:${LC[lv] || 'var(--acc)'}"></i><b>${u[lv] | 0}</b><span>${n.toLowerCase()}</span></div>`).join('');
   renderColl();
   $('#profNote').textContent = LS.get('acct', null) ? 'Всё сохраняется в аккаунте ☁️ — на всех твоих устройствах. Аватарку видят соперники в игре по сети.' : 'Аватарку видят соперники в игре по сети.';
@@ -1431,7 +1455,7 @@ document.addEventListener('focusin', e => { if (e.target.matches('#plist input')
 const BOTN = ['Кубик', 'Фишка', 'Шанс'];
 const botCfg = Object.assign({ lv: 'normal' }, LS.get('botCfg', {}));
 function renderBotForm() {
-  const u = unl(); $('#botHint').textContent = `Побеждай бота — открывай цвета кубиков и темы. Победы: лёгкий ${u.easy}, средний ${u.normal}, сложный ${u.hard}.`;
+  const u = unl(); $('#botHint').textContent = `Побеждай бота — открывай цвета кубиков и темы. Победы: лёгкий ${u.easy}, средний ${u.normal}, сложный ${u.hard}, мастер ${u.master | 0}.`;
   $('#lvSeg').innerHTML = LEVELS.map(([id, n]) => `<button type="button" data-lv="${id}" class="${botCfg.lv === id ? 'on' : ''}">${n}</button>`).join('');
 }
 
@@ -1448,7 +1472,7 @@ function renderTour() { document.querySelectorAll('.tsw').forEach(b => { b.class
 function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button type="button" data-seats="${n}" class="${netSeats === n ? 'on' : ''}">${n}</button>`).join(''); }
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
-  renderPush();
+  renderPush(); document.querySelectorAll('#volSeg [data-vol]').forEach(b => b.classList.toggle('on', +b.dataset.vol === (cfg.vol || 2)));
   document.querySelectorAll('[data-tgi]').forEach(b => b.querySelector('.sw').classList.toggle('on', !cfg[b.dataset.tgi]));
   renderColl();
   const me = ME(), acc = LS.get('acct', null);
@@ -1577,10 +1601,10 @@ navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e
 const DAILY = {
   easy: [['play3', 'Сыграй 3 партии', 3, g => 1], ['ss', 'Собери Малый стрит', 1, g => g.sc.ss > 0 ? 1 : 0], ['fh', 'Собери Фулл-хаус', 1, g => g.sc.fh > 0 ? 1 : 0],
     ['ch25', 'Запиши 25+ в «Шанс»', 1, g => g.sc.ch >= 25 ? 1 : 0], ['s180', 'Набери 180+ очков', 1, g => g.v >= 180 ? 1 : 0], ['k4', 'Собери Каре', 1, g => g.sc.k4 > 0 ? 1 : 0], ['p2', 'Запиши 20+ в «Две пары»', 1, g => g.sc.p2 >= 20 ? 1 : 0]],
-  mid: [['win2', 'Выиграй 2 партии', 2, g => g.win ? 1 : 0], ['botn', 'Победи среднего или сложного бота', 1, g => g.win && (g.bot === 'normal' || g.bot === 'hard') ? 1 : 0],
+  mid: [['win2', 'Выиграй 2 партии', 2, g => g.win ? 1 : 0], ['botn', 'Победи среднего или сложного бота', 1, g => g.win && ['normal', 'hard', 'master'].includes(g.bot) ? 1 : 0],
     ['ls', 'Собери Большой стрит', 1, g => g.sc.ls > 0 ? 1 : 0], ['n6', 'Запиши 24+ в «Шестёрки»', 1, g => g.sc.n6 >= 24 ? 1 : 0], ['bonus', 'Получи бонус за верх', 1, g => bonus(g.sc) ? 1 : 0],
     ['s220', 'Набери 220+ очков', 1, g => g.v >= 220 ? 1 : 0], ['k3x', 'Запиши 15+ в «Тройку»', 1, g => g.sc.k3 >= 15 ? 1 : 0]],
-  hard: [['yz', 'Выбей ЕЦЦЫ', 1, g => g.sc.yz === 50 ? 1 : 0], ['bothard', 'Победи сложного бота', 1, g => g.win && g.bot === 'hard' ? 1 : 0],
+  hard: [['yz', 'Выбей ЕЦЦЫ', 1, g => g.sc.yz === 50 ? 1 : 0], ['bothard', 'Победи сложного бота', 1, g => g.win && (g.bot === 'hard' || g.bot === 'master') ? 1 : 0],
     ['clean', 'Сыграй партию без нулей', 1, g => CATS.every(k => (g.sc[k.id] | 0) > 0) ? 1 : 0], ['s250', 'Набери 250+ очков', 1, g => g.v >= 250 ? 1 : 0]]
 };
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -1713,7 +1737,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm]');
+  const t = e.target.closest('[data-act],[data-vol],[data-tg],[data-tgi],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -1727,6 +1751,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'welSkip') { welName(); welDone(); }
   else if (d.act === 'closeAcc') $('#accOv').classList.remove('show');
   else if (d.act === 'fromMain') openMain();
+  else if (d.act === 'welcome') { $('#setOv').classList.remove('show'); showWelcome(); }
   else if (d.act === 'mainGo') mainGo();
   else if (d.act === 'xfer') makeXfer();
   else if (d.act === 'xferCopy') { navigator.clipboard && navigator.clipboard.writeText($('#xferCode').textContent).then(() => toast('Код скопирован'), () => {}); }
@@ -1740,6 +1765,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tgi) { cfg[d.tgi] = !cfg[d.tgi]; LS.set('cfg', cfg); renderSettings(); if (S) render(); if (d.tgi === 'react') $('#reactBar').hidden = true; if (cfg.sound) sfx.tick(); }
+  else if (d.vol) { cfg.vol = +d.vol; LS.set('cfg', cfg); renderSettings(); if (!cfg.sound) toast('Звук выключен — включи его ниже'); else playFile('r-ding'); }
   else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); if (d.tg === 'ny') applyNY(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
   else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); sfx.tick(); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); sfx.tick(); }
   else if (d.pick != null) {
@@ -1945,7 +1971,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { secret, applyMain, ST, unl, fxText, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
+if (ENV.test && navigator.webdriver) window.__t = { secret, applyMain, ST, unl, showWelcome, fxText, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDailyCard(); });
 // Задания появились позже — засчитываем уже сыгранное на этом устройстве (один раз)
 if (!LS.get('questV', 0)) {
