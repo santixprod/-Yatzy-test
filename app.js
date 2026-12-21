@@ -762,10 +762,11 @@ function openFriendProf(id) {
   $('#fpName').textContent = crown(f.n) + (f.n || 'Игрок');
   $('#fpTtl').textContent = tt ? tt[1] : ''; $('#fpTtl').hidden = !tt;
   $('#fpOn').textContent = f.on ? '🟢 в сети' : 'был(а) ' + seenAgo(f.t);
-  $('#fpInvB').textContent = f.on ? '🎲 Позвать в игру' : '🎲 Позвать (придёт уведомление, если включено)';
+  $('#fpInvB').textContent = '🎲 Позвать в игру';
   $('#fpBody').hidden = !p; $('#fpOld').hidden = !!p;
   if (!$('#fpOv').classList.contains('show')) fpMode = 'all';
-  $('#fpMode').hidden = !p;
+  if (!p || !(p.mm2 || p.mm)) fpMode = 'all';
+  $('#fpMode').hidden = !(p && (p.mm2 || p.mm));
   if (p) $('#fpMode').innerHTML = PM.slice(0, 3).map(([k, n]) => `<button type="button" data-fm="${k}" class="${fpMode === k ? 'on' : ''}">${n}</button>`).join('');
   if (p) {
     const m2 = fpMode !== 'all' ? (p.mm2 ? p.mm2[fpMode] || [0, 0, 0, 0, 0] : p.mm && p.mm[fpMode] ? [p.mm[fpMode][0], p.mm[fpMode][1], p.mm[fpMode][2], p.mm[fpMode][3], p.mm[fpMode][0] ? Math.round(p.mm[fpMode][4] / p.mm[fpMode][0]) : 0] : [0, 0, 0, 0, 0]) : null;
@@ -905,6 +906,15 @@ function renderProfile() {
     + (pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия дней') + c('🎁', collStat(u).join('/'), 'коллекция') : '');
   $('#profMNote').hidden = pm === 'all'; $('#profMNote').textContent = t.g ? 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления' : 'В этом режиме ещё нет партий';
   $('#profBotsL').hidden = $('#profBots').hidden = !(pm === 'all' || pm === 'bot');
+  // по сети — счёт с каждым соперником (партии вдвоём)
+  if (pm === 'net') {
+    const sv = ST(), mine = new Set([me.id, ...Object.keys(sv.p).filter(k => sv.p[k].me)]), rows = {};
+    Object.entries(sv.h).forEach(([k, h]) => { const ids = k.split('|'); if (ids.length !== 2) return; const my = ids.find(x => mine.has(x)), op = ids.find(x => x !== my && x.startsWith('u_')); if (!my || !op) return;
+      const r = rows[op] = rows[op] || { a: 0, b: 0, t: 0 }; r.a += (h.w || {})[my] | 0; r.b += (h.w || {})[op] | 0; r.t = Math.max(r.t, h.t || 0); });
+    const list = Object.entries(rows).sort((x, y) => y[1].t - x[1].t).slice(0, 8);
+    $('#profH2H').hidden = !list.length;
+    $('#profH2Hl').innerHTML = list.map(([id, r]) => { const f = FR.list[id.slice(2)]; return `<div><span>${crown(f ? f.n : pname(sv, id))}${esc(f ? f.n : pname(sv, id, 'Соперник'))}</span><b><em>${r.a}</em> : ${r.b}</b></div>`; }).join('');
+  } else $('#profH2H').hidden = true;
   const LC = { easy: '#3ddc97', normal: '#ffb020', hard: '#ff4d4f' };
   $('#profBots').innerHTML = LEVELS.map(([lv, n]) => `<div><i style="--c:${LC[lv] || 'var(--acc)'}"></i><b>${u[lv] | 0}</b><span>${n.toLowerCase()}</span></div>`).join('');
   renderColl();

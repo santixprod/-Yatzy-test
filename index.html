@@ -391,7 +391,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 .by{font-weight:700;font-size:15px;opacity:.85;margin-top:8px;letter-spacing:.02em}
 .by b{color:var(--acc2)}
 .stage{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,3.4vw,22px);height:clamp(140px,38vw,180px);padding-bottom:24px;--s:clamp(44px,13vw,70px)}
-.stage .bob{cursor:pointer}
+.stage .bob{cursor:pointer}.stage .bob:nth-child(2){margin-bottom:30px}.stage .bob:nth-child(3){margin-bottom:8px}.stage .bob:nth-child(4){margin-bottom:34px}
 .stage.fly .bob{animation:hfly 2.4s cubic-bezier(.3,.6,.4,1) both}.stage.fly .bob:nth-child(2){animation-delay:.08s}.stage.fly .bob:nth-child(3){animation-delay:.16s}.stage.fly .bob:nth-child(4){animation-delay:.24s}.stage.fly .bob:nth-child(5){animation-delay:.32s}
 @keyframes hfly{25%{transform:translateY(-260px) rotate(540deg) scale(.7);opacity:1}45%{transform:translateY(-300px) rotate(720deg) scale(.5);opacity:0}46%{transform:translateY(-60px);opacity:0}100%{transform:none;opacity:1}}
 @keyframes bob{50%{transform:translateY(-10px)}}
@@ -653,6 +653,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="pwin"><div class="ring" id="profRing"><b id="profPct">—</b><small>побед</small></div><div class="pwt"><b id="profG">0</b><span id="profW"></span></div></div>
   <div class="pgrid" id="profStats"></div>
   <p class="note pmn" id="profMNote" hidden></p>
+  <div id="profH2H" hidden><div class="lbl">Счёт с соперниками</div><div class="h2h" id="profH2Hl"></div></div>
   <div class="lbl" id="profBotsL">Победы над ботами</div><div class="pbots" id="profBots"></div>
   <div class="popts"><button class="opt" data-act="decor">🎨 Оформление <span class="go">›</span></button><button class="opt" data-act="quests">📋 Задания <span class="go"><em id="profQ" class="pq"></em>›</span></button></div>
   <button class="opt" data-act="coll" style="margin-top:8px">🎁 Коллекция <span class="go"><em id="profDice"></em> ›</span></button>
@@ -871,9 +872,9 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 .dpick button.on{border-color:var(--acc)}
 .dpick button.lock{opacity:.6}.dpick button.lock i{filter:grayscale(.85)}
 .dpick small{font-size:10px;color:var(--mute);font-weight:700;white-space:nowrap}
-.dpick i{width:36px;height:36px;border-radius:9px;background:var(--d,var(--die));box-shadow:inset 0 0 0 1px rgba(0,0,0,.15),0 2px 0 rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(3,1fr);place-items:center;padding:5px}
-.dpick i b{width:7px;height:7px;border-radius:50%;background:var(--p,var(--pip))}
-.dpick i b:nth-child(1){grid-area:1/1}.dpick i b.c{grid-area:2/2;background:var(--p1,var(--acc))}.dpick i b:nth-child(3){grid-area:3/3}
+.dpick i{width:36px;height:36px;border-radius:9px;background:var(--d,var(--cdie,var(--die)));box-shadow:inset 0 0 0 1px rgba(0,0,0,.15),0 2px 0 rgba(0,0,0,.15);display:grid;grid-template-columns:repeat(3,1fr);place-items:center;padding:5px}
+.dpick i b{width:7px;height:7px;border-radius:50%;background:var(--p,var(--cpip,var(--pip)))}
+.dpick i b:nth-child(1){grid-area:1/1}.dpick i b.c{grid-area:2/2;background:var(--p1,var(--cpip1,var(--acc)))}.dpick i b:nth-child(3){grid-area:3/3}
 .gift{display:block;margin:0 auto 14px;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--good) 18%,var(--panel));border:1px solid var(--good);font-weight:800;cursor:pointer}
 .gift small{display:block;font-size:12px;color:var(--mute)}
 .rtabs{grid-template-columns:repeat(4,1fr)}
@@ -932,19 +933,19 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 .ring{filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--acc) 35%,transparent))}
 
 /* ===== Кубики под каждую тему (классика) и под каждый цвет ===== */
-:root{--pip1:var(--acc)}
-:root[data-skin=snow]{--die:#ffffff;--pip:#1d3fae;--pip1:#ff9d00}
-:root[data-skin=dusk]{--die:#ffe9d6;--pip:#5a2350;--pip1:#ff6fa5}
-:root[data-skin=alp]{--die:#fffdf8;--pip:#2a5d4f;--pip1:#d9481f}
-:root[data-skin=sakura]{--die:#ffeaf2;--pip:#b0174f;--pip1:#ff7eb3}
-:root[data-skin=royal]{--die:#fff4d6;--pip:#14204a;--pip1:#c8961e}
-:root[data-skin=cyber]{--die:#141738;--pip:#00e5ff;--pip1:#ff2bd6}
-:root[data-skin=ocean]{--die:#eafcff;--pip:#0b4a5e;--pip1:#14b8a6}
-:root[data-skin=lavender]{--die:#f3eeff;--pip:#4b37a8;--pip1:#ff9f43}
-:root[data-skin=xmas]{--die:#fffaf2;--pip:#b3202e;--pip1:#1f7a4d}
-:root[data-skin=forest]{--die:#f3ecd8;--pip:#2f5d2a;--pip1:#c0392b}
-:root[data-skin=coffee]{--die:#f3e3cf;--pip:#3b2418;--pip1:#b5651d}
-:root[data-skin=midnight]{--die:#17171d;--pip:#f2f2f7;--pip1:#5e8bff}
+:root{--pip1:var(--acc);--cdie:#fbfaf6;--cpip:#1b1d22;--cpip1:var(--acc)}
+:root[data-skin=snow]{--die:#ffffff;--pip:#1d3fae;--pip1:#ff9d00;--cdie:#ffffff;--cpip:#1d3fae;--cpip1:#ff9d00}
+:root[data-skin=dusk]{--die:#ffe9d6;--pip:#5a2350;--pip1:#ff6fa5;--cdie:#ffe9d6;--cpip:#5a2350;--cpip1:#ff6fa5}
+:root[data-skin=alp]{--die:#fffdf8;--pip:#2a5d4f;--pip1:#d9481f;--cdie:#fffdf8;--cpip:#2a5d4f;--cpip1:#d9481f}
+:root[data-skin=sakura]{--die:#ffeaf2;--pip:#b0174f;--pip1:#ff7eb3;--cdie:#ffeaf2;--cpip:#b0174f;--cpip1:#ff7eb3}
+:root[data-skin=royal]{--die:#fff4d6;--pip:#14204a;--pip1:#c8961e;--cdie:#fff4d6;--cpip:#14204a;--cpip1:#c8961e}
+:root[data-skin=cyber]{--die:#141738;--pip:#00e5ff;--pip1:#ff2bd6;--cdie:#141738;--cpip:#00e5ff;--cpip1:#ff2bd6}
+:root[data-skin=ocean]{--die:#eafcff;--pip:#0b4a5e;--pip1:#14b8a6;--cdie:#eafcff;--cpip:#0b4a5e;--cpip1:#14b8a6}
+:root[data-skin=lavender]{--die:#f3eeff;--pip:#4b37a8;--pip1:#ff9f43;--cdie:#f3eeff;--cpip:#4b37a8;--cpip1:#ff9f43}
+:root[data-skin=xmas]{--die:#fffaf2;--pip:#b3202e;--pip1:#1f7a4d;--cdie:#fffaf2;--cpip:#b3202e;--cpip1:#1f7a4d}
+:root[data-skin=forest]{--die:#f3ecd8;--pip:#2f5d2a;--pip1:#c0392b;--cdie:#f3ecd8;--cpip:#2f5d2a;--cpip1:#c0392b}
+:root[data-skin=coffee]{--die:#f3e3cf;--pip:#3b2418;--pip1:#b5651d;--cdie:#f3e3cf;--cpip:#3b2418;--cpip1:#b5651d}
+:root[data-skin=midnight]{--die:#17171d;--pip:#f2f2f7;--pip1:#5e8bff;--cdie:#17171d;--cpip:#f2f2f7;--cpip1:#5e8bff}
 /* грани: аккуратная фаска и тень по тону кубика */
 .fc{box-shadow:inset 0 0 0 calc(var(--s)*.018) color-mix(in srgb,var(--die) 82%,#000),inset calc(var(--s)*.05) calc(var(--s)*.05) calc(var(--s)*.08) rgba(255,255,255,.55),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.16)}
 :root[data-dtone=dark]:not([data-dfx]) .fc{background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--die) 70%,#fff) 0,var(--die) 55%,color-mix(in srgb,var(--die) 80%,#000) 100%);box-shadow:inset 0 0 0 calc(var(--s)*.018) color-mix(in srgb,var(--die) 60%,#fff),inset calc(var(--s)*.04) calc(var(--s)*.04) calc(var(--s)*.07) rgba(255,255,255,.18),inset calc(var(--s)*-.05) calc(var(--s)*-.05) calc(var(--s)*.1) rgba(0,0,0,.45)}
@@ -962,6 +963,13 @@ img.stk{width:1.15em;height:1.15em;object-fit:contain;display:block;margin:auto;
 :root[data-did=mint] .fc{background:radial-gradient(circle at 32% 28%,#f0fff8 0,#c9f5e4 55%,#9fe3c8 100%)}
 :root[data-did=lemon] .fc{background:radial-gradient(circle at 32% 28%,#fffbe0 0,#fff1a1 55%,#f2d84f 100%)}
 :root[data-did=sky] .fc{background:radial-gradient(circle at 32% 28%,#eef7ff 0,#bfe0ff 55%,#8fc3f5 100%)}
+.h2h{display:grid;gap:6px;margin-bottom:6px}
+.h2h div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:linear-gradient(180deg,var(--card-hi),var(--panel) 60%);border:1px solid var(--line);font-weight:800}
+.h2h span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.h2h b{font:800 17px Unbounded,sans-serif}.h2h b em{font-style:normal;color:var(--acc)}
+/* текст на кнопках: на светлом акценте — тёмный, чтобы читался */
+:root{--on-acc:#fff}
+:root[data-skin=royal]{--on-acc:#14204a}:root[data-skin=cyber]{--on-acc:#07081a}:root[data-skin=ocean]{--on-acc:#062a2a}:root[data-skin=forest]{--on-acc:#14240c}:root[data-skin=dusk]{--on-acc:#3a1a10}
+.btn:not(.ghost):not(.gbtn):not(.start){color:var(--on-acc);text-shadow:none}
 </style>
 <canvas id="confetti"></canvas>
 
