@@ -239,6 +239,52 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .phero[data-ps=sunrise]{background:radial-gradient(70% 60% at 50% 110%,#ffe08a,transparent 70%),linear-gradient(180deg,#2b2a6b,#c0457a 55%,#ff9a55)}
 .phero[data-ps=fireflies]{background:radial-gradient(3px 3px at 15% 30%,#fff7a8 50%,transparent 52%),radial-gradient(4px 4px at 70% 25%,#d7ff7a 50%,transparent 52%),radial-gradient(3px 3px at 40% 70%,#fff7a8 50%,transparent 52%),radial-gradient(2px 2px at 85% 65%,#fff 50%,transparent 52%),radial-gradient(3px 3px at 60% 85%,#d7ff7a 50%,transparent 52%),linear-gradient(160deg,#0c2a1c,#11402b);animation:pff 3s ease-in-out infinite alternate}
 @keyframes pff{to{background-position:6px -8px,-5px 6px,8px -4px,-6px -6px,4px 5px,0 0}}
+
+/* приколы: тряска, надписи, спотыкание кубика */
+body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
+@keyframes quake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px) rotate(.4deg)}30%,50%,70%{transform:translate(-7px,3px) rotate(-.8deg)}40%,60%{transform:translate(7px,-3px) rotate(.8deg)}}
+.fxtxt{position:fixed;left:50%;top:38%;z-index:40;pointer-events:none;font:900 54px/1 Unbounded,sans-serif;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.25),0 0 30px rgba(0,0,0,.35);opacity:0;transform:translate(-50%,-50%) scale(.4);white-space:nowrap}
+.fxtxt.show{animation:fxt 1.4s ease-out forwards}
+.fxtxt.yz{color:#ffd76a;font-size:68px}.fxtxt.almost{color:#7cf0ff}.fxtxt.sad{color:#c9d1dc;font-size:40px}
+@keyframes fxt{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+.fxtxt.sad.show{animation:fxs 1.4s ease-out forwards}
+@keyframes fxs{0%{opacity:0;transform:translate(-50%,-50%)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,0) rotate(6deg)}}
+.cw.wobble{animation:wob 1s ease-in-out}
+@keyframes wob{0%,100%{translate:0 0;rotate:0deg}15%{translate:0 -14px;rotate:-14deg}30%{translate:4px 0;rotate:10deg}45%{translate:-3px -6px;rotate:-7deg}60%{translate:2px 0;rotate:4deg}80%{rotate:-2deg}}
+@media (prefers-reduced-motion:reduce){body.quake #game,.cw.wobble{animation:none}}
+/* секретная ачивка */
+.achpop{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);z-index:45;width:min(92vw,420px);display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;padding:12px 14px;border-radius:20px;color:#fff;
+  background:linear-gradient(135deg,#2b1a5e,#7b2ff7);box-shadow:0 12px 40px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,215,106,.6);transform:translate(-50%,-160%);transition:transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+.achpop.show{transform:translate(-50%,0)}
+.achpop > i{font-style:normal;font-size:36px;width:56px;height:56px;display:grid;place-items:center;border-radius:16px;background:rgba(255,255,255,.14)}
+.achpop small{display:block;font-size:11px;font-weight:900;letter-spacing:.04em;color:#ffd76a;text-transform:uppercase}
+.achpop b{display:block;font:900 18px Unbounded,sans-serif;line-height:1.2}.achpop em{display:block;font-style:normal;font-size:12.5px;opacity:.85;font-weight:700}
+.achpop s{display:block;text-decoration:none;font-size:12px;font-weight:800;margin-top:3px}
+.secg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sec{display:grid;justify-items:center;text-align:center;gap:2px;padding:12px 8px;border-radius:16px;background:var(--panel);border:1px dashed var(--line)}
+.sec i{font-style:normal;font-size:26px}.sec b{font-size:13px}.sec small{font-size:11px;color:var(--mute);font-weight:700;line-height:1.25}
+.sec.on{border:1px solid color-mix(in srgb,#7b2ff7 50%,transparent);background:color-mix(in srgb,#7b2ff7 10%,var(--panel))}
+/* колесо удачи */
+.dwheel{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;padding:10px 12px;margin:0 0 10px;border-radius:18px;background:var(--panel);border:1px solid var(--line);text-align:left;color:var(--ink)}
+.dwheel i{font-style:normal;font-size:26px;width:40px;height:40px;display:grid;place-items:center}.dwheel b{display:block;font-size:15px}.dwheel small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.dwheel em{font-style:normal;font-weight:900;font-size:14px;color:var(--mute)}.dwheel.ready{border-color:var(--acc)}.dwheel.ready em{color:var(--acc)}
+.dwheel.ready i{animation:wspin 3s linear infinite}@keyframes wspin{to{transform:rotate(360deg)}}
+.wheelbox{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:6px auto 14px}
+.wheel{position:absolute;inset:0;border-radius:50%;transition:transform 4.2s cubic-bezier(.12,.75,.12,1);box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 0 0 6px rgba(255,255,255,.85);
+  background:conic-gradient(#ff5f6d 0 45deg,#ffc371 0 90deg,#47e891 0 135deg,#3fa7ff 0 180deg,#b06bff 0 225deg,#ff8fb8 0 270deg,#ffd76a 0 315deg,#2ee6c5 0 360deg)}
+.wheel b{position:absolute;left:50%;top:50%;width:0;height:0;transform:rotate(var(--a))}
+.wheel b span{position:absolute;left:-18px;top:calc(-1 * min(39vw,150px) + 14px);width:36px;text-align:center;font-size:28px}
+.wptr{position:absolute;left:50%;top:-10px;z-index:2;width:0;height:0;transform:translateX(-50%);border:14px solid transparent;border-top:26px solid var(--ink);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.whub{position:absolute;left:50%;top:50%;width:58px;height:58px;transform:translate(-50%,-50%);border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:28px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.wres{min-height:48px;text-align:center;font-size:15px;font-weight:700;margin-bottom:12px;line-height:1.4}.wres .note{font-size:13px}
+.wres.pop{animation:up .3s}
+
+/* вкладки коллекции: все 5 видны сразу */
+#collOv .ctabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;gap:3px}
+#collOv .ctabs button{display:grid;justify-items:center;gap:1px;padding:6px 2px;min-height:58px;min-width:0;font-size:11px;line-height:1.15}
+#collOv .ctabs button i{font-style:normal;font-size:19px}
+#collOv .ctabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#collOv .ctabs button em{margin:0;font-size:10px}
 </style>
 </head>
 <body>
@@ -488,14 +534,15 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="lbl">Игра</div>
   <div class="grp">
     <button class="opt" data-tg="hints"><span>Подсказывать очки<small>Показывать в бланке, сколько даст каждая клетка</small></span><span class="sw"></span></button>
+    <button class="opt" data-tg="fx"><span>Приколы при бросках<small>Тряска на ЕЦЦЫ, «Почти!», грустный тромбон</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="tips"><span>Подсказки по ходу игры<small>«Тапни кубики, чтобы оставить» и т. п.</small></span><span class="sw"></span></button>
   </div>
-  <div class="lbl">Звук и вибрация</div>
+  <div class="lbl">Звук и реакции</div>
   <div class="grp">
-    <button class="opt" data-tg="sound">Звук <span class="sw"></span></button>
-    <button class="opt" data-tg="sndReact">Звуки реакций соперников <span class="sw"></span></button>
-    <button class="opt" data-tg="loud" id="loudOpt">Звук в беззвучном режиме iPhone <span class="sw"></span></button>
-    <button class="opt" data-tg="vibro">Вибрация <span class="sw"></span></button>
+    <button class="opt" data-tgi="sound"><span>🔇 Беззвучный режим<small>Выключить все звуки в игре</small></span><span class="sw"></span></button>
+    <button class="opt" data-tg="vibro"><span>📳 Вибрация</span><span class="sw"></span></button>
+    <button class="opt" data-tgi="sndReact"><span>🔕 Без звуков реакций<small>Реакции соперников видно, но не слышно</small></span><span class="sw"></span></button>
+    <button class="opt" data-tgi="react"><span>🙅 Отключить реакции<small>Не показывать реакции соперников и убрать кнопку 😊</small></span><span class="sw"></span></button>
   </div>
   <div class="lbl">Реакции в игре по сети <em id="emoCnt"></em></div>
   <div class="emos" id="emoPick"></div>
@@ -616,12 +663,22 @@ details ul{padding-left:18px;margin:10px 0 0}
   <h2>Задания дня</h2>
   <p class="note" id="dayLeft" style="margin:-6px 2px 12px;text-align:left"></p>
   <div class="dstreak" id="dayStreak"></div>
+  <button type="button" class="dwheel" id="dayWheel" data-act="wheel"></button>
   <div class="qlist" id="dayList"></div>
   <div class="lbl">Награды за серию и задания</div>
   <div class="qrw" id="dayRw"></div>
   <p class="note">Задания одинаковые у всех и меняются в полночь. Засчитываются твои партии в любом режиме.</p>
   <button class="btn" data-act="closeDay" style="margin-top:12px">Готово</button>
 </div></div>
+<div class="ov" id="wheelOv"><div class="sheet">
+  <h2>Колесо удачи</h2>
+  <div class="wheelbox"><div class="wptr"></div><div class="wheel" id="wheel"></div><div class="whub">🎲</div></div>
+  <div class="wres" id="wheelRes"></div>
+  <button class="btn" type="button" id="wheelBtn" data-act="spin">Крутить!</button>
+  <button class="btn ghost" type="button" data-act="closeWheel" style="margin-top:8px">Готово</button>
+</div></div>
+<div class="achpop" id="achPop" aria-live="polite"></div>
+<div class="fxtxt" id="fxTxt" aria-hidden="true"></div>
 <div class="invbar" id="invBar" hidden></div>
 <div class="ov" id="recOv"><div class="sheet">
   <h2>Рекорды</h2>

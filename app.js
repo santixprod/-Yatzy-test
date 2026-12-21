@@ -37,7 +37,7 @@ const emoHtml = e => e.startsWith('img:') ? `<img class="stk" src="stickers/${e.
 const emoName = e => e.startsWith('img:') ? 'стикер' : e;
 const EMO_MAX = 10;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none' }, LS.get('cfg', {}));
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none', fx: true, react: true }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i] && !EMO[i].startsWith('img:')).slice(0, EMO_MAX); // стикеры — в своей вкладке if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
@@ -79,7 +79,21 @@ const unl = () => {
 const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', net: 'Победи соперника по сети', friend: 'Добавь друзей',
   games: 'Сыграй партий', wins: 'Выиграй партий', yz: 'Выбей ЕЦЦЫ', s200: 'Набери 200+ очков', s250: 'Набери 250+ очков', s300: 'Набери 300+ очков',
   low: 'Набери меньше 100 очков', bonus: 'Получи бонус +50 за верх', clean: 'Партия без единого вычеркнутого (0)',
-  dly: 'Выполни заданий дня', strk: 'Серия дней со всеми заданиями дня' };
+  dly: 'Выполни заданий дня', strk: 'Серия дней со всеми заданиями дня', jack: 'Выиграй джекпот в колесе удачи' };
+// Секретные мем-ачивки: [id, иконка, название, как получить (видно после открытия), звук]
+const SECRET = [
+  ['first', '⚡', 'С первого броска', 'ЕЦЦЫ с первого же броска', 'r-wow'],
+  ['miracle', '🧙', 'Чудо', 'ЕЦЦЫ на последнем, третьем броске', 'r-fanfare'],
+  ['devil', '😈', 'Дьявольская удача', 'ЕЦЦЫ из шестёрок', 'r-drums'],
+  ['ones', '☝️', 'Единички', 'ЕЦЦЫ из единиц', 'r-ding'],
+  ['cheap', '🪙', 'Шанс за копейки', 'Записать в «Шанс» 10 или меньше', 'r-crickets'],
+  ['clown', '🤡', 'Цирк уехал', 'Пять и больше нулей за одну партию', 'r-horn'],
+  ['cursed', '🧿', 'Проклятый', 'Три партии подряд без ЕЦЦЫ (ноль в ЕЦЦЫ)', 'r-boo'],
+  ['shame', '🙈', 'Позор', 'Проиграть лёгкому боту', 'r-trombone'],
+  ['photo', '📸', 'Фотофиниш', 'Победить с разницей 1–2 очка', 'r-applause'],
+  ['night', '🦉', 'Ночная сова', 'Доиграть партию с 2 до 5 ночи', 'r-tick'],
+];
+SECRET.forEach(([id]) => { NEED['m_' + id] = 'Секретная ачивка — найди сам 🤫'; });
 // Задания: счётчик → иконка и название (ступени берутся из наград ниже)
 const QUEST = { games: ['🎮', 'Ветеран'], wins: ['🏆', 'Победитель'], yz: ['🎲', 'Охотник за ЕЦЦЫ'], s200: ['💯', '200+ очков'], s250: ['🔥', '250+ очков'], s300: ['👑', '300+ очков'],
   bonus: ['📐', 'Бонус за верх'], clean: ['✨', 'Без нулей'], low: ['🥔', 'Неудачник'], easy: ['🟢', 'Лёгкий бот'], normal: ['🟡', 'Средний бот'], hard: ['🔴', 'Сложный бот'], net: ['⚔️', 'Победы по сети'], friend: ['🤝', 'Друзья'], dly: ['📅', 'Задания дня'], strk: ['🔥', 'Серия дней'] };
@@ -95,9 +109,15 @@ const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везу�
   ['t200', '💯 Двухсотник', ['s200', 10]], ['sniper', '🔥 Снайпер', ['s250', 5]], ['king', '👑 Король 300', ['s300', 1]],
   ['loser', '🥔 Неудачник', ['low', 1]], ['loser5', '🤡 Неудачник со стажем', ['low', 5]], ['exc', '📐 Отличник', ['bonus', 5]], ['clean', '✨ Чистюля', ['clean', 1]],
   ['botk', '🤖 Гроза ботов', ['hard', 10]], ['soul', '🤝 Душа компании', ['friend', 5]], ['glad', '⚔️ Гладиатор', ['net', 10]],
+  ['jack', '🎰 Счастливчик', ['jack', 1]],
+  ['m_first', '⚡ С первого броска', ['m_first', 1]], ['m_miracle', '🧙 Чудотворец', ['m_miracle', 1]], ['m_devil', '😈 Дьявол', ['m_devil', 1]], ['m_ones', '☝️ Единоличник', ['m_ones', 1]],
+  ['m_cheap', '🪙 Копеечник', ['m_cheap', 1]], ['m_clown', '🤡 Клоун', ['m_clown', 1]], ['m_cursed', '🧿 Проклятый', ['m_cursed', 1]], ['m_shame', '🙈 Позорище', ['m_shame', 1]],
+  ['m_photo', '📸 Фотофиниш', ['m_photo', 1]], ['m_night', '🦉 Сова', ['m_night', 1]],
   ['daily', '📅 Каждый день', ['strk', 3]], ['iron', '🔥 Железная серия', ['strk', 14]], ['worker', '📋 Трудяга', ['dly', 30]]];
 const needTxt = (c, u = unl()) => `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
-const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1];
+// Колесо удачи даёт тему или кубики на сутки: LS temp = { day, skin, dice }
+const tempOpen = (kind, id) => { const t = LS.get('temp', {}); return t.day === dayKey() && t[kind] === id; };
+const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1] || tempOpen('skin', k[0]);
 // Всё, что открывается достижениями: кубики, темы, анимированные реакции.
 // Анимированные реакции: [id, название, иконка, условие|null, эффект]
 // эффект: t — тип (rain падают, rise всплывают, burst разлетаются, fire салют, drop — одна большая), p — частицы, x — крупная надпись
@@ -129,7 +149,7 @@ function gainAll(ch) {
   LS.set('unlock', o); const u = unl();
   return REWARDS().filter(x => !before.has(x.kind + ':' + x.id) && (u[x.c[0]] | 0) >= x.c[1]);
 }
-const isOpen = (d, u = unl()) => !d[2] || (u[d[2][0]] | 0) >= d[2][1];
+const isOpen = (d, u = unl()) => !d[2] || (u[d[2][0]] | 0) >= d[2][1] || tempOpen('dice', d[0]);
 function applyDice() {
   let d = DICE.find(x => x[0] === cfg.dice);
   if (!d || !isOpen(d)) d = DICE[0];
@@ -159,7 +179,7 @@ const ctx = () => {
 };
 // На iPhone: звук даже при беззвучном переключателе (по желанию, в настройках)
 const hasSession = 'audioSession' in navigator;
-const applySession = () => { try { if (hasSession) navigator.audioSession.type = cfg.loud ? 'playback' : 'auto'; } catch (e) {} };
+const applySession = () => { try { if (hasSession) navigator.audioSession.type = 'auto'; } catch (e) {} };
 applySession();
 function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
 function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + t); } catch (e) {} }
@@ -255,6 +275,7 @@ const loadNet = async () => { if (net) return net; const { firebaseConfig } = aw
 const fresh = (players, mode, room) => ({ mode, room, v: 1, started: mode !== 'net' || players.every(Boolean), players, sc: players.map(() => ({})), dice: [1, 2, 3, 4, 5], held: [0, 0, 0, 0, 0], rolls: 0, cur: 0, rollId: 0, over: false, gid: Date.now(), first: 0 });
 const ready = () => S && (S.mode !== 'net' || !!S.started) && S.players.length >= 2 && S.players.every(Boolean);
 const isBot = i => !!(S && S.mode === 'local' && S.players[i] && S.players[i].bot);
+const meAt = i => { const p = S && S.players[i]; return !!p && (S.mode === 'net' ? p.id === NET.uid : !p.bot && p.id === ME().id); };
 const hasBots = () => !!(S && S.players.some(p => p && p.bot));
 const myTurn = () => S && !S.over && ready() && (S.mode === 'local' ? !isBot(S.cur) : S.players[S.cur].id === NET.uid);
 const bump = () => { S.v++; };
@@ -325,7 +346,7 @@ function renderDice() {
   if (isNet && NET.code && !NET.online) peer = 'Нет связи, переподключаемся…';
   else if (isNet && ready() && NET.presLoaded && !S.over) { const q = S.players[S.cur]; if (q.id !== NET.uid && !NET.pres[q.id]) peer = q.name + ' не в сети, ждём…'; else if (!NET.peerOn) peer = 'Соперники отключились, ждём…'; }
   $('#peerBox').hidden = !peer; $('#peerBox').textContent = peer;
-  $('#reactBtn').classList.toggle('react', isNet && !!ready());
+  $('#reactBtn').classList.toggle('react', isNet && !!ready() && cfg.react);
   $('#chatBtn').classList.toggle('show', isNet && !!NET.code);
   if (!(isNet && ready())) $('#reactBar').hidden = true;
   const b = $('#rollBtn'); b.disabled = !myTurn() || S.rolls >= 3 || animating;
@@ -376,14 +397,32 @@ function animateRoll() {
   clearTimeout(animateRoll.t);
   animateRoll.t = setTimeout(() => {
     animating = false; render();
+    rollFx();
     if (cnt(S.dice).includes(5)) {
       const p = S.players[S.cur];
+      if (meAt(S.cur)) setTimeout(() => { if (S.rolls === 1) secret('first'); else if (S.rolls === 3) secret('miracle'); if (S.dice[0] === 6) secret('devil'); if (S.dice[0] === 1) secret('ones'); }, 1600);
       // у всех: и у того, кто бросил, и у соперника по сети, и когда выбросил бот
       toast(myTurn() && (S.mode === 'net' || S.players.length === 2 && !hasBots()) ? 'ЕЦЦЫ! Пять одинаковых' : 'ЕЦЦЫ у ' + p.name + '!');
       sfx.yatzy(); burst();
     }
     botKick();
   }, 1000);
+}
+// Приколы при бросках: тряска на ЕЦЦЫ, «Почти!» на четырёх одинаковых, тромбон на пустом третьем броске, «спотыкание» кубика
+function fxText(t, cls = '') { const el = $('#fxTxt'); el.textContent = t; el.className = 'fxtxt ' + cls; void el.offsetWidth; el.classList.add('show'); clearTimeout(fxText.t); fxText.t = setTimeout(() => el.classList.remove('show'), 1400); }
+function rollFx() {
+  if (!cfg.fx || !S) return;
+  const c = cnt(S.dice), mx = Math.max(...c), uniq = c.filter(x => x).length;
+  const straight = [1, 2, 3, 4, 5].every(n => c[n] === 1) || [2, 3, 4, 5, 6].every(n => c[n] === 1);
+  if (mx === 5) {
+    document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake');
+    setTimeout(() => document.body.classList.remove('quake'), 900); fxText('ЕЦЦЫ!', 'yz'); vib([80, 40, 120, 40, 200]);
+  } else if (mx === 4) { fxText('ПОЧТИ!', 'almost'); playFile('r-wow', .5); }
+  else if (S.rolls === 3 && uniq === 5 && !straight) { fxText('Пусто…', 'sad'); playFile('r-trombone', .55); }
+  else if (Math.random() < .07) {
+    const free = [...$('#dice').children].filter((x, i) => !S.held[i]); const d = free[Math.floor(Math.random() * free.length)];
+    if (d) { d.classList.remove('wobble'); void d.offsetWidth; d.classList.add('wobble'); setTimeout(() => d.classList.remove('wobble'), 1000); }
+  }
 }
 function syncDice() { if (!diceBuilt) return; [...$('#dice').children].forEach((c, i) => setCube(c, S.dice[i], false)); }
 function toggleHold(i) {
@@ -400,6 +439,7 @@ function commitPick(k) {
   if (S.mode === 'local') hist.push(JSON.stringify(S));
   const hadBonus = bonus(S.sc[S.cur]), who = S.cur;
   S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero();
+  if (k === 'ch' && pts <= 10 && meAt(who)) setTimeout(() => secret('cheap'), 500);
   if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
   S.rolls = 0; S.held = [0, 0, 0, 0, 0];
   if (S.sc.every(x => filled(x) === 15)) S.over = true; else S.cur = (S.cur + 1) % S.players.length;
@@ -500,6 +540,12 @@ function finish() {
       ch.games = one; if (mi === w) ch.wins = one; if (sc.yz === 50) ch.yz = one;
       if (v >= 200) ch.s200 = one; if (v >= 250) ch.s250 = one; if (v >= 300) ch.s300 = one; if (v < 100) ch.low = one;
       if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
+      const lst = []; if (CATS.filter(c => sc[c.id] === 0).length >= 5) lst.push('clown');
+      const z = sc.yz === 0 ? LS.get('yz0', 0) + 1 : 0; LS.set('yz0', z); if (z >= 3) lst.push('cursed');
+      if (bot && bot.bot === 'easy' && w >= 0 && S.players[w].bot) lst.push('shame');
+      if (mi === w && t.length > 1 && v - Math.max(...t.filter((x, j) => j !== mi)) <= 2) lst.push('photo');
+      const hr = new Date().getHours(); if (hr >= 2 && hr < 5) lst.push('night');
+      lst.forEach((id, j) => setTimeout(() => secret(id), 2600 + j * 3800));
       finish.day = dailyGame({ v, sc, win: mi === w, bot: bot ? bot.bot : null, net: S.mode === 'net' });
       if (finish.day.done.length) ch.dly = { add: finish.day.done.length };
       if (finish.day.streak) ch.strk = { set: finish.day.streak };
@@ -957,6 +1003,7 @@ function onReact(r) {
   if (!NET.reactSeen) { NET.reactSeen = true; NET.lastReact = r && r.t || 0; return; }
   if (!r || r.by === NET.uid || r.t === NET.lastReact) return;
   NET.lastReact = r.t;
+  if (!cfg.react) return; // реакции отключены в настройках
   if (r.k === 's') { if (SND[r.e]) { flyEmoji(SND[r.e][0], false, r.by); if (cfg.sndReact) playSnd(r.e); } }
   else if (r.k === 'm') { if (MEME[r.e]) { flyEmoji(MEME[r.e][0], false, r.by); if (cfg.sndReact) playMeme(r.e); } }
   else if (r.k === 'a') { if (ANIM[r.e]) playAnim(r.e, r.by); }
@@ -1177,12 +1224,12 @@ function renderSetup() {
 function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button type="button" data-seats="${n}" class="${netSeats === n ? 'on' : ''}">${n}</button>`).join(''); }
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
+  document.querySelectorAll('[data-tgi]').forEach(b => b.querySelector('.sw').classList.toggle('on', !cfg[b.dataset.tgi]));
   renderColl();
   const me = ME(), acc = LS.get('acct', null);
   $('#setAv').innerHTML = avHtml(me.av, me.name, 'bav'); $('#setName').textContent = me.name;
   $('#setAcc').textContent = acc ? '☁️ ' + acc.email : 'Войди, чтобы играть с одного аккаунта на всех устройствах';
   $('#setAcc').classList.toggle('on', !!acc);
-  $('#loudOpt').hidden = !hasSession;
   $('#menuBtn').style.display = $('#game').style.display === 'block' ? 'block' : 'none';
   $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
@@ -1190,6 +1237,62 @@ function renderSettings() {
 /* ---------- коллекция: кубики, темы, анимации ---------- */
 let collTab = 'dice';
 let collSel = null; // [вид, id] закрытого предмета — показываем, как открыть
+/* ---------- секретные мем-ачивки ---------- */
+const secQ = [];
+function secret(id) {
+  const x = SECRET.find(a => a[0] === id); if (!x || (unl()['m_' + id] | 0) || secQ.includes(id)) return;
+  gain('m_' + id, { set: 1 }); secQ.push(id); if (secQ.length === 1) secShow();
+}
+function secShow() {
+  const id = secQ[0]; if (!id) return;
+  const x = SECRET.find(a => a[0] === id), t = TITLES.find(a => a[0] === 'm_' + id), el = $('#achPop');
+  el.innerHTML = `<i>${x[1]}</i><span><small>🤫 Секретная ачивка!</small><b>${esc(x[2])}</b><em>${esc(x[3])}</em>${t ? `<s>🎁 Титул «${esc(t[1])}»</s>` : ''}</span>`;
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); playFile(x[4], .8); vib([40, 30, 80]);
+  clearTimeout(secShow.t); secShow.t = setTimeout(() => { el.classList.remove('show'); secQ.shift(); setTimeout(secShow, 400); }, 3400);
+}
+
+/* ---------- колесо удачи: раз в день ---------- */
+// [id, иконка, название, вес]
+const WHEEL = [['skip', '✅', 'Пропуск задания', 14], ['theme', '🎨', 'Тема на сутки', 14], ['empty', '🥲', 'Пустышка', 14], ['dice', '🎲', 'Кубики на сутки', 14],
+  ['freeze', '🧊', 'Заморозка серии', 12], ['empty2', '🙈', 'Пустышка', 14], ['jack', '🎰', 'Джекпот', 4], ['fun', '🎉', 'Салют', 14]];
+const WJOKE = ['Кубики сказали «нет» 🎲', 'Повезёт в другой раз 🥲', 'Тут могла быть ваша реклама', 'Зато ты красивый 😎', 'Колесо в отпуске, приходи завтра', 'Мимо! Но было близко… нет, не было'];
+let wheelRot = 0, wheelBusy = false;
+function renderWheel() {
+  const w = LS.get('wheel', {}), today = w.day === dayKey();
+  $('#wheel').innerHTML = WHEEL.map((x, i) => `<b style="--a:${i * 45 + 22.5}deg"><span>${x[1]}</span></b>`).join('');
+  $('#wheelBtn').disabled = today || wheelBusy; $('#wheelBtn').textContent = today ? 'Завтра снова 🌙' : 'Крутить!';
+  if (today && !wheelBusy) $('#wheelRes').innerHTML = w.txt || '';
+  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Раз в день — бесплатно. Призы: пропуск задания дня, тема или кубики на сутки, заморозка серии и джекпот 🎰</span>';
+}
+function openWheel() { renderWheel(); $('#wheelOv').classList.add('show'); }
+function wheelPrize(id) {
+  const k = dayKey(), lockedSkins = SKINS.filter(x => !skinOpen(x)), lockedDice = DICE.filter(x => !isOpen(x));
+  if (id === 'skip') { const t = dailySkip(); if (t) { renderDailyCard(); return `✅ Засчитано задание дня: <b>${esc(t)}</b>`; } id = 'freeze'; }
+  if (id === 'theme' && lockedSkins.length) { const x = lockedSkins[Math.floor(Math.random() * lockedSkins.length)]; LS.set('temp', Object.assign({}, LS.get('temp', {}).day === k ? LS.get('temp', {}) : {}, { day: k, skin: x[0] })); cfg.skin = x[0]; LS.set('cfg', cfg); applySkin(); return `🎨 Тема <b>«${esc(x[1])}»</b> — твоя до полуночи!`; }
+  if (id === 'dice' && lockedDice.length) { const x = lockedDice[Math.floor(Math.random() * lockedDice.length)]; LS.set('temp', Object.assign({}, LS.get('temp', {}).day === k ? LS.get('temp', {}) : {}, { day: k, dice: x[0] })); cfg.dice = x[0]; LS.set('cfg', cfg); applyDice(); return `🎲 Кубики <b>«${esc(x[1])}»</b> — твои до полуночи!`; }
+  if (id === 'theme' || id === 'dice' || id === 'freeze') { const f = Math.min(3, LS.get('freeze', 0) + 1); LS.set('freeze', f); return `🧊 <b>Заморозка серии</b>: если пропустишь день, серия не сгорит (в запасе: ${f})`; }
+  if (id === 'jack') { const g = gain('jack', { add: 1 }); setTimeout(() => playAnim(ANIM.findIndex(a => a[0] === 'cash')), 300); return `🎰 <b>ДЖЕКПОТ!</b> ${g.length ? 'Титул «🎰 Счастливчик» твой!' : 'Ты снова сорвал куш!'}`; }
+  if (id === 'fun') { setTimeout(() => playAnim(0), 200); return '🎉 <b>Салют в твою честь!</b> Просто потому что ты молодец'; }
+  return '🥲 ' + esc(WJOKE[Math.floor(Math.random() * WJOKE.length)]);
+}
+function spinWheel() {
+  if (wheelBusy || LS.get('wheel', {}).day === dayKey()) return;
+  cfg.sound && ctx();
+  let r = Math.random() * WHEEL.reduce((a, x) => a + x[3], 0), i = 0; while ((r -= WHEEL[i][3]) > 0) i++;
+  wheelBusy = true; LS.set('wheel', { day: dayKey(), id: WHEEL[i][0] });
+  const target = 360 - (i * 45 + 22.5) + (Math.random() * 24 - 12); // сегмент i — под стрелкой сверху
+  wheelRot += 360 * 5 + ((target - wheelRot) % 360 + 360) % 360;
+  $('#wheel').style.transform = `rotate(${wheelRot}deg)`; $('#wheelBtn').disabled = true; $('#wheelRes').innerHTML = '<span class="note">Крутится…</span>';
+  let n = 0; const tk = setInterval(() => { if (++n > 24) clearInterval(tk); else sfx.tick(); }, 60 + n * 6);
+  setTimeout(() => {
+    clearInterval(tk); wheelBusy = false;
+    const txt = wheelPrize(WHEEL[i][0]); LS.set('wheel', { day: dayKey(), id: WHEEL[i][0], txt });
+    renderWheel(); $('#wheelRes').innerHTML = txt; $('#wheelRes').classList.remove('pop'); void $('#wheelRes').offsetWidth; $('#wheelRes').classList.add('pop');
+    WHEEL[i][0].startsWith('empty') ? playFile('r-trombone', .6) : playFile(WHEEL[i][0] === 'jack' ? 'a-cash' : 'r-fanfare', .7);
+    renderDailyCard(); if ($('#dayOv').classList.contains('show')) renderDaily(); if ($('#collOv').classList.contains('show')) renderColl();
+  }, 4300);
+}
+
 /* ---------- задания дня ---------- */
 // [id, текст, сколько раз, засчитать(g) → сколько добавить]; g = { v: очки, sc: моя таблица, win, bot: уровень|null, net }
 const DAILY = {
@@ -1216,7 +1319,8 @@ function dayState() {
   return d && d.day === k ? d : { day: k, p: {} };
 }
 // Серия: сколько дней подряд выполнены все задания (сегодня или до вчера включительно)
-function streakNow() { const s = LS.get('streak', { n: 0, last: '' }), k = dayKey(); return s.last === k || s.last === prevDay(k) ? s.n : 0; }
+// 🧊 заморозка (из колеса удачи) спасает серию, если пропущен один день
+function streakNow() { const s = LS.get('streak', { n: 0, last: '' }), k = dayKey(); return s.last === k || s.last === prevDay(k) || (s.last === prevDay(prevDay(k)) && LS.get('freeze', 0) > 0) ? s.n : 0; }
 function dailyGame(g) {
   const d = dayState(), tasks = dayTasks(d.day), done = [];
   tasks.forEach(([id, txt, n, f]) => { const was = d.p[id] | 0; if (was >= n) return; d.p[id] = Math.min(n, was + f(g)); if (d.p[id] >= n) done.push(txt); });
@@ -1224,15 +1328,30 @@ function dailyGame(g) {
   let streak = 0;
   if (done.length && tasks.every(([id, , n]) => (d.p[id] | 0) >= n)) {
     const s = LS.get('streak', { n: 0, last: '' });
-    if (s.last !== d.day) { s.n = s.last === prevDay(d.day) ? s.n + 1 : 1; s.last = d.day; LS.set('streak', s); }
+    if (s.last !== d.day) {
+      const fz = LS.get('freeze', 0);
+      if (s.last === prevDay(d.day)) s.n++;
+      else if (s.last === prevDay(prevDay(d.day)) && fz > 0) { s.n++; LS.set('freeze', fz - 1); setTimeout(() => toast('🧊 Заморозка спасла серию!'), 1500); }
+      else s.n = 1;
+      s.last = d.day; LS.set('streak', s);
+    }
     streak = s.n;
   }
   return { done, streak, gid: S && S.gid };
 }
+// Засчитать задание целиком (приз колеса «Пропуск задания»). Возвращает текст задания или null.
+function dailySkip() {
+  const d = dayState(), t = dayTasks(d.day).slice().reverse().find(([id, , n]) => (d.p[id] | 0) < n); if (!t) return null;
+  d.p[t[0]] = t[2]; LS.set('daily', d);
+  const all = dayTasks(d.day).every(([id, , n]) => (d.p[id] | 0) >= n), ch = { dly: { add: 1 } };
+  if (all) { const s = LS.get('streak', { n: 0, last: '' }); if (s.last !== d.day) { s.n = s.last === prevDay(d.day) || (s.last === prevDay(prevDay(d.day)) && LS.get('freeze', 0) > 0 && (LS.set('freeze', LS.get('freeze', 0) - 1), 1)) ? s.n + 1 : 1; s.last = d.day; LS.set('streak', s); } ch.strk = { set: s.n }; }
+  const g = gainAll(ch); if (g.length) setTimeout(() => toast('🎁 Открыто: ' + g.map(x => x.name).join(', ')), 2500);
+  return t[1];
+}
 function renderDailyCard() {
   const d = dayState(), t = dayTasks(d.day), ok = t.filter(([id, , n]) => (d.p[id] | 0) >= n).length, sn = streakNow();
   $('#dDots').innerHTML = t.map(([id, , n]) => `<i class="${(d.p[id] | 0) >= n ? 'ok' : ''}"></i>`).join('');
-  $('#dSub').textContent = (ok === 3 ? 'Все выполнены — приходи завтра' : ok + ' из 3 выполнено') + (sn ? ` · 🔥 ${sn} ${plural(sn, 'день', 'дня', 'дней')}` : '');
+  $('#dSub').textContent = (LS.get('wheel', {}).day !== dayKey() ? '🎡 Крути колесо! · ' : '') + (ok === 3 ? 'Все выполнены — приходи завтра' : ok + ' из 3 выполнено') + (sn ? ` · 🔥 ${sn} ${plural(sn, 'день', 'дня', 'дней')}` : '');
   $('#dCard').classList.toggle('all', ok === 3);
 }
 function renderDaily() {
@@ -1242,6 +1361,9 @@ function renderDaily() {
   $('#dayList').innerHTML = t.map((x, j) => { const [id, txt, n] = x, i = DAILY.hard.includes(x) ? 2 : DAILY.mid.includes(x) ? 1 : 0, v = Math.min(n, d.p[id] | 0), ok = v >= n;
     return `<div class="qst${ok ? ' done' : ''}"><i>${ok ? '✅' : ['🟢', '🟡', '🔴'][i]}</i><span><b>${esc(txt)}</b><small>${ok ? 'Выполнено' : n > 1 ? `${v} из ${n}` : ['Лёгкое', 'Среднее', 'Сложное'][i]}</small>${n > 1 && !ok ? `<em style="--w:${v / n * 100}%"></em>` : ''}</span></div>`; }).join('');
   const all = t.every(([id, , n]) => (d.p[id] | 0) >= n);
+  const wt = LS.get('wheel', {}).day === dayKey(), fz = LS.get('freeze', 0);
+  $('#dayWheel').innerHTML = `<i>🎡</i><span><b>Колесо удачи</b><small>${wt ? 'Сегодня уже крутил — приходи завтра' : 'Бесплатная попытка на сегодня!'}${fz ? ` · 🧊 заморозок: ${fz}` : ''}</small></span><em>${wt ? '✓' : 'Крутить ›'}</em>`;
+  $('#dayWheel').classList.toggle('ready', !wt);
   $('#dayStreak').innerHTML = `<b>🔥 ${sn}</b><span>${sn ? plural(sn, 'день', 'дня', 'дней') + ' подряд' : 'Серия ещё не начата'}<small>${all ? 'Сегодня всё выполнено — серия продлена!' : 'Выполни все 3 задания, чтобы ' + (sn ? 'продлить серию' : 'начать серию')}</small></span>`;
   const rw = REWARDS().filter(r => r.c[0] === 'strk' || r.c[0] === 'dly').sort((a, b) => (a.c[0] === b.c[0] ? 0 : a.c[0] === 'strk' ? -1 : 1) || a.c[1] - b.c[1]);
   $('#dayRw').innerHTML = rw.map(r => { const ok = (u[r.c[0]] | 0) >= r.c[1]; return `<s class="${ok ? 'ok' : ''}">${ok ? '✓' : r.c[0] === 'strk' ? '🔥' + r.c[1] : '📅' + r.c[1]} · ${esc(r.name)}</s>`; }).join('');
@@ -1274,9 +1396,9 @@ function renderColl() {
   const u = unl(), sortOpen = (arr, op) => arr.filter(op).concat(arr.filter(x => !op(x)));
   const dOn = d => cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
   $('#dicePick').innerHTML = sortOpen(DICE, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
-    return `<button type="button" data-dice="${d[0]}" class="${on ? 'on' : ''}${op ? '' : ' lock'}"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
+    return `<button type="button" data-dice="${d[0]}" class="${on ? 'on' : ''}${op ? '' : ' lock'}"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}${op ? (tempOpen('dice', d[0]) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
   $('#skins').innerHTML = sortOpen(SKINS, k => skinOpen(k, u)).map(k => { const [id, n, c] = k, op = skinOpen(k, u);
-    return `<button data-skin="${id}" class="${cfg.skin === id && op ? 'on' : ''}${op ? '' : ' lock'}"><i style="background:${c}"></i>${n}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
+    return `<button data-skin="${id}" class="${cfg.skin === id && op ? 'on' : ''}${op ? '' : ' lock'}"><i style="background:${c}"></i>${n}${op ? (tempOpen('skin', id) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
   $('#animPick').innerHTML = sortOpen(ANIM.map((a, i) => [a, i]), ([a]) => animOpen(a, u)).map(([a, i]) => { const op = animOpen(a, u);
     return `<button type="button" data-apv="${i}" class="${op ? '' : 'lock'}"><span>${a[2]}</span>${esc(a[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
   const nD = DICE.filter(d => isOpen(d, u)).length, nS = SKINS.filter(k => skinOpen(k, u)).length, nA = ANIM.filter(a => animOpen(a, u)).length;
@@ -1286,13 +1408,16 @@ function renderColl() {
   $('#stylePick').innerHTML = sortOpen(STYLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
     return `<button type="button" data-pst="${id}" class="${op && pOn(id) ? 'on' : ''}${op ? '' : ' lock'}"><i class="phero" data-ps="${id}"></i>${esc(n)}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
   $('#titlePick').innerHTML = sortOpen(TITLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
-    return `<button type="button" data-ttl="${id}" class="${op && tOn(id) ? 'on' : ''}${op ? '' : ' lock'}">${op ? '' : '🔒 '}${esc(n)}</button>`; }).join('');
+    return `<button type="button" data-ttl="${id}" class="${op && tOn(id) ? 'on' : ''}${op ? '' : ' lock'}">${op ? '' : '🔒 '}${!op && id.startsWith('m_') ? '🤫 ???' : esc(n)}</button>`; }).join('');
   const nP = STYLES.filter(x => condOpen(x[2], u)).length + TITLES.filter(x => condOpen(x[2], u)).length;
   const q = questInfo(u);
-  $('#questList').innerHTML = q.list.map(x => `<div class="qst${x.done ? ' done' : ''}"><i>${x.ic}</i><span><b>${esc(x.name)}</b><small>${x.done ? 'Все награды получены' : `${NEED[x.k]}: ${x.v} из ${x.next}`}</small>${x.done ? '' : `<em style="--w:${Math.min(100, x.v / x.next * 100)}%"></em>`}<span class="qrw">${x.tiers.map(t => `<s class="${t.ok ? 'ok' : ''}" title="${esc(t.label)}">${t.ok ? '✓' : t.n} · ${esc(t.name)}</s>`).join('')}</span></span></div>`).join('');
+  const sOpen = SECRET.filter(x => u['m_' + x[0]] | 0).length;
+  const secHtml = `<div class="lbl" style="margin-top:14px">🤫 Секретные ачивки <em>${sOpen}/${SECRET.length}</em></div><div class="secg">${SECRET.map(x => (u['m_' + x[0]] | 0) ? `<div class="sec on"><i>${x[1]}</i><b>${esc(x[2])}</b><small>${esc(x[3])}</small></div>` : `<div class="sec"><i>❓</i><b>???</b><small>Секрет</small></div>`).join('')}</div>`;
+  $('#questList').innerHTML = q.list.map(x => `<div class="qst${x.done ? ' done' : ''}"><i>${x.ic}</i><span><b>${esc(x.name)}</b><small>${x.done ? 'Все награды получены' : `${NEED[x.k]}: ${x.v} из ${x.next}`}</small>${x.done ? '' : `<em style="--w:${Math.min(100, x.v / x.next * 100)}%"></em>`}<span class="qrw">${x.tiers.map(t => `<s class="${t.ok ? 'ok' : ''}" title="${esc(t.label)}">${t.ok ? '✓' : t.n} · ${esc(t.name)}</s>`).join('')}</span></span></div>`).join('') + secHtml;
   const cnt = (nD + nS + nA + nP) + ' из ' + (DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length);
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt;
-  const tabN = { dice: `Кубики <em>${nD}/${DICE.length}</em>`, skin: `Темы <em>${nS}/${SKINS.length}</em>`, react: `Анимации <em>${nA}/${ANIM.length}</em>`, prof: `Профиль <em>${nP}/${STYLES.length + TITLES.length}</em>`, quest: `Задания <em>${q.done}/${q.total}</em>` };
+  const tb = (ic, n, a, b) => `<i>${ic}</i><span>${n}</span><em>${a}/${b}</em>`;
+  const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('✨', 'Анимации', nA, ANIM.length), prof: tb('👤', 'Профиль', nP, STYLES.length + TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
   if ($('#profQ')) $('#profQ').textContent = q.done + ' из ' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   const ab = document.querySelector(`[data-ctab="${collTab}"]`); if (ab && ab.scrollIntoView) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -1302,7 +1427,7 @@ function renderColl() {
   const el = $('#collInfo');
   if (x && (u[x.c[0]] | 0) < x.c[1]) {
     const have = Math.min(u[x.c[0]] | 0, x.c[1]);
-    el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${esc(x.name)}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
+    el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
   } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'prof' ? 'Оформление и титул видят друзья в твоём профиле. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
 function openColl(tab) { if (tab) collTab = tab; renderColl(); $('#collOv').classList.add('show'); }
@@ -1318,7 +1443,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -1338,6 +1463,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'avPick') $('#avFile').click();
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
+  else if (d.tgi) { cfg[d.tgi] = !cfg[d.tgi]; LS.set('cfg', cfg); renderSettings(); if (S) render(); if (d.tgi === 'react') $('#reactBar').hidden = true; if (cfg.sound) sfx.tick(); }
   else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); d.tg === 'vibro' ? vib(40) : sfx.tick(); }
   else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); sfx.tick(); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); sfx.tick(); }
   else if (d.pick != null) {
@@ -1370,6 +1496,9 @@ document.addEventListener('click', e => {
   else if (d.fp) openFriendProf(d.fp);
   else if (d.act === 'quests') openColl('quest');
   else if (d.act === 'daily') openDaily();
+  else if (d.act === 'wheel') openWheel();
+  else if (d.act === 'spin') spinWheel();
+  else if (d.act === 'closeWheel') $('#wheelOv').classList.remove('show');
   else if (d.act === 'closeDay') $('#dayOv').classList.remove('show');
   else if (d.act === 'decor') openColl('prof');
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');
@@ -1523,6 +1652,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
+if (ENV.test && navigator.webdriver) window.__t = { secret, fxText, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) renderDailyCard(); });
 // Задания появились позже — засчитываем уже сыгранное на этом устройстве (один раз)
 if (!LS.get('questV', 0)) {
