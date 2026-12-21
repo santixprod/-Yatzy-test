@@ -103,6 +103,7 @@ export async function commit(code, baseV, next) {
   return res.committed;
 }
 
+export async function getState(code) { return (await get(r(code + '/state'))).val(); }
 // Реакция: k = 'e' (эмодзи) или 's' (звук), e — номер в списке.
 export function react(code, e, k = 'e') {
   return set(r(code + '/react'), { e, k, by: auth.currentUser.uid, t: serverTimestamp() });

@@ -203,6 +203,8 @@ function out(a) {
   outG.gain.value = volGain(); return outC;
 }
 function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(out(a)); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
+// мягкий «тук»: короткий шум через фильтр, без писка генератора
+function knock(t, vol, freq) { if (!cfg.sound) return; try { const a = ctx(), len = .045, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = .8; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + t); } catch (e) {} }
 function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + t); } catch (e) {} }
 function rattle() { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .4 * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, .36 - i * .09)); }
 // Звук разблокируется первым касанием — тогда ЕЦЦЫ соперника или бота тоже слышно
@@ -228,7 +230,9 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pageshow', e => { if (e.persisted && ac) { try { ac.close(); } catch (e2) {} ac = null; unlocked = false; } });
 const vib = p => { if (cfg.vibro) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 const sfx = {
-  tick: () => { tone(880, 0, .05, 'square', .04); vib(8); }, write: () => { tone(660, 0, .1); tone(990, .08, .14); vib(20); }, zero: () => { tone(260, 0, .2, 'triangle'); vib([30, 40, 30]); },
+  tick: () => vib(8), // обычные кнопки — без звука, только лёгкая вибрация
+  hold: () => { knock(0, .5, 1400); vib(10); }, // «тук» кубика — оставил/вернул
+  write: () => { knock(0, .55, 900); knock(.05, .35, 1300); vib(20); }, zero: () => { tone(260, 0, .2, 'triangle'); vib([30, 40, 30]); },
   yatzy: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .09, .25, 'triangle', .18)); vib([60, 40, 60, 40, 160]); },
   win: () => { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .12, .3, 'triangle', .16)); vib([100, 60, 100, 60, 300]); },
   pop: () => { tone(740, 0, .08, 'sine', .1); tone(1100, .06, .1, 'sine', .08); vib(15); },
@@ -420,7 +424,7 @@ function flatKeys(o, acc = {}) { if (o && typeof o === 'object') for (const k in
 function commit() {
   if (!net || !NET.code) return;
   const next = toDb(S), base = S.v - 1;
-  net.commit(NET.code, base, next).then(ok => { if (!ok) toast('Состояние обновилось, синхронизирую'); })
+  net.commit(NET.code, base, next).then(ok => { if (!ok) { toast('Состояние обновилось, синхронизирую'); S.v = -1; net.getState(NET.code).then(st => st && onState(st)).catch(() => {}); } })
     .catch(e => { console.warn(e); toast('Не удалось записать ход'); });
 }
 
@@ -545,12 +549,13 @@ function rollFx() {
 }
 function syncDice() { if (!diceBuilt) return; [...$('#dice').children].forEach((c, i) => setCube(c, S.dice[i], false)); }
 function toggleHold(i) {
-  if (!myTurn() || S.rolls === 0 || S.rolls >= 3 || animating) return;
-  S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.tick(); renderDice(); save();
+  // пока кубики докатываются, отметить уже можно — значения известны с момента броска
+  if (!S || i < 0 || i > 4 || !myTurn() || S.rolls === 0 || S.rolls >= 3) return;
+  S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.hold(); renderDice(); save();
 }
 function pick(k) {
   if (!myTurn() || S.rolls === 0 || animating || S.sc[S.cur][k] != null) return;
-  if (sel !== k) { sel = k; sfx.tick(); renderSheet(); return; }
+  if (sel !== k) { sel = k; sfx.hold(); renderSheet(); return; }
   commitPick(k);
 }
 function commitPick(k) {
@@ -578,11 +583,11 @@ function botStep() {
   if (S.rolls === 0) { rollNow(); return; }
   const mv = botMove(S.dice, S.rolls, S.sc[S.cur], S.players[S.cur].bot);
   if (mv.cat) {
-    sel = mv.cat; sfx.tick(); renderSheet();
+    sel = mv.cat; sfx.hold(); renderSheet();
     botT = setTimeout(() => { if (S && isBot(S.cur) && sel === mv.cat && !S.over) commitPick(mv.cat); else botKick(); }, 750);
     return;
   }
-  S.held = mv.hold; bump(); sfx.tick(); renderDice(); save();
+  S.held = mv.hold; bump(); sfx.hold(); renderDice(); save();
   botT = setTimeout(() => { if (S && isBot(S.cur) && !animating && !S.over) rollNow(); else botKick(); }, 650);
 }
 function undo() { if (!hist.length) return; S = JSON.parse(hist.pop()); sel = null; syncDice(); save(); render(); toast('Ход отменён'); }
@@ -1244,6 +1249,7 @@ function onState(raw) {
   const n = norm(raw); if (!n || !n.gid) return;
   const initial = NET.first; NET.first = false;
   if (!initial && same(n, norm(toDb(S)))) return;
+  if (!initial && n.gid === S.gid && (n.v | 0) < (S.v | 0) && myTurn()) return; // старое эхо моего же хода — не откатываем быстрые нажатия
   const rolled = n.rollId !== lastRollSeen && n.rolls > 0, wasReady = ready(), newGame = n.gid !== S.gid, before = S.players.filter(Boolean).length;
   S = Object.assign(n, { mode: 'net', room: NET.code }); lastRollSeen = S.rollId; sel = null;
   if (!initial && !wasReady && ready()) { toast(S.players.length > 2 ? 'Все в сборе, играем!' : 'Партнёр на месте, играем!'); sfx.pop(); }
@@ -1546,7 +1552,7 @@ function spinWheel() {
   const target = 360 - (i * 45 + 22.5) + (Math.random() * 24 - 12); // сегмент i — под стрелкой сверху
   wheelRot += 360 * 5 + ((target - wheelRot) % 360 + 360) % 360;
   $('#wheel').style.transform = `rotate(${wheelRot}deg)`; $('#wheelBtn').disabled = true; $('#wheelRes').innerHTML = '<span class="note">Крутится…</span>';
-  let n = 0; const tk = setInterval(() => { if (++n > 24) clearInterval(tk); else sfx.tick(); }, 60 + n * 6);
+  let n = 0; const tk = setInterval(() => { if (++n > 24) clearInterval(tk); else knock(0, .3, 2200); }, 60 + n * 6);
   setTimeout(() => {
     clearInterval(tk); wheelBusy = false;
     const txt = wheelPrize(WHEEL[i][0]); LS.set('wheel', { day: dayKey(), id: WHEEL[i][0], txt });
@@ -1880,7 +1886,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],#dice .cw,td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -1968,7 +1974,6 @@ document.addEventListener('click', e => {
   else if (d.quick != null) sendChat(QUICK[+d.quick]);
   else if (d.act === 'chat') { $('#reactBar').hidden = true; renderChat(); $('#chatOv').classList.add('show'); }
   else if (d.act === 'closeChat') $('#chatOv').classList.remove('show');
-  else if (t.matches('#dice .cw')) toggleHold([...t.parentNode.children].indexOf(t));
   else if (d.k) pick(d.k);
 });
 document.addEventListener('keydown', e => {
@@ -2008,6 +2013,18 @@ $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value
 $('#netForm').addEventListener('submit', e => { e.preventDefault(); join($('#code').value); });
 $('#rollBtn').addEventListener('click', doRoll);
 $('#undoBtn').addEventListener('click', undo);
+// Кубики: отмечаем сразу при касании (не ждём «клика») и по всей полосе — попадает в ближайший кубик
+let dTap = null;
+$('#dice').addEventListener('pointerdown', e => { if (e.button > 0) return; dTap = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+$('#dice').addEventListener('pointerup', e => {
+  const d = dTap; dTap = null; if (!d || !diceBuilt) return;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || Date.now() - d.t > 700) return; // это была прокрутка, а не касание
+  const cs = [...$('#dice').children]; if (!cs.length) return;
+  let best = -1, bd = 1e9; cs.forEach((c, i) => { const r = c.getBoundingClientRect(), x = Math.abs(d.x - (r.left + r.width / 2)); if (x < bd) { bd = x; best = i; } });
+  if (bd > cs[best].getBoundingClientRect().width * .9) return;
+  toggleHold(best);
+});
+$('#dice').addEventListener('pointercancel', () => { dTap = null; });
 $('#shareBtn').addEventListener('click', share);
 $('#shareBtn').textContent = navigator.share ? 'Поделиться ссылкой' : 'Скопировать ссылку';
 renderReactBar();

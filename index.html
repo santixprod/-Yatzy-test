@@ -1101,6 +1101,12 @@ body.kb .bnav{visibility:hidden}
 :root[data-dfx=neon] .fc.p1 i{box-shadow:0 0 calc(var(--s)*.06) color-mix(in srgb,var(--pip1) 70%,transparent)}
 :root[data-did=neon] .fc{background:radial-gradient(circle at 32% 28%,#3a4062 0,#20243a 60%,#151827 100%)}
 :root[data-did=ember] .fc{background:radial-gradient(circle at 32% 28%,#7a3a26 0,#40201a 60%,#26120d 100%)}
+
+/* оставленный кубик заметнее: приподнят, подсветка ярче; вся полоса кубиков — зона касания */
+.dice{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dice .cw.held{transform:translateY(-14%) scale(1.06)}
+.dice .cw.held::after{opacity:1}
+.dice .cw.held::before{font-size:12px;bottom:calc(var(--s)*-.5)}
 </style>
 <canvas id="confetti"></canvas>
 
