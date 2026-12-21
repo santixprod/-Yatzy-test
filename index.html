@@ -287,6 +287,30 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 #collOv .ctabs button em{margin:0;font-size:10px}
 .pushcta{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;width:100%;padding:10px 12px;margin:10px 0 0;border-radius:16px;background:color-mix(in srgb,var(--acc) 12%,var(--panel));border:1px solid var(--acc);text-align:left;color:var(--ink)}
 .pushcta i{font-style:normal;font-size:24px;text-align:center}.pushcta b{display:block;font-size:15px}.pushcta small{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.tourRow{display:flex;align-items:center;gap:10px;margin:-6px 0 16px}
+.tourRow>span{font-weight:800;font-size:14px;white-space:nowrap}
+.tourRow .seg{flex:1;margin:0}
+.tourRow .seg button{min-height:38px;font-size:13px}
+.tlbl{font-size:13px;font-weight:800;color:var(--acc);letter-spacing:.02em;margin-bottom:-4px}
+.tcup{font-size:64px;line-height:1.1;animation:tcup 1.2s ease-in-out infinite alternate}
+@keyframes tcup{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(8deg) scale(1.08)}}
+.ttab{margin:0 0 16px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 10px 8px;overflow-x:auto}
+.ttab .ttl{font-weight:800;font-size:14px;margin-bottom:6px}
+.ttab table{width:100%;border-collapse:collapse;font-size:14px}
+.ttab th{font-size:11px;color:var(--mute);font-weight:700;padding:2px 4px}
+.ttab td{padding:5px 4px;text-align:center;border-top:1px solid var(--line)}
+.ttab td:first-child{text-align:left;font-weight:700;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ttab td b{color:var(--acc)}
+.ttab td.tp{font-weight:900;font-size:16px}
+.ttab tr.lead td:first-child::before{content:'👑 '}
+.ttab small{display:block;font-size:11px;color:var(--mute);margin-top:6px}
+.podium{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:6px;margin:12px 0 16px}
+.pd{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 6px 6px;padding:8px 4px}
+.pd span{font-weight:800;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd i{font-style:normal;font-size:30px}
+.pd b{font-size:15px}
+.pd1{min-height:120px;background:linear-gradient(180deg,rgba(255,200,60,.35),var(--panel))}
+.pd2{min-height:96px}.pd3{min-height:80px}
 </style>
 </head>
 <body>
@@ -369,6 +393,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <button data-mode="bot">С ботом</button>
       <button data-mode="net">По сети</button>
     </div>
+    <div class="tourRow" id="tourBox"><span>🏆 Турнир</span><div class="seg seg3" id="tourSeg"></div></div>
     <form id="localForm">
       <div id="plist"></div>
       <button type="button" class="addp" id="addP">+ Добавить игрока <small>до 4</small></button>
