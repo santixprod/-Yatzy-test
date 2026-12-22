@@ -1042,7 +1042,7 @@ async function inviteFriend(fid) {
 }
 // Входящее приглашение — плашка сверху на любом экране
 function renderInvite() {
-  const now = Date.now(), list = Object.entries(FR.inv).filter(([from, x]) => x && x.room && !FR.hidden.has(from + x.t) && now - (x.t || 0) < 15 * 6e4 && !(NET.code === x.room));
+  const now = Date.now(), list = Object.entries(FR.inv).filter(([from, x]) => x && x.room && !FR.hidden.has(from + x.t) && now - (x.t || 0) < 15 * 6e4 && !(NET.code === x.room) && !LS.get('invDone', []).includes(x.room));
   const bar = $('#invBar');
   if (!list.length) { bar.hidden = true; return; }
   const [from, x] = list.sort((a, b) => b[1].t - a[1].t)[0], f = FR.list[from] || {};
@@ -1056,7 +1056,7 @@ async function acceptInvite(from) {
   if (S && S.mode === 'local' && !S.over && !confirm('Перейти в игру по сети? Текущая партия сохранится.')) return;
   document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show'));
   if (S) toMenu();
-  setMode('net'); join(x.room);
+  setMode('net'); enterRoom.fromInv = true; join(x.room);
 }
 function declineInvite(from) { const x = FR.inv[from]; if (x) FR.hidden.add(from + x.t); $('#invBar').hidden = true; net && net.dropInvite(from).catch(() => {}); renderInvite(); }
 async function shareFriendCode() {
@@ -1466,7 +1466,12 @@ function enterRoom(code, uid, raw) {
   Object.assign(NET, { code, uid, peerOn: false, presLoaded: false, online: true, first: true, reactSeen: false, pres: {}, host: null, chatInit: false });
   CHAT.list = []; CHAT.unread = 0; CHAT.seen = new Set(); renderChatBadge(); setTimeout(() => { NET.chatInit = true; }, 2500);
   LS.set('room', code);
+  // в эту комнату уже зашли — приглашения в неё больше не показываем (иначе после партии висит плашка и ведёт в законченную игру)
+  { const d = LS.get('invDone', []).filter(r => r !== code); d.unshift(code); LS.set('invDone', d.slice(0, 30));
+    Object.entries(FR.inv || {}).forEach(([from, x]) => { if (x && x.room === code) { FR.hidden.add(from + x.t); net && net.dropInvite(from).catch(() => {}); } }); renderInvite(); }
   const n = norm(raw);
+  if (enterRoom.fromInv && n && n.over) { enterRoom.fromInv = false; LS.set('room', null); setTimeout(() => { toMenu(); toast('Эта партия уже закончилась'); }, 0); return; }
+  enterRoom.fromInv = false;
   S = Object.assign(n || fresh([null, null], 'net', code), { mode: 'net', room: code });
   lastRollSeen = S.rollId; hist = []; start();
   if (S.over) finish();
@@ -1839,12 +1844,12 @@ function renderChests() {
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : 'Нет'}</button></div>`).join('')
     + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
-function openChests() { chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; renderChests(); $('#chestOv').classList.add('show'); }
+function openChests() { chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; $('#chWheel').hidden = false; renderDaily(); renderChests(); $('#chestOv').classList.add('show'); }
 function chestPlay(t) {
   if (chBusy) return; const it = chestOpen(t); if (!it) return;
   chBusy = true; chLast = it; renderChestBadge();
   const r = it.kind === 'inv' ? 'c' : rarOf(it.kind, it.id), rc = RAR_N[r][1], st = $('#chStage');
-  $('#chList').hidden = true; $('#chHow').hidden = true; st.hidden = false; st.style.setProperty('--rc', rc); st.style.setProperty('--cc', CHEST[t][3]);
+  $('#chList').hidden = true; $('#chHow').hidden = true; $('#chWheel').hidden = true; st.hidden = false; st.style.setProperty('--rc', rc); st.style.setProperty('--cc', CHEST[t][3]);
   st.innerHTML = `<div class="chbox">${chestSvg(t)}</div>`;
   st.className = 'chstage shake';
   // встряски с нарастанием, на третьей — сундук светится цветом редкости
@@ -1891,8 +1896,8 @@ function friendColl(p) {
 
 /* ---------- колесо удачи: раз в день ---------- */
 // [id, иконка, название, вес]
-const WHEEL = [['reroll', '🔄', 'Доп. бросок', 18], ['theme', '🎨', 'Билет на тему', 10], ['empty', '🥲', 'Пустышка', 20], ['dice', '🎲', 'Билет на кубики', 10],
-  ['freeze', '🧊', 'Заморозка серии', 10], ['chest', '🎁', 'Сундук', 10], ['jack', '🎰', 'Джекпот', 2], ['empty2', '🙈', 'Пустышка', 20]];
+const WHEEL = [['reroll', '🔄', 'Доп. бросок', 16], ['theme', '🎨', 'Билет на тему', 6], ['empty', '🥲', 'Пустышка', 28], ['dice', '🎲', 'Билет на кубики', 6],
+  ['freeze', '🧊', 'Заморозка серии', 8], ['chest', '🎁', 'Сундук', 6], ['jack', '🎰', 'Джекпот', 2], ['empty2', '🙈', 'Пустышка', 28]];
 const WJOKE = ['Кубики сказали «нет» 🎲', 'Повезёт в другой раз 🥲', 'Тут могла быть ваша реклама', 'Зато ты красивый 😎', 'Колесо в отпуске, приходи завтра', 'Мимо! Но было близко… нет, не было'];
 let wheelRot = 0, wheelBusy = false;
 // Колесо — награда за все 3 задания дня
@@ -2257,6 +2262,7 @@ function renderDaily() {
   const si = spinsInfo(), fz = LS.get('freeze', 0);
   $('#dayWheel').innerHTML = `<i>🎡</i><span><b>Колесо удачи</b><small>${si.left ? `Доступно прокрутов: ${si.left}` : si.w.used >= 5 ? 'Все 5 прокрутов на сегодня — приходи завтра' : 'Прокруты: победы (до 3), задания дня, бонус дня'} · сегодня ${si.w.used}/5${fz ? ` · 🧊 заморозок: ${fz}` : ''}</small></span><em>${si.left ? 'Крутить ›' : si.w.used >= 5 ? '✓' : '🔒'}</em>`;
   $('#dayWheel').classList.toggle('ready', si.left > 0);
+  if ($('#chWheel')) { $('#chWheel').innerHTML = $('#dayWheel').innerHTML; $('#chWheel').classList.toggle('ready', si.left > 0); }
   const vn = visitNow(); $('#dayVisit').innerHTML = `<div class="vh"><b>📅 Серия входов: ${vn} ${plural(vn, 'день', 'дня', 'дней')}</b><small>Заходи каждый день — призы падают в рюкзак 🎒</small></div>` + visitHtml();
   $('#dayStreak').innerHTML = `<b>🔥 ${sn}</b><span>${sn ? plural(sn, 'день', 'дня', 'дней') + ' подряд' : 'Серия ещё не начата'}<small>${all ? 'Сегодня всё выполнено — серия продлена!' : 'Выполни все 3 задания, чтобы ' + (sn ? 'продлить серию' : 'начать серию')}</small></span>`;
   const rw = REWARDS().filter(r => r.c[0] === 'strk' || r.c[0] === 'dly').sort((a, b) => (a.c[0] === b.c[0] ? 0 : a.c[0] === 'strk' ? -1 : 1) || a.c[1] - b.c[1]);
