@@ -1988,7 +1988,8 @@ const renderReactBar = () => {
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg]');
-  if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
+  // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
+  if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
