@@ -203,6 +203,18 @@ function out(a) {
   outG.gain.value = volGain(); return outC;
 }
 function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(out(a)); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
+// «Деревянная» нота как у маримбы: чистый тон + быстро гаснущий обертон, мягкая атака — без писка
+function mallet(f, t = 0, vol = .1, dur = .3) {
+  if (!cfg.sound) return;
+  try {
+    const a = ctx(), o = out(a), at = a.currentTime + t;
+    [[1, vol, dur], [3.98, vol * .28, dur * .22], [9.2, vol * .06, dur * .08]].forEach(([m, v, d]) => {
+      const os = a.createOscillator(), g = a.createGain(); os.type = 'sine'; os.frequency.value = f * m;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .004); g.gain.exponentialRampToValueAtTime(.0005, at + d);
+      os.connect(g).connect(o); os.start(at); os.stop(at + d + .03);
+    });
+  } catch (e) {}
+}
 // мягкий «тук»: короткий шум через фильтр, без писка генератора
 function knock(t, vol, freq) { if (!cfg.sound) return; try { const a = ctx(), len = .045, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = .8; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + t); } catch (e) {} }
 function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + t); } catch (e) {} }
@@ -228,14 +240,24 @@ document.addEventListener('visibilitychange', () => {
   hiddenAt = 0;
 });
 addEventListener('pageshow', e => { if (e.persisted && ac) { try { ac.close(); } catch (e2) {} ac = null; unlocked = false; } });
-const vib = p => { if (cfg.vibro) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+// Вибрация: Android — navigator.vibrate; iPhone (Safari его не умеет) — системный «тик» через переключатель (iOS 18+)
+const iosHaptic = (() => { let l = null; return () => { try { if (!l) { l = document.createElement('label'); l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none'; const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i); l.addEventListener('click', e => e.stopPropagation()); i.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(l); } l.click(); } catch (e) {} }; })();
+const vib = p => {
+  if (!cfg.vibro) return;
+  try {
+    if (navigator.vibrate) { navigator.vibrate(p); return; }
+    iosHaptic(); // один тик сразу (в момент нажатия)
+    if (Array.isArray(p)) { let t = 0; p.forEach((d, i) => { t += d; if (i % 2 === 1 && i < 5) setTimeout(iosHaptic, t); }); }
+  } catch (e) {}
+};
 const sfx = {
-  tick: () => vib(8), // обычные кнопки — без звука, только лёгкая вибрация
-  hold: () => { knock(0, .5, 1400); vib(10); }, // «тук» кубика — оставил/вернул
-  write: () => { knock(0, .55, 900); knock(.05, .35, 1300); vib(20); }, zero: () => { tone(260, 0, .2, 'triangle'); vib([30, 40, 30]); },
-  yatzy: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .09, .25, 'triangle', .18)); vib([60, 40, 60, 40, 160]); },
-  win: () => { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * .12, .3, 'triangle', .16)); vib([100, 60, 100, 60, 300]); },
-  pop: () => { tone(740, 0, .08, 'sine', .1); tone(1100, .06, .1, 'sine', .08); vib(15); },
+  tick: () => { if (Date.now() - (sfx.navT || 0) < 90) return; sfx.navT = Date.now(); mallet(1047, 0, .045, .12); vib(8); }, // кнопки и меню — короткая тихая «деревяшка»
+  hold: on => { mallet(on === false ? 659 : 784, 0, .11, .3); vib(10); }, // оставил — нота выше, вернул — ниже
+  pick: () => { mallet(988, 0, .07, .2); vib(8); }, // выбрал клетку
+  write: () => { mallet(784, 0, .1, .35); mallet(1175, .07, .08, .45); vib(20); }, zero: () => { mallet(392, 0, .11, .4); mallet(330, .1, .09, .5); vib([30, 40, 30]); },
+  yatzy: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => mallet(f, i * .09, .14, .6)); vib([60, 40, 60, 40, 160]); },
+  win: () => { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => mallet(f, i * .12, .13, .6)); vib([100, 60, 100, 60, 300]); },
+  pop: () => { mallet(880, 0, .08, .25); mallet(1319, .07, .06, .3); vib(15); },
 };
 // Звуковые реакции — настоящие записи из sounds/ (порядок не менять: по сети уходит номер)
 const SND = [
@@ -551,11 +573,11 @@ function syncDice() { if (!diceBuilt) return; [...$('#dice').children].forEach((
 function toggleHold(i) {
   // пока кубики докатываются, отметить уже можно — значения известны с момента броска
   if (!S || i < 0 || i > 4 || !myTurn() || S.rolls === 0 || S.rolls >= 3) return;
-  S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.hold(); renderDice(); save();
+  S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.hold(!!S.held[i]); renderDice(); save();
 }
 function pick(k) {
   if (!myTurn() || S.rolls === 0 || animating || S.sc[S.cur][k] != null) return;
-  if (sel !== k) { sel = k; sfx.hold(); renderSheet(); return; }
+  if (sel !== k) { sel = k; sfx.pick(); renderSheet(); return; }
   commitPick(k);
 }
 function commitPick(k) {
@@ -583,7 +605,7 @@ function botStep() {
   if (S.rolls === 0) { rollNow(); return; }
   const mv = botMove(S.dice, S.rolls, S.sc[S.cur], S.players[S.cur].bot);
   if (mv.cat) {
-    sel = mv.cat; sfx.hold(); renderSheet();
+    sel = mv.cat; sfx.pick(); renderSheet();
     botT = setTimeout(() => { if (S && isBot(S.cur) && sel === mv.cat && !S.over) commitPick(mv.cat); else botKick(); }, 750);
     return;
   }
@@ -1552,7 +1574,7 @@ function spinWheel() {
   const target = 360 - (i * 45 + 22.5) + (Math.random() * 24 - 12); // сегмент i — под стрелкой сверху
   wheelRot += 360 * 5 + ((target - wheelRot) % 360 + 360) % 360;
   $('#wheel').style.transform = `rotate(${wheelRot}deg)`; $('#wheelBtn').disabled = true; $('#wheelRes').innerHTML = '<span class="note">Крутится…</span>';
-  let n = 0; const tk = setInterval(() => { if (++n > 24) clearInterval(tk); else knock(0, .3, 2200); }, 60 + n * 6);
+  let n = 0; const tk = setInterval(() => { if (++n > 24) clearInterval(tk); else mallet(1319, 0, .035, .07); }, 60 + n * 6);
   setTimeout(() => {
     clearInterval(tk); wheelBusy = false;
     const txt = wheelPrize(WHEEL[i][0]); LS.set('wheel', { day: dayKey(), id: WHEEL[i][0], txt });
@@ -2013,6 +2035,12 @@ $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value
 $('#netForm').addEventListener('submit', e => { e.preventDefault(); join($('#code').value); });
 $('#rollBtn').addEventListener('click', doRoll);
 $('#undoBtn').addEventListener('click', undo);
+// Навигация по меню: тихий «тук» на кнопках (у игровых кнопок, реакций и кубиков — свои звуки)
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,.opt,summary,[data-act]'); if (!b || b.disabled) return;
+  if (b.closest('#dice,#rollBtn,.rgrid,.quick,#reactBar,td') || b.matches('#rollBtn,[data-snd],[data-meme],[data-anim],[data-emo]')) return;
+  sfx.tick();
+}, true);
 // Кубики: отмечаем сразу при касании (не ждём «клика») и по всей полосе — попадает в ближайший кубик
 let dTap = null;
 $('#dice').addEventListener('pointerdown', e => { if (e.button > 0) return; dTap = { x: e.clientX, y: e.clientY, t: Date.now() }; });
