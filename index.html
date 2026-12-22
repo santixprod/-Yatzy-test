@@ -599,15 +599,12 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="lbl">Игра</div>
   <div class="grp">
     <button class="opt" data-tg="hints"><span>Подсказки<small>Очки в бланке и советы по ходу игры</small></span><span class="sw"></span></button>
-    <button class="opt" data-tg="ny" id="nyOpt" hidden><span>🎄 Новогоднее оформление<small>Гирлянда, шапка на логотипе и снегопад на главном</small></span><span class="sw"></span></button>
-    <button class="opt" data-tg="fx"><span>Приколы при бросках<small>Тряска на ЕЦЦЫ, грустный тромбон на пустом броске</small></span><span class="sw"></span></button>
   </div>
   <div class="lbl">Звук</div>
   <div class="grp">
     <button class="opt" data-act="pushTg" id="pushOpt"><span>🔔 Уведомления<small id="pushSub">Друг зовёт в игру, твой ход, реванш</small></span><span class="sw" id="pushSw"></span></button>
-    <div class="opt volrow"><span>🔊 Громкость <b id="volVal"></b></span><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Громкость"></div>
+    <div class="opt volrow"><span>Громкость <b id="volVal"></b></span><div class="volline"><button type="button" class="muteb" id="muteB" data-act="mute" aria-label="Звук вкл/выкл">🔊</button><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Громкость"></div></div>
     <a class="opt" href="sounds.html" style="text-decoration:none;color:inherit"><span>🎧 Звуки действий<small>Послушать и выбрать вариант для каждого действия</small></span><span class="go">›</span></a>
-    <button class="opt" data-tgi="sound"><span>🔇 Беззвучный режим<small>Выключить все звуки в игре</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="vibro"><span>📳 Вибрация</span><span class="sw"></span></button>
   </div>
   <details class="sdet"><summary><span>😊 Реакции<small id="reactSum">Эмодзи, звуки, анимации в игре по сети</small></span></summary>
@@ -646,18 +643,30 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="pwin"><div class="ring" id="profRing"><b id="profPct">—</b><small>побед</small></div><div class="pwt"><b id="profG">0</b><span id="profW"></span></div></div>
   <div class="pgrid" id="profStats"></div>
   <p class="note pmn" id="profMNote" hidden></p>
-  <div id="profH2H" hidden><div class="lbl">Счёт с соперниками</div><div class="h2h" id="profH2Hl"></div></div>
-  <div class="lbl" id="profBotsL">Победы над ботами</div><div class="pbots" id="profBots"></div>
-  <button class="opt" data-act="coll" style="margin-top:12px">🎁 Коллекция <span class="go">кубики, темы, титулы ›</span></button><em id="profDice" hidden></em>
-  <button class="opt" data-act="inv" style="margin-top:8px">🎒 Рюкзак <span class="go"><b class="invn" hidden></b> призы ›</span></button>
+  <div class="lbl">🕹 Мои игры</div>
+  <div class="glist" id="profGames"></div>
+  <details class="sdet pmore" id="profMore"><summary><span>📈 Подробнее<small id="profMoreS">Турниры, серии, счёт с соперниками, победы над ботами</small></span></summary>
+    <div class="pmin">
+      <div class="pgrid" id="profExtra"></div>
+      <div id="profH2H" hidden><div class="lbl">Счёт с соперниками</div><div class="h2h" id="profH2Hl"></div></div>
+      <div id="profBotsW"><div class="lbl" id="profBotsL">Победы над ботами</div><div class="pbots" id="profBots"></div></div>
+    </div>
+  </details>
+  <div class="ptiles"><button type="button" data-act="coll"><i>🎁</i><b>Коллекция</b></button><button type="button" data-act="inv"><i>🎒</i><b>Рюкзак</b><b class="invn" hidden></b></button><button type="button" data-act="records"><i>🏆</i><b>Рекорды</b></button></div><em id="profDice" hidden></em>
   <div class="pcta" id="profCta" style="margin-top:12px" hidden>
     <b>☁️ Сохрани прогресс</b>
     <span>Войди — и профиль, статистика, коллекция и друзья будут на всех твоих устройствах.</span>
     <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
     <button type="button" class="lnk" data-act="account">Войти по почте</button>
   </div>
-  <p class="note" id="profNote"></p>
-  <div class="row2"><button class="btn ghost" type="button" data-act="records">🏆 Рекорды</button><button class="btn" type="button" data-act="closeProf">Готово</button></div>
+  <p class="note" id="profNote" hidden></p>
+  <button class="btn" type="button" data-act="closeProf" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov" id="gameOv"><div class="sheet">
+  <h2 id="gameH">Партия</h2>
+  <p class="note gmeta" id="gameMeta"></p>
+  <div class="gtbl" id="gameTbl"></div>
+  <button class="btn" type="button" data-act="closeGame" style="margin-top:12px">Закрыть</button>
 </div></div>
 <div class="ov" id="collOv"><div class="sheet">
   <h2>Коллекция <em class="hcnt" id="collCnt"></em></h2>
@@ -1150,17 +1159,45 @@ body.kb .bnav{visibility:hidden}
 .hapin[hidden]{display:none}
 
 /* реакции: цветная подсветка, пульс сердца, тряска, текст в цвет реакции */
-.anim .veil{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 45%,color-mix(in srgb,var(--tint) 34%,transparent),color-mix(in srgb,var(--tint) 10%,rgba(0,0,0,.35)) 70%);opacity:0;animation:a-veil 3.3s forwards}
-.anim .veil::after{content:'';position:absolute;left:50%;top:42%;width:120px;height:120px;margin:-60px;border-radius:50%;border:6px solid var(--tint);box-shadow:0 0 30px var(--tint);opacity:0;animation:a-ring 1.1s .1s ease-out forwards}
 .anim em{text-shadow:0 5px 0 var(--tint),0 10px 0 rgba(0,0,0,.25),0 14px 36px color-mix(in srgb,var(--tint) 60%,transparent)}
 .anim .beat{position:absolute;line-height:1;left:50%;top:42%;font-size:150px;opacity:0;filter:drop-shadow(0 0 30px var(--tint));animation:a-beat 3s .05s ease-in-out forwards}
 @keyframes a-beat{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}20%{transform:translate(-50%,-50%) scale(.95)}28%{transform:translate(-50%,-50%) scale(1.2)}38%{transform:translate(-50%,-50%) scale(1)}55%{transform:translate(-50%,-50%) scale(1.12)}63%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1.3)}}
 .anim small{background:color-mix(in srgb,var(--tint) 85%,#000);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.3)}
-body.rshake{animation:r-shake .6s cubic-bezier(.36,.07,.19,.97)}
-@keyframes r-shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px) rotate(-.4deg)}40%,60%{transform:translateX(7px) rotate(.4deg)}}
+.rshake{animation:r-shake .4s ease-out}
+@keyframes r-shake{20%{transform:translate(-3px,1px)}40%{transform:translate(3px,-1px)}60%{transform:translate(-2px,0)}80%{transform:translate(1px,0)}}
 /* полоса под строкой состояния iPhone при прокрутке */
 html::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:60;pointer-events:none;opacity:0;transition:opacity .15s}
 html.scrolled::before{opacity:1}
+
+/* звук: маленькая кнопка «без звука» рядом с ползунком */
+.volline{display:flex;align-items:center;gap:10px;width:100%}.volline input{flex:1}
+.muteb{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:19px;line-height:1;display:grid;place-items:center}
+.muteb.off{background:color-mix(in srgb,var(--acc) 18%,var(--bg));border-color:var(--acc)}
+.volrow.mute input,.volrow.mute b{opacity:.4}
+button.nypill{border:0;font:inherit;font-size:13px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.nypill.off{background:rgba(255,255,255,.08);color:rgba(255,255,255,.7)}
+
+/* профиль: мои игры, плитки, подробнее */
+.glist{display:grid;gap:6px;margin-bottom:12px}
+.grow{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;font:inherit}
+.grow>i{font-style:normal;font-size:22px;text-align:center}
+.grow span b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.grow span small{display:block;color:var(--mute);font-size:12px;font-weight:600}
+.grow em{font-style:normal;font-weight:900;font-size:15px;padding:5px 9px;border-radius:10px;background:var(--bg);white-space:nowrap}
+.grow em.w{color:var(--good)}.grow em.l{color:#ff6b6b}.grow em.d{color:var(--mute)}
+.gempty{padding:16px;border-radius:16px;border:1px dashed var(--line);color:var(--mute);text-align:center;font-size:14px}
+.gmore{width:100%;padding:10px;border-radius:14px;border:0;background:none;color:var(--acc);font:800 14px Manrope,sans-serif}
+.pmore .pmin{padding:0 12px 12px}.pmore .lbl{margin-top:6px}
+.ptiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.ptiles button{position:relative;display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:18px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+.ptiles i{font-style:normal;font-size:24px}.ptiles b{font-size:13px}.ptiles .invn{position:absolute;top:6px;right:8px}
+.gtbl{overflow-x:auto;border-radius:16px;border:1px solid var(--line)}
+.gtbl table{width:100%;border-collapse:collapse;font-size:14px}
+.gtbl th,.gtbl td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.gtbl th:first-child,.gtbl td:first-child{text-align:left;color:var(--mute);font-weight:700}
+.gtbl thead th{font-weight:900;color:var(--ink);background:var(--panel);position:sticky;top:0}
+.gtbl tr.sub td{background:var(--panel);font-weight:800}.gtbl tr.tot td{background:var(--panel);font-weight:900;font-size:16px;color:var(--ink)}
+.gtbl td.win,.gtbl th.win{color:var(--good)}.gtbl td.z{color:var(--mute)}
+.gmeta{text-align:left;margin:-4px 2px 10px}
 </style>
 <canvas id="confetti"></canvas>
 

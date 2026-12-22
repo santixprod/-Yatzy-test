@@ -124,10 +124,10 @@ const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1] || tempO
 // Анимированные реакции: [id, название, иконка, условие|null, эффект]
 // эффект: t — тип (rain падают, rise всплывают, burst разлетаются, fire салют, drop — одна большая), p — частицы, x — крупная надпись
 const ANIM = [
-  ['salute', 'Салют', '🎆', null, { t: 'fire', x: 'С НОВЫМ ГОДОМ!' }],
+  ['salute', 'Салют', '🎆', null, { t: 'fire', x: 'УРА!' }],
   ['snow', 'Снегопад', '❄️', null, { t: 'rain', p: ['❄️', '❄️', '❄️', '⛄', '☃️'], n: 34 }],
   ['fire', 'Огонь', '🔥', null, { t: 'rise', p: ['🔥', '🔥', '💥'], n: 26, x: 'ОГОНЬ!' }],
-  ['lol', 'Ржака', '😂', ['friend', 1], { t: 'burst', p: ['😂', '🤣', '😹'], n: 22, x: 'АХАХАХ!', shake: 1 }],
+  ['lol', 'Ржака', '😂', ['friend', 1], { t: 'burst', p: ['😂', '🤣', '😹'], n: 22, x: 'АХАХАХ!' }],
   ['love', 'Сердечки', '💖', ['friend', 3], { t: 'rise', p: ['💖', '💕', '💗', '❤️', '🥰'], n: 30, x: 'ЛЮБЛЮ!', beat: '💖' }],
   ['boom', 'Бум', '💥', ['hard', 1], { t: 'drop', p: ['💥'], x: 'БУМ!', shake: 1 }],
   ['cash', 'Деньги', '💸', ['net', 1], { t: 'rain', p: ['💸', '💵', '💰', '🪙'], n: 32 }],
@@ -136,7 +136,10 @@ const ANIM = [
   ['party', 'Вечеринка', '🥳', null, { t: 'burst', p: ['🎉', '🥳', '🎊', '🪩'], n: 26, x: 'ТУСА!' }],
   ['clown', 'Клоун', '🤡', ['low', 1], { t: 'drop', p: ['🤡'], x: 'КЛОУН!' }],
   ['skull', 'Мне конец', '💀', ['strk', 3], { t: 'drop', p: ['💀'], x: 'Я ВСЁ' }],
-  ['cup', 'Чемпион', '🏆', ['tour', 1], { t: 'drop', p: ['🏆'], x: 'ЧЕМПИОН!' }]
+  ['cup', 'Чемпион', '🏆', ['tour', 1], { t: 'drop', p: ['🏆'], x: 'ЧЕМПИОН!' }],
+  // новые — только в конец: по сети реакция передаётся номером
+  ['newyear', 'Новый год', '🎄', null, { t: 'fire', extra: ['❄️', '❄️', '🎄', '🎁', '⭐'], n: 22, x: 'С НОВЫМ ГОДОМ!' }],
+  ['sad', 'Грусть', '😢', null, { t: 'rain', p: ['😢', '😭', '💧', '💔', '🥀'], n: 28, x: 'ЭХ…' }]
 ];
 const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0], name: d[1], c: d[2], label: 'Цвет кубиков' }))
   .concat(SKINS.filter(k => k[3]).map(k => ({ kind: 'skin', id: k[0], name: k[1], c: k[3], label: 'Тема' })))
@@ -355,7 +358,7 @@ function santa() {
   setTimeout(() => secret('santa'), 4800); // ачивку показываем, когда Санта улетел
   setTimeout(() => el.remove(), 5200);
 }
-document.addEventListener('click', e => { if (e.target.closest('#nyPill')) santa(); });
+// Санта — по шапке на логотипе; плашка с отсчётом теперь включает/выключает праздничное оформление
 /* ---------- Новогоднее оформление (как в ЕНТ): гирлянда, шапка на логотипе, снег, отсчёт до Нового года ---------- */
 // Сезон: с 10 декабря по 14 января. Выключается в настройках.
 const nySeason = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 10) || (d.getMonth() === 0 && d.getDate() <= 14);
@@ -383,8 +386,9 @@ function applyNY() {
   const on = nyOn(); document.body.classList.toggle('ny', on);
   const hero = document.querySelector('#setup .hero'), logo = document.querySelector('#setup .title .logo'), by = document.querySelector('#setup .title .by');
   hero.querySelectorAll('.garland').forEach(e => e.remove()); logo.querySelectorAll('.hat').forEach(e => e.remove()); document.querySelectorAll('#nyPill').forEach(e => e.remove());
-  $('#nyOpt').hidden = !nySeason();
-  if (on) { hero.insertAdjacentHTML('afterbegin', GARLAND); logo.insertAdjacentHTML('afterbegin', HAT); by.insertAdjacentHTML('afterend', `<div class="nypill" id="nyPill">${nyPill()}</div>`); }
+  if (on) { hero.insertAdjacentHTML('afterbegin', GARLAND); logo.insertAdjacentHTML('afterbegin', HAT); }
+  // в сезон — плашка-кнопка: нажал — оформление выкл/вкл (вместо переключателя в настройках)
+  if (nySeason()) by.insertAdjacentHTML('afterend', `<button type="button" class="nypill${on ? '' : ' off'}" id="nyPill" data-act="nyTg">${on ? nyPill() : '🎄 Включить праздник'}</button>`);
   startSnow();
 }
 function hero() {
@@ -582,7 +586,7 @@ function animateRoll() {
 // Приколы при бросках: тряска на ЕЦЦЫ, тромбон на пустом третьем броске, «спотыкание» кубика
 function fxText(t, cls = '') { const el = $('#fxTxt'); el.textContent = t; el.className = 'fxtxt ' + cls; void el.offsetWidth; el.classList.add('show'); clearTimeout(fxText.t); fxText.t = setTimeout(() => el.classList.remove('show'), 1400); }
 function rollFx() {
-  if (!cfg.fx || !S) return;
+  if (!S) return;
   const c = cnt(S.dice), mx = Math.max(...c), uniq = c.filter(x => x).length;
   const straight = [1, 2, 3, 4, 5].every(n => c[n] === 1) || [2, 3, 4, 5, 6].every(n => c[n] === 1);
   if (mx === 5) {
@@ -699,6 +703,41 @@ function resolveLocal(names, prev) {
   }
   LS.set('stats', st); return ids;
 }
+/* ---------- история партий: бланк каждой сыгранной партии (последние 60, на этом устройстве) ---------- */
+function saveGame(m, bot, mi, w, t) {
+  const g = { id: S.gid, t: Date.now(), m, lv: bot ? bot.bot : null, me: mi, w, tot: t,
+    p: S.players.map(p => ({ n: String(p.name || '').slice(0, 16), b: p.bot ? 1 : 0 })), sc: S.sc.map(x => Object.assign({}, x)) };
+  if (S.tour) g.tr = 1;
+  LS.set('games', [g].concat(LS.get('games', []).filter(x => x.id !== g.id)).slice(0, 60));
+}
+const G_IC = { bot: '🤖', net: '🌐', local: '📱', group: '👥' };
+const gMode = g => g.m === 'bot' ? 'Бот · ' + ((LEVELS.find(l => l[0] === g.lv) || [, 'бот'])[1]).toLowerCase() : g.m === 'net' ? 'По сети' : g.m === 'group' ? 'Компания' : 'Один телефон';
+const gWhen = ts => { const d = new Date(ts), n = new Date(), td = d.toDateString() === n.toDateString(), y = new Date(n - 864e5).toDateString() === d.toDateString();
+  return (td ? 'сегодня' : y ? 'вчера' : d.toLocaleDateString('ru', { day: 'numeric', month: 'short' })) + ', ' + d.toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }); };
+let gAll = false;
+function renderGames(pm) {
+  const all = LS.get('games', []).filter(g => pm === 'all' || (pm === 'bot' ? g.m === 'bot' : g.m === pm)), list = gAll ? all : all.slice(0, 5);
+  $('#profGames').innerHTML = !all.length ? '<div class="gempty">Тут появятся твои партии — с бланком счёта каждой</div>'
+    : list.map(g => { const k = LS.get('games', []).indexOf(LS.get('games', []).find(x => x.id === g.id)), my = g.me >= 0 ? g.tot[g.me] : null;
+      const opp = g.p.filter((_, i) => i !== g.me).map(p => (p.b ? '🤖 ' : '') + esc(p.n)).join(', ');
+      const res = g.me < 0 ? ['d', Math.max(...g.tot)] : g.w === g.me ? ['w', 'победа'] : g.w < 0 ? ['d', 'ничья'] : ['l', 'проигрыш'];
+      return `<button type="button" class="grow" data-game="${esc(g.id)}"><i>${G_IC[g.m] || '🎲'}</i><span><b>${my != null ? my + ' — ' + Math.max(...g.tot.filter((_, i) => i !== g.me)) : g.tot.join(' — ')} · ${opp || 'соло'}</b><small>${gMode(g)} · ${gWhen(g.t)}</small></span><em class="${res[0]}">${res[1]}</em></button>`; }).join('')
+      + (all.length > 5 ? `<button type="button" class="gmore" data-act="gAll">${gAll ? 'Свернуть' : 'Показать все (' + all.length + ')'}</button>` : '');
+}
+function openGame(id) {
+  const g = LS.get('games', []).find(x => x.id === id); if (!g) return;
+  const mx = Math.max(...g.tot), wi = g.tot.map((v, i) => v === mx ? i : -1).filter(i => i >= 0);
+  $('#gameH').textContent = g.me < 0 ? 'Партия' : g.w === g.me ? '🏆 Победа' : g.w < 0 ? '🤝 Ничья' : 'Партия';
+  $('#gameMeta').textContent = gMode(g) + ' · ' + gWhen(g.t) + (g.tr ? ' · турнир' : '');
+  const th = g.p.map((p, i) => `<th class="${wi.includes(i) ? 'win' : ''}">${p.b ? '🤖 ' : ''}${esc(p.n)}${i === g.me ? ' (ты)' : ''}</th>`).join('');
+  const row = (n, f, cls = '') => `<tr class="${cls}"><td>${n}</td>${g.sc.map((sc, i) => { const v = f(sc, i); return `<td class="${v === 0 ? 'z' : ''}${cls === 'tot' && wi.includes(i) ? ' win' : ''}">${v == null ? '—' : v}</td>`; }).join('')}</tr>`;
+  $('#gameTbl').innerHTML = `<table><thead><tr><th></th>${th}</tr></thead><tbody>`
+    + CATS.slice(0, 6).map(c => row(c.name, sc => sc[c.id])).join('')
+    + row('Сумма', sc => upper(sc), 'sub') + row('Бонус', sc => bonus(sc) || 0, 'sub')
+    + CATS.slice(6).map(c => row(c.name, sc => sc[c.id])).join('')
+    + row('Итого', (sc, i) => g.tot[i], 'tot') + '</tbody></table>';
+  $('#gameOv').classList.add('show');
+}
 function finish() {
   if (finish.done === S.gid) return; finish.done = S.gid;
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
@@ -729,6 +768,7 @@ function finish() {
     finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
     renderDailyCard();
     const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
+    saveGame(m, bot, mi, w, t);
     if (mi >= 0) { const k = m === 'group' ? 'local' : m, a = st.mm[k] = Object.assign(MM0(), st.mm[k]); a.g++; if (mi === w) a.w++; a.pts += t[mi]; a.best = Math.max(a.best, t[mi]); if (S.sc[mi].yz === 50) a.yz++; }
     S.players.forEach((p, i) => {
       const r = st.p[ids[i]] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[ids[i]]);
@@ -1006,9 +1046,11 @@ function renderProfile() {
   $('#profG').textContent = t.g; $('#profW').textContent = `${['партия', 'партии', 'партий'][t.g % 10 === 1 && t.g % 100 !== 11 ? 0 : t.g % 10 >= 2 && t.g % 10 <= 4 && (t.g % 100 < 10 || t.g % 100 >= 20) ? 1 : 2]} · ${t.w} ${t.w % 10 === 1 && t.w % 100 !== 11 ? 'победа' : t.w % 10 >= 2 && t.w % 10 <= 4 && (t.w % 100 < 10 || t.w % 100 >= 20) ? 'победы' : 'побед'}`;
   const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
   $('#profStats').innerHTML = c('🏅', t.best || '—', 'рекорд') + c('📊', (pm === 'all' ? (t.g ? Math.round(t.pts / t.g) : 0) : t.avg) || '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ')
-    + (pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия заданий') + c('📅', visitNow(), 'входы подряд') + c('🎁', collStat(u).join('/'), 'коллекция') : '');
+;
+  $('#profExtra').innerHTML = pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия заданий') + c('📅', visitNow(), 'входы подряд') + c('🎁', collStat(u).join('/'), 'коллекция') : '';
   $('#profMNote').hidden = pm === 'all'; $('#profMNote').textContent = t.g ? 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления' : 'В этом режиме ещё нет партий';
-  $('#profBotsL').hidden = $('#profBots').hidden = !(pm === 'all' || pm === 'bot');
+  $('#profBotsW').hidden = !(pm === 'all' || pm === 'bot');
+  renderGames(pm);
   // по сети — счёт с каждым соперником (партии вдвоём)
   if (pm === 'net') {
     const sv = ST(), mine = new Set([me.id, ...Object.keys(sv.p).filter(k => sv.p[k].me)]), rows = {};
@@ -1018,6 +1060,7 @@ function renderProfile() {
     $('#profH2H').hidden = !list.length;
     $('#profH2Hl').innerHTML = list.map(([id, r]) => { const f = FR.list[id.slice(2)]; return `<div><span>${crown(f ? f.n : pname(sv, id))}${esc(f ? f.n : pname(sv, id, 'Соперник'))}</span><b><em>${r.a}</em> : ${r.b}</b></div>`; }).join('');
   } else $('#profH2H').hidden = true;
+  $('#profMore').hidden = $('#profH2H').hidden && $('#profBotsW').hidden && pm !== 'all';
   const LC = { easy: '#3ddc97', normal: '#ffb020', hard: '#ff4d4f', master: '#a66bff' };
   $('#profBots').innerHTML = LEVELS.map(([lv, n]) => `<div><i style="--c:${LC[lv] || 'var(--acc)'}"></i><b>${u[lv] | 0}</b><span>${n.toLowerCase()}</span></div>`).join('');
   renderColl();
@@ -1440,15 +1483,15 @@ function flyEmoji(e, mine, by) {
 }
 // Анимированные реакции — на весь экран у всех игроков
 const animOpen = (a, u = unl()) => !a[3] || (u[a[3][0]] | 0) >= a[3][1];
-const ANIM_TINT = { salute: '#7b8cff', snow: '#9fd8ff', fire: '#ff6a2a', lol: '#ffc933', love: '#ff4f9a', boom: '#ff7a2a', cash: '#3ddc97', king: '#ffd34d', yatzy: '#ff6b4a', party: '#c46bff', clown: '#ff4747', skull: '#9aa3b5', cup: '#ffd34d' };
+const ANIM_TINT = { salute: '#7b8cff', newyear: '#7bd8ff', sad: '#6f8fd6', snow: '#9fd8ff', fire: '#ff6a2a', lol: '#ffc933', love: '#ff4f9a', boom: '#ff7a2a', cash: '#3ddc97', king: '#ffd34d', yatzy: '#ff6b4a', party: '#c46bff', clown: '#ff4747', skull: '#9aa3b5', cup: '#ffd34d' };
 function playAnim(i, by) {
   const a = ANIM[i]; if (!a) return;
   const fx = a[4], R = (x, y) => x + Math.random() * (y - x);
-  const box = document.createElement('div'); box.className = 'anim ' + fx.t; box.setAttribute('aria-hidden', 'true');
+  const box = document.createElement('div'); box.className = 'anim ' + fx.t + (fx.extra ? ' rain' : ''); box.setAttribute('aria-hidden', 'true');
   box.style.setProperty('--tint', ANIM_TINT[a[0]] || '#ff6b4a');
-  let h = fx.t === 'fire' ? '' : '<q class="veil"></q>'; // цветная подсветка экрана под реакцию
+  let h = '';
   if (fx.beat) h += `<span class="beat">${fx.beat}</span>`; // большое сердце бьётся в центре
-  if (fx.shake && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.body.classList.remove('rshake'); void document.body.offsetWidth; document.body.classList.add('rshake'); setTimeout(() => document.body.classList.remove('rshake'), 700); }
+  if (fx.shake && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const sc = $('#game').style.display === 'block' ? $('#game') : $('#setup'); sc.classList.remove('rshake'); void sc.offsetWidth; sc.classList.add('rshake'); setTimeout(() => sc.classList.remove('rshake'), 450); } // трясём экран под анимацией, а не саму анимацию
   const pick = () => fx.p[Math.floor(Math.random() * fx.p.length)];
   if (fx.t === 'rain' || fx.t === 'rise') for (let k = 0; k < fx.n; k++)
     h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(0, 1.2).toFixed(2)}s;--s:${R(1.6, 2.6).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(26, 54).toFixed(0)}px">${pick()}</i>`;
@@ -1465,7 +1508,10 @@ function playAnim(i, by) {
         h += `<b style="left:${cx}%;top:${cy}%;--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist).toFixed(0)}px;--d:${d}s;--c:${k % 3 ? col : C[(b + 2) % C.length]}"></b>`; }
     }
   }
-  if (fx.t === 'drop') h += `<i class="big">${fx.p[0]}</i><u></u>`;
+  if (fx.extra) for (let k = 0; k < fx.n; k++) h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(.2, 1.6).toFixed(2)}s;--s:${R(2, 3).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(22, 44).toFixed(0)}px">${fx.extra[Math.floor(Math.random() * fx.extra.length)]}</i>`;
+  // салют: на Android телефон вздрагивает на каждом взрыве (на iPhone система не даёт вибрацию без касания)
+  if (fx.t === 'fire') [0, 1, 2, 3].forEach(b => setTimeout(() => vib(b === 3 ? 60 : 35), (.2 + b * .42) * 1000 + 60));
+  if (fx.t === 'drop') h += `<i class="big">${fx.p[0]}</i>`;
   if (fx.x) h += `<em>${fx.x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by);
   if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`;
@@ -1541,7 +1587,8 @@ function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button t
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
   renderPush(); $('#volRange').value = cfg.vol; $('#volVal').textContent = cfg.vol + '%';
-  document.querySelectorAll('[data-tgi]').forEach(b => b.querySelector('.sw').classList.toggle('on', !cfg[b.dataset.tgi]));
+  document.querySelectorAll('[data-tgi]').forEach(b => { const w = b.querySelector('.sw'); if (w) w.classList.toggle('on', !cfg[b.dataset.tgi]); });
+  $('#muteB').textContent = cfg.sound ? '🔊' : '🔇'; $('#muteB').classList.toggle('off', !cfg.sound); $('#muteB').closest('.volrow').classList.toggle('mute', !cfg.sound);
   renderColl();
   const me = ME(), acc = LS.get('acct', null);
   $('#setAv').innerHTML = avHtml(me.av, me.name, 'bav'); $('#setName').textContent = me.name;
@@ -1996,7 +2043,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -2070,6 +2117,11 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');
   else if (d.act === 'fpDm') { $('#fpOv').classList.remove('show'); openDm(fpId); }
   else if (d.act === 'inv') openInv();
+  else if (d.game) openGame(d.game);
+  else if (d.act === 'gAll') { gAll = !gAll; renderGames(profMode); }
+  else if (d.act === 'closeGame') $('#gameOv').classList.remove('show');
+  else if (d.act === 'mute') { cfg.sound = !cfg.sound; LS.set('cfg', cfg); renderSettings(); if (cfg.sound) ui('toggle', true); }
+  else if (d.act === 'nyTg') { cfg.ny = !cfg.ny; LS.set('cfg', cfg); applyNY(); ui('toggle', cfg.ny); toast(cfg.ny ? '🎄 Праздник включён' : 'Оформление выключено — нажми плашку, чтобы вернуть'); }
   else if (d.act === 'bug') { $('#setOv').classList.remove('show'); openBug(); }
   else if (d.act === 'bugPic') $('#bugFile').click();
   else if (d.act === 'bugNoPic') { bugImg = null; renderBugImg(); }

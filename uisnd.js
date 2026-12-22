@@ -67,7 +67,7 @@ export function makeUiSound({ ctx, out, on }) {
       B: ['Дерево вверх/вниз', on => wood(on ? N.D6 : N.G5, 0, .045, .1)],
       C: ['Пузырёк', on => tone(on ? 520 : 900, 0, .08, .07, { f2: on ? 950 : 500, glide: .05 })] }],
     ['select', 'Выбор в коллекции', 'Надел кубики, тему, рамку, титул', {
-      A: ['Калимба с искрой', () => { pluck(N.G5, 0, .045, .35); pluck(N.D6, .045, .04, .4); bell(N.G6, .09, .012, .5); }],
+      A: ['Калимба с искрой', () => { pluck(N.G5, 0, .045, .35); pluck(N.D6, 0, .03, .4); bell(N.G6, .02, .01, .45); }], // одним ударом, без «двойки»
       B: ['Стеклянный «дзынь»', () => { bell(N.E6, 0, .045, .7); tone(N.B6, .02, .25, .008); }],
       C: ['Щелчок + блеск', () => { click(0, .4, 3000); wood(N.B5, 0, .05, .2); bell(N.B6, .06, .012, .4); }] }],
     ['locked', 'Закрытый предмет', 'Нажал на то, что ещё не открыто', {
@@ -97,13 +97,15 @@ export function makeUiSound({ ctx, out, on }) {
   ];
   // выбор Санти (тестер sounds.html, 22.12.2026)
   const DEF = { open: 'B', close: 'B', tab: 'A', toggle: 'A', select: 'A', locked: 'B', start: 'A', reward: 'A', error: 'B', send: 'A', message: 'B' };
-  let choice = Object.assign({}, DEF), lastT = {};
+  let choice = Object.assign({}, DEF), lastT = {}, lastAny = 0;
   return {
     CATS, DEF, N,
     set(c) { choice = Object.assign({}, DEF, c || {}); },
     get: () => choice,
     play(key, arg, variant) {
-      if (!on()) return; const now = performance.now(); if (now - (lastT[key] || 0) < 45) return; lastT[key] = now; // не «пулемётим»
+      if (!on()) return; const now = performance.now(); if (now - (lastT[key] || 0) < 45) return;
+      if (now - lastAny < 140 && !['error', 'message', 'reward'].includes(key)) return; // одно нажатие — один звук интерфейса
+      lastT[key] = now; lastAny = now;
       const c = CATS.find(x => x[0] === key); if (!c) return; const v = c[3][variant || choice[key]] || c[3][DEF[key]];
       try { v[1](arg); } catch (e) {}
     },
