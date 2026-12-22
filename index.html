@@ -606,6 +606,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="grp">
     <button class="opt" data-act="pushTg" id="pushOpt"><span>🔔 Уведомления<small id="pushSub">Друг зовёт в игру, твой ход, реванш</small></span><span class="sw" id="pushSw"></span></button>
     <div class="opt volrow"><span>🔊 Громкость <b id="volVal"></b></span><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Громкость"></div>
+    <div class="opt uirow"><span>🎵 Звуки кнопок и выбора<small>Нажми — услышишь пример</small></span><div class="seg uiseg" id="uiSeg"></div></div>
     <button class="opt" data-tgi="sound"><span>🔇 Беззвучный режим<small>Выключить все звуки в игре</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="vibro"><span>📳 Вибрация</span><span class="sw"></span></button>
   </div>
@@ -1133,6 +1134,13 @@ body.kb .bnav{visibility:hidden}
 .bugi p{margin:8px 0;white-space:pre-wrap;word-wrap:break-word;font-size:15px}.bugi img{max-width:100%;border-radius:10px;margin-bottom:6px}
 .bugi pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--mute);margin:6px 0 0}
 .bugi summary{font-size:13px;font-weight:800;color:var(--mute);cursor:pointer}
+
+/* выбор набора звуков; язычок колеса дёргается на каждом штырьке */
+.uirow{display:block}.uirow>span{display:block;margin-bottom:10px}
+.uiseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px}
+.uiseg button{font-size:13px;padding:9px 4px;white-space:nowrap}
+.wptr{transform-origin:50% 0}.wptr.tk{animation:wtk .12s ease-out}
+@keyframes wtk{0%{transform:translateX(-50%) rotate(0)}40%{transform:translateX(-50%) rotate(-14deg)}100%{transform:translateX(-50%) rotate(0)}}
 </style>
 <canvas id="confetti"></canvas>
 

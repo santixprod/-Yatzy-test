@@ -37,7 +37,7 @@ const emoHtml = e => e.startsWith('img:') ? `<img class="stk" src="stickers/${e.
 const emoName = e => e.startsWith('img:') ? 'стикер' : e;
 const EMO_MAX = 10;
 const EMO_NEW = EMO.indexOf('🫪');
-const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none', fx: true, react: true, ny: true, vol: 2 }, LS.get('cfg', {}));
+const cfg = Object.assign({ sound: true, vibro: true, skin: 'auto', emo: [0, 1, 2, 3, 4, 5, EMO_NEW], emoV: 5, sndReact: true, loud: false, dice: 'classic', hints: true, tips: true, pst: 'base', ttl: 'none', fx: true, react: true, ny: true, vol: 2, ui: 'soft' }, LS.get('cfg', {}));
 cfg.emo = (Array.isArray(cfg.emo) ? cfg.emo : []).filter(i => EMO[i] && !EMO[i].startsWith('img:')).slice(0, EMO_MAX); // стикеры — в своей вкладке if (!cfg.emo.length) cfg.emo = [0, 1, 2, 3, 4, 5];
 // 🫪 добавляем всем один раз
 if ((cfg.emoV | 0) < 2) { cfg.emoV = 2; if (!cfg.emo.includes(EMO_NEW)) cfg.emo = cfg.emo.slice(0, EMO_MAX - 1).concat(EMO_NEW); LS.set('cfg', cfg); }
@@ -203,6 +203,50 @@ function out(a) {
   outG.gain.value = volGain(); return outC;
 }
 function tone(f, t, dur, type = 'sine', vol = .15) { if (!cfg.sound) return; try { const a = ctx(), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + dur); o.connect(g).connect(out(a)); o.start(a.currentTime + t); o.stop(a.currentTime + t + dur + .02); } catch (e) {} }
+/* ---------- наборы звуков интерфейса (навигация и выбор); бросок кубиков не трогаем ---------- */
+let uiMul = 1; // выравнивание громкости между наборами
+function blip(f, t, dur, vol, type = 'sine', f2) { vol *= uiMul; // тон, можно со скольжением частоты f → f2
+  if (!cfg.sound) return; try { const a = ctx(), at = a.currentTime + t, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, at + dur * .7);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .003); g.gain.exponentialRampToValueAtTime(.0004, at + dur); o.connect(g).connect(out(a)); o.start(at); o.stop(at + dur + .02); } catch (e) {}
+}
+function noise(t, dur, vol, type, freq, q = 1) { vol *= uiMul; // короткий шумовой щелчок через фильтр
+  if (!cfg.sound) return; try { const a = ctx(), at = a.currentTime + t, n = Math.max(1, a.sampleRate * dur | 0), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const sr = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol; sr.buffer = b; sr.connect(f).connect(g).connect(out(a)); sr.start(at); } catch (e) {}
+}
+const UI_PACKS = {
+  soft: { name: 'Мягкий клик', g: .8, // как клавиатура телефона: короткий чистый щелчок
+    tap: () => { noise(0, .012, .5, 'bandpass', 3200, 1.2); blip(2600, 0, .018, .02); },
+    on: () => { noise(0, .014, .55, 'bandpass', 2600, 1.4); blip(1900, 0, .04, .045); },
+    off: () => { noise(0, .014, .45, 'bandpass', 1800, 1.4); blip(1300, 0, .04, .04); },
+    pick: () => { noise(0, .012, .5, 'bandpass', 3000, 1.2); blip(2200, 0, .05, .04); },
+    write: () => { noise(0, .014, .5, 'bandpass', 2600, 1.2); blip(1320, .01, .14, .05); blip(1980, .06, .18, .04); },
+    zero: () => { noise(0, .02, .45, 'lowpass', 900, .7); blip(330, 0, .16, .06, 'sine', 240); } },
+  bubble: { name: 'Пузырьки', g: 2.8, // мягкие «бульк» со скольжением вверх/вниз
+    tap: () => blip(520, 0, .07, .06, 'sine', 820),
+    on: () => blip(620, 0, .09, .08, 'sine', 1150),
+    off: () => blip(950, 0, .09, .07, 'sine', 520),
+    pick: () => blip(700, 0, .08, .07, 'sine', 1050),
+    write: () => { blip(600, 0, .09, .08, 'sine', 950); blip(900, .08, .11, .07, 'sine', 1400); },
+    zero: () => blip(480, 0, .22, .08, 'sine', 230) },
+  wood: { name: 'Дерево', g: 2.1, // деревянная коробочка: глухо и тепло
+    tap: () => { blip(1050, 0, .045, .07, 'triangle'); noise(0, .006, .25, 'bandpass', 2400, 2); },
+    on: () => { blip(1320, 0, .06, .09, 'triangle'); noise(0, .006, .3, 'bandpass', 2800, 2); },
+    off: () => { blip(880, 0, .06, .08, 'triangle'); noise(0, .006, .25, 'bandpass', 2000, 2); },
+    pick: () => { blip(1180, 0, .055, .08, 'triangle'); noise(0, .006, .28, 'bandpass', 2600, 2); },
+    write: () => { blip(1050, 0, .06, .09, 'triangle'); blip(1575, .07, .08, .08, 'triangle'); },
+    zero: () => { blip(520, 0, .1, .09, 'triangle'); blip(390, .09, .14, .08, 'triangle'); } },
+  chime: { name: 'Колокольчик', g: 3.6, // стеклянные ноты, звонко, но тихо
+    tap: () => { blip(2093, 0, .09, .025); blip(3136, 0, .06, .012); },
+    on: () => { blip(1568, 0, .22, .045); blip(2349, 0, .12, .018); },
+    off: () => { blip(1175, 0, .22, .04); blip(1760, 0, .12, .016); },
+    pick: () => { blip(1760, 0, .18, .04); blip(2637, 0, .1, .015); },
+    write: () => { blip(1568, 0, .3, .045); blip(2093, .08, .35, .04); blip(2637, .16, .4, .035); },
+    zero: () => { blip(784, 0, .3, .05); blip(659, .12, .35, .045); } },
+  none: { name: 'Без звука', tap() {}, on() {}, off() {}, pick() {}, write() {}, zero() {} },
+};
+const ui = k => { const p = UI_PACKS[cfg.ui] || UI_PACKS.soft; uiMul = p.g || 1; try { p[k](); } finally { uiMul = 1; } };
+// трещотка колеса удачи: щелчок язычка о штырёк
+function wheelTick(t, k) { noise(t, .018, .8 * k, 'bandpass', 2100, 2.5); blip(1250, t, .035, .05 * k, 'triangle'); }
 // «Деревянная» нота как у маримбы: чистый тон + быстро гаснущий обертон, мягкая атака — без писка
 function mallet(f, t = 0, vol = .1, dur = .3) {
   if (!cfg.sound) return;
@@ -241,7 +285,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pageshow', e => { if (e.persisted && ac) { try { ac.close(); } catch (e2) {} ac = null; unlocked = false; } });
 // Вибрация: Android — navigator.vibrate; iPhone (Safari его не умеет) — системный «тик» через переключатель (iOS 18+)
-const iosHaptic = (() => { let l = null; return () => { try { if (!l) { l = document.createElement('label'); l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none'; const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; l.appendChild(i); l.addEventListener('click', e => e.stopPropagation()); i.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(l); } l.click(); } catch (e) {} }; })();
+const iosHaptic = () => { try { const l = document.createElement('label'), i = document.createElement('input'); l.setAttribute('aria-hidden', 'true'); l.style.display = 'none'; i.type = 'checkbox'; i.setAttribute('switch', ''); l.appendChild(i); document.head.appendChild(l); l.click(); document.head.removeChild(l); } catch (e) {} };
 const vib = p => {
   if (!cfg.vibro) return;
   try {
@@ -251,10 +295,10 @@ const vib = p => {
   } catch (e) {}
 };
 const sfx = {
-  tick: () => { if (Date.now() - (sfx.navT || 0) < 90) return; sfx.navT = Date.now(); vib(8); }, // кнопки и меню — без звука, только тактильная отдача // кнопки и меню — короткая тихая «деревяшка»
-  hold: on => { mallet(on === false ? 659 : 784, 0, .11, .3); vib(10); }, // оставил — нота выше, вернул — ниже
-  pick: () => { mallet(988, 0, .07, .2); vib(8); }, // выбрал клетку
-  write: () => { mallet(784, 0, .1, .35); mallet(1175, .07, .08, .45); vib(20); }, zero: () => { mallet(392, 0, .11, .4); mallet(330, .1, .09, .5); vib([30, 40, 30]); },
+  tick: () => { if (Date.now() - (sfx.navT || 0) < 90) return; sfx.navT = Date.now(); ui('tap'); vib(8); }, // кнопки и меню // кнопки и меню — короткая тихая «деревяшка»
+  hold: on => { sfx.navT = Date.now(); ui(on === false ? 'off' : 'on'); vib(10); }, // оставил / вернул кубик
+  pick: () => { sfx.navT = Date.now(); ui('pick'); vib(8); }, // выбрал клетку
+  write: () => { ui('write'); vib(20); }, zero: () => { ui('zero'); vib([30, 40, 30]); },
   yatzy: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => mallet(f, i * .09, .14, .6)); vib([60, 40, 60, 40, 160]); },
   win: () => { [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => mallet(f, i * .12, .13, .6)); vib([100, 60, 100, 60, 300]); },
   pop: () => { mallet(880, 0, .08, .25); mallet(1319, .07, .06, .3); vib(15); },
@@ -1511,6 +1555,7 @@ function renderTour() { document.querySelectorAll('.tsw').forEach(b => { b.class
 function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button type="button" data-seats="${n}" class="${netSeats === n ? 'on' : ''}">${n}</button>`).join(''); }
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
+  $('#uiSeg').innerHTML = Object.entries(UI_PACKS).map(([k, p]) => `<button type="button" data-uip="${k}" class="${(cfg.ui || 'soft') === k ? 'on' : ''}">${p.name}</button>`).join('');
   renderPush(); $('#volRange').value = cfg.vol; $('#volVal').textContent = cfg.vol + '%';
   document.querySelectorAll('[data-tgi]').forEach(b => b.querySelector('.sw').classList.toggle('on', !cfg[b.dataset.tgi]));
   renderColl();
@@ -1566,17 +1611,34 @@ function wheelPrize(id) {
   if (id === 'fun') { invAdd('salute'); setTimeout(() => playAnim(0), 200); return '🎉 <b>Салют в твою честь!</b> И ещё один' + bag; }
   return '🥲 ' + esc(WJOKE[Math.floor(Math.random() * WJOKE.length)]);
 }
+// кубическая Безье как у CSS-перехода колеса (.12,.75,.12,1, 4.2 с): по доле пути находим момент времени
+function bezT(p, x1, y1, x2, y2) { // p — доля пути (y), вернём долю времени (x)
+  const B = (a, b, s) => 3 * a * s * (1 - s) * (1 - s) + 3 * b * s * s * (1 - s) + s * s * s;
+  let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (B(y1, y2, m) < p) lo = m; else hi = m; } return B(x1, x2, (lo + hi) / 2);
+}
+function wheelSound(delta, from) {
+  if (!cfg.sound && !cfg.vibro) return;
+  const D = 4.2, ptr = $('.wptr'); let last = -1;
+  const first = Math.ceil(from / 45 + 1e-6) * 45; // штырьки — на границах сегментов: проходят стрелку при повороте, кратном 45°
+  for (let A = first; A < from + delta; A += 45) {
+    const f = (A - from) / delta, t = bezT(f, .12, .75, .12, 1) * D;
+    if (t - last < .028) continue; last = t;
+    const k = .55 + .45 * Math.min(1, t / 2.5); // к концу щелчки отчётливее
+    wheelTick(t, k);
+    if (ptr) setTimeout(() => { ptr.classList.remove('tk'); void ptr.offsetWidth; ptr.classList.add('tk'); if (t > 2.6) vib(6); }, t * 1000);
+  }
+}
 function spinWheel() {
   if (wheelBusy || LS.get('wheel', {}).day === dayKey() || !dayAll()) return;
   cfg.sound && ctx();
   let r = Math.random() * WHEEL.reduce((a, x) => a + x[3], 0), i = 0; while ((r -= WHEEL[i][3]) > 0) i++;
   wheelBusy = true; LS.set('wheel', { day: dayKey(), id: WHEEL[i][0] });
   const target = 360 - (i * 45 + 22.5) + (Math.random() * 24 - 12); // сегмент i — под стрелкой сверху
-  wheelRot += 360 * 5 + ((target - wheelRot) % 360 + 360) % 360;
+  const wheelFrom = wheelRot; wheelRot += 360 * 5 + ((target - wheelRot) % 360 + 360) % 360;
   $('#wheel').style.transform = `rotate(${wheelRot}deg)`; $('#wheelBtn').disabled = true; $('#wheelRes').innerHTML = '<span class="note">Крутится…</span>';
-  let n = 0; const tk = setInterval(() => { if (++n > 24) clearInterval(tk); else mallet(1319, 0, .035, .07); }, 60 + n * 6);
+  wheelSound(wheelRot - wheelFrom, wheelFrom);
   setTimeout(() => {
-    clearInterval(tk); wheelBusy = false;
+    wheelBusy = false;
     const txt = wheelPrize(WHEEL[i][0]); LS.set('wheel', { day: dayKey(), id: WHEEL[i][0], txt });
     renderWheel(); $('#wheelRes').innerHTML = txt; $('#wheelRes').classList.remove('pop'); void $('#wheelRes').offsetWidth; $('#wheelRes').classList.add('pop');
     WHEEL[i][0].startsWith('empty') ? playFile('r-trombone', .6) : playFile(WHEEL[i][0] === 'jack' ? 'a-cash' : 'r-fanfare', .7);
@@ -1949,7 +2011,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-uip]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -2022,6 +2084,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');
   else if (d.act === 'fpDm') { $('#fpOv').classList.remove('show'); openDm(fpId); }
   else if (d.act === 'inv') openInv();
+  else if (d.uip) { cfg.ui = d.uip; LS.set('cfg', cfg); renderSettings(); cfg.sound && ctx(); ui('tap'); setTimeout(() => ui('on'), 260); setTimeout(() => ui('off'), 520); setTimeout(() => ui('write'), 800); }
   else if (d.act === 'bug') { $('#setOv').classList.remove('show'); openBug(); }
   else if (d.act === 'bugPic') $('#bugFile').click();
   else if (d.act === 'bugNoPic') { bugImg = null; renderBugImg(); }
