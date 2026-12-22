@@ -2018,17 +2018,40 @@ let chBusy = false, chLast = null;
 // 🧪 только тестовая версия: выдать себе сундуки, очки и прокруты
 function devPanel() {
   if (!ENV.test) return '';
-  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button></div>`;
+  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="all" class="dall">🔓 Открыть всё</button>${LS.get('devSnap', null) ? '<button type="button" data-dev="undo">↩ Вернуть как было</button>' : ''}<button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button></div>`;
 }
+// 🧪 тест: [атрибут кнопки, список, где условие, как найти]
+const DEV_MAP = [['dice', () => DICE, 2], ['skin', () => SKINS, 3], ['pst', () => STYLES, 2], ['ttl', () => TITLES, 2], ['pfr', () => FRAMES, 2], ['ava', () => AVA, 3], ['apv', () => ANIM, 3, 1], ['anim', () => ANIM, 3, 1]];
+function devOpen(c) { if (c && (unl()[c[0]] | 0) < c[1]) gain(c[0], { set: c[1] }); }
+function devUnlockAll() {
+  if (!LS.get('devSnap', null)) LS.set('devSnap', LS.get('unlock', {}));
+  DEV_MAP.forEach(([, arr, ci]) => arr().forEach(x => devOpen(x[ci])));
+  PETS.forEach(x => gain('pet_' + x[0], { set: 1 })); gain('stk', { set: 1 });
+  toast('🧪 Открыто всё: реакции, стикеры, кубики, темы, фоны, титулы, обводки, аватарки, питомцы');
+}
+function devRefresh() { renderChestBadge(); if ($('#collOv').classList.contains('show')) renderColl(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#profOv').classList.contains('show')) renderProfile();
+  if ($('#edOv').classList.contains('show')) renderEdit(); if ($('#avOv').classList.contains('show')) renderAvOv(); if (!$('#reactBar').hidden) renderReactBar(); pubSoon(); }
+// тап по закрытому предмету на тесте — предложить открыть его
+if (ENV.test) document.addEventListener('click', e => {
+  const b = e.target.closest('button.lock'); if (!b) return;
+  for (const [k, arr, ci, byIdx] of DEV_MAP) { const v = b.dataset[k]; if (v == null) continue;
+    const x = byIdx ? arr()[+v] : arr().find(y => y[0] === v); if (!x || !x[ci]) return;
+    e.stopPropagation(); e.preventDefault();
+    if (confirm(`🧪 Тест: открыть «${String(x[1]).replace(/^\S+ /, '')}»?`)) { devOpen(x[ci]); toast('🧪 Открыто для теста'); devRefresh(); }
+    return; }
+  if (b.dataset.pet) { e.stopPropagation(); e.preventDefault(); const x = PETS.find(y => y[0] === b.dataset.pet); if (x && confirm(`🧪 Тест: открыть питомца «${x[2]}»?`)) { gain('pet_' + x[0], { set: 1 }); toast('🧪 Питомец открыт'); devRefresh(); } }
+}, true);
 function devAct(k) {
   if (!ENV.test) return;
+  if (k === 'all') devUnlockAll();
+  else if (k === 'undo') { const sn = LS.get('devSnap', null); if (sn && confirm('Вернуть открытия, как было до «Открыть всё»?')) { LS.set('unlock', sn); LS.set('devSnap', null); toast('↩ Вернул как было'); } }
   if (k === 'cw' || k === 'cs' || k === 'cg') gain(k, { add: 1 });
   else if (k === 'chp') gain('chp', { add: 10 });
   else if (k === 'egg') gain('egg', { add: 1 });
   else if (k === 'hatch') { if (!eggs()) gain('egg', { add: 1 }); LS.set('eggP', EGG_GAMES - 1); eggTick(); }
   else if (k === 'spin') { const w = wheelDay(); w.extra = (w.extra | 0) + 1; LS.set('wheel', w); }
   else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
-  renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); ui('tap');
+  renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); devRefresh(); if ($('#collDev')) $('#collDev').innerHTML = devPanel(); ui('tap');
 }
 function renderChests() {
   const c = chestCnt(), u = unl(), pts = (u.chp | 0) % CH_STEP.w;
@@ -2525,6 +2548,7 @@ function renderColl(lite) {
   { const nF = FRAMES.filter(f => f[2] && frameOpen(f, u)).length, nV = AVA.filter(a => a[3] && avaOpen(a, u)).length, nX = PETS.filter(x => petOwn(x[0], u)).length;
     tabN.prof = tb('🐾', 'Профиль', nF + nV + nX, FRAMES.length - 1 + AVA.filter(a => a[3]).length + PETS.length);
     if (!lite) $('#collProf').innerHTML = `<p class="note">Нажми, чтобы надеть. Всё это видят друзья в твоём профиле.</p><div class="lbl">🐾 Питомцы <em>${nX}/${PETS.length}</em></div>${avGrid('pet')}<div class="lbl">⭕ Обводки <em>${nF}/${FRAMES.length - 1}</em></div>${avGrid('frame')}<div class="lbl">✨ Живые аватарки <em>${nV}/${AVA.filter(a => a[3]).length}</em></div>${avGrid('live')}`; }
+  if ($('#collDev') && !lite) $('#collDev').innerHTML = devPanel();
   if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);

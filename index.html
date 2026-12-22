@@ -694,6 +694,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="ov" id="collOv"><div class="sheet">
   <h2>Коллекция <em class="hcnt" id="collCnt"></em></h2>
   <button type="button" class="chcard" id="chCard" data-act="chests"></button>
+  <div id="collDev"></div>
   <div class="rleg"><span style="--rc:#8b95a5">Обычная</span><span style="--rc:#3b82f6">Редкая</span><span style="--rc:#a855f7">Эпическая</span><span style="--rc:#f59e0b">Легендарная</span></div>
   <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button><button type="button" data-ctab="style">Стили</button><button type="button" data-ctab="title">Титулы</button><button type="button" data-ctab="quest">Задания</button><button type="button" data-ctab="prof">Профиль</button></div>
   <div class="cinfo" id="collInfo"></div>
@@ -1723,6 +1724,9 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 
 .seg.edsex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.edsex button{white-space:nowrap;font-size:13px;padding-left:4px;padding-right:4px}
 .welx .field>span{text-align:left;display:block}
+
+.devp .dall{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}
+#collDev .devp{margin:0 0 10px}
 </style>
 <canvas id="confetti"></canvas>
 
