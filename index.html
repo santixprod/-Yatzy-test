@@ -205,8 +205,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .phero[data-ps=ice]{background:radial-gradient(90% 70% at 20% 10%,rgba(255,255,255,.55),transparent 60%),linear-gradient(160deg,#bfe9ff,#5aa9e6 55%,#2b5c9e)}
 .phero[data-ps=flame]{background:linear-gradient(0deg,#ff3d00,#ff9100 45%,#3a0b00);background-size:100% 200%;animation:pfl 3s ease-in-out infinite alternate}
 @keyframes pfl{to{background-position:0 100%}}
-.phero[data-ps=gold]{background:linear-gradient(120deg,#7a5200,#f5c542 30%,#fff1b8 45%,#d4a537 60%,#7a5200);background-size:250% 100%;animation:pgl 5s linear infinite}
-@keyframes pgl{to{background-position:-250% 0}}
+.phero[data-ps=gold]{background:linear-gradient(120deg,#7a5200,#f5c542 30%,#fff1b8 45%,#d4a537 60%,#7a5200);background-size:250% 100%;animation:pgl 5s ease-in-out infinite alternate}
+@keyframes pgl{from{background-position:0% 50%}to{background-position:100% 50%}}
 .phero[data-ps=gold] .fpn,.phero[data-ps=gold] #profName{text-shadow:0 2px 6px rgba(0,0,0,.4)}
 .phero[data-ps=royal]{background:radial-gradient(100% 80% at 50% 0%,rgba(212,165,55,.6),transparent 60%),linear-gradient(160deg,#1b1450,#3a1670 60%,#14204a);box-shadow:inset 0 0 0 3px #d4a537}
 .phero[data-ps=galaxy]{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 70% 20%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 85% 70%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 35% 80%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 55% 55%,#ffe27a 50%,transparent 51%),radial-gradient(80% 60% at 70% 30%,#7b3fe4,transparent 70%),radial-gradient(70% 60% at 20% 80%,#1f7ae0,transparent 70%),#0b0726}
@@ -221,7 +221,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .phero[data-ps=robot]{background:repeating-linear-gradient(45deg,#3b4250 0 12px,#323844 12px 24px);box-shadow:inset 0 0 0 3px #9aa6b8}
 .phero[data-ps=potato]{background:radial-gradient(circle at 25% 30%,rgba(90,60,20,.35) 0 5px,transparent 6px),radial-gradient(circle at 75% 65%,rgba(90,60,20,.3) 0 7px,transparent 8px),radial-gradient(circle at 60% 25%,rgba(90,60,20,.3) 0 3px,transparent 4px),linear-gradient(140deg,#c9a26b,#8d6a3a)}
 .phero[data-ps=potato]::after{background:none}
-.phero[data-ps=rainbow]{background:linear-gradient(120deg,#ff5f6d,#ffc371,#47e891,#3fa7ff,#b06bff,#ff5f6d);background-size:300% 100%;animation:pgl 8s linear infinite}
+.phero[data-ps=rainbow]{background:linear-gradient(120deg,#ff5f6d,#ffc371,#47e891,#3fa7ff,#b06bff,#ff5f6d);background-size:300% 100%;animation:pgl 8s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.phero[data-ps]{animation:none!important}.phero[data-ps]::after{animation:none!important}}
 
 /* задания дня */
@@ -564,9 +564,9 @@ tr.total td{background:var(--ink);color:var(--bg);font-weight:800;font-size:18px
 :root[data-dfx=party] .fc i:nth-of-type(5n+1),.dpick i[data-fx=party] b:nth-child(1){background:#ff3d71}:root[data-dfx=party] .fc i:nth-of-type(5n+2){background:#00b8d9}:root[data-dfx=party] .fc i:nth-of-type(5n+3),.dpick i[data-fx=party] b:nth-child(3){background:#36b37e}:root[data-dfx=party] .fc i:nth-of-type(5n+4){background:#ffab00}:root[data-dfx=party] .fc i:nth-of-type(5n){background:#7c4dff}
 :root[data-dfx=neon] .fc{box-shadow:inset 0 0 calc(var(--s)*.12) rgba(57,255,20,.35)}:root[data-dfx=neon] .fc i,.dpick i[data-fx=neon] b{box-shadow:0 0 calc(var(--s,40px)*.08) currentColor,0 0 calc(var(--s,40px)*.16) var(--pip);color:var(--pip)}:root[data-dfx=neon] .fc.p1 i{box-shadow:0 0 calc(var(--s)*.1) var(--pip1),0 0 calc(var(--s)*.2) var(--pip1)}
 :root[data-dfx=chrome] .fc,.dpick i[data-fx=chrome]{background:linear-gradient(135deg,#f7f9fc 0,#aeb7c4 30%,#eef2f7 52%,#8d97a6 75%,#dfe5ec 100%)}
-:root[data-dfx=holo] .fc,.dpick i[data-fx=holo]{background:linear-gradient(120deg,#2a0e5c,#0d3b8c,#5b1a8c,#8c1a5b,#2a0e5c);background-size:300% 300%;animation:holo 4s linear infinite}
+:root[data-dfx=holo] .fc,.dpick i[data-fx=holo]{background:linear-gradient(120deg,#2a0e5c,#0d3b8c,#5b1a8c,#8c1a5b,#2a0e5c);background-size:300% 300%;animation:holo 4s ease-in-out infinite alternate}
 :root[data-dfx=holo] .fc i{box-shadow:0 0 calc(var(--s)*.08) #ffd76a}
-@keyframes holo{0%{background-position:0 50%}100%{background-position:300% 50%}}
+@keyframes holo{from{background-position:0% 50%}to{background-position:100% 50%}}
 @media (prefers-reduced-motion:reduce){:root[data-dfx=holo] .fc,.dpick i[data-fx=holo]{animation:none}}
 /* достижения в профиле */
 .ach{display:grid;gap:6px;margin:4px 0 8px}
@@ -664,10 +664,10 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div id="chList"></div>
   <div class="chstage" id="chStage" hidden></div>
   <details class="sdet chhow" id="chHow"><summary><span>❓ Как получить сундук<small>Условия и шансы</small></span></summary><div class="chhowb">
-    <p><b>Очки сундука</b> — за каждую партию: +1 за игру, за победу +2 (бот: средний +1, сложный +2, Мастер +3), +1 за ЕЦЦЫ, +1 за 250+ очков. Все три сундука копятся из одних очков: 🪵 каждые 10, 🥈 каждые 40, 👑 каждые 120.</p>
-    <p><b>🥈 Серебряный ещё</b> — все задания дня, 7 дней входа подряд, каждая 3-я победа над сложным ботом.</p>
-    <p><b>👑 Золотой ещё</b> — джекпот в колесе, победа в турнире (по сети или против сильного бота), каждая 3-я победа над Мастером, каждая 5-я победа по сети.</p>
-    <p><b>🛡 Честная игра.</b> Очки дают только настоящие партии: не быстрее 2,5 минут с живым соперником, соперник набрал от 100 очков, не больше 3 партий в день с одним и тем же соперником и не больше 30 очков в день. Если партия не засчитана — в итогах будет написано почему.</p>
+    <p><b>Очки сундука</b> — за каждую засчитанную партию: +1 за игру, за победу над ботом: средний +1, сложный +2, Мастер +3; по сети +2; +1 за ЕЦЦЫ, +1 за 250+.</p>
+    <p><b>Шкала + ключ 🗝.</b> Очки копятся на всех трёх шкалах сразу (🪵 10, 🥈 30, 👑 80). Когда шкала полная, сундук открывается только ключом — его дают особые условия (написаны у каждого сундука). Ключ можно получить и заранее — он подождёт в запасе.</p>
+    <p><b>Сразу целый сундук</b> — колесо удачи (сектор «Сундук», джекпот = золотой) и 7 дней входа подряд.</p>
+    <p><b>🛡 Честная игра.</b> Очки и ключи дают только настоящие партии: с живым соперником не быстрее 2,5 минут, соперник набрал от 100 очков, не больше 3 партий в день с одним и тем же соперником, не больше 30 очков в день. Если партия не засчитана — в итогах будет написано почему.</p>
     <p>Повторов нет: выпадает только то, чего у тебя ещё нет. Плюс бонус в рюкзак: в серебряном — билет, в золотом — два.</p>
   </div></details>
   <button class="btn ghost" type="button" data-act="closeChest" style="margin-top:12px">Готово</button>
@@ -1260,8 +1260,8 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 :root[data-skin=lux]{color-scheme:dark;--bg:#0c0b09;--panel:#17150f;--line:#2b261a;--ink:#f7ecd0;--mute:#a8987a;--acc:#e8c15a;--acc2:#fff0b3;--felt:#1d1a12;--felt2:#060504;--die:#fffaf0;--pip:#0c0b09;--good:#d4b45a;--on-acc:#1a1405}
 :root[data-skin=nebula]{color-scheme:dark;--bg:#110820;--panel:#1c0f33;--line:#2f1a52;--ink:#fbeeff;--mute:#a993c8;--acc:#ff4fa3;--acc2:#4fc3ff;--felt:#3a1670;--felt2:#120628;--die:#fff;--pip:#150a2e;--good:#4fe3b0}
 /* ---------- новые фоны профиля ---------- */
-.phero[data-ps=waves]{background:radial-gradient(120% 60% at 50% 120%,#7fe0ff 30%,transparent 31%),radial-gradient(120% 60% at 20% 110%,#3ab0e8 35%,transparent 36%),linear-gradient(180deg,#1b5fa8,#0d2f66)}
-.phero[data-ps=candy]{background:repeating-linear-gradient(135deg,#ff8ab8 0 18px,#ffd1e3 18px 36px,#9ad9ff 36px 54px,#fff3b0 54px 72px)}
+.phero[data-ps=waves]{background:radial-gradient(36px 15px at 50% 100%,#5cc8f0 96%,transparent 100%) 0 calc(100% - 13px)/68px 15px repeat-x,linear-gradient(#5cc8f0,#5cc8f0) 0 100%/100% 14px no-repeat,radial-gradient(36px 15px at 50% 100%,#2f8fd0 96%,transparent 100%) 34px calc(100% - 29px)/68px 15px repeat-x,linear-gradient(#2f8fd0,#2f8fd0) 0 100%/100% 30px no-repeat,linear-gradient(180deg,#1b5fa8,#0d2f66)}
+.phero[data-ps=candy]{background:radial-gradient(120% 90% at 50% 0,rgba(255,255,255,.55),transparent 70%),repeating-linear-gradient(135deg,#ffc4da 0 28px,#ffe3ed 28px 56px,#cdeafe 56px 84px,#ffe3ed 84px 112px)}
 .phero[data-ps=aurora]{background:radial-gradient(80% 60% at 20% 20%,rgba(24,224,176,.75),transparent 60%),radial-gradient(70% 60% at 80% 30%,rgba(168,139,255,.7),transparent 60%),linear-gradient(180deg,#06131f,#0b2436);background-size:200% 200%;animation:paur 9s ease-in-out infinite alternate}
 @keyframes paur{to{background-position:100% 50%}}
 .phero[data-ps=lava]{background:radial-gradient(40% 50% at 25% 80%,#ffb347,transparent 70%),radial-gradient(35% 45% at 75% 70%,#ff5a1f,transparent 70%),linear-gradient(180deg,#2b0b05,#7a1a06)}
@@ -1269,8 +1269,8 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 @keyframes pstar{to{background-position:0 120px,0 90px,0 150px,0 0}}
 .phero[data-ps=diamond]{background:linear-gradient(135deg,rgba(255,255,255,.5) 0 10%,transparent 10% 50%,rgba(255,255,255,.35) 50% 60%,transparent 60%) 0 0/60px 60px,linear-gradient(160deg,#bff3ff,#59b8ff 50%,#a77bff)}
 .phero[data-ps=dragon]{background:radial-gradient(60% 50% at 80% 20%,rgba(255,90,31,.6),transparent 60%),repeating-radial-gradient(circle at 0 100%,rgba(0,0,0,.18) 0 6px,transparent 6px 14px),linear-gradient(160deg,#0f3d2a,#08261a)}
-.phero[data-ps=goldrush]{background:radial-gradient(2px 2px at 20% 30%,#fff7c2 50%,transparent 51%) 0 0/70px 70px,linear-gradient(120deg,#5a3d00,#f5c542 30%,#fff1b8 45%,#d4a537 60%,#5a3d00);background-size:70px 70px,250% 100%;animation:pgl2 6s linear infinite}
-@keyframes pgl2{to{background-position:0 70px,250% 0}}
+.phero[data-ps=goldrush]{background:radial-gradient(2px 2px at 20% 30%,#fff7c2 50%,transparent 51%) 0 0/70px 70px,linear-gradient(120deg,#5a3d00,#f5c542 30%,#fff1b8 45%,#d4a537 60%,#5a3d00);background-size:70px 70px,250% 100%;animation:pgl2 6s ease-in-out infinite alternate}
+@keyframes pgl2{from{background-position:0 0,0% 50%}to{background-position:0 70px,100% 50%}}
 /* ---------- редкость ---------- */
 .rr-c{--rc:#8b95a5}.rr-r{--rc:#3b82f6}.rr-e{--rc:#a855f7}.rr-l{--rc:#f59e0b}
 #collOv .rr-r,#collOv .rr-e,#collOv .rr-l{box-shadow:inset 0 -3px 0 var(--rc)}
@@ -1347,7 +1347,7 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 /* ---------- уникальные эффекты кубиков (у каждого редкого — свой вид) ---------- */
 :root[data-dfx=cosmos] .fc,.dpick i[data-fx=cosmos]{background:radial-gradient(1.2px 1.2px at 18% 28%,#fff 50%,transparent 52%),radial-gradient(1.6px 1.6px at 72% 62%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 42% 84%,#cfe3ff 50%,transparent 52%),radial-gradient(1px 1px at 86% 22%,#ffd6f5 50%,transparent 52%),radial-gradient(70% 60% at 28% 18%,#4b2fa8,transparent 70%),radial-gradient(60% 50% at 85% 90%,#a0257a,transparent 70%),#0b0e2a}
 :root[data-dfx=cosmos] .fc i,.dpick i[data-fx=cosmos] b{box-shadow:0 0 calc(var(--s,40px)*.07) #fff,0 0 calc(var(--s,40px)*.14) #ff7ae0}
-:root[data-dfx=diamond] .fc,.dpick i[data-fx=diamond]{background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%) 0 0/260% 100%,conic-gradient(from 22deg,#e9f8ff,#b9e3ff,#ffffff,#9fd3ff,#eaf6ff,#cdeaff,#ffffff,#b0dcff,#e9f8ff);animation:dshine 3.2s ease-in-out infinite}
+:root[data-dfx=diamond] .fc,.dpick i[data-fx=diamond]{background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%) 0 0/260% 100% no-repeat,conic-gradient(from 22deg,#e9f8ff,#b9e3ff,#ffffff,#9fd3ff,#eaf6ff,#cdeaff,#ffffff,#b0dcff,#e9f8ff);animation:dshine 3.2s ease-in-out infinite}
 @keyframes dshine{0%,40%{background-position:130% 0,0 0}100%{background-position:-130% 0,0 0}}
 :root[data-dfx=frost] .fc,.dpick i[data-fx=frost]{background:radial-gradient(circle at 24% 20%,rgba(255,255,255,.95) 0 14%,transparent 38%),repeating-linear-gradient(60deg,rgba(255,255,255,.25) 0 2px,transparent 2px 9px),linear-gradient(160deg,#f2fbff,#c2e8fb 60%,#8fd0f2)}
 :root[data-dfx=pearl] .fc,.dpick i[data-fx=pearl]{background:radial-gradient(circle at 30% 24%,#fff 0 14%,transparent 46%),linear-gradient(135deg,#fbf6ef,#f5dbe7 32%,#dcf2ea 62%,#f7ecd8)}
@@ -1358,7 +1358,7 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 :root[data-dfx=matrix] .fc,.dpick i[data-fx=matrix]{background:repeating-linear-gradient(0deg,rgba(57,255,20,.16) 0 2px,transparent 2px 7px),radial-gradient(circle at 50% 50%,#062b06,#010601);background-size:100% 14px,100% 100%;animation:mtx 1.6s linear infinite}
 @keyframes mtx{to{background-position:0 14px,0 0}}
 :root[data-dfx=matrix] .fc i,.dpick i[data-fx=matrix] b{box-shadow:0 0 calc(var(--s,40px)*.09) #39ff14}
-:root[data-dfx=prism] .fc,.dpick i[data-fx=prism]{background:linear-gradient(120deg,#ffd1dc,#fff1b8,#c8f7d8,#c3e4ff,#e2d1ff,#ffd1dc);background-size:300% 300%;animation:holo 5s linear infinite}
+:root[data-dfx=prism] .fc,.dpick i[data-fx=prism]{background:linear-gradient(120deg,#ffd1dc,#fff1b8,#c8f7d8,#c3e4ff,#e2d1ff,#ffd1dc);background-size:300% 300%;animation:holo 5s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){:root[data-dfx] .fc,.dpick i[data-fx]{animation:none!important}}
 .chitem .itl{font-style:normal;font-size:26px;font-weight:900;padding:16px 22px;border-radius:18px;background:var(--panel);border:2px solid var(--rc);box-shadow:0 8px 26px color-mix(in srgb,var(--rc) 35%,transparent)}
 .chbonus{display:inline-block;margin-top:6px;padding:5px 10px;border-radius:10px;background:var(--panel);font-size:13px;font-weight:800}
@@ -1369,6 +1369,9 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 .chx{margin:0 0 4px;font-size:11.5px;line-height:1.35;color:var(--mute);font-weight:600}
 .chrow{align-items:start}.chrow>i{margin-top:6px}.chrow .chgo{align-self:center}
 .chend.no{border-color:color-mix(in srgb,#ff6b6b 50%,var(--line))}.chend.no>i{opacity:.45;filter:grayscale(1)}
+
+.chlock{margin:6px 0 4px;padding:4px 8px;border-radius:10px;font-size:11.5px;font-weight:800;background:color-mix(in srgb,var(--cc) 22%,var(--panel));border:1px dashed var(--cc)}
+.chx b{color:var(--ink)}
 </style>
 <canvas id="confetti"></canvas>
 
