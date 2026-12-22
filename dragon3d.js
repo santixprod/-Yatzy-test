@@ -58,7 +58,7 @@ export function dragonPlay(clock, { low = false, onFire } = {}) {
   const root = GLB.scene; root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1);
   const MAT = { Main: { color: 0x9c1a14, roughness: .5, metalness: .15 }, Belly: { color: 0xe0a83a, roughness: .45, metalness: .35 }, Wings: { color: 0x4a0d12, roughness: .7, metalness: 0, emissive: 0x2a0204 },
     Claws: { color: 0xf3ead8, roughness: .4, metalness: 0 }, Eyes: { color: 0xffd23a, emissive: 0xffb000, emissiveIntensity: 3 } };
-  root.traverse(o => { if (o.isMesh) { const nm = o.material && o.material.name; o.material = new m.MeshStandardMaterial(Object.assign({ flatShading: true, side: 2 }, MAT[nm] || MAT.Main)); o.frustumCulled = false; } });
+  root.traverse(o => { if (o.isMesh) { const nm = o.userData.mn || (o.userData.mn = o.material && o.material.name); if (o.material && o.material.dispose) o.material.dispose(); o.material = new m.MeshStandardMaterial(Object.assign({ flatShading: true, side: 2 }, MAT[nm] || MAT.Main)); o.frustumCulled = false; } });
   const holder = new m.Object3D(); holder.add(root); sc.add(holder); root.position.y = -2.1; // центр модели в начале координат
   const mix = new m.AnimationMixer(root); const fly = GLB.animations.find(a => /Flying/.test(a.name)) || GLB.animations[0]; const act = mix.clipAction(fly); act.play();
   let nose = null; root.traverse(o => { if (o.name === 'Nose') nose = o; });

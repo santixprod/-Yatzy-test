@@ -180,7 +180,7 @@ function bolt(x1, y1, x2, y2, col = '#cfe8ff') {
   const br = pts[Math.floor(R(3, 8))]; const bp = [br]; for (let i = 1; i < 5; i++) bp.push([br[0] + i * R(8, 22) * (Math.random() < .5 ? -1 : 1), br[1] + i * R(14, 26)]);
   add({ k: 'b', pts: bp, life: .3, col, a: .7, fadeIn: .01 });
   flash = Math.max(flash, .55); flashC = '#e8f4ff';
-  spark(x2, y2, '#ffffff', NQ(14), 260); ring(x2, y2, { col: '#bfe3ff', r: 6, vr: 300, life: .45, w: 4, flat: .35 });
+  spark(x2, y2, '#ffffff', NQ(14), 260); ring(x2, y2, { col: '#bfe3ff', r: 14, vr: 260, life: .4 });
 }
 const confettiCols = [['#ff4d6d', '#c9184a'], ['#ffd34d', '#e0a800'], ['#4dc3ff', '#1f8fd6'], ['#5be37d', '#2aa84d'], ['#b07bff', '#7b3fe0'], ['#ff9f1c', '#d97706']];
 function confetti(x, y, n, ang, spread, sp) {
@@ -251,7 +251,7 @@ const FX = {
     for (let i = 0; i < NQ(190); i++) at(R(0, 2.6), () => add({ k: 'l', x: R(-60, W), y: R(-40, -10), vx: 120, vy: R(900, 1200), life: 1.4, col: '#9fc4ff', w: 1.2, len: .025, a: .6, land: true, onLand: 'ripple' }));
     const tgt = () => { const f = floors.length ? pick(floors) : null; return f ? [(f.x1 + f.x2) / 2, f.y] : [R(W * .2, W * .8), H * .75]; };
     [.25, 1.1, 1.55].forEach((t, i) => at(t, () => { const [tx, ty] = tgt(); bolt(tx + R(-120, 120), -10, tx, ty); if (o.onStrike) o.onStrike(i); })); },
-  diamond() { glitter(90, ['#ffffff', '#bfefff', '#7fd6ff', '#e0d4ff'], { span: 3 }); at(.5, () => { for (let i = 0; i < 6; i++) ring(W / 2, H * .4, { col: '#bfefff', r: 40 + i * 10, vr: 300, life: .9, w: 3 }); }); },
+  diamond() { glitter(90, ['#ffffff', '#bfefff', '#7fd6ff', '#e0d4ff'], { span: 3 }); at(.5, () => ring(W / 2, H * .4, { col: '#bfefff', r: 90, vr: 260, life: .6 })); },
   dragon() { at(.9, () => flames(W / 2 - 40, W / 2 + 40, H * .14 + 150, 1.8, { rate: 140, k: 1.5, down: 1 })); flames(0, W, H + 10, 3, { rate: 50 }); },
   cup() { at(.6, () => { confetti(W * .2, H * .3, 60, -Math.PI / 2, 1.4, 700); confetti(W * .8, H * .3, 60, -Math.PI / 2, 1.4, 700); }); glitter(60, ['#ffe27a', '#fff8d6'], { span: 3 }); },
 };

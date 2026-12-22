@@ -762,7 +762,7 @@ const sid = p => S.mode === 'net' ? (p.id === NET.uid ? ME().id : 'u_' + p.id) :
 /* ---------- мой профиль: имя, аватарка, один id для всех режимов ---------- */
 /* ---------- анимированные эмодзи: lottie грузится только когда нужен ---------- */
 let lottieP = null; const aeTxt = {};
-const AE_SEG = { '1f409': [44, 78] };
+const AE_SEG = { '1f409': [44, 78], '1f308': [40, 84] }; // радуга: без пустых кадров начала/конца — мягко «дышит» полной дугой
 // питомцы сидят на стоп-кадре (поза покоя), живая анимация — один раз по тапу. Орёл в анимации всё время пикирует — ему только прыжок
 const AE_REST = { '1f409': 60 }, PET_STILL = new Set(['1f985']); // дракон пролетает сквозь рамку — играем только середину, туда-обратно
 const AE_LIVE = new Set();
@@ -910,7 +910,7 @@ function finish() {
       const r = st.p[ids[i]] = Object.assign({ g: 0, w: 0, best: 0, yz: 0, pts: 0 }, st.p[ids[i]]);
       r.name = p.name; if (p.bot) r.bot = p.bot; if (S.mode === 'net' && p.id === NET.uid) r.me = 1;
       r.g++; r.pts += t[i]; r.best = Math.max(r.best, t[i]); if (S.sc[i].yz === 50) r.yz++; if (i === w) r.w++;
-      st.top.push({ s: t[i], id: ids[i], n: p.name, d: Date.now(), m, k: S.players.length });
+      st.top.push({ s: t[i], id: ids[i], n: p.name, d: Date.now(), m, k: S.players.length, ...(p.bot ? { b: 1 } : {}) });
     });
     st.top.sort((a, b) => b.s - a.s); st.top = st.top.slice(0, 30);
     const h = st.h[key] = Object.assign({ w: {}, d: 0, g: 0 }, st.h[key]); h.g++; h.t = Date.now();
@@ -919,14 +919,15 @@ function finish() {
   }
   const sv = ST(), h = sv.h[key] || { w: {} };
   const line = S.players.map((p, i) => `${esc(p.name)} <span style="display:inline;font-size:inherit;color:var(--acc)">${h.w[ids[i]] || 0}</span>`).join(' : ');
-  const rec = t[w] != null && t[w] >= (sv.top[0] || {}).s && sv.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
+  const botWon = w >= 0 && !!S.players[w].bot;
+  const rec = !botWon && t[w] != null && t[w] >= (sv.top.filter(x => !x.b && !(sv.p[x.id] || {}).bot).map(x => x.s)[0] || 0) && sv.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
   const score = S.players.length === 2 ? `<div class="score">${t[0]} : ${t[1]}</div>`
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const head = ts && ts.fin ? `<div class="tcup">🏆</div><div class="big">${champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)}</div>`
     : `${ts ? `<div class="tlbl">🏆 Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>`;
   $('#endTxt').innerHTML = `${head}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' ? 'Надень в «Коллекции» → «Стили»' : g.kind === 'title' ? 'Надень в «Коллекции» → «Титулы»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   renderRematch();
-  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
+  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } } }, 700);
 }
 
 // Таблица и пьедестал турнира
@@ -1282,7 +1283,7 @@ function petPat(el) {
   petPlay(el); el.classList.remove('pat', 'zz', 'trick'); void el.offsetWidth;
   const n = petPat.n = (Date.now() - (petPat.t || 0) < 900 ? (petPat.n || 0) + 1 : 1); petPat.t = Date.now();
   if (n >= 5) { petPat.n = 0; el.classList.add('trick'); petHearts(el, 6, ['⭐', '✨', '💫']); ui('reward'); vib([20, 40, 20]); }
-  else { el.classList.add('pat'); petHearts(el, 2 + (n > 2)); const pe = myPet(); if (pe === '1f431' && n === 1) playFile('pet-meow', .6); else ui('select'); vib(12); }
+  else { el.classList.add('pat'); petHearts(el, 2 + (n > 2)); const pe = myPet(), now = Date.now(); if (now - (petPat.s || 0) > 700) { petPat.s = now; if (pe === '1f431' && n === 1) playFile('pet-meow', .6); else ui('select'); } vib(12); }
   if (el.id === 'gPet') petWake();
 }
 // идёт по бортику к кубику, который отложили
