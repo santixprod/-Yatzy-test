@@ -2189,6 +2189,7 @@ function devAct(k) {
   else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
   renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); devRefresh(); if ($('#collDev')) $('#collDev').innerHTML = devPanel(); ui('tap');
 }
+const chLeft = n => `Ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'очко' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'очка' : 'очков'}`;
 function renderChests() {
   const c = chestCnt(), u = unl(), pts = (u.chp | 0) % CH_STEP.w;
   const left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
@@ -2197,7 +2198,7 @@ function renderChests() {
     + Object.entries(CHEST).map(([t, [ic, n, w, col]]) => `<div class="chrow${c[t] ? ' has' : ''}" style="--cc:${col}"><i>${chestSvg(t)}</i><span><b>${n} сундук</b>
       <div class="chbar"><em style="--w:${cp % CH_STEP[t] / CH_STEP[t] * 100}%"></em><s>${cp % CH_STEP[t]} / ${CH_STEP[t]}</s></div>
       <p class="chx"><b>Сразу сундук:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0].slice(0, 5)}. ${w[r]}%</em>`).join('')}</small></span>
-      <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : 'Нет'}</button></div>`).join('')
+      <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : chLeft(CH_STEP[t] - cp % CH_STEP[t])}</button></div>`).join('')
     + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
 function openChests() { chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; $('#chWheel').hidden = false; renderDaily(); renderChests(); $('#chestOv').classList.add('show'); }
@@ -2873,6 +2874,8 @@ $('#edBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' })
 $('#welBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' }); });
 $('#edOv').addEventListener('click', e => { if (e.target.closest('[data-pst],[data-ttl],[data-dice],[data-skin]')) setTimeout(() => { if ($('#edOv').classList.contains('show')) renderEdit(); }, 0); });
 $('#welSex').innerHTML = sexSeg(ME().sex); if (ME().bd) $('#welBd').value = ME().bd;
+// высота нижнего меню → CSS (главная кнопка липнет прямо над ним)
+{ const nv = $('#bnav'); if (nv) { const f = () => document.documentElement.style.setProperty('--navh', nv.offsetHeight + 'px'); f(); new ResizeObserver(f).observe(nv); } }
 setTimeout(bdayCheck, 2500); renderPetHome(); lbChip(); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => lbPrizes()), 5000);
 $('#profName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 $('#inviteBtn').addEventListener('click', () => join(invite));
