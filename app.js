@@ -375,11 +375,11 @@ function startSnow() {
   if (!nyOn() || matchMedia('(prefers-reduced-motion: reduce)').matches || $('#setup').style.display === 'none') { stopSnow(); return; }
   if (document.getElementById('snow')) return;
   const c = document.createElement('canvas'); c.id = 'snow'; c.setAttribute('aria-hidden', 'true'); document.body.appendChild(c);
-  const x = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2); let W, H;
+  const x = c.getContext('2d'), dpr = 1; let W, H; // снежинки — мягкие точки, ретина не нужна: в 4 раза меньше пикселей на кадр
   const size = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; };
   size(); addEventListener('resize', size);
   const F = Array.from({ length: Math.min(70, Math.round(innerWidth / 6)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 2.2 + .8) * dpr, s: (Math.random() * .6 + .3) * dpr, w: Math.random() * 6.28 }));
-  (function f() { if (!document.getElementById('snow')) return; if (!document.hidden) { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const p of F) { p.y += p.s; p.w += .01; p.x += Math.sin(p.w) * .4 * dpr; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } } snowRaf = requestAnimationFrame(f); })();
+  (function f() { if (!document.getElementById('snow')) return; if (!document.hidden && document.body.style.position !== 'fixed') { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const p of F) { p.y += p.s; p.w += .01; p.x += Math.sin(p.w) * .4 * dpr; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } } snowRaf = requestAnimationFrame(f); })();
 }
 function applyNY() {
   const on = nyOn(); document.body.classList.toggle('ny', on);
@@ -2000,37 +2000,37 @@ function pickProf(kind, id) {
 }
 const myStyle = () => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2])) || STYLES[0])[0];
 const myTitle = () => { const t = TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2])); return t && t[0] !== 'none' ? t[1] : ''; };
-function renderColl() {
-  $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
+function renderColl(lite) {
+  if (!$('#collOv').classList.contains('show')) lite = true; // закрыта — строим только счётчики, сетки соберём при открытии
+  if (!lite) $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
   const u = unl(), sortOpen = (arr, op) => arr.filter(op).concat(arr.filter(x => !op(x)));
   const dOn = d => cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
-  $('#dicePick').innerHTML = sortOpen(DICE, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
+  if (!lite) $('#dicePick').innerHTML = sortOpen(DICE, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
     return `<button type="button" data-dice="${d[0]}" class="${on ? 'on' : ''}${op ? '' : ' lock'}"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}${op ? (tempOpen('dice', d[0]) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
-  $('#skins').innerHTML = sortOpen(SKINS, k => skinOpen(k, u)).map(k => { const [id, n, c] = k, op = skinOpen(k, u);
+  if (!lite) $('#skins').innerHTML = sortOpen(SKINS, k => skinOpen(k, u)).map(k => { const [id, n, c] = k, op = skinOpen(k, u);
     return `<button data-skin="${id}" class="${cfg.skin === id && op ? 'on' : ''}${op ? '' : ' lock'}"><i style="background:${c}"></i>${n}${op ? (tempOpen('skin', id) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
-  $('#animPick').innerHTML = sortOpen(ANIM.map((a, i) => [a, i]), ([a]) => animOpen(a, u)).map(([a, i]) => { const op = animOpen(a, u);
+  if (!lite) $('#animPick').innerHTML = sortOpen(ANIM.map((a, i) => [a, i]), ([a]) => animOpen(a, u)).map(([a, i]) => { const op = animOpen(a, u);
     return `<button type="button" data-apv="${i}" class="${op ? '' : 'lock'}"><span>${a[2]}</span>${esc(a[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
   const nD = DICE.filter(d => isOpen(d, u)).length, nS = SKINS.filter(k => skinOpen(k, u)).length, nA = ANIM.filter(a => animOpen(a, u)).length;
   // оформление профиля: стили и титулы
   const pOn = id => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2], u)) || STYLES[0])[0] === id;
   const tOn = id => (TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2], u)) || TITLES[0])[0] === id;
-  $('#stylePick').innerHTML = sortOpen(STYLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
+  if (!lite) $('#stylePick').innerHTML = sortOpen(STYLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
     return `<button type="button" data-pst="${id}" class="${op && pOn(id) ? 'on' : ''}${op ? '' : ' lock'}"><i class="phero" data-ps="${id}"></i>${esc(n)}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
-  $('#titlePick').innerHTML = sortOpen(TITLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
+  if (!lite) $('#titlePick').innerHTML = sortOpen(TITLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
     return `<button type="button" data-ttl="${id}" class="${op && tOn(id) ? 'on' : ''}${op ? '' : ' lock'}">${op ? '' : '🔒 '}${!op && id.startsWith('m_') ? '🤫 ???' : esc(n)}</button>`; }).join('');
   const nP = STYLES.filter(x => condOpen(x[2], u)).length + TITLES.filter(x => condOpen(x[2], u)).length;
   const q = questInfo(u);
   const sOpen = SECRET.filter(x => u['m_' + x[0]] | 0).length;
   const secHtml = `<div class="lbl" style="margin-top:14px">🤫 Секретные ачивки <em>${sOpen}/${SECRET.length}</em></div><div class="secg">${SECRET.map(x => (u['m_' + x[0]] | 0) ? `<div class="sec on"><i>${x[1]}</i><b>${esc(x[2])}</b><small>${esc(x[3])}</small></div>` : `<div class="sec"><i>❓</i><b>???</b><small>Секрет</small></div>`).join('')}</div>`;
-  $('#questList').innerHTML = q.list.map(x => `<div class="qst${x.done ? ' done' : ''}"><i>${x.ic}</i><span><b>${esc(x.name)}</b><small>${x.done ? 'Все награды получены' : `${NEED[x.k]}: ${x.v} из ${x.next}`}</small>${x.done ? '' : `<em style="--w:${Math.min(100, x.v / x.next * 100)}%"></em>`}<span class="qrw">${x.tiers.map(t => `<s class="${t.ok ? 'ok' : ''}" title="${esc(t.label)}">${t.ok ? '✓' : t.n} · ${esc(t.name)}</s>`).join('')}</span></span></div>`).join('') + secHtml;
+  if (!lite) $('#questList').innerHTML = q.list.map(x => `<div class="qst${x.done ? ' done' : ''}"><i>${x.ic}</i><span><b>${esc(x.name)}</b><small>${x.done ? 'Все награды получены' : `${NEED[x.k]}: ${x.v} из ${x.next}`}</small>${x.done ? '' : `<em style="--w:${Math.min(100, x.v / x.next * 100)}%"></em>`}<span class="qrw">${x.tiers.map(t => `<s class="${t.ok ? 'ok' : ''}" title="${esc(t.label)}">${t.ok ? '✓' : t.n} · ${esc(t.name)}</s>`).join('')}</span></span></div>`).join('') + secHtml;
   const cnt = (nD + nS + nA + nP) + ' из ' + (DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length);
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt.replace(' из ', '/');
   const tb = (ic, n, a, b) => `<i>${ic}</i><span>${n}</span><em>${a}/${b}</em>`;
   const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('😊', 'Реакции', nA, ANIM.length), style: tb('🖼', 'Стили', STYLES.filter(x => condOpen(x[2], u)).length, STYLES.length), title: tb('🏷', 'Титулы', TITLES.filter(x => condOpen(x[2], u)).length, TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
   if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
-  const ab = document.querySelector(`[data-ctab="${collTab}"]`); if (ab && ab.scrollIntoView) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);
   // карточка «как открыть» — только для выбранного закрытого предмета
   const x = collSel && tabOf(collSel[0]) === collTab && REWARDS().find(r => r.kind === collSel[0] && r.id === collSel[1]);
@@ -2040,7 +2040,7 @@ function renderColl() {
     el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
   } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
-function openColl(tab) { if (tab) collTab = tab; renderColl(); $('#collOv').classList.add('show'); }
+function openColl(tab) { if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); }
 let reactTab = 'e';
 const renderReactBar = () => {
   const tab = (id, n) => `<button type="button" data-rtab="${id}" class="${reactTab === id ? 'on' : ''}">${n}</button>`;
@@ -2147,7 +2147,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'fpRm') { const id = fpId; $('#fpOv').classList.remove('show'); const b = document.querySelector(`[data-frm="${CSS.escape(id)}"]`); if (b) b.click(); }
   else if (d.pm) { profMode = d.pm; renderProfile(); ui('tab'); }
   else if (d.fm) { fpMode = d.fm; openFriendProf(fpId); }
-  else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(); ui('tab'); }
+  else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(true); ui('tab'); }
   else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { collSel = ['react', a[0]]; renderColl(); ui('locked'); } else { collSel = null; renderColl(); playAnim(+d.apv); } }
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
   else if (d.act === 'tourCycle') { tourN = tourN === 0 ? 3 : tourN === 3 ? 5 : 0; LS.set('tour', tourN); renderTour(); ui('tab'); if (tourN) toast(`🏆 Турнир из ${tourN} партий`); }
@@ -2278,7 +2278,9 @@ let ovZ = 0;
 const OV_QUIET = ['endOv', 'welOv']; // у итогов и приветствия свои звуки
 new MutationObserver(ms => {
   let op = 0, cl = 0;
-  ms.forEach(m => { const o = m.target; if (o.classList && o.classList.contains('ov')) { const on = o.classList.contains('show'); if (on && !o._on) { o.style.zIndex = 21 + Math.min(8, ++ovZ); if (!OV_QUIET.includes(o.id)) op++; } else if (!on && o._on && !OV_QUIET.includes(o.id)) cl++; o._on = on; } });
+  let hit = false;
+  ms.forEach(m => { const o = m.target; if (o.classList && o.classList.contains('ov')) { hit = true; const on = o.classList.contains('show'); if (on && !o._on) { o.style.zIndex = 21 + Math.min(8, ++ovZ); if (!OV_QUIET.includes(o.id)) op++; } else if (!on && o._on && !OV_QUIET.includes(o.id)) cl++; o._on = on; } });
+  if (!hit) return; // остальные смены классов (кубики, вкладки, гирлянда) окна не касаются
   if (performance.now() > 1500) { if (op) ui('open'); else if (cl) ui('close'); } // открытие важнее закрытия, если окна сменились разом
   if (!document.querySelector('.ov.show')) ovZ = 0;
   syncScrollLock(); clearTimeout(ovHistSync.t); ovHistSync.t = setTimeout(ovHistSync, 0);

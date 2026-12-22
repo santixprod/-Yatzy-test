@@ -1211,6 +1211,28 @@ button.nypill.off{background:rgba(255,255,255,.08);color:rgba(255,255,255,.7)}
 /* салют без затемнения: яркие искры с тонким контуром — видно и на светлой теме */
 .anim.fire b{width:13px;height:13px;margin:-6.5px;box-shadow:0 0 0 1.5px rgba(0,0,0,.18),0 0 10px var(--c),0 0 22px var(--c)}
 .anim.fire b.flash{width:26px;height:26px;margin:-13px;background:radial-gradient(#fff 30%,var(--c));box-shadow:0 0 24px var(--c)}
+
+/* производительность: окна без размытия фона (самое дорогое на iPhone), мягкое затемнение */
+.ov{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.55)}
+#snow{will-change:transform}
+/* отклик на нажатие как в iOS: кнопка чуть «проседает» сразу при касании */
+.opt,.grow,.ptiles button,.smode button,.seg button,.ctabs button,.dpick button,.skins button,.apick button,.spick button,.tpick button,.emos button,.acard,.rgrid button,.bnav button,.nypill,.shx{transition:scale .12s cubic-bezier(.3,.7,.4,1),background-color .15s,border-color .15s,opacity .15s}
+.opt:active,.grow:active,.ptiles button:active,.smode button:active,.seg button:active,.ctabs button:active,.dpick button:active,.skins button:active,.apick button:active,.spick button:active,.tpick button:active,.emos button:active,.acard:active,.rgrid button:active,.bnav button:active,.nypill:active,.shx:active{scale:.96;transition-duration:.04s}
+button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* тень кубика без filter:blur — не перерисовывается на каждом кадре броска */
+.cw::after{filter:none;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,0));transition:opacity .3s,transform .3s}
+/* шторки как в iOS: выезжают снизу по «яблочной» кривой и плавно уезжают при закрытии */
+@supports (transition-behavior:allow-discrete){
+  .ov{opacity:0;transition:opacity .24s ease,display .3s allow-discrete,overlay .3s allow-discrete}
+  .ov.show{opacity:1}
+  .ov:not(.show){pointer-events:none}
+  @starting-style{.ov.show{opacity:0}}
+  .ov>.sheet{animation:none;transform:translateY(100%);transition:transform .26s cubic-bezier(.4,0,1,1)}
+  .ov.show>.sheet{transform:none;transition:transform .42s cubic-bezier(.32,.72,0,1)}
+  @starting-style{.ov.show>.sheet{transform:translateY(100%)}}
+}
+@media (prefers-reduced-motion:reduce){.ov,.ov>.sheet{transition:none!important}}
 </style>
 <canvas id="confetti"></canvas>
 
