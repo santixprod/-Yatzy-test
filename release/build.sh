@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=${1:-_release}
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp -r index.html *.js manifest.webmanifest fonts sounds stickers "$OUT"/
+cp -r index.html *.js manifest.webmanifest fonts sounds stickers ae "$OUT"/
 mkdir -p "$OUT/icons"; cp release/icons/*.png "$OUT/icons/"
 cp release/firebase-config.js "$OUT/firebase-config.js"
 printf "// Релизная сборка.\nexport const ENV = { test: false, ls: 'eccy_' };\n" > "$OUT/env.js"

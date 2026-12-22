@@ -1,9 +1,9 @@
 // Service worker: кэширует оболочку игры, чтобы «Один телефон» работал без интернета.
 // Запросы к Firebase не трогаем. При каждом деплое VERSION меняется (deploy.sh).
-const VERSION = 'test-20261222-115114';
+const VERSION = 'test-20261222-121314';
 const CACHE = 'eccy-test-' + VERSION;
 const FONTS = 'eccy-test-fonts';
-const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'env.js', 'uisnd.js', 'hap.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'env.js', 'uisnd.js', 'hap.js', 'fx.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/fonts.css', 'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin-ext.woff2', 'fonts/manrope-latin.woff2', 'fonts/unbounded-cyrillic-ext.woff2', 'fonts/unbounded-cyrillic.woff2', 'fonts/unbounded-latin-ext.woff2', 'fonts/unbounded-latin.woff2'];
 
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
     } else {
       // звуки и стикеры не грузим при установке — кладём в кэш, когда они впервые понадобятся
       e.respondWith(caches.match(req, { ignoreSearch: true }).then(r => r || fetch(req).then(res => {
-        if (res.ok && /\/(sounds|stickers)\//.test(url.pathname)) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
+        if (res.ok && (/\/(sounds|stickers|ae)\//.test(url.pathname) || /lottie\.min\.js$/.test(url.pathname))) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
         return res;
       })));
     }

@@ -3,6 +3,7 @@ import { botMove, LEVELS } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
+import { fxPlay, fxHas } from './fx.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -185,14 +186,41 @@ const ANIM = [
   ['diamond', 'Бриллианты', '💎', CHK('react', 'diamond'), { t: 'scene', sc: 'diamond', x: 'БОГАЧ!' }],
   ['dragon', 'Дракон', '🐉', CHK('react', 'dragon'), { t: 'scene', sc: 'dragon', x: 'РРРА!' }]
 ];
+// Живые аватарки — анимированные эмодзи Google Noto (CC BY 4.0), рисуются lottie. [код, эмодзи, имя, условие]
+const AVA = [['1f60e', '😎', 'Крутой', null], ['1f929', '🤩', 'Звёзды в глазах', null], ['1f602', '😂', 'Ржака', null], ['1f973', '🥳', 'Тусовщик', null],
+  ['1f634', '😴', 'Соня', null], ['1f643', '🙃', 'Перевёртыш', null], ['1f607', '😇', 'Ангел', null], ['1f920', '🤠', 'Ковбой', null],
+  ['1f608', '😈', 'Чертёнок', CHK('ava', '1f608')], ['1f921', '🤡', 'Клоун', CHK('ava', '1f921')], ['1f525', '🔥', 'Огонёк', CHK('ava', '1f525')], ['1f976', '🥶', 'Мороз', CHK('ava', '1f976')],
+  ['1f911', '🤑', 'Богач', CHK('ava', '1f911')], ['1f47d', '👽', 'Пришелец', CHK('ava', '1f47d')], ['1f916', '🤖', 'Робот', CHK('ava', '1f916')], ['1f47b', '👻', 'Призрак', CHK('ava', '1f47b')],
+  ['1f92f', '🤯', 'Взрыв мозга', CHK('ava', '1f92f')], ['1fae0', '🫠', 'Тающий', CHK('ava', '1fae0')], ['1f48e', '💎', 'Бриллиант', CHK('ava', '1f48e')],
+  ['1f60d', '😍', 'Влюблён', CHK('ava', '1f60d')], ['1f978', '🥸', 'Инкогнито', CHK('ava', '1f978')], ['1f47e', '👾', 'Пиксель', CHK('ava', '1f47e')]];
+RAR.ava = { '1f608': 'r', '1f921': 'r', '1f525': 'r', '1f976': 'r', '1f911': 'e', '1f47d': 'e', '1f916': 'e', '1f47b': 'e', '1f92f': 'e', '1fae0': 'l', '1f48e': 'l', '1f60d': 'r', '1f978': 'e', '1f47e': 'e' };
+// Обычные эмодзи на аватарку — бесплатно
+const EMAV = ['😀', '😁', '😆', '🤣', '😊', '😉', '😍', '🥰', '😘', '😜', '🤪', '🤓', '🧐', '😏', '😤', '😡', '🥺', '😭', '😱', '🤔', '🤫', '🤭', '😬', '🥴', '🤗', '🙈',
+  '🐸', '🐵', '🦁', '🐯', '🐻', '🐨', '🐷', '🐙', '🦋', '🌚', '🌝', '⭐', '🍀', '🍕', '🍩', '⚽', '🏀', '🎮', '🎸', '🚀', '👑', '💎', '🎲', '🃏'];
+const EAV = 'data:image/x-emoji,', AAV = 'data:image/x-ae,'; // так аватарка-эмодзи проходит проверку базы как «картинка»
+// Обводки аватарки [id, имя, условие]
+const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая', ['games', 5]], ['gold', 'Золото', ['wins', 25]], ['neon', 'Неон', CHK('frame', 'neon')],
+  ['sakura', 'Сакура', CHK('frame', 'sakura')], ['ice', 'Лёд', CHK('frame', 'ice')], ['fire', 'Пламя', CHK('frame', 'fire')], ['rainbow', 'Радуга', CHK('frame', 'rainbow')],
+  ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')]];
+RAR.frame = { thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
+// Питомцы — только легендарные. Вылупляются из яйца 🥚 (выпадает из золотого сундука) за 15 засчитанных партий
+const PETS = [['1f431', '🐱', 'Котик'], ['1f415', '🐕', 'Пёсик'], ['1f98a', '🦊', 'Лис'], ['1f43c', '🐼', 'Панда'], ['1f427', '🐧', 'Пингвин'], ['1f989', '🦉', 'Сова'], ['1f984', '🦄', 'Единорог'], ['1f409', '🐉', 'Дракон']];
+const EGG_GAMES = 15, EGG_CHANCE = .12;
+const petOwn = (code, u = unl()) => (u['pet_' + code] | 0) > 0;
+const eggs = (u = unl()) => Math.max(0, (u.egg | 0) - (u.hat | 0));
+const avaOpen = (a, u) => condOpen(a[3], u), frameOpen = (f, u) => condOpen(f[2], u);
+const myFrame = () => { const f = FRAMES.find(x => x[0] === cfg.frame); return f && frameOpen(f) && f[0] !== 'none' ? f[0] : ''; };
+const myPet = () => cfg.pet && petOwn(cfg.pet) ? cfg.pet : '';
 const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0], name: d[1], c: d[2], label: 'Цвет кубиков' }))
   .concat(SKINS.filter(k => k[3]).map(k => ({ kind: 'skin', id: k[0], name: k[1], c: k[3], label: 'Тема' })))
   .concat(ANIM.filter(a => a[3]).map(a => ({ kind: 'react', id: a[0], name: a[1], c: a[3], label: 'Анимация' })))
   .concat(STYLES.filter(a => a[2]).map(a => ({ kind: 'style', id: a[0], name: a[1], c: a[2], label: 'Оформление профиля' })))
-  .concat(TITLES.filter(a => a[2]).map(a => ({ kind: 'title', id: a[0], name: a[1], c: a[2], label: 'Титул' })));
+  .concat(TITLES.filter(a => a[2]).map(a => ({ kind: 'title', id: a[0], name: a[1], c: a[2], label: 'Титул' })))
+  .concat(FRAMES.filter(a => a[2]).map(a => ({ kind: 'frame', id: a[0], name: a[1], c: a[2], label: 'Обводка аватарки' })))
+  .concat(AVA.filter(a => a[3]).map(a => ({ kind: 'ava', id: a[0], name: a[1] + ' ' + a[2], c: a[3], label: 'Живая аватарка' })));
 const condOpen = (c, u = unl()) => !c || (u[c[0]] | 0) >= c[1];
 REWARDS().forEach(x => { if (x.c[0].startsWith('c_')) NEED[x.c[0]] = '🎁 Выпадает из сундука'; });
-const tabOf = k => k;
+const tabOf = k => ({ frame: 'prof', ava: 'prof', pet: 'prof' })[k] || k;
 const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
 // Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
 function gain(kind, { add = 0, set = null } = {}) { return gainAll({ [kind]: set != null ? { set } : { add } }); }
@@ -531,7 +559,7 @@ function renderPlayers() {
   $('#players').innerHTML = S.players.map((p, i) => {
     const me = S.mode === 'net' && p && p.id === NET.uid;
     const av = !p || p.bot ? null : S.mode === 'net' ? (me ? ME().av : (NET.av || {})[p.id]) : avOf(p.id);
-    return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}${av ? ' hasav' : ''}" data-pi="${i}">${av ? `<img class="pav" src="${av}" alt="">` : ''}<div class="nm">${p ? (p.bot ? '🤖 ' : crown(p.name)) + esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
+    return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}${av ? ' hasav' : ''}" data-pi="${i}">${av ? (av.startsWith(EAV) || av.startsWith(AAV) ? avHtml(av, '', 'pav') : `<img class="pav" src="${av}" alt="">`) : ''}<div class="nm">${p ? (p.bot ? '🤖 ' : crown(p.name)) + esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
   }).join('');
 }
 function renderDice() {
@@ -620,7 +648,7 @@ function diceLandFx(cws) {
   box.innerHTML = h; document.body.appendChild(box); setTimeout(() => box.remove(), 900);
 }
 function animateRoll() {
-  animating = true; rattle(); vib([15, 30, 15, 30, 25]);
+  animating = true; rattle(); vib([15, 30, 15, 30, 25]); petMood('hop');
   if (!diceBuilt) buildDice();
   const cws = dcs();
   cws.forEach((c, i) => { c.classList.remove('dim'); if (!S.held[i] || S.rolls === 1) setCube(c, S.dice[i], true); else setCube(c, S.dice[i], false); });
@@ -635,7 +663,7 @@ function animateRoll() {
       if (meAt(S.cur)) setTimeout(() => { if (!S) return; if (S.rolls === 1) secret('first'); else if (S.rolls === 3) secret('miracle'); if (S.dice[0] === 6) secret('devil'); if (S.dice[0] === 1) secret('ones'); }, 1600);
       // у всех: и у того, кто бросил, и у соперника по сети, и когда выбросил бот
       toast(myTurn() && (S.mode === 'net' || S.players.length === 2 && !hasBots()) ? 'ЕЦЦЫ! Пять одинаковых' : 'ЕЦЦЫ у ' + p.name + '!');
-      sfx.yatzy(); burst();
+      sfx.yatzy(); burst(); setTimeout(() => petMood('joy'), 300);
     }
     botKick();
   }, 1000);
@@ -721,6 +749,23 @@ function ST() {
 }
 const sid = p => S.mode === 'net' ? (p.id === NET.uid ? ME().id : 'u_' + p.id) : p.id;
 /* ---------- мой профиль: имя, аватарка, один id для всех режимов ---------- */
+/* ---------- анимированные эмодзи: lottie грузится только когда нужен ---------- */
+let lottieP = null; const aeTxt = {};
+const loadLottie = () => lottieP || (lottieP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lottie.min.js'; sc.onload = () => ok(window.lottie); sc.onerror = () => { lottieP = null; no(); }; document.head.appendChild(sc); }));
+const aeGet = c => aeTxt[c] || (aeTxt[c] = fetch('ae/' + c + '.json').then(r => { if (!r.ok) throw 0; return r.text(); }).catch(e => { delete aeTxt[c]; throw e; }));
+function aeMount(el, code, loop = true) {
+  if (!el || !code || el.dataset.aeOn === code) return;
+  el.dataset.aeOn = code; if (el._ae) { el._ae.destroy(); el._ae = null; }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  Promise.all([loadLottie(), aeGet(code)]).then(([L, t]) => {
+    if (el.dataset.aeOn !== code || !el.isConnected) return;
+    el.textContent = ''; el.classList.add('aeon');
+    el._ae = L.loadAnimation({ container: el, renderer: 'svg', loop, autoplay: !still, animationData: JSON.parse(t), rendererSettings: { progressiveLoad: true } });
+  }).catch(() => {});
+}
+const aeHydrate = root => root && root.querySelectorAll('[data-ae]').forEach(el => aeMount(el, el.dataset.ae));
+// аватарка в обводке (+ питомец рядом)
+const avFrame = (html, fr) => fr ? `<span class="avfr" data-fr="${fr}">${html}</span>` : html;
 function ME() {
   let me = LS.get('me', null);
   if (!me || !me.id) {
@@ -737,7 +782,9 @@ function setMe(patch) {
   return me;
 }
 const avOf = id => id === ME().id ? ME().av : null;
-const avHtml = (src, name, cls = 'av') => src ? `<img class="${cls}" src="${src}" alt="">` : `<span class="${cls} noav">${esc((name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+const avHtml = (src, name, cls = 'av') => src && src.startsWith(EAV) ? `<span class="${cls} emav">${esc(src.slice(EAV.length))}</span>`
+  : src && src.startsWith(AAV) ? (a => `<span class="${cls} emav live"${cls === 'bav' && a ? ` data-ae="${a[0]}"` : ''}>${a ? a[1] : '🙂'}</span>`)(AVA.find(x => x[0] === src.slice(AAV.length)))
+  : src ? `<img class="${cls}" src="${src}" alt="">` : `<span class="${cls} noav">${esc((name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
 const pname = (st, id, d) => (st.p[id] && st.p[id].name) || d || '?';
 const newPid = () => 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 // Имена → id профилей. prev — какие профили стояли в этих полях в прошлый раз (чтобы понять переименование).
@@ -815,7 +862,7 @@ function finish() {
       if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
       // очки сундука и бонусные сундуки
       const cz = chestScore(mi, w, t, ids, bot, mi === champ ? ts.n : 0); finish.chWhy = cz.why; finish.spin = mi === w && !cz.why && !(bot && bot.bot === 'easy') ? addWinSpin() : 0;
-      if (cz.pts) ch.chp = { add: cz.pts }; if (cz.cs) ch.cs = { add: cz.cs }; if (cz.cg) ch.cg = { add: cz.cg }; if (cz.nwh) ch.nwh = { add: 1 };
+      if (cz.pts) { ch.chp = { add: cz.pts }; eggTick(); } if (cz.cs) ch.cs = { add: cz.cs }; if (cz.cg) ch.cg = { add: cz.cg }; if (cz.nwh) ch.nwh = { add: 1 };
       const lst = []; if (CATS.filter(c => sc[c.id] === 0).length >= 5) lst.push('clown');
       const z = sc.yz === 0 ? LS.get('yz0', 0) + 1 : 0; LS.set('yz0', z); if (z >= 3) lst.push('cursed');
       if (bot && bot.bot === 'easy' && w >= 0 && S.players[w].bot) lst.push('shame');
@@ -940,7 +987,7 @@ function renderFriends() {
   $('#frList').innerHTML = !FR.on ? '<p class="note" style="text-align:center">Подключаемся…</p>' : ids.length ? ids.map(id => {
     const f = FR.list[id];
     const pb = pubOf(f), tt = pb && TITLES.find(x => x[0] === pb.tt && x[0] !== 'none');
-    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="dmb${dmUnread(id) ? ' new' : ''}" data-dm="${esc(id)}" aria-label="Написать">💬</button><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
+    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="dmb" data-fcol="${esc(id)}" aria-label="Коллекция друга">🎁</button><button type="button" class="dmb${dmUnread(id) ? ' new' : ''}" data-dm="${esc(id)}" aria-label="Написать">💬</button><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
   }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Пока никого. Отправь другу свой код или ссылку — он добавит тебя одним нажатием.</p>';
 }
 /* ---------- профиль друга ---------- */
@@ -952,7 +999,7 @@ function pubMe() {
   if (!FR.on || !net) return;
   const t = myStats(), q = questInfo(), u = unl();
   const p = { g: t.g, w: t.w, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, st: myStyle(), tt: cfg.ttl, q: q.done, qt: q.total, d: cfg.dice, hard: u.hard | 0, net: u.net | 0,
-    tour: u.tour | 0, sk: streakNow(), c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), o: ownMask(u), sk: cfg.skin, v: 3 };
+    tour: u.tour | 0, sk: streakNow(), c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), o: ownMask(u), sk: cfg.skin, v: 3, fr: myFrame(), pe: myPet() };
   const js = JSON.stringify(p); if (js === pubMe.last) return;
   net.setPub(js).then(() => { pubMe.last = js; }).catch(e => console.warn('pub', e));
 }
@@ -964,7 +1011,8 @@ function openFriendProf(id) {
   fpId = id; const p = pubOf(f), tt = p && TITLES.find(x => x[0] === p.tt && x[0] !== 'none');
   const st = p && STYLES.find(x => x[0] === p.st) ? p.st : 'base';
   $('#fpHero').dataset.ps = st;
-  $('#fpAv').innerHTML = avHtml(f.av, f.n, 'bav');
+  $('#fpAv').innerHTML = avFrame(avHtml(f.av, f.n, 'bav'), p && FRAMES.some(x => x[0] === p.fr && x[0] !== 'none') ? p.fr : ''); aeHydrate($('#fpAv'));
+  { const pe = p && PETS.find(x => x[0] === p.pe), el = $('#fpPet'); el.hidden = !pe; el.dataset.aeOn = ''; if (pe) { el.textContent = pe[1]; aeMount(el, pe[0]); } }
   $('#fpName').textContent = crown(f.n) + (f.n || 'Игрок');
   $('#fpTtl').textContent = tt ? tt[1] : ''; $('#fpTtl').hidden = !tt;
   $('#fpOn').textContent = f.on ? '🟢 в сети' : 'был(а) ' + seenAgo(f.t);
@@ -1097,10 +1145,11 @@ function renderProfile() {
   const me = ME(), all = myStats(), u = unl(), acc = LS.get('acct', null), pm = profMode;
   const t = pm === 'all' ? all : modeStats()[pm];
   $('#profMode').innerHTML = PM.map(([k, n]) => `<button type="button" data-pm="${k}" class="${pm === k ? 'on' : ''}">${n}</button>`).join('');
-  $('#profAv').innerHTML = avHtml(me.av, me.name, 'bav');
+  $('#profAv').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#profAv'));
+  { const pe = myPet(), el = $('#profPet'); el.hidden = !pe; if (pe) { if (el.dataset.ae !== pe) { el.dataset.ae = pe; el.dataset.aeOn = ''; el.textContent = PETS.find(x => x[0] === pe)[1]; } aeMount(el, pe); } }
   document.querySelector('#profOv .phero').dataset.ps = myStyle();
   const tt = myTitle(); $('#profTtl').textContent = tt || '＋ Выбрать титул'; $('#profTtl').classList.toggle('empty', !tt);
-  $('#profRm').hidden = !me.av;
+
   $('#profName').value = me.name;
   $('#profAcc').textContent = acc ? '☁️ ' + acc.email : '📱 Только на этом устройстве';
   $('#profCta').hidden = !!acc;
@@ -1129,12 +1178,50 @@ function renderProfile() {
   renderColl();
   $('#profNote').textContent = LS.get('acct', null) ? 'Всё сохраняется в аккаунте ☁️ — на всех твоих устройствах. Аватарку видят соперники в игре по сети.' : 'Аватарку видят соперники в игре по сети.';
 }
+// 🤫 стикеры в реакциях — пасхалка для своих: открываются, если хоть раз назваться «Олександр»
+const stkOpen = () => (unl().stk | 0) > 0;
+function stkEgg(nm) { if (/^олександр$/i.test((nm || '').trim()) && !stkOpen()) { gain('stk', { set: 1 }); setTimeout(() => toast('🤫 Свои узнают своих. В реакциях открылись стикеры'), 600); } }
+/* ---------- окно аватарки: фото · эмодзи · живые · обводка · питомец ---------- */
+let avTab = 'emoji';
+function setAva(code) { const a = AVA.find(x => x[0] === code); if (!a || !avaOpen(a)) return; setMe({ av: AAV + code }); afterAv(); }
+function setFrame(id) { const f = FRAMES.find(x => x[0] === id); if (!f || !frameOpen(f)) return; cfg.frame = id; LS.set('cfg', cfg); pubSoon(); afterAv(); }
+function setPet(code) { if (code && !petOwn(code)) return; cfg.pet = code || ''; LS.set('cfg', cfg); pubSoon(); afterAv(); renderPetGame(); }
+function afterAv() { renderProfile(); renderMeBtn(); pushAv(); if ($('#avOv').classList.contains('show')) renderAvOv(); if ($('#collOv').classList.contains('show')) renderColl(); ui('select'); }
+function avGrid(tab) {
+  const u = unl(), me = ME(), lk = (op, r) => `${r ? ` rr-${r}` : ''}${op ? '' : ' lock'}`;
+  if (tab === 'emoji') return `<div class="avgrid emo">${EMAV.map(e => `<button type="button" data-avs="${e}" class="${me.av === EAV + e ? 'on' : ''}"><i>${e}</i></button>`).join('')}</div>`;
+  if (tab === 'live') return `<div class="avgrid">${AVA.map(a => { const op = avaOpen(a, u); return `<button type="button" data-ava="${a[0]}" class="${me.av === AAV + a[0] ? 'on' : ''}${lk(op, a[3] ? rarOf('ava', a[0]) : '')}"><i>${a[1]}</i>${esc(a[2])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div><p class="avnote">✨ Живые аватарки двигаются в профиле. Закрытые выпадают из сундуков.</p>`;
+  if (tab === 'frame') return `<div class="avgrid">${FRAMES.map(f => { const op = frameOpen(f, u), on = (myFrame() || 'none') === f[0]; return `<button type="button" data-pfr="${f[0]}" class="${on ? 'on' : ''}${lk(op, f[2] ? rarOf('frame', f[0]) : '')}"><i>${f[0] === 'none' ? '⭕' : `<span class="avfr" data-fr="${f[0]}"><span class="av noav">${esc((me.name || '?').charAt(0).toUpperCase())}</span></span>`}</i>${esc(f[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div><p class="avnote">Обводку видят друзья в твоём профиле. Закрытые — из сундуков и за достижения.</p>`;
+  if (tab === 'pet') { const ne = eggs(u), ep = LS.get('eggP', 0);
+    return (ne ? `<div class="egg"><i>🥚</i><span><b>Яйцо${ne > 1 ? ' ×' + ne : ''} греется</b><small>Ещё ${EGG_GAMES - ep} ${plural(EGG_GAMES - ep, 'засчитанная партия', 'засчитанные партии', 'засчитанных партий')} — и вылупится питомец</small><em style="--w:${ep / EGG_GAMES * 100}%"></em></span></div>` : '')
+      + `<div class="avgrid">${PETS.map(a => { const op = petOwn(a[0], u); return `<button type="button" data-pet="${a[0]}" class="rr-l${myPet() === a[0] ? ' on' : ''}${op ? '' : ' lock'}"><i>${op ? a[1] : '🥚'}</i>${op ? esc(a[2]) : '???'}</button>`; }).join('')}</div>
+      <p class="avnote">🐾 Питомцы только легендарные. Яйцо иногда лежит в золотом сундуке, а вылупляется за ${EGG_GAMES} засчитанных партий. Питомец живёт в профиле и сидит рядом в игре.${myPet() ? '' : ''}</p>${myPet() ? '<button type="button" class="btn ghost" data-pet="" style="margin-top:8px">Убрать питомца</button>' : ''}`; }
+  return `<div class="avact"><button type="button" class="btn" data-act="avPick">📷 Загрузить фото</button>${me.av && !me.av.startsWith(EAV) && !me.av.startsWith(AAV) ? '<button type="button" class="btn ghost" data-act="avRm">Убрать фото</button>' : ''}${me.av ? '<button type="button" class="btn ghost" data-act="avRm">Без аватарки — буква имени</button>' : ''}</div><p class="avnote">Фото сжимается до маленького квадрата — его видят соперники и друзья.</p>`;
+}
+function renderAvOv() {
+  const me = ME(), T = [['emoji', '😀 Эмодзи'], ['live', '✨ Живые'], ['frame', '⭕ Обводка'], ['pet', '🐾 Питомец'], ['photo', '📷 Фото']];
+  $('#avTabs').innerHTML = T.map(([k, n]) => `<button type="button" data-avt="${k}" class="${avTab === k ? 'on' : ''}">${n}</button>`).join('');
+  $('#avPrevA').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#avPrevA'));
+  const pe = myPet(), el = $('#avPrevP'); el.hidden = !pe; el.dataset.aeOn = ''; if (pe) { el.textContent = PETS.find(x => x[0] === pe)[1]; aeMount(el, pe); }
+  $('#avBody').innerHTML = avGrid(avTab);
+}
+function openAvOv(tab) { if (tab) avTab = tab; saveProfName(); renderAvOv(); $('#avOv').classList.add('show'); }
+// питомец в игре: сидит на краю стола, подпрыгивает на бросок, радуется ЕЦЦЫ, засыпает без дела
+let petIdle = 0;
+function renderPetGame() {
+  const el = $('#gPet'); if (!el) return; const pe = myPet();
+  el.hidden = !pe || !S; if (!pe) return;
+  if (el.dataset.ae !== pe) { el.dataset.ae = pe; el.dataset.aeOn = ''; el.textContent = PETS.find(x => x[0] === pe)[1]; }
+  if (!el.hidden) aeMount(el, pe); petWake();
+}
+function petMood(m) { const el = $('#gPet'); if (!el || el.hidden) return; el.classList.remove('hop', 'joy', 'zz'); void el.offsetWidth; el.classList.add(m); clearTimeout(petMood.t); if (m !== 'zz') petMood.t = setTimeout(() => el.classList.remove(m), 1500); petWake(); }
+function petWake() { clearTimeout(petIdle); const el = $('#gPet'); if (el) el.classList.remove('zz'); petIdle = setTimeout(() => { const g = $('#gPet'); if (g && !g.hidden) g.classList.add('zz'); }, 25000); }
 function saveProfName() {
   const nm = $('#profName').value.trim().slice(0, 14); if (!nm) { $('#profName').value = ME().name; return; }
   if (nm === ME().name) return;
   setMe({ name: nm }); LS.set('name', nm); LS.set('botName', nm);
   const n = LS.get('names', []), sl = LS.get('slots', []); const k = sl.indexOf(ME().id); if (k >= 0 && n[k] != null) { n[k] = nm; LS.set('names', n); }
-  renderMeBtn(); renderSetup(); if (isBoss(nm)) { toast('👑 Привет, создатель… или нет? 😏'); secret('boss'); } else toast('Имя сохранено');
+  stkEgg(nm); renderMeBtn(); renderSetup(); if (isBoss(nm)) { toast('👑 Привет, создатель… или нет? 😏'); secret('boss'); } else toast('Имя сохранено');
 }
 // Фото → квадрат 112×112 JPEG (~5 КБ): влезает в базу и быстро грузится у соперников
 function loadAvatar(file) {
@@ -1350,7 +1437,7 @@ async function accReset() {
 }
 
 /* ---------- приветствие при первом запуске ---------- */
-function welName() { const n = $('#welName').value.trim().slice(0, 14); if (n && n !== ME().name) { setMe({ name: n }); LS.set('name', n); LS.set('botName', n); renderMeBtn(); renderSetup(); } }
+function welName() { const n = $('#welName').value.trim().slice(0, 14); stkEgg(n); if (n && n !== ME().name) { setMe({ name: n }); LS.set('name', n); LS.set('botName', n); renderMeBtn(); renderSetup(); } }
 function welDone() { LS.set('welcomed', true); $('#welOv').classList.remove('show'); }
 function showWelcome() {
   warmNet(); const me = ME(), acc = !!LS.get('acct', null);
@@ -1581,22 +1668,46 @@ const SIG = {
   arc: () => '<b class="rbw"></b>',
   rays: () => '<b class="rays gold sm"></b>'
 };
+// Герой реакции — живой эмодзи (lottie) в центре; частицы рисует fx.js на canvas
+const HERO = { snow: '2744', fire: '1f525', lol: '1f602', love: '1f496', boom: '1f4a5', cash: '1f4b8', king: '1f451', yatzy: '1f3b2', party: '1f389', clown: '1f921',
+  skull: '1f480', newyear: '26c4', sad: '1f622', ghost: '1f47b', clap: '1f44f', rainbow: '1f308', thunder: '26a1' };
+// Кубики на столе отвечают на реакцию: [класс, задержка с]
+const DICEFX = { fire: ['scorch', .2], dragon: ['scorch', 1], snow: ['frost', .8], newyear: ['frost', .8], diamond: ['frost', .4], boom: ['kick', .55], love: ['pulse', .3],
+  cash: ['gold', .6], king: ['gold', .5], cup: ['gold', .6], party: ['dance', .2], yatzy: ['dance', .7], lol: ['dance', .2], clown: ['wobble2', .4], skull: ['dead', .3],
+  sad: ['wet', .3], ghost: ['ghost', .2], clap: ['hop2', 0], rocket: ['lift', .4], rainbow: ['hue', .2], salute: ['hop2', .5] };
+const inGame = () => $('#game') && $('#game').style.display === 'block';
+function diceFx(cls, delay = 0) {
+  if (!inGame() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setTimeout(() => { const d = $('#dice'); if (!d) return; d.className = d.className.replace(/\bdfx-\S+/g, '').trim(); void d.offsetWidth; d.classList.add('dfx-' + cls);
+    clearTimeout(diceFx.t); diceFx.t = setTimeout(() => d.classList.remove('dfx-' + cls), 2600); }, delay * 1000);
+}
+// куда «приземляются» частицы: верх кубиков и пол стола в игре, низ экрана — в меню
+function fxFloors() {
+  const H = innerHeight, f = [{ x1: -50, x2: innerWidth + 50, y: H - 2 }];
+  if (!inGame()) return f;
+  const tr = $('#dice').closest('.tray'); if (tr) { const r = tr.getBoundingClientRect(); if (r.height) f.push({ x1: r.left + 8, x2: r.right - 8, y: r.bottom - 12 }); }
+  dcs().forEach(c => { const r = c.getBoundingClientRect(); if (r.width) f.push({ x1: r.left + r.width * .12, x2: r.right - r.width * .12, y: r.top + r.height * .1 }); });
+  return f;
+}
 function playAnim(i, by) {
   const a = ANIM[i]; if (!a) return;
   const fx = a[4], R = (x, y) => x + Math.random() * (y - x);
   const box = document.createElement('div'); box.className = 'anim ' + fx.t + (fx.extra ? ' rain' : '') + ' r-' + rarOf('react', a[0]) + (fx.sc ? ' sc-' + fx.sc : ''); box.setAttribute('aria-hidden', 'true');
   box.style.setProperty('--tint', ANIM_TINT[a[0]] || '#ff6b4a');
   let h = '';
-  if (fx.beat) h += `<span class="beat">${fx.beat}</span>`; // большое сердце бьётся в центре
+  const cfx = fxHas(a[0]), hero = HERO[a[0]];
+  if (hero) { loadLottie().catch(() => {}); aeGet(hero).catch(() => {}); }
+  if (fx.beat) h += `<span class="beat"${hero ? ` data-ae="${hero}"` : ''}>${fx.beat}</span>`; // большое сердце бьётся в центре
+  else if (hero && fx.t !== 'drop') h += `<i class="fxh" data-ae="${hero}">${a[2]}</i>`;
   const doShake = () => { if (fx.shake && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const sc = $('#game').style.display === 'block' ? $('#game') : $('#setup'); sc.classList.remove('rshake'); void sc.offsetWidth; sc.classList.add('rshake'); setTimeout(() => sc.classList.remove('rshake'), 450); } }; // трясём экран под анимацией, а не саму анимацию
   const pick = () => fx.p[Math.floor(Math.random() * fx.p.length)];
-  if (fx.t === 'rain' || fx.t === 'rise') for (let k = 0; k < fx.n; k++)
+  if (!cfx && (fx.t === 'rain' || fx.t === 'rise')) for (let k = 0; k < fx.n; k++)
     h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(0, 1.2).toFixed(2)}s;--s:${R(1.6, 2.6).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(26, 54).toFixed(0)}px">${pick()}</i>`;
-  if (fx.t === 'burst') for (let k = 0; k < fx.n; k++) {
+  if (!cfx && fx.t === 'burst') for (let k = 0; k < fx.n; k++) {
     const ang = R(0, Math.PI * 2), dist = R(120, 260);
     h += `<i style="--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist).toFixed(0)}px;--d:${R(0, .25).toFixed(2)}s;--r:${R(-360, 360).toFixed(0)}deg;font-size:${R(30, 58).toFixed(0)}px">${pick()}</i>`;
   }
-  if (fx.t === 'fire') {
+  if (!cfx && fx.t === 'fire') {
     const C = ['#ff2d55', '#ffb000', '#1e9bff', '#22c55e', '#d946ef', '#ff6b00'];
     FIRE_T.forEach((d, b) => {
       const cx = R(20, 80), cy = R(18, 55), col = C[b % C.length], sm = b === 3 ? .6 : 1;
@@ -1605,10 +1716,10 @@ function playAnim(i, by) {
         h += `<b style="left:${cx}%;top:${cy}%;--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist).toFixed(0)}px;--d:${d}s;--c:${k % 3 ? col : C[(b + 2) % C.length]}"></b>`; }
     });
   }
-  if (fx.extra) for (let k = 0; k < fx.n; k++) h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(.2, 1.6).toFixed(2)}s;--s:${R(2, 3).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(22, 44).toFixed(0)}px">${fx.extra[Math.floor(Math.random() * fx.extra.length)]}</i>`;
+  if (!cfx && fx.extra) for (let k = 0; k < fx.n; k++) h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(.2, 1.6).toFixed(2)}s;--s:${R(2, 3).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(22, 44).toFixed(0)}px">${fx.extra[Math.floor(Math.random() * fx.extra.length)]}</i>`;
   // салют: на Android телефон вздрагивает на каждом взрыве (на iPhone система не даёт вибрацию без касания)
-  if (fx.sig) h += SIG[fx.sig]();
-  if (fx.t === 'drop') h += `<i class="big">${fx.p[0]}</i>`;
+  if (fx.sig && !(cfx && (fx.sig === 'bolt' || fx.sig === 'arc'))) h += SIG[fx.sig]();
+  if (fx.t === 'drop') h += `<i class="big"${hero ? ` data-ae="${hero}"` : ''}>${fx.p[0]}</i>`;
   if (fx.t === 'scene') h += SCENE[fx.sc](R);
   if (fx.x) h += `<em>${fx.x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by);
@@ -1619,7 +1730,10 @@ function playAnim(i, by) {
   const go = () => { if (go.d) return; go.d = 1;
     if (snd) playFile(f, .85);
     const lat = snd && ac ? Math.min(.15, (ac.outputLatency || 0) + (ac.baseLatency || 0)) * 1000 : 0;
-    setTimeout(() => { document.body.appendChild(box); doShake(); setTimeout(() => box.remove(), fx.t === 'scene' ? 4200 : 3600); }, lat);
+    setTimeout(() => { document.body.appendChild(box); doShake(); box.querySelectorAll('[data-ae]').forEach(el => aeMount(el, el.dataset.ae, false));
+      if (cfx) fxPlay(a[0], { floors: fxFloors, fireT: FIRE_T, onStrike: () => diceFx('zap') });
+      if (DICEFX[a[0]]) diceFx(...DICEFX[a[0]]);
+      setTimeout(() => box.remove(), fx.t === 'scene' ? 4200 : 3600); }, lat);
     if (fx.t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000 + lat)); // салют: вибро на каждом взрыве (Android)
     else vib(30); };
   if (snd) { loadFile(f).then(go, go); setTimeout(go, 450); } else go();
@@ -1646,7 +1760,7 @@ function setInvite(code) {
   $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code; $('#seatBox').hidden = !!code;
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
-function start() { sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
+function start() { setTimeout(renderPetGame, 50); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
 function valid(n) {
   if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
   const k = n.players.length;
@@ -1732,6 +1846,15 @@ const CH_STEP = { w: 12, s: 40, g: 120 };
 // Сундук из очков: шкалы копятся у всех трёх сундуков сразу
 const fromPts = (u, t) => Math.floor((u.chp | 0) / CH_STEP[t]);
 // Сколько очков и бонусных сундуков даёт партия. Нечестные партии не засчитываются (причина показывается в итогах).
+// яйцо греется засчитанными партиями; вылупляется случайный питомец, которого ещё нет
+function eggTick() {
+  if (!eggs()) return; const e = LS.get('eggP', 0) + 1;
+  if (e < EGG_GAMES) { LS.set('eggP', e); return; }
+  LS.set('eggP', 0); const left = PETS.filter(x => !petOwn(x[0])); if (!left.length) return;
+  const pet = left[Math.floor(Math.random() * left.length)];
+  setTimeout(() => { gain('pet_' + pet[0], { set: 1 }); gain('hat', { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
+    pubSoon(); toast(`🐣 Из яйца вылупился ${pet[1]} ${pet[2]}! Он теперь живёт в профиле`); ui('reward'); renderPetGame(); }, 2600);
+}
 function chestScore(mi, w, t, ids, bot, champ) {
   const v = t[mi], sc = S.sc[mi], win = mi === w, g = LS.get('gT', {}), dur = g.gid === S.gid ? (Date.now() - g.t) / 1000 : 0;
   const hum = S.players.map((_, i) => i).filter(i => i !== mi && !S.players[i].bot), r = { pts: 0, cs: 0, cg: 0, nwh: 0, kw: 0, ks: 0, kg: 0, why: '' };
@@ -1765,7 +1888,7 @@ const chestSvg = (t, cls = '') => { const c = CHEST[t][3], m = t === 'w' ? '#7a8
   <defs><linearGradient id="chl${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`; };
 const chestItems = () => REWARDS().filter(x => x.c[0].startsWith('c_'));
 const CH_GIFT = { w: 'сектор «Сундук» в колесе удачи', s: 'каждая 3-я победа над Мастером · турнир на 3 партии · 7 дней входа подряд', g: 'турнир на 5 партий · каждая 5-я победа по сети · джекпот в колесе' };
-const KIND_N = { dice: 'Кубики', skin: 'Тема', react: 'Реакция', style: 'Фон профиля', title: 'Титул' };
+const KIND_N = { dice: 'Кубики', skin: 'Тема', react: 'Реакция', style: 'Фон профиля', title: 'Титул', frame: 'Обводка аватарки', ava: 'Живая аватарка' };
 function chestRoll(t) {
   const u = unl(), w = CHEST[t][2], free = r => chestItems().filter(x => rarOf(x.kind, x.id) === r && !((u[x.c[0]] | 0) >= 1));
   let x = Math.random() * 100, r = 'c'; for (const k of ['l', 'e', 'r', 'c']) { if (x < w[k]) { r = k; break; } x -= w[k]; }
@@ -1778,6 +1901,7 @@ function chestOpen(t) {
   if (chestCnt()[t] <= 0) return null;
   const it = chestRoll(t), ch = { ['o' + t]: { add: 1 } };
   if (it) ch[it.c[0]] = { set: 1 };
+  if (t === 'g' && PETS.some(x => !petOwn(x[0])) && eggs() + PETS.filter(x => petOwn(x[0])).length < PETS.length && Math.random() < EGG_CHANCE) { ch.egg = { add: 1 }; setTimeout(() => toast('🥚 В сундуке было ещё и ЯЙЦО! Сыграй 15 партий — вылупится питомец'), 2600); }
   gainAll(ch); pubSoon();
   // бонус сверху: деревянный — иногда билет, серебряный — билет, золотой — два
   const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)];
@@ -1816,6 +1940,10 @@ function itemPrev(kind, id) {
   if (kind === 'react') { const a = ANIM.find(x => x[0] === id); return a ? `<i class="ipv iem">${a[2]}</i>` : ''; }
   if (kind === 'style') return `<i class="ipv phero" data-ps="${id}"></i>`;
   if (kind === 'title') { const x = TITLES.find(y => y[0] === id); return `<i class="ipv itl">${x ? esc(x[1]) : ''}</i>`; }
+  if (kind === 'frame') return `<i class="ipv"><span class="avfr" data-fr="${id}"><span class="av noav">${esc((ME().name || '?').charAt(0).toUpperCase())}</span></span></i>`;
+  if (kind === 'ava') { const a = AVA.find(x => x[0] === id); return `<i class="ipv iem" data-ae="${id}">${a ? a[1] : ''}</i>`; }
+  if (kind === 'pet') { const a = PETS.find(x => x[0] === id); return `<i class="ipv iem">${a ? a[1] : ''}</i>`; }
+  if (kind === 'egg') return '<i class="ipv iem">🥚</i>';
   if (kind === 'inv') { const v = INV.find(x => x[0] === id); return `<i class="ipv iem">${v ? v[1] : '🎁'}</i>`; }
   return '';
 }
@@ -1823,12 +1951,14 @@ let chBusy = false, chLast = null;
 // 🧪 только тестовая версия: выдать себе сундуки, очки и прокруты
 function devPanel() {
   if (!ENV.test) return '';
-  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="spin0">🎡 сброс дня</button></div>`;
+  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button></div>`;
 }
 function devAct(k) {
   if (!ENV.test) return;
   if (k === 'cw' || k === 'cs' || k === 'cg') gain(k, { add: 1 });
   else if (k === 'chp') gain('chp', { add: 10 });
+  else if (k === 'egg') gain('egg', { add: 1 });
+  else if (k === 'hatch') { if (!eggs()) gain('egg', { add: 1 }); LS.set('eggP', EGG_GAMES - 1); eggTick(); }
   else if (k === 'spin') { const w = wheelDay(); w.extra = (w.extra | 0) + 1; LS.set('wheel', w); }
   else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
   renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); ui('tap');
@@ -1857,7 +1987,7 @@ function chestPlay(t) {
   setTimeout(() => st.classList.add('glow'), 620);
   setTimeout(() => {
     st.className = 'chstage open r-' + r;
-    const eq = ['dice', 'skin', 'style', 'title'].includes(it.kind), more = chestCnt()[t];
+    const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = chestCnt()[t];
     st.innerHTML = `<div class="chrays"></div><div class="chitem">${itemPrev(it.kind, it.id)}</div>
       <div class="chtxt"><em class="rch" style="--rc:${rc}">${it.kind === 'inv' ? 'Бонус' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${it.kind === 'inv' ? 'Из сундуков всё уже собрано — держи бонус в рюкзак' : KIND_N[it.kind]}</small>${it.bonus ? `<span class="chbonus">+ ${esc(it.bonus)} в рюкзак 🎒</span>` : ''}</div>
       <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">Надеть</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : ''}
@@ -1873,19 +2003,21 @@ function chestUse() {
   else if (it.kind === 'skin') { cfg.skin = it.id; LS.set('cfg', cfg); applySkin(); renderSettings(); ui('select'); }
   else if (it.kind === 'style') pickProf('style', it.id);
   else if (it.kind === 'title') pickProf('title', it.id);
+  else if (it.kind === 'frame') setFrame(it.id);
+  else if (it.kind === 'ava') setAva(it.id);
   else if (it.kind === 'react') { const i = ANIM.findIndex(a => a[0] === it.id); if (i >= 0) playAnim(i); return; }
   toast('Готово — надето ✨');
 }
 // публичная коллекция: битовые маски открытого (новые предметы только в конец списков — номера не сдвигаются)
 const toHex = a => { let s = ''; for (let i = 0; i < a.length; i += 4) { let n = 0; for (let j = 0; j < 4; j++) if (a[i + j]) n |= 1 << j; s += n.toString(16); } return s; };
 const hexHas = (s, i) => !!s && ((parseInt(s[i >> 2] || '0', 16) >> (i & 3)) & 1) === 1;
-const ownMask = u => ({ d: toHex(DICE.map(x => condOpen(x[2], u))), s: toHex(SKINS.map(x => condOpen(x[3], u))), a: toHex(ANIM.map(x => condOpen(x[3], u))), p: toHex(STYLES.map(x => condOpen(x[2], u))) });
+const ownMask = u => ({ d: toHex(DICE.map(x => condOpen(x[2], u))), s: toHex(SKINS.map(x => condOpen(x[3], u))), a: toHex(ANIM.map(x => condOpen(x[3], u))), p: toHex(STYLES.map(x => condOpen(x[2], u))), f: toHex(FRAMES.map(x => x[2] && condOpen(x[2], u))), v: toHex(AVA.map(x => x[3] && condOpen(x[3], u))), x: toHex(PETS.map(x => petOwn(x[0], u))) });
 function friendColl(p) {
   if (!p.o) return '<p class="note" style="margin:2px 0">Друг ещё не обновил приложение — его коллекция появится, когда он зайдёт в новую версию.</p>';
-  const G = [['dice', 'Кубики', DICE, 'd'], ['skin', 'Темы', SKINS, 's'], ['react', 'Реакции', ANIM, 'a'], ['style', 'Фоны профиля', STYLES, 'p']];
+  const G = [['pet', 'Питомцы', PETS, 'x'], ['dice', 'Кубики', DICE, 'd'], ['skin', 'Темы', SKINS, 's'], ['react', 'Реакции', ANIM, 'a'], ['style', 'Фоны профиля', STYLES, 'p'], ['frame', 'Обводки', FRAMES.filter(x => x[2]), 'f'], ['ava', 'Живые аватарки', AVA.filter(x => x[3]), 'v']];
   let have = 0, all = 0; const rc = { l: 0, e: 0, r: 0, c: 0 };
   const body = G.map(([kind, n, arr, k]) => {
-    const own = arr.map((x, i) => [x, i]).filter(([, i]) => hexHas(p.o[k], i)); have += own.length; all += arr.length;
+    const full = kind === 'frame' ? FRAMES : kind === 'ava' ? AVA : arr, own = full.map((x, i) => [x, i]).filter(([x, i]) => arr.includes(x) && hexHas(p.o[k], i)); have += own.length; all += arr.length;
     own.forEach(([x]) => rc[rarOf(kind, x[0])]++);
     own.sort((a, b) => RAR_ORD.indexOf(rarOf(kind, a[0][0])) - RAR_ORD.indexOf(rarOf(kind, b[0][0])));
     return `<div class="fcg"><div class="fch">${n} <em>${own.length}/${arr.length}</em></div><div class="fcl">${own.map(([x]) => { const r = rarOf(kind, x[0]), on = (kind === 'dice' && p.d === x[0]) || (kind === 'style' && p.st === x[0]) || (kind === 'skin' && p.sk === x[0]);
@@ -2323,6 +2455,9 @@ function renderColl(lite) {
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt.replace(' из ', '/');
   const tb = (ic, n, a, b) => `<i>${ic}</i><span>${n}</span><em>${a}/${b}</em>`;
   const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('😊', 'Реакции', nA, ANIM.length), style: tb('🖼', 'Стили', STYLES.filter(x => condOpen(x[2], u)).length, STYLES.length), title: tb('🏷', 'Титулы', TITLES.filter(x => condOpen(x[2], u)).length, TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
+  { const nF = FRAMES.filter(f => f[2] && frameOpen(f, u)).length, nV = AVA.filter(a => a[3] && avaOpen(a, u)).length, nX = PETS.filter(x => petOwn(x[0], u)).length;
+    tabN.prof = tb('🐾', 'Профиль', nF + nV + nX, FRAMES.length - 1 + AVA.filter(a => a[3]).length + PETS.length);
+    if (!lite) $('#collProf').innerHTML = `<p class="note">Нажми, чтобы надеть. Всё это видят друзья в твоём профиле.</p><div class="lbl">🐾 Питомцы <em>${nX}/${PETS.length}</em></div>${avGrid('pet')}<div class="lbl">⭕ Обводки <em>${nF}/${FRAMES.length - 1}</em></div>${avGrid('frame')}<div class="lbl">✨ Живые аватарки <em>${nV}/${AVA.filter(a => a[3]).length}</em></div>${avGrid('live')}`; }
   if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);
@@ -2331,16 +2466,17 @@ function renderColl(lite) {
   const el = $('#collInfo');
   if (x && (u[x.c[0]] | 0) < x.c[1]) {
     const have = Math.min(u[x.c[0]] | 0, x.c[1]);
-    const rr = ['dice', 'skin', 'react', 'style', 'title'].includes(x.kind) ? rarOf(x.kind, x.id) : null;
+    const rr = ['dice', 'skin', 'react', 'style', 'title', 'frame', 'ava'].includes(x.kind) ? rarOf(x.kind, x.id) : null;
     el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}${rr ? ` <small class="rch" style="--rc:${RAR_N[rr][1]}">${RAR_N[rr][0]}</small>` : ''}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
   } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
 function openColl(tab) { if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); }
 let reactTab = 'e';
 const renderReactBar = () => {
+  if (reactTab === 't' && !stkOpen()) reactTab = 'e';
   const tab = (id, n) => `<button type="button" data-rtab="${id}" class="${reactTab === id ? 'on' : ''}">${n}</button>`;
   const list = reactTab === 's' ? SND : MEME, kind = reactTab === 's' ? 'snd' : 'meme';
-  $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${tab('t', 'Стикеры')}${tab('a', 'Анимации')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : reactTab === 't' ? ' stk' : reactTab === 'a' ? ' snd agrid' : ' snd'}">` +
+  $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${stkOpen() ? tab('t', 'Стикеры') : ''}${tab('a', 'Анимации')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : reactTab === 't' ? ' stk' : reactTab === 'a' ? ' snd agrid' : ' snd'}">` +
     (reactTab === 'a' ? ANIM.map((a, i) => { const op = animOpen(a); return `<button type="button" data-anim="${i}" class="${op ? '' : 'lock'}" aria-label="${a[1]}"><span>${op ? a[2] : '🔒'}</span><small>${a[1]}</small></button>`; }).join('')
     : reactTab === 'e' || reactTab === 't' ? (reactTab === 't' ? STK : cfg.emo.filter(i => !STK.includes(i))).map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
       : list.map(([ic, n], i) => `<button type="button" data-${kind}="${i}" aria-label="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')) + '</div>' +
@@ -2348,7 +2484,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -2374,6 +2510,9 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeFr') $('#frOv').classList.remove('show');
   else if (d.act === 'closeProf') { saveProfName(); $('#profOv').classList.remove('show'); }
   else if (d.act === 'avPick') $('#avFile').click();
+  else if (d.act === 'avOpen') openAvOv();
+  else if (d.act === 'avPet') openAvOv('pet');
+  else if (d.act === 'avClose') $('#avOv').classList.remove('show');
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tgi) { cfg[d.tgi] = !cfg[d.tgi]; LS.set('cfg', cfg); renderSettings(); if (S) render(); if (d.tgi === 'react') $('#reactBar').hidden = true; sfx.sw(!cfg[d.tgi]); }
@@ -2405,6 +2544,12 @@ document.addEventListener('click', e => {
   else if (d.ijoin) acceptInvite(d.ijoin);
   else if (d.ino) declineInvite(d.ino);
   else if (d.pst) pickProf('style', d.pst);
+  else if (d.fcol) { openFriendProf(d.fcol); setTimeout(() => { const c = $('#fpColl'); if (c && c.offsetParent) c.previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 380); }
+  else if (d.avt) { avTab = d.avt; renderAvOv(); ui('tab'); }
+  else if (d.avs) { setMe({ av: EAV + d.avs }); afterAv(); }
+  else if (d.ava) { const a = AVA.find(x => x[0] === d.ava); if (a && avaOpen(a)) setAva(d.ava); else { ui('locked'); toast('🔒 Выпадает из сундука'); } }
+  else if (d.pfr) { const f = FRAMES.find(x => x[0] === d.pfr); if (f && frameOpen(f)) setFrame(d.pfr); else { ui('locked'); toast('🔒 ' + (f && f[2] ? NEED[f[2][0]] + (f[2][1] > 1 ? ' — ' + f[2][1] + ' раз' : '') : '')); } }
+  else if (t.dataset.pet !== undefined && t.matches('[data-pet]')) { if (!d.pet || petOwn(d.pet)) setPet(d.pet); else { ui('locked'); toast('🥚 Питомцы вылупляются из яиц — яйцо бывает в золотом сундуке'); } }
   else if (d.ttl) pickProf('title', d.ttl);
   else if (d.fp) openFriendProf(d.fp);
   else if (d.dm) openDm(d.dm);
