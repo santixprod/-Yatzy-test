@@ -2,7 +2,7 @@ import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
 import { botMove, LEVELS } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
-import { IOS_HAP, hapLabel, installTapHaptics } from './hap.js';
+import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2015,7 +2015,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tgi) { cfg[d.tgi] = !cfg[d.tgi]; LS.set('cfg', cfg); renderSettings(); if (S) render(); if (d.tgi === 'react') $('#reactBar').hidden = true; sfx.sw(!cfg[d.tgi]); }
-  else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); if (d.tg === 'ny') applyNY(); d.tg === 'vibro' ? vib(40) : sfx.sw(cfg[d.tg]); }
+  else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); if (d.tg === 'ny') applyNY(); setHapOn(cfg.vibro); d.tg === 'vibro' ? vib(40) : sfx.sw(cfg[d.tg]); }
   else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); ui('locked'); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); ui('select'); }
   else if (d.pick != null) {
     const i = +d.pick, on = cfg.emo.includes(i);
@@ -2121,7 +2121,7 @@ $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value
 $('#netForm').addEventListener('submit', e => { e.preventDefault(); join($('#code').value); });
 $('#rollBtn').addEventListener('click', doRoll);
 $('#undoBtn').addEventListener('click', undo);
-installTapHaptics({ on: () => cfg.vibro, sel: 'button,[data-act],[data-tg],[data-tgi],summary,td[data-k],a[href],.opt', skip: '#dice,.hapl' });
+setHapOn(cfg.vibro); installTapHaptics({ sel: 'button,[data-act],[data-tg],[data-tgi],summary,td[data-k],a[href],.opt', skip: '#dice,#chatForm,#dmForm' });
 // Навигация: тактильная отдача на кнопках (у кубиков, реакций и бланка — свои звуки)
 document.addEventListener('click', e => {
   const b = e.target.closest('button,.opt,summary,[data-act]'); if (!b || b.disabled) return;

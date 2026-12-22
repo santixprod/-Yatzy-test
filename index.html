@@ -1143,8 +1143,9 @@ body.kb .bnav{visibility:hidden}
 @keyframes wtk{0%{transform:translateX(-50%) rotate(0)}40%{transform:translateX(-50%) rotate(-14deg)}100%{transform:translateX(-50%) rotate(0)}}
 
 /* невидимые ярлыки системного переключателя — дают тактильную отдачу на iPhone (hap.js) */
-.hapl{position:fixed;z-index:2147483646;display:none;margin:0;padding:0;opacity:.011;background:#000;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.hapl input,.hapin input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.hapb{position:absolute;inset:0;z-index:5;margin:0;padding:0;opacity:.011;background:#000;border-radius:inherit;-webkit-tap-highlight-color:transparent}
+.nohap .hapb,.nohap .hapin,:disabled>.hapb{display:none}
+.hapb input,.hapin input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .hapin{position:absolute;inset:0;z-index:30;opacity:.011;background:#000;-webkit-tap-highlight-color:transparent}
 .hapin[hidden]{display:none}
 </style>

@@ -95,7 +95,8 @@ export function makeUiSound({ ctx, out, on }) {
       B: ['Калимба вверх', () => { pluck(N.G5, 0, .045, .3); pluck(N.B5, .08, .04, .35); }],
       C: ['Капля', () => { tone(1400, 0, .1, .06, { f2: 700, glide: .07 }); tone(1400, .13, .08, .02, { f2: 700, glide: .06 }); }] }],
   ];
-  const DEF = { open: 'A', close: 'A', tab: 'A', toggle: 'A', select: 'A', locked: 'B', start: 'A', reward: 'A', error: 'A', send: 'A', message: 'A' };
+  // выбор Санти (тестер sounds.html, 22.12.2026)
+  const DEF = { open: 'B', close: 'B', tab: 'A', toggle: 'A', select: 'A', locked: 'B', start: 'A', reward: 'A', error: 'B', send: 'A', message: 'B' };
   let choice = Object.assign({}, DEF), lastT = {};
   return {
     CATS, DEF, N,
