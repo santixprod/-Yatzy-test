@@ -70,6 +70,8 @@ function plan(P, dice, rolls, sc, depth, noise) {
 }
 
 export const bestCat = (dice, sc, noise = 0, P = BASE) => plan(P, dice, 3, sc, 0, noise);
+// совет новичку: что оставить (hold) или куда записать (cat) — с учётом оставшихся бросков
+export const coachMove = (dice, rolls, sc) => plan(BASE, dice, rolls, sc, 3, 0);
 
 export const LEVELS = [['easy', 'Лёгкий'], ['normal', 'Средний'], ['hard', 'Сложный'], ['master', 'Мастер']];
 

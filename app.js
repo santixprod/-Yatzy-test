@@ -1,10 +1,11 @@
 import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
-import { botMove, LEVELS } from './ai.js';
+import { botMove, LEVELS, coachMove } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
 import { fxPlay, fxHas, fxTier, fxYatzy } from './fx.js';
 import { dragonLoad } from './dragon3d.js';
+import { PetStage, petPreload } from './pet3d.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -205,7 +206,10 @@ const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая'
   ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')]];
 RAR.frame = { thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
 // Питомцы — только легендарные. Вылупляются из яйца 🥚 (выпадает из золотого сундука) за 15 засчитанных партий
-const PETS = [['1f431', '🐱', 'Котик'], ['1f415', '🐕', 'Пёсик'], ['1f98a', '🦊', 'Лис'], ['1f43c', '🐼', 'Панда'], ['1f427', '🐧', 'Пингвин'], ['1f989', '🦉', 'Сова'], ['1f984', '🦄', 'Единорог'], ['1f409', '🐉', 'Дракон'], ['1f422', '🐢', 'Черепаха'], ['1f985', '🦅', 'Орёл']];
+const PETS = [['1f431', '🐱', 'Котик', 'cat'], ['1f415', '🐶', 'Пёсик', 'dog'], ['1f98a', '🦊', 'Лис', 'fox'], ['1f43c', '🐼', 'Панда', 'panda'], ['1f427', '🐧', 'Пингвин', 'penguin'],
+  ['1f989', '🦜', 'Попугай', 'parrot'], ['1f984', '🐰', 'Зайка', 'bunny'], ['1f409', '🐉', 'Дракон', 'dragon'], ['1f422', '🐨', 'Коала', 'koala'], ['1f985', '🦁', 'Лев', 'lion'],
+  ['1f42f', '🐯', 'Тигр', 'tiger'], ['1f435', '🐵', 'Обезьянка', 'monkey'], ['1f425', '🐥', 'Цыплёнок', 'chick'], ['1f418', '🐘', 'Слонёнок', 'elephant'], ['1f43b', '🐻‍❄️', 'Умка', 'polar']];
+const petOf = code => PETS.find(x => x[0] === code);
 const EGG_GAMES = 15, EGG_CHANCE = .12;
 const petOwn = (code, u = unl()) => (u['pet_' + code] | 0) > 0;
 const eggs = (u = unl()) => Math.max(0, (u.egg | 0) - (u.hat | 0));
@@ -222,6 +226,13 @@ const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0],
 const condOpen = (c, u = unl()) => !c || (u[c[0]] | 0) >= c[1];
 REWARDS().forEach(x => { if (x.c[0].startsWith('c_')) NEED[x.c[0]] = '🎁 Выпадает из сундука'; });
 const tabOf = k => ({ frame: 'prof', ava: 'prof', pet: 'prof' })[k] || k;
+// награды партии — сеткой плиток с редкостью, а не стопкой одинаковых карточек
+const G_ICO = { dice: '🎲', skin: '🎨', react: '✨', style: '🖼️', title: '🏷️', frame: '⭕', ava: '😎', pet: '🐾' };
+function giftGrid(gs) {
+  if (!gs || !gs.length) return '';
+  return `<div class="ggl">🎁 ${gs.length > 1 ? 'Новое в коллекции: ' + gs.length : 'Новое в коллекции'}</div><div class="ggrid${gs.length === 1 ? ' one' : ''}">${gs.map((g, i) => { const r = rarOf(g.kind, g.id);
+    return `<button type="button" class="gtile r-${r}" style="--d:${i * .12}s" data-act="coll" data-cto="${tabOf(g.kind)}"><i>${G_ICO[g.kind] || '🎁'}</i><b>${esc(g.name)}</b><small>${g.label} · ${RAR_N[r][0].toLowerCase()}</small></button>`; }).join('')}</div>`;
+}
 const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
 // Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
 function gain(kind, { add = 0, set = null } = {}) { return gainAll({ [kind]: set != null ? { set } : { add } }); }
@@ -572,9 +583,16 @@ function renderPlayers() {
     return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}${av ? ' hasav' : ''}" data-pi="${i}">${av ? (av.startsWith(EAV) || av.startsWith(AAV) ? avHtml(av, '', 'pav') : `<img class="pav" src="${av}" alt="">`) : ''}<div class="nm">${p ? (p.bot ? '🤖 ' : crown(p.name)) + esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
   }).join('');
 }
+// совет для первых 3 партий: какие кубики оставить / какую клетку взять
+function coach() {
+  if (!(myTurn() && S.rolls > 0 && !animating && cfg.hints && S.mode !== 'net' && !isBot(S.cur) && LS.get('games', []).length < 3)) return null;
+  const key = S.dice.join('') + S.rolls + JSON.stringify(S.sc[S.cur]); if (coach.k === key) return coach.v;
+  coach.k = key; return coach.v = coachMove(S.dice, S.rolls, S.sc[S.cur]);
+}
 function renderDice() {
   if (!diceBuilt) buildDice();
-  dcs().forEach((c, i) => { c.classList.toggle('held', !!(S.held[i] && S.rolls && S.rolls < 3)); c.classList.toggle('dim', S.rolls === 0); });
+  const cm = S.rolls && S.rolls < 3 ? coach() : null;
+  dcs().forEach((c, i) => { c.classList.toggle('held', !!(S.held[i] && S.rolls && S.rolls < 3)); c.classList.toggle('dim', S.rolls === 0); c.classList.toggle('tipk', !!(cm && cm.hold && cm.hold[i] && !S.held[i])); });
   { const hl = $('#dice .hapin'); if (hl) hl.hidden = !(cfg.vibro && S.rolls && S.rolls < 3 && myTurn()); } // отдача на iPhone — только когда кубик можно оставить
   $('#dots').innerHTML = [0, 1, 2].map(i => `<b class="${i < 3 - S.rolls ? 'on' : ''}"></b>`).join('');
   const p = S.players[S.cur]; let st;
@@ -584,8 +602,8 @@ function renderDice() {
   else if (isBot(S.cur)) st = p.name + ' думает…';
   else if (!myTurn()) st = 'Ходит ' + p.name + '…';
   else if (S.rolls === 0) st = (S.mode === 'local' ? p.name + ', бросай!' : 'Твой ход, бросай!');
-  else if (S.rolls < 3) st = cfg.hints ? 'Тапни кубики, чтобы оставить' : 'Бросок ' + S.rolls + ' из 3';
-  else st = cfg.hints ? 'Выбери клетку в бланке' : 'Запиши результат';
+  else if (S.rolls < 3) st = cm ? (cm.hold ? (dcs().some(c => c.classList.contains('tipk')) ? '💡 Совет: оставь подсвеченные кубики' : '💡 Отлично! Теперь перебрасывай') : '💡 Удачный бросок — можно записывать') : cfg.hints ? 'Тапни кубики, чтобы оставить' : 'Бросок ' + S.rolls + ' из 3';
+  else st = coach() ? '💡 Подсвечена лучшая клетка' : cfg.hints ? 'Выбери клетку в бланке' : 'Запиши результат';
   $('#status').textContent = (S.tour && ready() ? tourLbl() + ' · ' : '') + st;
   const c = $('#conn'); c.hidden = !isNet || !ready(); c.classList.toggle('on', NET.peerOn);
   // плашки сети
@@ -613,13 +631,15 @@ function renderDice() {
 }
 function renderSheet() {
   const pot = myTurn() && S.rolls > 0 && !animating; const c = cnt(S.dice);
+  // первые 3 партии подсвечиваем лучший ход — новичок учится, а не гадает
+  const cm = pot && coach(), tip = cm && cm.cat;
   const nm = i => S.players[i] ? esc(S.players[i].name) : '—';
   const ix = S.players.map((_, i) => i);
   let h = `<thead><tr><th>Комбинация</th>${ix.map(i => `<th>${nm(i)}</th>`).join('')}</tr></thead><tbody>`;
   const cell = (i, k) => {
     const v = S.sc[i][k.id]; const cur = i === S.cur && !S.over && ready();
     if (v != null) return `<td class="c${cur ? ' cur' : ''}" data-done="${k.id}" data-p="${i}">${v}</td>`;
-    if (cur && pot) { const p = k.f(S.dice, c), show = cfg.hints || sel === k.id; return `<td class="c cur pot${p || !show ? '' : ' zero'}${sel === k.id ? ' sel' : ''}" data-k="${k.id}" role="button" tabindex="0" aria-label="${k.name}">${show ? p : ''}</td>`; }
+    if (cur && pot) { const p = k.f(S.dice, c), show = cfg.hints || sel === k.id; return `<td class="c cur pot${p || !show ? '' : ' zero'}${sel === k.id ? ' sel' : ''}${tip === k.id ? ' tip' : ''}" data-k="${k.id}" role="button" tabindex="0" aria-label="${k.name}">${show ? p : ''}</td>`; }
     return `<td class="c${cur ? ' cur' : ''}"></td>`;
   };
   CATS.forEach((k, idx) => {
@@ -643,7 +663,7 @@ function doRoll() {
 function rollNow() {
   sel = null; if (S.rolls === 0) S.held = [0, 0, 0, 0, 0];
   S.dice = S.dice.map((v, i) => S.held[i] ? v : 1 + Math.floor(Math.random() * 6));
-  S.rolls++; S.rollId++; bump(); lastRollSeen = S.rollId;
+  S.rolls++; S.rollId++; bump(); lastRollSeen = S.rollId; if (Math.random() < .35) petMood('look');
   animateRoll(); save();
 }
 // Легендарные кубики при приземлении рассыпают свои искры: Легенда — золото, Космос — звёзды, Бриллиант — блики, Призма — радуга
@@ -792,7 +812,8 @@ function aeMount(el, code, loop = true) {
 }
 const aeHydrate = root => root && root.querySelectorAll('[data-ae]').forEach(el => aeMount(el, el.dataset.ae));
 // аватарка в обводке (+ питомец рядом)
-const avFrame = (html, fr) => fr ? `<span class="avfr" data-fr="${fr}">${html}</span>` : html;
+const FRX = '<i class="frx" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>'; // слой украшений обводки
+const avFrame = (html, fr) => fr ? `<span class="avfr" data-fr="${fr}">${html}${FRX}</span>` : html;
 function ME() {
   let me = LS.get('me', null);
   if (!me || !me.id) {
@@ -870,7 +891,7 @@ function openGame(id) {
   $('#gameOv').classList.add('show');
 }
 function finish() {
-  if (finish.done === S.gid) return; finish.done = S.gid; setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0 && t[me] === mx) petMood('dance'); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
+  if (finish.done === S.gid) return; finish.done = S.gid; setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0) petMood(t[me] === mx ? 'dance' : 'sad'); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown(), ts = tourStand();
   const champ = ts && ts.fin && !(ts.rows[1] && ts.rows[1].pts === ts.rows[0].pts && ts.rows[1].sum === ts.rows[0].sum) ? ts.rows[0].i : -1;
@@ -925,7 +946,7 @@ function finish() {
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const head = ts && ts.fin ? `<div class="tcup">🏆</div><div class="big">${champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)}</div>`
     : `${ts ? `<div class="tlbl">🏆 Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>`;
-  $('#endTxt').innerHTML = `${head}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' ? 'Надень в «Коллекции» → «Стили»' : g.kind === 'title' ? 'Надень в «Коллекции» → «Титулы»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `${head}${score}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   renderRematch();
   setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } } }, 700);
 }
@@ -1040,7 +1061,7 @@ function openFriendProf(id) {
   const st = p && STYLES.find(x => x[0] === p.st) ? p.st : 'base';
   $('#fpHero').dataset.ps = st;
   $('#fpAv').innerHTML = avFrame(avHtml(f.av, f.n, 'bav'), p && FRAMES.some(x => x[0] === p.fr && x[0] !== 'none') ? p.fr : ''); aeHydrate($('#fpAv'));
-  { const pe = p && PETS.find(x => x[0] === p.pe), el = $('#fpPet'); el.hidden = !pe; el.dataset.aeOn = ''; if (pe) { el.textContent = pe[1]; aeMount(el, pe[0]); } }
+  FPET.code = (p && petOf(p.pe)) ? p.pe : ''; petStage('fp', $('#fpPet'), FPET.code);
   $('#fpName').textContent = crown(f.n) + (f.n || 'Игрок');
   $('#fpTtl').textContent = tt ? tt[1] : ''; $('#fpTtl').hidden = !tt;
   $('#fpOn').textContent = f.on ? '🟢 в сети' : 'был(а) ' + seenAgo(f.t);
@@ -1174,7 +1195,7 @@ function renderProfile() {
   const t = pm === 'all' ? all : modeStats()[pm];
   $('#profMode').innerHTML = PM.map(([k, n]) => `<button type="button" data-pm="${k}" class="${pm === k ? 'on' : ''}">${n}</button>`).join('');
   $('#profAv').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#profAv'));
-  { const pe = myPet(), el = $('#profPet'); el.hidden = !pe; if (pe) { if (el.dataset.ae !== pe) { el.dataset.ae = pe; el.dataset.aeOn = ''; el.textContent = PETS.find(x => x[0] === pe)[1]; } aeMount(el, pe); } }
+  petStage('prof', $('#profPet'), myPet());
   document.querySelector('#profOv .phero').dataset.ps = myStyle();
   const tt = myTitle(); $('#profTtl').textContent = tt || '＋ Выбрать титул'; $('#profTtl').classList.toggle('empty', !tt);
 
@@ -1255,47 +1276,48 @@ function bdayCheck() {
 }
 function openAvOv(tab) { if (tab) avTab = tab; saveProfName(); renderAvOv(); $('#avOv').classList.add('show'); }
 // питомец в игре: сидит на краю стола, подпрыгивает на бросок, радуется ЕЦЦЫ, засыпает без дела
-let petIdle = 0;
-const PET_HOME = ['дремлет у камина', 'ждёт новую партию', 'охраняет твои кубики', 'считает очки за тебя', 'верит в ЕЦЦЫ'];
-function renderPetHome() {
-  const el = $('#pHome'); if (!el) return; const pe = myPet(); el.hidden = !pe; if (!pe) return;
-  const x = PETS.find(y => y[0] === pe), pp = $('#pHomePet'), h = new Date().getHours();
-  if (pp.dataset.ae !== pe) { pp.dataset.ae = pe; pp.dataset.aeOn = ''; pp.textContent = x[1]; }
-  $('#pHomeN').textContent = x[2]; $('#pHomeS').textContent = h >= 23 || h < 7 ? 'спит 💤 — погладь тихонько' : PET_HOME[new Date().getDate() % PET_HOME.length];
+// ---------- живой 3D-питомец ----------
+const PET_HOME = ['ждёт новую партию', 'охраняет твои кубики', 'считает очки за тебя', 'верит в ЕЦЦЫ', 'хочет, чтобы его погладили', 'болеет за тебя'];
+const PST = {}; // сцены: home — низ шапки, game — бортик лотка, prof — рядом с аватаркой, fp — профиль друга
+const petNight = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
+const PZONE = { home: () => $('#setup .hero'), game: () => $('#game .tray'), prof: () => $('#profOv .phero'), fp: () => $('#fpOv .phero') };
+const PCFG = { home: { roam: .9, size: .62, night: petNight }, game: { roam: .55, size: .78 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 } };
+function petStage(k, host, code) {
+  if (!host) return; const x = petOf(code);
+  host.hidden = !x; host.dataset.emo = x ? x[1] : ''; host.setAttribute('aria-label', x ? 'Питомец: ' + x[2] : '');
+  if (!x) { if (PST[k]) PST[k].set(null); return; }
+  if (!PST[k] || PST[k].host !== host) { if (PST[k]) PST[k].dispose(); PST[k] = new PetStage(host, PCFG[k]); }
+  PST[k].set(x[3]);
 }
-function renderPetGame() {
-  const el = $('#gPet'); if (!el) return; const pe = myPet();
-  el.hidden = !pe || !S; if (!pe) return;
-  if (el.dataset.ae !== pe) { el.dataset.ae = pe; el.dataset.aeOn = ''; el.textContent = PETS.find(x => x[0] === pe)[1]; }
-  if (!el.hidden) aeMount(el, pe); petWake();
+function renderPetHome() { const run = () => petStage('home', $('#homePet'), myPet()); myPet() ? setTimeout(run, 400) : run(); }
+function renderPetGame() { petStage('game', $('#gPet'), S ? myPet() : ''); }
+function petHearts(st, n = 3, ch = ['💖', '💕', '✨']) {
+  const r = st && st.screen(); if (!r) return;
+  for (let i = 0; i < n; i++) setTimeout(() => { const h = document.createElement('i'); h.className = 'pheart'; h.textContent = ch[i % ch.length];
+    h.style.left = r.x + 'px'; h.style.top = r.top + 'px'; h.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px'); document.body.appendChild(h); setTimeout(() => h.remove(), 1200); }, i * 110);
 }
-function petHearts(el, n = 3, ch = ['💖', '💕', '✨']) {
-  const r = el.getBoundingClientRect(); for (let i = 0; i < n; i++) setTimeout(() => { const h = document.createElement('i'); h.className = 'pheart'; h.textContent = ch[i % ch.length];
-    h.style.left = r.left + r.width / 2 + 'px'; h.style.top = r.top + 4 + 'px'; h.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px'); document.body.appendChild(h); setTimeout(() => h.remove(), 1200); }, i * 110);
+function petBubble(st, txt) {
+  const r = st && st.screen(); if (!r) return; document.querySelectorAll('.pbub').forEach(b => b.remove());
+  const b = document.createElement('div'); b.className = 'pbub'; b.innerHTML = txt; b.style.left = Math.max(70, Math.min(innerWidth - 70, r.x)) + 'px'; b.style.top = r.top - 8 + 'px';
+  document.body.appendChild(b); setTimeout(() => b.classList.add('out'), 2300); setTimeout(() => b.remove(), 2700);
 }
-// тап по питомцу: гладим. 5 тапов подряд — трюк
-function petPlay(el) {
-  const a = el && el._ae, code = el && el.dataset.ae; if (!a || PET_STILL.has(code) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (AE_SEG[code]) a.playSegments(AE_SEG[code], true); else a.goToAndPlay(0, true);
+// касание: гладим. 5 касаний подряд — трюк
+function petPat(k) {
+  const st = PST[k]; if (!st || !st.pet) return; const x = petOf(k === 'fp' ? FPET.code : myPet()); if (!x) return;
+  const was = st.sleeping, n = petPat.n = (Date.now() - (petPat.t || 0) < 900 ? (petPat.n || 0) + 1 : 1); petPat.t = Date.now();
+  if (n >= 5) { petPat.n = 0; st.react('trick'); petHearts(st, 6, ['⭐', '✨', '💫']); ui('reward'); vib([20, 40, 20]); }
+  else { st.react('pat'); petHearts(st, 2 + (n > 2)); const now = Date.now(); if (now - (petPat.s || 0) > 700) { petPat.s = now; if (x[0] === '1f431' && n === 1) playFile('pet-meow', .6); else ui('select'); } vib(12); }
+  if (n === 1 && k !== 'game') petBubble(st, `<b>${esc(x[2])}</b> ${was ? 'проснулся и рад тебе' : k === 'fp' ? 'машет тебе' : PET_HOME[(new Date().getDate() + (petPat.k = (petPat.k | 0) + 1)) % PET_HOME.length]}`);
 }
-function petPat(el) {
-  if (!el) return; if (el.id === 'pHome') { el.classList.remove('pat'); void el.offsetWidth; el.classList.add('pat'); el = $('#pHomePet'); }
-  petPlay(el); el.classList.remove('pat', 'zz', 'trick'); void el.offsetWidth;
-  const n = petPat.n = (Date.now() - (petPat.t || 0) < 900 ? (petPat.n || 0) + 1 : 1); petPat.t = Date.now();
-  if (n >= 5) { petPat.n = 0; el.classList.add('trick'); petHearts(el, 6, ['⭐', '✨', '💫']); ui('reward'); vib([20, 40, 20]); }
-  else { el.classList.add('pat'); petHearts(el, 2 + (n > 2)); const pe = myPet(), now = Date.now(); if (now - (petPat.s || 0) > 700) { petPat.s = now; if (pe === '1f431' && n === 1) playFile('pet-meow', .6); else ui('select'); } vib(12); }
-  if (el.id === 'gPet') petWake();
-}
-// идёт по бортику к кубику, который отложили
-function petWalk(i) {
-  const el = $('#gPet'); if (!el || el.hidden) return; const c = dcs()[i], tr = el.offsetParent; if (!c || !tr) return;
-  const cr = c.getBoundingClientRect(), trr = tr.getBoundingClientRect(), home = trr.right - 14 - el.offsetWidth / 2, x = cr.left + cr.width / 2 - home;
-  el.style.setProperty('--px', Math.round(x) + 'px'); el.classList.add('walk'); el.classList.toggle('lt', x < 0); petWake();
-  clearTimeout(petWalk.t); petWalk.t = setTimeout(petHome, 4000);
-}
-function petHome() { const el = $('#gPet'); if (el) { el.style.setProperty('--px', '0px'); el.classList.remove('lt'); } }
-function petMood(m) { const el = $('#gPet'); if (!el || el.hidden) return; el.classList.remove('hop', 'joy', 'zz', 'sad', 'dance', 'pat'); void el.offsetWidth; el.classList.add(m); clearTimeout(petMood.t); if (m !== 'zz') petMood.t = setTimeout(() => el.classList.remove(m), m === 'dance' ? 3000 : 1600); petWake(); }
-function petWake() { clearTimeout(petIdle); const el = $('#gPet'); if (el) el.classList.remove('zz'); petIdle = setTimeout(() => { const g = $('#gPet'); if (g && !g.hidden) g.classList.add('zz'); }, 25000); }
+const FPET = { code: '' };
+// события игры → настроение питомца в лотке
+function petMood(m) { const st = PST.game; if (st && st.pet) st.react(m === 'hop' ? 'yes' : m === 'dance' ? 'joy' : m); }
+// касание питомца не должно бросать кубики/открывать что-то под ним
+let petDown = null, petClk = 0;
+document.addEventListener('pointerdown', e => { petDown = null;
+  for (const k of ['fp', 'prof', 'game', 'home']) { const st = PST[k], z = PZONE[k](); if (st && st.pet && !st.host.hidden && z && z.contains(e.target) && st.hit(e.clientX, e.clientY)) { petDown = k; e.stopPropagation(); return; } } }, true);
+document.addEventListener('pointerup', e => { if (!petDown) return; e.stopPropagation(); const k = petDown; petDown = null; petClk = Date.now(); petPat(k); }, true);
+document.addEventListener('click', e => { if (Date.now() - petClk < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
 function saveProfName() {
   const nm = $('#profName').value.trim().slice(0, 14); if (!nm) { $('#profName').value = ME().name; return; }
   if (nm === ME().name) return;
@@ -1524,7 +1546,6 @@ function showWelcome() {
   $('#welName').value = me.name === 'Игрок' ? '' : me.name;
   // уже вошёл — кнопки входа не нужны, только «Понятно»
   document.querySelectorAll('#welOv .wacc').forEach(x => x.hidden = acc);
-  $('#welOv .wskip').textContent = acc ? 'Понятно, играть! 🎲' : 'Играть без аккаунта'; $('#welOv .wskip').classList.toggle('btn', acc);
   if (!document.querySelector('#welOv .gbtn.wait')) document.querySelectorAll('#welOv .gbtn').forEach(b => b.disabled = false);
   $('#welOv').classList.add('show');
 }
@@ -1764,7 +1785,7 @@ const SIG = {
 };
 // Герой реакции — живой эмодзи (lottie) в центре; частицы рисует fx.js на canvas
 const HERO = { snow: '2744', fire: '1f525', lol: '1f602', love: '1f496', boom: '1f4a5', cash: '1f4b8', king: '1f451', yatzy: '1f3b2', party: '1f389', clown: '1f921',
-  skull: '1f480', newyear: '26c4', sad: '1f622', ghost: '1f47b', clap: '1f44f', rainbow: '1f308', thunder: '26a1' };
+  skull: '1f480', newyear: '26c4', sad: '1f622', ghost: '1f47b', clap: '1f44f', thunder: '26a1' }; // радуга — сама дуга на весь экран, эмодзи-герой не нужен
 // Кубики на столе отвечают на реакцию: [класс, задержка с]
 const DICEFX = { fire: ['scorch', .2], dragon: ['scorch', 1], snow: ['frost', .8], newyear: ['frost', .8], diamond: ['frost', .4], boom: ['kick', .55], love: ['pulse', .3],
   cash: ['gold', .6], king: ['gold', .5], cup: ['gold', .6], party: ['dance', .2], yatzy: ['dance', .7], lol: ['dance', .2], clown: ['wobble2', .4], skull: ['dead', .3],
@@ -1826,7 +1847,7 @@ function playAnim(i, by) {
   if (cine) { box.classList.add('cine'); box.style.setProperty('--tin', (LEG_TIN[a[0]] || 1) + 's');
     h += `<b class="slash s1"></b><b class="slash s2"></b><span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>`; }
   else if (tier === 'e') h += '<span class="ltag etag">◆ ЭПИЧЕСКАЯ</span>';
-  if (fx.x && (cine || !cfx)) h += `<em>${fx.x}</em>`; // надпись — только у легендарных: остальным хватает героя
+  if (fx.x && (a[0] === 'love' || !cfx)) h += `<em>${fx.x}</em>`; // надпись: у «Люблю» (как было) и в простом режиме без эффектов; крутым реакциям хватает анимации
   const p = by && S && S.players.find(z => z && z.id === by);
   if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`;
   box.innerHTML = h;
@@ -1962,7 +1983,7 @@ function eggTick() {
   LS.set('eggP', 0); const left = PETS.filter(x => !petOwn(x[0])); if (!left.length) return;
   const pet = left[Math.floor(Math.random() * left.length)];
   setTimeout(() => { gain('pet_' + pet[0], { set: 1 }); gain('hat', { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
-    pubSoon(); toast(`🐣 Из яйца вылупился ${pet[1]} ${pet[2]}! Он теперь живёт в профиле`); ui('reward'); renderPetGame(); }, 2600);
+    pubSoon(); toast(`🐣 Из яйца вылупился ${pet[1]} ${pet[2]}! Он теперь живёт с тобой на главной`); ui('reward'); renderPetGame(); renderPetHome(); }, 2600);
 }
 function chestScore(mi, w, t, ids, bot, champ) {
   const v = t[mi], sc = S.sc[mi], win = mi === w, g = LS.get('gT', {}), dur = g.gid === S.gid ? (Date.now() - g.t) / 1000 : 0;
@@ -2049,7 +2070,7 @@ function itemPrev(kind, id) {
   if (kind === 'react') { const a = ANIM.find(x => x[0] === id); return a ? `<i class="ipv iem">${a[2]}</i>` : ''; }
   if (kind === 'style') return `<i class="ipv phero" data-ps="${id}"></i>`;
   if (kind === 'title') { const x = TITLES.find(y => y[0] === id); return `<i class="ipv itl">${x ? esc(x[1]) : ''}</i>`; }
-  if (kind === 'frame') return `<i class="ipv"><span class="avfr" data-fr="${id}"><span class="av noav">${esc((ME().name || '?').charAt(0).toUpperCase())}</span></span></i>`;
+  if (kind === 'frame') return `<i class="ipv">${avFrame(`<span class="av noav">${esc((ME().name || '?').charAt(0).toUpperCase())}</span>`, id)}</i>`;
   if (kind === 'ava') { const a = AVA.find(x => x[0] === id); return `<i class="ipv iem" data-ae="${id}">${a ? a[1] : ''}</i>`; }
   if (kind === 'pet') { const a = PETS.find(x => x[0] === id); return `<i class="ipv iem">${a ? a[1] : ''}</i>`; }
   if (kind === 'egg') return '<i class="ipv iem">🥚</i>';
@@ -2630,7 +2651,9 @@ document.addEventListener('click', e => {
   else if (d.act === 'account') openAcc();
   else if (d.act === 'google') { welName(); accGo('google'); }
   else if (d.act === 'welMail') { welName(); welDone(); openAcc(); }
-  else if (d.act === 'welSkip') { welName(); welDone(); }
+  else if (d.act === 'welSkip') { welName(); welDone();
+    // новичок: сразу первая партия с лёгким ботом — без выбора режимов
+    if (!LS.get('game', null) && !(ST().top || []).length && !LS.get('acct', null)) { setMode('bot'); botCfg.lv = 'easy'; LS.set('botCfg', botCfg); renderBotForm(); if (ME().name !== 'Игрок') $('#bn').value = ME().name; setTimeout(() => { $('#botForm').requestSubmit(); setTimeout(() => toast('Первая партия — с лёгким ботом. Удачи! 🍀'), 600); }, 250); } }
   else if (d.act === 'closeAcc') $('#accOv').classList.remove('show');
   else if (d.act === 'fromMain') openMain();
   else if (d.act === 'welcome') { $('#setOv').classList.remove('show'); showWelcome(); }
@@ -2647,7 +2670,6 @@ document.addEventListener('click', e => {
   else if (d.act === 'avOpen') openAvOv('emoji');
   else if (d.act === 'profEdit') openEdit();
   else if (d.act === 'edDone') { saveProfName(); $('#edOv').classList.remove('show'); renderProfile(); }
-  else if (d.act === 'petTap') petPat(t);
   else if (d.act === 'avClose') $('#avOv').classList.remove('show');
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }

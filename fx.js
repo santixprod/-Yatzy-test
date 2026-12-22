@@ -154,6 +154,8 @@ const at = (t, fn) => timeline.push({ t: T + t, fn });
 let perfK = 1, slow = 0;
 const NQ = n => Math.max(1, Math.round(n * (lowFx() ? .35 : perfK)));
 function spark(x, y, col, n = 8, sp = 160) { for (let i = 0; i < n; i++) { const a = R(0, TAU), v = R(sp * .4, sp); add({ k: 'l', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 300, drag: 2, life: R(.3, .6), col, add: true, w: 2, len: .04 }); } }
+// «Люблю» — как было до правок: расходящиеся кольца-контуры в такт сердцу
+function ringLine(x, y, o = {}) { return add({ k: 'r', x, y, r: o.r || 10, vr2: o.vr || 400, life: o.life || .7, col: o.col || '#fff', w: o.w || 6, flat: o.flat || 1, add: true, fadeIn: .01 }); }
 function ring(x, y, o = {}) { if (!o.flat) return add({ k: 'g', x, y, size: (o.r || 10) * 1.2 + 30, grow: (o.vr || 400) * .35, life: Math.min(.5, o.life || .5), col: o.col || '#fff', add: true, a: .55, fadeIn: .02 }); return add({ k: 'r', x, y, r: o.r || 10, vr2: o.vr || 400, life: o.life || .7, col: o.col || '#fff', w: o.w || 6, flat: o.flat || 1, add: true, fadeIn: .01 }); }
 // 3D-салют: ракета со шлейфом, вспышка, шар искр в объёме, мерцающий хвост
 function firework(x, y, cols, o = {}) {
@@ -221,13 +223,17 @@ const FX = {
   },
   fire() { flames(0, W, H + 10, 1.5, { rate: 60, k: .85 }); },
   lol() { at(.15, () => confetti(W / 2, H * .45, 26, -Math.PI / 2, Math.PI * .8, 520)); },
-  love() { for (let i = 0; i < 3; i++) at(.35 + i * .62, () => { ring(W / 2, H * .42, { col: '#ff5c9a', r: 60, vr: 260, life: .7, w: 8 }); glitter(10, ['#ff8fbf', '#ffd6e7'], { span: .2 }); }); },
+  love() { emojiRise(['💖', '💕', '💗', '❤️', '🥰'], 34, { depth: 1, flip: true }); for (let i = 0; i < 3; i++) at(.35 + i * .62, () => { ringLine(W / 2, H * .42, { col: '#ff5c9a', r: 60, vr: 260, life: .7, w: 8 }); glitter(10, ['#ff8fbf', '#ffd6e7'], { span: .2 }); }); },
   boom() { at(.55, () => { flash = .7; flashC = '#fff2d0'; ring(W / 2, H * .42, { col: '#ffd34d', r: 20, vr: 900, life: .6, w: 14 }); ring(W / 2, H * .42, { col: '#ff6a00', r: 10, vr: 600, life: .8, w: 8 });
       for (let i = 0; i < NQ(60); i++) { const a = R(0, TAU), v = R(200, 900); add({ k: 'l', x: W / 2, y: H * .42, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 600, drag: 1.5, life: R(.5, 1.1), col: pick(['#ffd34d', '#ff8a00', '#fff']), add: true, w: 3, len: .05, land: true, bounce: .4 }); }
       for (let i = 0; i < NQ(16); i++) { const a = R(0, TAU), v = R(60, 220); add({ k: 's', x: W / 2, y: H * .42, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.5, life: R(1.2, 2), size: R(30, 60), grow: 40, col: '#4a4040', a: .55 }); } }); },
   cash() { emojiRain(['🪙'], 14, { flip: true, onLand: 'clink', bounce: .5, span: 1.6 }); glitter(30, ['#ffe27a', '#fff3c4'], { span: 2.4 }); },
-  king() { glitter(70, ['#ffe27a', '#ffd34d', '#fff8d6'], { fall: true, top: true, span: 2.4 }); at(.6, () => ring(W / 2, H * .42, { col: '#ffd34d', r: 60, vr: 420, life: .9, w: 10 })); },
-  yatzy() { emojiRain(['🎲'], 10, { flip: true, bounce: .55, span: 1.5, s0: 30, s1: 54 }); at(.4, () => confetti(W / 2, H * .6, 40, -Math.PI / 2, .9, 900)); },
+  king() { let gr = null; actor(.2, 2.9, 0, (t, u) => { const k = Math.min(1, t * 2) * (u > .75 ? (1 - u) / .25 : 1), cx = W / 2, cy = H * .4, L = Math.max(W, H) * .8;
+      if (!gr) { gr = ctx.createRadialGradient(cx, cy, 20, cx, cy, L); gr.addColorStop(0, 'rgba(255,226,122,.55)'); gr.addColorStop(1, 'rgba(255,226,122,0)'); }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * .8; ctx.fillStyle = gr; ctx.translate(cx, cy); ctx.rotate(t * .25);
+      for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, -L * .05); ctx.lineTo(L, L * .05); ctx.closePath(); ctx.fill(); } ctx.restore(); });
+    glitter(70, ['#ffe27a', '#ffd34d', '#fff8d6'], { fall: true, top: true, span: 2.4 }); at(.6, () => ring(W / 2, H * .42, { col: '#ffd34d', r: 60, vr: 420, life: .9, w: 10 })); },
+  yatzy() { emojiRain(['🎲'], 22, { flip: true, bounce: .55, span: 1.5, s0: 30, s1: 54 }); at(.4, () => confetti(W / 2, H * .6, 40, -Math.PI / 2, .9, 900)); },
   party() { at(.1, () => { confetti(0, H, 36, -Math.PI / 3.2, .35, 1000); confetti(W, H, 36, -Math.PI + Math.PI / 3.2, .35, 1000); }); },
   clown() { for (let i = 0; i < NQ(26); i++) at(R(.3, 1.6), () => add({ k: 'g', x: R(30, W - 30), y: -20, vy: R(100, 300), vx: R(-80, 80), g: 700, life: 2.6, size: R(10, 18), col: pick(['#ff4d6d', '#ffd34d', '#4dc3ff', '#5be37d']), add: true, land: true, bounce: .75 }));
     at(.5, () => confetti(W / 2, H * .4, 40, -Math.PI / 2, Math.PI, 500)); },
@@ -244,8 +250,23 @@ const FX = {
       add({ k: 'g', x: tx, y: ty, vx: R(-120, -40), vy: R(40, 120), drag: 2, life: R(.3, .55), size: R(10, 22), grow: -20, col: pick(['#ffe27a', '#ff8a00', '#ff3d00']), add: true });
       add({ k: 's', x: tx, y: ty, vx: R(-60, 0), vy: R(10, 60), drag: 1, life: R(1, 1.6), size: R(14, 26), grow: 36, col: '#c9ced8', a: .5 }); });
     glitter(50, ['#ffffff', '#ffe27a', '#b3e5ff'], { span: 2.4 }); },
-  rainbow() { glitter(60, ['#ff4d6d', '#ff9f1c', '#ffe14d', '#5be37d', '#4dc3ff', '#8f6bff'], { span: 2.6 }); return; const cols = ['#ff4d6d', '#ff9f1c', '#ffe14d', '#5be37d', '#4dc3ff', '#8f6bff']; const cx = W / 2, cy = H * .55, rr = Math.min(W * .42, 260);
-    for (let i = 0; i < NQ(120); i++) { const u = i / 120; at(u * 1.2, () => cols.forEach((c, k) => { const a = Math.PI + u * Math.PI, r = rr - k * 12; add({ k: 'g', x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, vy: R(10, 40), life: R(1.2, 1.8), size: 7, col: c, add: true }); })); }
+  rainbow() { // настоящая дуга на весь экран: выстраивается слева направо, светится, на концах — облака, по дуге бегут искры
+    const cols = ['#ff4d6d', '#ff9f1c', '#ffe14d', '#5be37d', '#4dc3ff', '#8f6bff'], cx = W / 2, cy = H * .6, rr = Math.min(W * .47, 330), bw = Math.max(10, rr * .06), SW = 1.05;
+    actor(0, 3.5, 0, (t, u) => { const sw = Math.min(1, ease3(t / SW)), a = Math.min(1, t * 3) * (u > .78 ? (1 - u) / .22 : 1);
+      ctx.save(); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 6; k++) { const r = rr - k * bw, e = Math.PI + Math.PI * sw;
+        ctx.strokeStyle = cols[k]; ctx.globalAlpha = a * .22; ctx.lineWidth = bw * 2.6; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, e); ctx.stroke();
+        ctx.globalAlpha = a * (.78 + .12 * Math.sin(t * 3 + k)); ctx.lineWidth = bw * .92; ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, e); ctx.stroke(); }
+      // блик, пробегающий по дуге после того, как она выстроилась
+      if (t > SW) { const g = ((t - SW) * .55) % 1, ga = Math.PI + Math.PI * g; ctx.globalAlpha = a * .7 * Math.sin(g * Math.PI); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = bw * 5.4;
+        ctx.beginPath(); ctx.arc(cx, cy, rr - bw * 2.5, ga - .12, ga + .12); ctx.stroke(); }
+      ctx.restore(); });
+    // искры на кончике, пока дуга растёт
+    for (let i = 0; i < NQ(36); i++) { const u = i / 36; at(u * SW, () => { const an = Math.PI + Math.PI * ease3(u), r = rr - R(0, 5) * bw; add({ k: 'g', x: cx + Math.cos(an) * r, y: cy + Math.sin(an) * r, vx: R(-40, 40), vy: R(-60, 20), life: R(.5, .9), size: R(10, 18), col: pick(['#ffffff', '#fff6b0', '#ffd1f0']), add: true }); }); }
+    // облака на концах дуги
+    const cloud = (x, d) => at(d, () => { for (let i = 0; i < 9; i++) add({ k: 's', x: x + R(-rr * .16, rr * .16), y: cy + R(-14, 18), vx: R(-8, 8), vy: R(-6, 4), life: R(2.4, 2.9), size: R(34, 62), grow: 10, col: '#ffffff', a: .85, fadeIn: .25 }); });
+    cloud(cx - rr + bw * 2.5, .05); cloud(cx + rr - bw * 2.5, SW * .95);
+    glitter(46, cols.concat(['#ffffff']), { span: 2.8 });
   },
   thunder(o) { dark = .85; step.darkUntil = T + 2.4;
     for (let i = 0; i < NQ(190); i++) at(R(0, 2.6), () => add({ k: 'l', x: R(-60, W), y: R(-40, -10), vx: 120, vy: R(900, 1200), life: 1.4, col: '#9fc4ff', w: 1.2, len: .025, a: .6, land: true, onLand: 'ripple' }));
@@ -267,6 +288,7 @@ function rays(cx, cy, col, n, len, spin, a0 = .5) {
       ctx.globalAlpha = a0 * k * (.6 + .4 * Math.sin(t * 3 + i)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(a - w) * len, cy + Math.sin(a - w) * len); ctx.lineTo(cx + Math.cos(a + w) * len, cy + Math.sin(a + w) * len); ctx.closePath(); ctx.fill(); } };
 }
+const ease3 = u => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3);
 function epic(e) {
   dark = .8; step.darkUntil = T + 2.4;
   let gg = null;

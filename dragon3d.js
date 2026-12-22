@@ -16,7 +16,7 @@ function path(t, out) {
   if (t < 1.85) { const u = ease(t / 1.85), a = (1 - u) * 2.6;
     out.set(Math.sin(a) * 11 * (1 - u), lerp(6, 0.1, u) + Math.cos(a * 1.3) * 2.5 * (1 - u), lerp(-70, 1.4, u)); }
   else if (t < 3.6) out.set(Math.sin((t - 1.85) * 1.7) * .25, .1 + Math.sin((t - 1.85) * 3.1) * .18, 1.4);
-  else { const u = ease((t - 3.6) / 1.1); out.set(lerp(0, 3, u), lerp(.1, 12, u), lerp(1.4, 7, u)); }
+  else { const v = Math.max(0, Math.min(1, (t - 3.6) / 1.2)), u = v * v * (1.6 - .6 * v); out.set(Math.sin((t - 1.85) * 1.7) * .25 * (1 - v) + lerp(0, 2.2, u), .1 + Math.sin((t - 1.85) * 3.1) * .18 * (1 - v) + lerp(0, 9.5, u), lerp(1.4, 2.6, u)); }
   return out;
 }
 function glowTex(m) {
@@ -59,7 +59,7 @@ export function dragonPlay(clock, { low = false, onFire } = {}) {
   const MAT = { Main: { color: 0x9c1a14, roughness: .5, metalness: .15 }, Belly: { color: 0xe0a83a, roughness: .45, metalness: .35 }, Wings: { color: 0x4a0d12, roughness: .7, metalness: 0, emissive: 0x2a0204 },
     Claws: { color: 0xf3ead8, roughness: .4, metalness: 0 }, Eyes: { color: 0xffd23a, emissive: 0xffb000, emissiveIntensity: 3 } };
   root.traverse(o => { if (o.isMesh) { const nm = o.userData.mn || (o.userData.mn = o.material && o.material.name); if (o.material && o.material.dispose) o.material.dispose(); o.material = new m.MeshStandardMaterial(Object.assign({ flatShading: true, side: 2 }, MAT[nm] || MAT.Main)); o.frustumCulled = false; } });
-  const holder = new m.Object3D(); holder.add(root); sc.add(holder); root.position.y = -2.1; // центр модели в начале координат
+  const holder = new m.Object3D(), pose = new m.Object3D(); pose.add(root); holder.add(pose); sc.add(holder); root.position.y = -2.1; const aim = new m.Object3D(); let qInit = false; // центр модели в начале координат
   const mix = new m.AnimationMixer(root); const fly = GLB.animations.find(a => /Flying/.test(a.name)) || GLB.animations[0]; const act = mix.clipAction(fly); act.play();
   let nose = null; root.traverse(o => { if (o.name === 'Nose') nose = o; });
   const tex = glowTex(m), FIRE = particles(m, low ? 160 : 320, m.AdditiveBlending, tex), SMOKE = particles(m, low ? 50 : 110, m.NormalBlending, tex);
@@ -73,10 +73,16 @@ export function dragonPlay(clock, { low = false, onFire } = {}) {
     if (t >= END) return stop();
     // полёт: смотрит по ходу движения, перед огнём откидывает голову назад и делает рывок вперёд
     path(t, P); path(t + .08, Q); holder.position.copy(P);
-    if (t < 1.85 || t >= 3.6) { V.copy(Q).sub(P); if (V.lengthSq() > 1e-6) { holder.lookAt(DIR.copy(P).add(V)); holder.rotateZ(Math.max(-.7, Math.min(.7, -V.x * 1.8))); } }
-    else holder.lookAt(cam.position.x, cam.position.y - .6, cam.position.z);
+    // куда смотреть: при подлёте — по ходу полёта, потом — в камеру; на взлёте — в камеру с уклоном вверх.
+    // Поворот не переключается скачком: каждый кадр плавно доворачиваем (slerp), поэтому нет рывков в середине и в конце
+    aim.position.copy(P); V.copy(Q).sub(P);
+    const toCam = Math.max(0, Math.min(1, (t - 1.35) / .5)) * (t < 3.6 ? 1 : 1 - Math.min(1, (t - 3.6) / .9) * .55);
+    DIR.copy(P).add(V.lengthSq() > 1e-6 ? V.normalize().multiplyScalar(4) : V.set(0, 0, 4)).lerp(N.set(cam.position.x, cam.position.y - .6, cam.position.z), toCam);
+    aim.lookAt(DIR); aim.rotateZ(Math.max(-.6, Math.min(.6, -(Q.x - P.x) * 12)) * (1 - toCam * .8));
+    if (!qInit) { holder.quaternion.copy(aim.quaternion); qInit = true; } else holder.quaternion.slerp(aim.quaternion, 1 - Math.exp(-dt * 7));
     const rear = t > 1.6 && t < FIRE0 + .1 ? Math.sin(Math.min(1, (t - 1.6) / (FIRE0 + .1 - 1.6)) * Math.PI) : 0;
-    holder.rotateX(-.45 * rear); if (t > FIRE0 && t < FIRE1) holder.rotateX(.12 * Math.sin((t - FIRE0) * 9));
+    if (navigator.webdriver) (window.__d3 = window.__d3 || []).push([t, holder.quaternion.x, holder.quaternion.y, holder.quaternion.z, holder.quaternion.w, P.x, P.y, P.z]);
+    pose.rotation.set(-.45 * rear + (t > FIRE0 && t < FIRE1 ? .12 * Math.sin((t - FIRE0) * 9) : 0), 0, 0);
     const s = t < 1.85 ? lerp(.55, 1, ease(t / 1.85)) : 1; holder.scale.setScalar(s * (innerWidth > innerHeight ? 1.1 : .95));
     act.timeScale = t > 1.85 && t < 3.6 ? 1.25 : 1; mix.update(dt);
     root.updateMatrixWorld(true);

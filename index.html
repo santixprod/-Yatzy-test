@@ -420,9 +420,9 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <div class="title"><div class="logo"><span>Е</span><span>Ц</span><span>Ц</span><span>Ы</span></div><div class="by">by <b>Santix</b> <span class="testtag">ТЕСТ</span></div></div>
     <div class="stage" id="stage"></div>
     <div class="tapme">Нажми на кубики</div>
+    <div class="pstage hstage" id="homePet" hidden></div>
   </section>
   <section class="panel">
-    <button type="button" class="phome" id="pHome" data-act="petTap" hidden><span class="pden"><span class="ppet" id="pHomePet" data-pose></span></span><span class="ptx"><b id="pHomeN"></b><small id="pHomeS"></small></span><span class="pgo">🤚</span></button>
     <div class="onbox" id="onBox" hidden></div>
     <div class="seg seg3" id="modeSeg">
       <button data-mode="local" class="on">Один телефон</button>
@@ -496,7 +496,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <div class="prow"><div id="players" style="display:contents"></div><button class="icon" data-act="settings" aria-label="Меню"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div class="tray">
       <div class="status"><span class="conn" id="conn" hidden></span><span id="status"></span></div>
-      <div class="dice" id="dice"></div><span class="gpet" id="gPet" data-act="petTap" data-pose aria-label="Питомец" hidden></span>
+      <div class="dice" id="dice"></div><div class="pstage gstage" id="gPet" hidden></div>
       <div class="dots" id="dots"></div>
       <div class="peer" id="peerBox" hidden></div>
       <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="friends" style="margin-bottom:10px">👥 Позвать друга</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
@@ -613,7 +613,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="opt" data-act="bugAdm" id="bugAdmB" style="margin:0 0 10px;width:100%" hidden><span>📥 Отчёты об ошибках<small>Видно только админу</small></span><span class="go">›</span></button>
   <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
   <button class="btn" data-act="close" style="margin-top:12px">Готово</button>
-  <p class="credits">Анимированные эмодзи — <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Noto Emoji Animation</a> © Google, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Проигрыватель — lottie-web (MIT). 3D-дракон — Animated Monsters by Quaternius (CC0), движок three.js (MIT).</p>
+  <p class="credits">Анимированные эмодзи — <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Noto Emoji Animation</a> © Google, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Проигрыватель — lottie-web (MIT). 3D-дракон — Animated Monsters by Quaternius (CC0), движок three.js (MIT). 3D-питомцы — Cube Pets by Kenney (CC0).</p>
 </div></div>
 <div class="ov" id="chatOv"><div class="sheet chat">
   <h2>Чат</h2>
@@ -642,7 +642,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="profOv"><div class="sheet">
   <div class="phero">
-    <div class="avrow"><button type="button" class="avpick" data-act="profEdit" aria-label="Редактировать профиль"><span id="profAv"></span></button><span class="hpet" id="profPet" data-act="petTap" data-pose hidden></span></div>
+    <div class="avrow"><button type="button" class="avpick" data-act="profEdit" aria-label="Редактировать профиль"><span id="profAv"></span></button><span class="pstage astage" id="profPet" hidden></span></div>
     <b class="pname" id="profNameT"></b>
     <button type="button" class="pttl" id="profTtl" data-act="titles"></button>
     <div class="pacc" id="profAcc"></div>
@@ -762,12 +762,12 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="ov wel" id="welOv"><div class="welc">
   <div class="wlogo"><span class="wd">⚂</span><span class="wd w2">⚄</span></div>
   <h1>ЕЦЦЫ</h1><p class="wsub">by <b>Santix</b></p>
-  <ul class="wfeat">
-    <li><i>🎲</i><span><b>Играй как хочешь</b><small>Вдвоём на одном телефоне, с ботом (4 уровня — от лёгкого до Мастера) или по сети до 4 игроков</small></span></li>
-    <li><i>👥</i><span><b>Друзья</b><small>Добавляй по коду, смотри, кто в сети, зови в игру одной кнопкой и переписывайся — придёт уведомление</small></span></li>
-    <li><i>🏆</i><span><b>Турниры и статистика</b><small>Серии из 3 или 5 партий, рекорды, счёт с каждым соперником</small></span></li>
-    <li><i>🎁</i><span><b>Коллекция и задания</b><small>Кубики, темы, стили, титулы. Задания дня, бонус дня, колесо удачи и рюкзак с призами</small></span></li>
-    <li><i>😊</i><span><b>Реакции</b><small>Эмодзи, звуки и анимации прямо в игре по сети. И пасхалки — найди сам 🤫</small></span></li>
+  <p class="wtag">Кости, где каждая партия — маленькая история. Собирай комбинации, обыгрывай друзей и бота.</p>
+  <ul class="wfeat wchips">
+    <li><i>🤖</i><b>Бот</b><small>4 уровня</small></li>
+    <li><i>🌐</i><b>По сети</b><small>до 4 игроков</small></li>
+    <li><i>🎁</i><b>Сундуки</b><small>и коллекция</small></li>
+    <li><i>🐾</i><b>Питомцы</b><small>и реакции</small></li>
   </ul>
   <details class="wrules"><summary>📖 Как играть — за 30 секунд</summary><ul>
     <li>15 ходов. За ход — до <b>3 бросков</b>: нажми на кубики, которые хочешь оставить, и перебрось остальные.</li>
@@ -777,11 +777,14 @@ details ul{padding-left:18px;margin:10px 0 0}
     <li><b>ЕЦЦЫ</b> — пять одинаковых: 50 очков. Побеждает тот, у кого больше в сумме.</li>
   </ul></details>
   <label class="field wname wacc"><span>Как тебя зовут?</span><input id="welName" maxlength="14" autocomplete="nickname" placeholder="Имя"></label>
-  <div class="welx wacc"><div class="seg edsex" id="welSex"></div><label class="field"><span>День рождения</span><input type="date" id="welBd" min="1930-01-01"></label></div>
-  <button type="button" class="btn gbtn wacc" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
-  <button type="button" class="btn ghost wacc" data-act="welMail" style="margin-top:8px">Войти по почте</button>
-  <button type="button" class="lnk wskip" data-act="welSkip">Играть без аккаунта</button>
-  <p class="wnote wacc">С аккаунтом прогресс сохраняется и доступен на всех твоих устройствах.</p>
+  <div class="seg edsex" id="welSex" hidden></div>
+  <button type="button" class="btn wgo" data-act="welSkip">🎲 Играть</button>
+  <details class="wbd"><summary>🎂 Подарок на день рождения <small>необязательно</small></summary><label class="field"><span>Когда у тебя день рождения?</span><input type="date" id="welBd" min="1930-01-01"></label></details>
+  <div class="wor wacc"><span>Сохрани прогресс на всех устройствах</span></div>
+  <div class="wlog wacc">
+  <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google</button>
+  <button type="button" class="btn ghost" data-act="welMail">✉️ Почта</button></div>
+  <button type="button" class="lnk wskip" data-act="welSkip" hidden></button>
 </div></div>
 <div class="ov" id="frOv"><div class="sheet">
   <h2>Друзья</h2>
@@ -796,7 +799,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn" data-act="closeFr" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="fpOv"><div class="sheet">
-  <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="hpet" id="fpPet" data-act="petTap" data-pose hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
+  <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="pstage astage" id="fpPet" hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
   <div class="fpbtns"><button class="btn" type="button" data-act="fpInv" id="fpInvB">🎲 Позвать в игру</button><button class="btn ghost" type="button" data-act="fpDm">💬 Написать</button></div>
   <div id="fpBody">
     <div class="seg pmode" id="fpMode" style="grid-template-columns:repeat(3,minmax(0,1fr))" hidden></div>
@@ -1795,6 +1798,152 @@ body:not(.ny) .title .logo::after{content:"";position:absolute;inset:-6% -4%;bac
 
 .anim.cine.cine.cine em{top:auto;bottom:13vh}
 .anim.cine .slash{display:none}
+
+/* приветствие: одна главная кнопка, без «простыни» */
+.welc .wtag{margin:6px auto 14px;max-width:300px;font-size:15px;font-weight:600;line-height:1.35;opacity:.92}
+.wfeat.wchips{grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.wfeat.wchips li{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 4px;text-align:center}
+.wfeat.wchips i{font-size:24px}.wfeat.wchips b{font-size:13px}.wfeat.wchips small{font-size:11px;opacity:.8}
+.welc .wgo{width:100%;margin-top:12px;font-size:19px;min-height:58px}
+.welc .wbd{margin:10px 0 0;text-align:left}.welc .wbd summary{cursor:pointer;font-weight:700;font-size:14px;opacity:.9;list-style:none;padding:8px 2px}
+.welc .wbd summary small{opacity:.65;font-weight:600;margin-left:4px}.welc .wbd .field span{color:#fff;opacity:.85}
+.welc .wor{display:flex;align-items:center;gap:10px;margin:18px 0 10px;font-size:12px;font-weight:700;opacity:.8}
+.welc .wor::before,.welc .wor::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.35)}
+.welc .wlog{display:grid;grid-template-columns:1fr 1fr;gap:8px}.welc .wlog .btn{margin:0;min-height:48px;font-size:15px}
+.welc .wlog[hidden],.welc .wor[hidden]{display:none}
+.welc details.wbd{background:none;padding:0;border:0;box-shadow:none;border-radius:0;color:#fff;text-align:center}
+.welc .wbd summary{display:inline-block}.welc .wbd summary::-webkit-details-marker{display:none}.welc .wbd .field{text-align:left;margin-top:4px}
+.welc .wgo{background:linear-gradient(180deg,#ffc24d,#ff8a1f);color:#3a1d00;box-shadow:0 5px 0 #c85f00,0 12px 26px rgba(255,140,30,.45);text-shadow:none}
+.welc .wgo:active{transform:translateY(3px);box-shadow:0 2px 0 #c85f00}
+/* подсказка лучшего хода для новичка */
+td.pot.tip{position:relative;box-shadow:inset 0 0 0 2px var(--acc);animation:tipb 1.6s ease-in-out infinite}
+td.pot.tip::after{content:"💡";position:absolute;top:2px;right:3px;font-size:11px;line-height:1}
+@keyframes tipb{50%{box-shadow:inset 0 0 0 2px var(--acc),0 0 14px color-mix(in srgb,var(--acc) 45%,transparent)}}
+@media (prefers-reduced-motion:reduce){td.pot.tip{animation:none}}
+#dice .cw.tipk .cube{animation:tipk 1.4s ease-in-out infinite}
+@keyframes tipk{50%{filter:drop-shadow(0 0 8px #ffd34d) drop-shadow(0 0 2px #fff)}}
+@media (prefers-reduced-motion:reduce){#dice .cw.tipk .cube{animation:none;filter:drop-shadow(0 0 6px #ffd34d)}}
+/* итоги партии: счёт наверху, награды плитками */
+#endTxt .score{font-size:40px;font-weight:900;letter-spacing:.02em;margin:2px 0 12px;color:var(--ink,inherit);opacity:1}
+#endTxt .ggl{font-weight:800;font-size:14px;text-align:left;margin:14px 2px 8px;opacity:.85}
+#endTxt .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+#endTxt .ggrid.one{grid-template-columns:1fr}
+#endTxt .gtile{--rc:#9aa4b2;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border-radius:18px;border:2px solid color-mix(in srgb,var(--rc) 60%,transparent);
+ background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,var(--card,#fff)),var(--card,#fff));color:inherit;font:inherit;cursor:pointer;overflow:hidden;opacity:0;animation:gpop .5s var(--d) cubic-bezier(.2,1.5,.4,1) forwards}
+#endTxt .gtile i{font-style:normal;font-size:30px;line-height:1.1;filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--rc) 50%,transparent))}
+#endTxt .gtile b{font-size:15px;line-height:1.2}#endTxt .gtile small{font-size:11px;font-weight:700;opacity:.7}
+#endTxt .gtile.r-r{--rc:#3d8bff}#endTxt .gtile.r-e{--rc:#a35bff}#endTxt .gtile.r-l{--rc:#ffb300}
+#endTxt .gtile.r-l::after,#endTxt .gtile.r-e::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-100%);animation:gshine 2.4s calc(var(--d) + .5s) ease-in-out infinite}
+@keyframes gpop{from{opacity:0;transform:scale(.7) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes gshine{60%,100%{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){#endTxt .gtile{animation:none;opacity:1}#endTxt .gtile::after{display:none}}
+/* живая аватарка: строго по центру круга, ничего не вылезает за обводку */
+.emav.live.aeon{position:relative;overflow:hidden;border-radius:50%;display:block}
+.emav.live.aeon svg{position:absolute!important;left:50%!important;top:50%!important;width:80%!important;height:80%!important;transform:translate(-50%,-50%)!important;overflow:hidden!important}
+/* экран не «ездит» вбок */
+html,body{overflow-x:hidden;max-width:100%}
+.sheet,.welc,#game,#setup{overflow-x:hidden;overscroll-behavior-x:none}
+input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;display:block}
+.gtop{min-width:0;max-width:100%}.gtop>*{min-width:0}
+
+/* ===== обводки v3: у каждой свой характер (рельеф, свет, огонь, лёд, листья, орбиты, камни, чешуя) ===== */
+.avfr::after{content:none!important}
+.avfr::before{inset:var(--ri,-8%)!important;-webkit-mask:radial-gradient(farthest-side,transparent var(--in,84%),#000 calc(var(--in,84%) + 1%))!important;mask:radial-gradient(farthest-side,transparent var(--in,84%),#000 calc(var(--in,84%) + 1%))!important}
+.frx{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:50%}
+.frx b{position:absolute;inset:0;display:none}
+.frx b::before{content:"";position:absolute;left:50%;translate:-50% 0}
+.frx::before,.frx::after{content:none;position:absolute;border-radius:50%;pointer-events:none}
+.avfr .frx b:nth-child(1){rotate:var(--a1,0deg)}.avfr .frx b:nth-child(2){rotate:var(--a2,0deg)}.avfr .frx b:nth-child(3){rotate:var(--a3,0deg)}
+.avfr .frx b:nth-child(4){rotate:var(--a4,0deg)}.avfr .frx b:nth-child(5){rotate:var(--a5,0deg)}.avfr .frx b:nth-child(6){rotate:var(--a6,0deg)}
+/* тонкая */
+.avfr[data-fr=thin]{--ri:-4%;--in:90%}
+/* золото: концентрический металлический рельеф + бегущий блик */
+.avfr[data-fr=gold],.avfr[data-fr=crown]{--ri:-9%;--in:83%}
+.avfr[data-fr=gold]::before,.avfr[data-fr=crown]::before{background:radial-gradient(farthest-side,#6b4300 83%,#ffe9a0 85.5%,#c8901a 88.5%,#fff6d0 91.5%,#b07a10 94.5%,#ffd96a 97%,#5a3a00 100%)!important;animation:none!important;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.avfr[data-fr=gold] .frx::after,.avfr[data-fr=crown] .frx::after{content:"";inset:-9%;background:conic-gradient(from 0deg,transparent 0 78%,rgba(255,255,255,.95) 86%,transparent 93%);-webkit-mask:radial-gradient(farthest-side,transparent 83%,#000 84%);mask:radial-gradient(farthest-side,transparent 83%,#000 84%);animation:frsp 3.6s linear infinite;mix-blend-mode:screen}
+/* неон: две светящиеся трубки, лёгкое мерцание */
+.avfr[data-fr=neon]{--ri:-10%;--in:80%;box-shadow:none!important}
+.avfr[data-fr=neon]::before{background:radial-gradient(farthest-side,transparent 81%,#00f0ff 84%,#d8feff 85.5%,#00f0ff 87%,transparent 90%,#ff2bd6 93%,#ffd2f6 94.5%,#ff2bd6 96%,transparent 99%)!important;filter:drop-shadow(0 0 4px #00f0ff) drop-shadow(0 0 7px #ff2bd6);animation:neonfl 4s steps(1) infinite!important}
+@keyframes neonfl{0%,100%{opacity:1}41%{opacity:.55}42%{opacity:1}44%{opacity:.7}45%{opacity:1}}
+/* сакура: нежное кольцо и лепестки, которые чуть покачиваются */
+.avfr[data-fr=sakura]{--ri:-6%;--in:87%;--a1:-38deg;--a2:-62deg;--a3:200deg;--a4:150deg}
+.avfr[data-fr=sakura] .frx b:nth-child(-n+4){display:block}
+.avfr[data-fr=sakura] .frx b::before{content:"🌸";top:-14%;font-size:calc(var(--fs,96px)*.2);line-height:1;animation:sway 3s ease-in-out infinite alternate}
+.avfr[data-fr=sakura] .frx b:nth-child(2)::before{font-size:calc(var(--fs,96px)*.13);animation-delay:-1s}
+.avfr[data-fr=sakura] .frx b:nth-child(4)::before{font-size:calc(var(--fs,96px)*.12);animation-delay:-2s}
+@keyframes sway{to{rotate:18deg;translate:-50% -6%}}
+/* лёд: морозные иглы по краю и мерцающие снежинки */
+.avfr[data-fr=ice]{--ri:-7%;--in:85%;--a1:40deg;--a2:200deg;--a3:300deg}
+.avfr[data-fr=ice]::before{background:conic-gradient(#e8fbff,#7fd6ff,#ffffff,#a8e6ff,#e8fbff,#5bc0f0,#e8fbff)!important}
+.avfr[data-fr=ice] .frx::before{content:"";inset:-15%;background:repeating-conic-gradient(from 3deg,rgba(225,248,255,.95) 0 2.4deg,transparent 2.4deg 10deg);-webkit-mask:radial-gradient(farthest-side,transparent 76%,#000 77%,#000 86%,transparent 100%);mask:radial-gradient(farthest-side,transparent 76%,#000 77%,#000 86%,transparent 100%);filter:drop-shadow(0 0 3px #bfefff)}
+.avfr[data-fr=ice] .frx b:nth-child(-n+3){display:block}
+.avfr[data-fr=ice] .frx b::before{content:"❄";color:#eaffff;text-shadow:0 0 6px #7fd6ff;top:-16%;font-size:calc(var(--fs,96px)*.16);line-height:1;animation:twk 2.4s ease-in-out infinite}
+.avfr[data-fr=ice] .frx b:nth-child(2)::before{animation-delay:-.8s;font-size:calc(var(--fs,96px)*.11)}.avfr[data-fr=ice] .frx b:nth-child(3)::before{animation-delay:-1.6s;font-size:calc(var(--fs,96px)*.12)}
+@keyframes twk{50%{opacity:.35;scale:.7}}
+/* пламя: живые языки огня вокруг верхней половины */
+.avfr[data-fr=fire]{--ri:-7%;--in:85%;--a1:-70deg;--a2:-40deg;--a3:-12deg;--a4:15deg;--a5:42deg;--a6:70deg;animation:none!important;box-shadow:0 0 16px rgba(255,100,0,.5)}
+.avfr[data-fr=fire] .frx b{display:block}
+.avfr[data-fr=fire] .frx b::before{top:-19%;width:20%;height:26%;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 78%,#fff7b0 0 18%,#ffc21a 36%,#ff5a00 62%,rgba(255,40,0,0) 74%);transform-origin:50% 100%;animation:flk .55s ease-in-out infinite alternate;mix-blend-mode:screen}
+.avfr[data-fr=fire] .frx b:nth-child(odd)::before{animation-duration:.42s;height:21%;top:-14%}
+.avfr[data-fr=fire] .frx b:nth-child(3)::before,.avfr[data-fr=fire] .frx b:nth-child(4)::before{height:32%;top:-25%}
+@keyframes flk{from{scale:1 .82;opacity:.85}to{scale:.9 1.12;opacity:1}}
+/* радуга: вращается и искрит */
+.avfr[data-fr=rainbow]{--ri:-9%;--in:82%;--a1:30deg;--a2:140deg;--a3:250deg}
+.avfr[data-fr=rainbow] .frx b:nth-child(-n+3){display:block}
+.avfr[data-fr=rainbow] .frx b::before{content:"✦";color:#fff;text-shadow:0 0 8px #fff,0 0 14px #ff9fe0;top:-12%;font-size:calc(var(--fs,96px)*.15);line-height:1;animation:twk 1.8s ease-in-out infinite}
+.avfr[data-fr=rainbow] .frx b:nth-child(2)::before{animation-delay:-.6s}.avfr[data-fr=rainbow] .frx b:nth-child(3)::before{animation-delay:-1.2s}
+/* лавры: венок из листьев по бокам и медаль снизу */
+.avfr[data-fr=laurel]{--ri:-5%;--in:89%;--a1:-118deg;--a2:-150deg;--a3:-86deg;--a4:118deg;--a5:150deg;--a6:180deg}
+.avfr[data-fr=laurel]::before{background:conic-gradient(#3f7d2a,#9ad46a,#2f6a1f,#b8e986,#3f7d2a)!important}
+.avfr[data-fr=laurel] .frx b{display:block}
+.avfr[data-fr=laurel] .frx b::before{content:"🌿";top:-15%;font-size:calc(var(--fs,96px)*.2);line-height:1;rotate:-30deg}
+.avfr[data-fr=laurel] .frx b:nth-child(n+4)::before{scale:-1 1;rotate:30deg}
+.avfr[data-fr=laurel] .frx b:nth-child(6)::before{content:"🏅";scale:1;rotate:180deg;top:-20%;font-size:calc(var(--fs,96px)*.26)}
+/* космос: звёздное кольцо, планета на орбите и спутник */
+.avfr[data-fr=cosmic]{--ri:-9%;--in:82%}
+.avfr[data-fr=cosmic]::before{background:radial-gradient(circle at 20% 30%,#fff 0 1%,transparent 1.6%),radial-gradient(circle at 70% 15%,#fff 0 .8%,transparent 1.4%),radial-gradient(circle at 85% 70%,#ffd6f5 0 1%,transparent 1.6%),radial-gradient(circle at 30% 85%,#bfe9ff 0 .9%,transparent 1.5%),conic-gradient(#1b0b4a,#6a3df0,#ff4fa3,#1b0b4a,#2fd4ff,#1b0b4a)!important;animation:frsp 14s linear infinite!important}
+.avfr[data-fr=cosmic] .frx b:nth-child(-n+2){display:block;animation:frsp 5s linear infinite}
+.avfr[data-fr=cosmic] .frx b:nth-child(2){animation-duration:8s;animation-direction:reverse}
+.avfr[data-fr=cosmic] .frx b:nth-child(1)::before{top:-11%;width:16%;height:16%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd1a8,#ff7a59 55%,#7a2a6a);box-shadow:0 0 8px rgba(255,140,120,.8)}
+.avfr[data-fr=cosmic] .frx b:nth-child(2)::before{content:"✦";color:#fff;text-shadow:0 0 6px #fff,0 0 12px #2fd4ff;top:-8%;font-size:calc(var(--fs,96px)*.12);line-height:1}
+/* корона: золото, камни и корона сверху */
+.avfr[data-fr=crown]{--a1:90deg;--a2:180deg;--a3:270deg;--a4:0deg}
+.avfr[data-fr=crown] .frx b{display:block}.avfr[data-fr=crown] .frx b:nth-child(n+5){display:none}
+.avfr[data-fr=crown] .frx b::before{top:-3.5%;width:10%;height:10%;rotate:45deg;border-radius:2px;background:linear-gradient(135deg,#ffd0d8,#e0103a 55%,#7a0018);box-shadow:0 0 6px rgba(255,40,80,.7),inset 0 0 0 1px rgba(255,255,255,.5)}
+.avfr[data-fr=crown] .frx b:nth-child(2)::before{background:linear-gradient(135deg,#d6f0ff,#1677ff 55%,#062a7a);box-shadow:0 0 6px rgba(40,120,255,.7),inset 0 0 0 1px rgba(255,255,255,.5)}
+.avfr[data-fr=crown] .frx b:nth-child(3)::before{background:linear-gradient(135deg,#d8ffe6,#10b85a 55%,#04532a);box-shadow:0 0 6px rgba(20,200,100,.7),inset 0 0 0 1px rgba(255,255,255,.5)}
+.avfr[data-fr=crown] .frx b:nth-child(4)::before{content:"👑";background:none;box-shadow:none;width:auto;height:auto;rotate:-6deg;top:-36%;font-size:calc(var(--fs,96px)*.36);line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+/* драконье пламя: чешуя и поднимающиеся угли */
+.avfr[data-fr=dragonf]{--ri:-9%;--in:82%;--a1:-35deg;--a2:-8deg;--a3:18deg;--a4:42deg;box-shadow:0 0 18px rgba(255,90,0,.45)}
+.avfr[data-fr=dragonf]::before{background:radial-gradient(farthest-side,transparent 82%,rgba(255,120,0,.55) 86%,transparent 92%,rgba(255,170,0,.4) 98%),repeating-conic-gradient(#0f5132 0 5deg,#22c55e 5deg 6.5deg,#0b3d26 6.5deg 10deg)!important;animation:frsp 24s linear infinite!important}
+.avfr[data-fr=dragonf] .frx b:nth-child(-n+4){display:block}
+.avfr[data-fr=dragonf] .frx b::before{top:-8%;width:5%;height:5%;border-radius:50%;background:#ffcf4a;box-shadow:0 0 6px 2px #ff6a00;animation:ember 2.2s ease-in infinite}
+.avfr[data-fr=dragonf] .frx b:nth-child(2)::before{animation-delay:-.7s}.avfr[data-fr=dragonf] .frx b:nth-child(3)::before{animation-delay:-1.4s}.avfr[data-fr=dragonf] .frx b:nth-child(4)::before{animation-delay:-1.9s}
+@keyframes ember{from{opacity:1;translate:-50% 0;scale:1}to{opacity:0;translate:-50% -160%;scale:.3}}
+@media (prefers-reduced-motion:reduce){.frx *,.frx::before,.frx::after,.frx b::before{animation:none!important}}
+.anim .beat.aeon.aeon{filter:drop-shadow(0 0 30px var(--tint))!important} /* сердце «Люблю» — со свечением, как было */
+
+/* ---------- живые 3D-питомцы ---------- */
+.pstage{position:absolute;pointer-events:none;z-index:2;display:block}
+.pstage[hidden]{display:none}
+.pstage .p3c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pstage.p3fb::after{content:attr(data-emo);position:absolute;left:50%;bottom:4px;translate:-50% 0;font-size:min(46px,70%);line-height:1;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3));animation:petbob 3.2s ease-in-out infinite}
+.pstage:not(.p3on):not(.p3fb)::after{content:"";position:absolute;left:50%;bottom:2px;width:46px;height:8px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.25),transparent)}
+/* главная: живёт на «полу» шапки, бродит под кубиками */
+.hero .hstage{left:0;right:0;bottom:0;height:96px;z-index:1}
+.hero:has(.hstage:not([hidden])){padding-bottom:84px}
+.hero:has(.hstage:not([hidden])) .tapme{position:relative;z-index:3}
+/* игра: ходит по нижнему бортику лотка, не перекрывая кубики */
+.tray .gstage{left:6px;right:6px;bottom:-6px;height:64px;z-index:1}
+.tray:has(.gstage:not([hidden])){padding-bottom:58px}
+#dice{position:relative;z-index:2}
+/* профиль: сидит рядом с аватаркой */
+.phero .avrow{position:relative}
+.phero .astage{position:absolute;left:calc(100% - 14px);bottom:-6px;width:96px;height:104px;z-index:3}
+.pbub{position:fixed;z-index:70;translate:-50% -100%;max-width:220px;padding:7px 12px;border-radius:14px;background:#fff;color:#2a1a46;font:600 13px/1.25 var(--font,system-ui),sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.25);pointer-events:none;animation:pbubin .25s cubic-bezier(.3,1.5,.5,1);transition:opacity .35s}
+.pbub::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:#fff;rotate:45deg;translate:-50% 0}
+.pbub.out{opacity:0}
+@keyframes pbubin{from{opacity:0;scale:.6}}
 </style>
 <canvas id="confetti"></canvas>
 
