@@ -463,7 +463,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <button type="button" class="dcard" id="dCard" data-act="daily"><span class="dic">📅</span><span class="dtx"><b>Задания дня</b><small id="dSub"></small></span><span class="ddots" id="dDots"></span><span class="go">›</span></button>
     <div class="info" id="installBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><div style="flex:1"><b>Поставь игру на телефон</b><span id="installTxt"></span><div class="row" style="margin-top:10px"><button class="btn" type="button" id="installBtn" style="min-height:44px;font-size:15px;width:auto" hidden>Установить</button><button class="btn ghost" type="button" id="installX" style="min-height:44px;font-size:15px;width:auto">Понятно</button></div></div></div>
   </section>
-  <nav class="bnav" id="bnav"><button type="button" data-act="profile"><i>👤</i>Профиль</button><button type="button" data-act="friends"><i>👥</i>Друзья<span class="fdot" id="frDot" hidden></span></button><button type="button" data-act="coll"><i>🎁</i>Коллекция<b class="chb" id="chB" hidden></b></button></nav>
+  <nav class="bnav" id="bnav"><button type="button" data-act="profile"><i>👤</i>Профиль</button><button type="button" data-act="daily"><i>🎯</i>Задания<b class="chb dyb" id="dyB" hidden></b></button><button type="button" data-act="chests" class="bch"><i class="bchi"></i>Сундуки<b class="chb" id="chB" hidden></b></button><button type="button" data-act="coll"><i>🎁</i>Коллекция</button><button type="button" data-act="friends"><i>👥</i>Друзья<span class="fdot" id="frDot" hidden></span></button></nav>
 </div>
 
 <style>
@@ -1382,6 +1382,91 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 .devp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:10px 0;padding:8px;border-radius:14px;border:1px dashed #e0457b;background:color-mix(in srgb,#e0457b 8%,var(--panel));flex-basis:100%}
 .devp b{font-size:12px;color:#e0457b;width:100%;text-align:center}
 .devp button{font:inherit;font-size:13px;font-weight:800;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+
+/* нижнее меню на 5 пунктов: задания и сундуки всегда под рукой */
+.bnav{grid-template-columns:repeat(5,1fr);padding-left:4px;padding-right:4px}
+.bnav button{font-size:11px;letter-spacing:-.1px}
+.bnav .bchi{display:block;width:26px;height:22px}.bnav .bchi svg{width:100%;height:100%}
+.bnav .chb{right:calc(50% - 24px)}
+.bnav .dyb{background:#22c55e}
+.bnav button.glow i{animation:bglow 2.4s ease-in-out infinite}
+@keyframes bglow{0%,70%,100%{scale:1}80%{scale:1.18}90%{scale:.96}}
+@media (prefers-reduced-motion:reduce){.bnav button.glow i{animation:none}}
+
+/* ===== уникальность редкости ===== */
+/* текст реакции: легендарная — живое золото, эпическая — с сиянием */
+.anim.r-l em{background:linear-gradient(100deg,#b8860b 0%,#ffe27a 25%,#fff8d6 40%,#ffd34d 55%,#b8860b 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 0 #7a4b00) drop-shadow(0 10px 24px rgba(255,190,40,.55));animation:a-text 3.4s forwards,lgshine 1.6s .3s ease-in-out}
+@keyframes lgshine{from{background-position:100% 0}to{background-position:-60% 0}}
+.anim.sc-dragon em{background:linear-gradient(0deg,#ff3d00,#ff9100 45%,#ffe27a);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #5a1400) drop-shadow(0 0 22px rgba(255,100,0,.7));animation:a-text 3.6s .7s forwards;opacity:0}
+.anim.sc-diamond em{background:linear-gradient(100deg,#7fb8d6,#ffffff 35%,#bfefff 50%,#ffffff 65%,#7fb8d6) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 4px 0 #2a4a6a) drop-shadow(0 0 22px rgba(160,230,255,.8));animation:a-text 3.4s .9s forwards,lgshine 1.4s 1.2s ease-in-out;opacity:0}
+.anim.sc-cup em{animation:a-text 3.4s .7s forwards,lgshine 1.6s 1s ease-in-out;opacity:0}
+.anim.r-e em{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--tint) 70%,transparent))}
+/* дракон */
+.anim .drg{position:absolute;left:50%;top:14vh;margin-left:-80px;font-size:160px;line-height:1;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45));animation:drgfly 3.4s ease-in-out forwards;will-change:transform}
+@keyframes drgfly{0%{transform:translate(0,-60vh)}18%{transform:translate(0,0) scale(1)}24%{transform:scale(1.14)}30%{transform:scale(1)}35%{transform:translate(-18vw,1vh)}55%{transform:translate(18vw,0)}75%{transform:translate(-10vw,1vh)}88%{transform:translate(0,0)}100%{transform:translate(0,-70vh)}}
+.anim .flm{position:absolute;top:calc(14vh + 128px);width:70px;height:90px;margin-left:-35px;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:radial-gradient(60% 55% at 50% 35%,#fff7c2 0,#ffd34d 25%,#ff8a00 55%,#ff3d00 75%,transparent 78%);filter:blur(1px) drop-shadow(0 0 14px #ff6a00);opacity:0;animation:flm 1s var(--d) ease-in forwards;transform-origin:50% 0}
+@keyframes flm{0%{opacity:1;transform:translate(0,0) scale(.25,.35) rotate(var(--r))}55%{opacity:.95}100%{opacity:0;transform:translate(var(--w),34vh) scale(1.7,2.1) rotate(var(--r))}}
+.anim .emb{position:absolute;bottom:-12px;width:var(--z);height:var(--z);border-radius:50%;background:radial-gradient(#fff3b0,#ff9100 45%,#ff3d00 70%,transparent 72%);box-shadow:0 0 10px #ff7a00;opacity:0;animation:emb var(--s) var(--d) ease-out forwards}
+@keyframes emb{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--w),-70vh)}}
+/* бриллиант и кубок: предмет в лучах */
+.anim .gw{position:absolute;left:50%;top:40%;width:0;height:0}
+.anim .rays{position:absolute;left:-210px;top:-210px;width:420px;height:420px;border-radius:50%;opacity:0;-webkit-mask:radial-gradient(closest-side,#000 25%,transparent);mask:radial-gradient(closest-side,#000 25%,transparent);animation:rays 3.4s .45s ease-out forwards}
+.anim .rays.ice{background:repeating-conic-gradient(rgba(255,255,255,.95) 0 5deg,rgba(160,230,255,0) 5deg 20deg)}
+.anim .rays.gold{background:repeating-conic-gradient(rgba(255,226,122,.95) 0 6deg,rgba(255,200,40,0) 6deg 22deg)}
+.anim .rays.sm{left:50%;top:40%;width:300px;height:300px;margin:-150px}
+@keyframes rays{0%{opacity:0;transform:rotate(0) scale(.4)}20%{opacity:.9;transform:rotate(30deg) scale(1)}80%{opacity:.7}100%{opacity:0;transform:rotate(110deg) scale(1.1)}}
+.anim .gem{position:absolute;left:-80px;top:-80px;font-size:160px;line-height:1;animation:gem 3.4s cubic-bezier(.3,1.3,.5,1) forwards;filter:drop-shadow(0 0 26px rgba(160,230,255,.9))}
+@keyframes gem{0%{transform:translateY(-70vh) rotateY(0)}22%{transform:translateY(0) rotateY(540deg)}30%{transform:scale(1.15) rotateY(720deg)}36%{transform:scale(1) rotateY(720deg)}85%{opacity:1}100%{opacity:0;transform:scale(.9) rotateY(720deg)}}
+.anim .cupi{filter:drop-shadow(0 0 26px rgba(255,210,60,.9));animation:cupi 3.4s cubic-bezier(.3,1.3,.5,1) forwards}
+@keyframes cupi{0%{transform:translateY(60vh) scale(.6)}25%{transform:translateY(0) scale(1.12)}33%{transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+.anim .spk{position:absolute;left:50%;top:40%;width:var(--z);height:var(--z);margin:calc(var(--z)/-2);background:var(--c);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 6px var(--c));opacity:0;animation:spk 1.4s var(--d) cubic-bezier(.15,.8,.3,1) forwards}
+@keyframes spk{0%{opacity:1;transform:scale(.3)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1) rotate(90deg)}}
+.anim .gm2{position:absolute;left:50%;top:40%;font-size:34px;margin:-17px;opacity:0;animation:gm2 1.8s var(--d) cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes gm2{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+.anim .cnf{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;background:var(--c);opacity:0;animation:cnf var(--s) var(--d) cubic-bezier(.3,.5,.6,1) forwards}
+@keyframes cnf{0%{opacity:1;transform:none}100%{opacity:1;transform:translate(var(--w),110vh) rotate(var(--r)) rotateY(720deg)}}
+/* эпические: молния, радуга, корона в лучах */
+.anim .flashw{position:absolute;inset:0;background:#fff;opacity:0;animation:flashw .9s ease-out forwards}
+@keyframes flashw{0%,100%{opacity:0}8%{opacity:.55}16%{opacity:.05}26%{opacity:.4}45%{opacity:0}}
+.anim .bolt{position:absolute;left:calc(50% - 60px);top:0;width:120px;height:46vh;fill:#fff7c2;filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 26px #7ab8ff);opacity:0;animation:bolt 1.2s ease-out forwards}
+@keyframes bolt{0%,100%{opacity:0}6%,14%{opacity:1}10%{opacity:.2}24%{opacity:1}60%{opacity:0}}
+.anim .rbw{position:absolute;left:50%;top:58%;width:130vw;height:130vw;margin-left:-65vw;border-radius:50%;background:radial-gradient(closest-side,transparent 64%,#ff4d6d 64% 68%,#ff9f1c 68% 72%,#ffe14d 72% 76%,#5be37d 76% 80%,#4dc3ff 80% 84%,#8f6bff 84% 88%,transparent 88%);opacity:0;-webkit-mask:linear-gradient(#000 50%,transparent 50%);mask:linear-gradient(#000 50%,transparent 50%);animation:rbw 3.2s ease-out forwards}
+@keyframes rbw{0%{opacity:0;transform:scale(.6)}25%{opacity:.95;transform:scale(1)}75%{opacity:.85}100%{opacity:0;transform:scale(1.05)}}
+/* кубики: искры при приземлении */
+.dland{position:fixed;inset:0;z-index:30;pointer-events:none}
+.dland s{position:absolute;width:var(--z);height:var(--z);margin:calc(var(--z)/-2);border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);opacity:0;animation:dland .8s cubic-bezier(.15,.8,.3,1) forwards}
+.dland.cosmos s,.dland.diamond s{border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);width:calc(var(--z)*1.8);height:calc(var(--z)*1.8);margin:calc(var(--z)*-.9)}
+@keyframes dland{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}
+:root[data-dfx=holo] .fc{box-shadow:inset 0 0 0 calc(var(--s,40px)*.04) rgba(255,215,106,.75)}
+/* легендарные темы: шапка оживает */
+:root[data-skin=lux] .hero::after,:root[data-skin=nebula] .hero::after{content:"";position:absolute;inset:0;pointer-events:none}
+:root[data-skin=lux] .hero::after{background:linear-gradient(110deg,transparent 40%,rgba(255,226,140,.3) 50%,transparent 60%) -100% 0/50% 100% no-repeat,radial-gradient(3px 3px at 20% 30%,#ffe9a0,rgba(255,200,60,.5) 45%,transparent 70%) 0 0/90px 90px,radial-gradient(2.2px 2.2px at 70% 60%,#fff6cf,rgba(255,210,90,.45) 45%,transparent 70%) 0 0/60px 60px,radial-gradient(70% 40% at 50% 0,rgba(232,193,90,.22),transparent 70%);animation:luxh 7s linear infinite}
+:root[data-skin=lux] .hero{box-shadow:inset 0 -2px 0 #e8c15a,inset 0 -8px 0 rgba(0,0,0,.25)}
+@keyframes luxh{0%{background-position:-100% 0,0 0,0 0,0 0}40%{background-position:300% 0,0 -36px,0 -24px,0 0}100%{background-position:300% 0,0 -90px,0 -60px,0 0}}
+:root[data-skin=nebula] .hero::after{background:radial-gradient(1.4px 1.4px at 15% 25%,#fff 50%,transparent 55%) 0 0/110px 110px,radial-gradient(1px 1px at 65% 75%,#ffd6f5 50%,transparent 55%) 0 0/70px 70px,radial-gradient(45% 55% at 20% 30%,rgba(255,79,163,.35),transparent 70%),radial-gradient(45% 55% at 85% 70%,rgba(79,195,255,.3),transparent 70%);background-size:110px 110px,70px 70px,180% 180%,180% 180%;animation:nebh 12s ease-in-out infinite alternate}
+@keyframes nebh{from{background-position:0 0,0 0,0% 0%,100% 100%}to{background-position:0 -110px,0 -70px,100% 60%,0% 30%}}
+@media (prefers-reduced-motion:reduce){:root[data-skin] .hero::after{animation:none!important}}
+/* легендарные фоны профиля: живой блик + свои частицы */
+.phero[data-ps=royal]::before,.phero[data-ps=dragon]::before,.phero[data-ps=cup]::before,.phero[data-ps=fireflies]::before,.phero[data-ps=goldrush]::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.32) 50%,transparent 58%) -100% 0/60% 100% no-repeat;animation:psheen 5s ease-in-out infinite}
+@keyframes psheen{0%{background-position:-100% 0}45%,100%{background-position:260% 0}}
+.phero[data-ps=dragon]::before{background:linear-gradient(110deg,transparent 42%,rgba(255,190,120,.3) 50%,transparent 58%) -100% 0/60% 100% no-repeat,radial-gradient(2px 2px at 30% 80%,#ffb347 50%,transparent 60%) 0 0/48px 60px,radial-gradient(1.5px 1.5px at 75% 40%,#ff6a00 50%,transparent 60%) 0 0/36px 44px;animation:pdrag 5s linear infinite}
+@keyframes pdrag{0%{background-position:-100% 0,0 0,0 0}45%{background-position:260% 0,0 -27px,0 -19.8px}100%{background-position:260% 0,0 -60px,0 -44px}}
+.phero[data-ps=royal]::before{background:linear-gradient(110deg,transparent 42%,rgba(255,226,140,.35) 50%,transparent 58%) -100% 0/60% 100% no-repeat,radial-gradient(1.5px 1.5px at 25% 35%,#ffe9a0 50%,transparent 60%) 0 0/54px 54px;animation:proy 5s ease-in-out infinite}
+@keyframes proy{0%{background-position:-100% 0,0 0}45%,100%{background-position:260% 0,0 0}50%{opacity:.85}}
+.phero[data-ps=cup]{background-size:100% 100%,100% 100%}
+@media (prefers-reduced-motion:reduce){.phero::before{animation:none!important}}
+/* коллекция: рамка редкости — легендарка переливается золотом, эпик светится */
+.rr-l:not(.lock){position:relative;overflow:hidden}
+.rr-l:not(.lock)::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,236,170,.5) 50%,transparent 60%) -100% 0/60% 100% no-repeat;animation:psheen 4s ease-in-out infinite}
+#collOv .rr-e:not(.lock){box-shadow:inset 0 -3px 0 var(--rc),0 0 0 1px color-mix(in srgb,var(--rc) 40%,transparent),0 3px 10px color-mix(in srgb,var(--rc) 22%,transparent)}
+
+/* эпические темы: у каждой свой узор в шапке */
+:root:is([data-skin=royal],[data-skin=cyber],[data-skin=midnight],[data-skin=aurora],[data-skin=volcano]) .hero::after{content:"";position:absolute;inset:0;pointer-events:none}
+:root[data-skin=royal] .hero::after{background:radial-gradient(circle at 50% 50%,transparent 13px,rgba(232,193,90,.08) 14px 15px,transparent 16px) 0 0/52px 52px,radial-gradient(80% 50% at 50% 0,rgba(232,193,90,.2),transparent 70%)}
+:root[data-skin=cyber] .hero::after{background:linear-gradient(rgba(0,255,200,.12) 1px,transparent 1px) 0 0/100% 22px,linear-gradient(90deg,rgba(255,0,200,.1) 1px,transparent 1px) 0 0/22px 100%;-webkit-mask:linear-gradient(transparent,#000 60%);mask:linear-gradient(transparent,#000 60%)}
+:root[data-skin=midnight] .hero::after{background:radial-gradient(1.2px 1.2px at 30% 40%,#fff 50%,transparent 55%) 0 0/70px 70px,radial-gradient(1px 1px at 80% 20%,#cfe0ff 50%,transparent 55%) 0 0/50px 50px,radial-gradient(40px 40px at 86% 18%,rgba(255,250,220,.5),transparent 60%)}
+:root[data-skin=aurora] .hero::after{background:radial-gradient(60% 35% at 30% 20%,rgba(24,224,176,.35),transparent 70%),radial-gradient(55% 30% at 75% 30%,rgba(168,139,255,.3),transparent 70%);background-size:200% 200%;animation:paur 10s ease-in-out infinite alternate}
+:root[data-skin=volcano] .hero::after{background:radial-gradient(90% 40% at 50% 115%,rgba(255,90,20,.55),transparent 70%),radial-gradient(1.5px 1.5px at 40% 60%,#ffb347 50%,transparent 60%) 0 0/50px 50px}
 </style>
 <canvas id="confetti"></canvas>
 

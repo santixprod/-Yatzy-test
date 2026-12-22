@@ -167,12 +167,12 @@ const ANIM = [
   ['love', 'Сердечки', '💖', ['friend', 3], { t: 'rise', p: ['💖', '💕', '💗', '❤️', '🥰'], n: 30, x: 'ЛЮБЛЮ!', beat: '💖' }],
   ['boom', 'Бум', '💥', ['hard', 1], { t: 'drop', p: ['💥'], x: 'БУМ!', shake: 1 }],
   ['cash', 'Деньги', '💸', ['net', 1], { t: 'rain', p: ['💸', '💵', '💰', '🪙'], n: 32 }],
-  ['king', 'Корона', '👑', ['net', 3], { t: 'drop', p: ['👑'], x: 'КОРОЛЬ!' }],
+  ['king', 'Корона', '👑', ['net', 3], { t: 'drop', p: ['👑'], x: 'КОРОЛЬ!', sig: 'rays' }],
   ['yatzy', 'ЕЦЦЫ!', '🎲', ['net', 5], { t: 'rain', p: ['🎲'], n: 26, x: 'ЕЦЦЫ!' }],
   ['party', 'Вечеринка', '🥳', null, { t: 'burst', p: ['🎉', '🥳', '🎊', '🪩'], n: 26, x: 'ТУСА!' }],
   ['clown', 'Клоун', '🤡', ['low', 1], { t: 'drop', p: ['🤡'], x: 'КЛОУН!' }],
   ['skull', 'Мне конец', '💀', ['strk', 3], { t: 'drop', p: ['💀'], x: 'Я ВСЁ' }],
-  ['cup', 'Чемпион', '🏆', ['tour', 1], { t: 'drop', p: ['🏆'], x: 'ЧЕМПИОН!' }],
+  ['cup', 'Чемпион', '🏆', ['tour', 1], { t: 'scene', sc: 'cup', x: 'ЧЕМПИОН!' }],
   // новые — только в конец: по сети реакция передаётся номером
   ['newyear', 'Новый год', '🎄', null, { t: 'fire', extra: ['❄️', '❄️', '🎄', '🎁', '⭐'], n: 22, x: 'С НОВЫМ ГОДОМ!' }],
   ['sad', 'Грусть', '😢', null, { t: 'rain', p: ['😢', '😭', '💧', '💔', '🥀'], n: 28, x: 'ЭХ…' }],
@@ -180,10 +180,10 @@ const ANIM = [
   ['ghost', 'Призрак', '👻', CHK('react', 'ghost'), { t: 'burst', p: ['👻', '👻', '💨'], n: 18, x: 'БУ!' }],
   ['clap', 'Браво', '👏', CHK('react', 'clap'), { t: 'burst', p: ['👏', '👏', '🙌'], n: 24, x: 'БРАВО!' }],
   ['rocket', 'Ракета', '🚀', CHK('react', 'rocket'), { t: 'rise', p: ['🚀', '✨', '🌟', '💨'], n: 22, x: 'ПОЛЕТЕЛИ!' }],
-  ['rainbow', 'Радуга', '🌈', CHK('react', 'rainbow'), { t: 'rain', p: ['🌈', '✨', '🦄', '💫'], n: 28, x: 'КРАСОТА!' }],
-  ['thunder', 'Гроза', '⚡', CHK('react', 'thunder'), { t: 'rain', p: ['⚡', '🌩️', '💧', '💧'], n: 32, x: 'БАХ!' }],
-  ['diamond', 'Бриллианты', '💎', CHK('react', 'diamond'), { t: 'rain', p: ['💎', '💍', '✨', '💎'], n: 30, x: 'БОГАЧ!' }],
-  ['dragon', 'Дракон', '🐉', CHK('react', 'dragon'), { t: 'drop', p: ['🐉'], x: 'РРРА!', extra: ['🔥', '🔥', '🔥'], n: 14 }]
+  ['rainbow', 'Радуга', '🌈', CHK('react', 'rainbow'), { t: 'rain', p: ['✨', '🦄', '💫', '✨'], n: 20, x: 'КРАСОТА!', sig: 'arc' }],
+  ['thunder', 'Гроза', '⚡', CHK('react', 'thunder'), { t: 'rain', p: ['💧', '💧', '💧', '🌧️'], n: 30, x: 'БАХ!', sig: 'bolt' }],
+  ['diamond', 'Бриллианты', '💎', CHK('react', 'diamond'), { t: 'scene', sc: 'diamond', x: 'БОГАЧ!' }],
+  ['dragon', 'Дракон', '🐉', CHK('react', 'dragon'), { t: 'scene', sc: 'dragon', x: 'РРРА!' }]
 ];
 const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0], name: d[1], c: d[2], label: 'Цвет кубиков' }))
   .concat(SKINS.filter(k => k[3]).map(k => ({ kind: 'skin', id: k[0], name: k[1], c: k[3], label: 'Тема' })))
@@ -608,12 +608,24 @@ function rollNow() {
   S.rolls++; S.rollId++; bump(); lastRollSeen = S.rollId;
   animateRoll(); save();
 }
+// Легендарные кубики при приземлении рассыпают свои искры: Легенда — золото, Космос — звёзды, Бриллиант — блики, Призма — радуга
+const LANDFX = { holo: ['#ffd76a', '#fff3b0', '#ffb800'], cosmos: ['#ffffff', '#ff7ae0', '#9fb6ff'], diamond: ['#ffffff', '#bfefff', '#ffd1f0'], prism: ['#ff6b8a', '#ffd34d', '#5be37d', '#4dc3ff', '#b06bff'] };
+function diceLandFx(cws) {
+  const fx = document.documentElement.dataset.dfx, C = LANDFX[fx];
+  if (!C || !cws.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'dland ' + fx; let h = '';
+  cws.forEach(c => { const r = c.getBoundingClientRect(); if (!r.width) return;
+    for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2 + Math.random() * .5, d = r.width * (.6 + Math.random() * .5);
+      h += `<s style="left:${(r.left + r.width / 2).toFixed(0)}px;top:${(r.top + r.height / 2).toFixed(0)}px;--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d).toFixed(0)}px;--c:${C[k % C.length]};--z:${(5 + Math.random() * 5).toFixed(1)}px"></s>`; } });
+  box.innerHTML = h; document.body.appendChild(box); setTimeout(() => box.remove(), 900);
+}
 function animateRoll() {
   animating = true; rattle(); vib([15, 30, 15, 30, 25]);
   if (!diceBuilt) buildDice();
   const cws = dcs();
   cws.forEach((c, i) => { c.classList.remove('dim'); if (!S.held[i] || S.rolls === 1) setCube(c, S.dice[i], true); else setCube(c, S.dice[i], false); });
   renderPlayers(); renderDice(); renderSheet();
+  setTimeout(() => diceLandFx(cws.filter((c, i) => !S || !S.held[i] || S.rolls === 1)), 760);
   clearTimeout(animateRoll.t);
   animateRoll.t = setTimeout(() => {
     animating = false; if (!S) return; render();
@@ -1536,10 +1548,38 @@ function flyEmoji(e, mine, by) {
 const animOpen = (a, u = unl()) => !a[3] || (u[a[3][0]] | 0) >= a[3][1];
 const ANIM_TINT = { ghost: '#b9c3d6', clap: '#ffb347', rocket: '#ff7a2a', rainbow: '#c46bff', thunder: '#5e8bff', diamond: '#39d0ff', dragon: '#3ddc97', salute: '#7b8cff', newyear: '#7bd8ff', sad: '#6f8fd6', snow: '#9fd8ff', fire: '#ff6a2a', lol: '#ffc933', love: '#ff4f9a', boom: '#ff7a2a', cash: '#3ddc97', king: '#ffd34d', yatzy: '#ff6b4a', party: '#c46bff', clown: '#ff4747', skull: '#9aa3b5', cup: '#ffd34d' };
 const FIRE_T = [.03, .75, 1.33, 1.68, 2.78]; // моменты взрывов в звуке салюта, с
+// Легендарные реакции — свои постановки, а не дождь из эмодзи
+const SCENE = {
+  dragon(R) { // голова дракона спускается, мотается и поливает экран огнём из пасти; снизу летят искры
+    const T = [0, .18, .35, .55, .75, .88, 1], X = [0, 0, -18, 18, -10, 0, 0], at = p => { let k = 0; while (k < 5 && p > T[k + 1]) k++; return X[k] + (X[k + 1] - X[k]) * (p - T[k]) / (T[k + 1] - T[k]); };
+    let h = '<i class="drg">🐲</i>';
+    for (let k = 0; k < 32; k++) { const t = .7 + k * .065, x = at(t / 3.4); h += `<b class="flm" style="left:calc(50% + ${x.toFixed(1)}vw);--d:${t.toFixed(2)}s;--r:${R(-25, 25).toFixed(0)}deg;--w:${R(-50, 50).toFixed(0)}px"></b>`; }
+    for (let k = 0; k < 34; k++) h += `<s class="emb" style="left:${R(0, 100).toFixed(1)}%;--d:${R(.4, 2.4).toFixed(2)}s;--s:${R(1.6, 2.8).toFixed(2)}s;--w:${R(-40, 40).toFixed(0)}px;--z:${R(3, 7).toFixed(1)}px"></s>`;
+    return h;
+  },
+  diamond(R) { // бриллиант падает, крутится в лучах и рассыпается бликами
+    let h = '<div class="gw"><b class="rays ice"></b><i class="gem">💎</i></div>';
+    for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2 + R(-.1, .1), d = R(110, 230); h += `<s class="spk" style="--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d).toFixed(0)}px;--d:${R(1.05, 1.3).toFixed(2)}s;--z:${R(10, 22).toFixed(0)}px;--c:${['#fff', '#9be8ff', '#ffd1f0', '#c9f3ff'][k % 4]}"></s>`; }
+    for (let k = 0; k < 9; k++) { const a = R(0, Math.PI * 2), d = R(140, 260); h += `<i class="gm2" style="--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d + 160).toFixed(0)}px;--d:${R(1.1, 1.3).toFixed(2)}s;--r:${R(-300, 300).toFixed(0)}deg">💎</i>`; }
+    return h;
+  },
+  cup(R) { // кубок поднимается в золотых лучах, сверху конфетти
+    let h = '<div class="gw cupw"><b class="rays gold"></b><i class="gem cupi">🏆</i></div>';
+    const C = ['#ffd34d', '#ff4d6d', '#4dc3ff', '#5be37d', '#b06bff', '#fff'];
+    for (let k = 0; k < 70; k++) h += `<s class="cnf" style="left:${R(0, 100).toFixed(1)}%;--d:${R(.5, 1.6).toFixed(2)}s;--s:${R(2, 3).toFixed(2)}s;--c:${C[k % C.length]};--r:${R(360, 1080).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px"></s>`;
+    return h;
+  }
+};
+// Эпические — один фирменный элемент
+const SIG = {
+  bolt: () => '<b class="flashw"></b><svg class="bolt" viewBox="0 0 100 300"><path d="M62 0 L28 128 L54 128 L22 300 L84 104 L56 104 L80 0Z"/></svg>',
+  arc: () => '<b class="rbw"></b>',
+  rays: () => '<b class="rays gold sm"></b>'
+};
 function playAnim(i, by) {
   const a = ANIM[i]; if (!a) return;
   const fx = a[4], R = (x, y) => x + Math.random() * (y - x);
-  const box = document.createElement('div'); box.className = 'anim ' + fx.t + (fx.extra ? ' rain' : ''); box.setAttribute('aria-hidden', 'true');
+  const box = document.createElement('div'); box.className = 'anim ' + fx.t + (fx.extra ? ' rain' : '') + ' r-' + rarOf('react', a[0]) + (fx.sc ? ' sc-' + fx.sc : ''); box.setAttribute('aria-hidden', 'true');
   box.style.setProperty('--tint', ANIM_TINT[a[0]] || '#ff6b4a');
   let h = '';
   if (fx.beat) h += `<span class="beat">${fx.beat}</span>`; // большое сердце бьётся в центре
@@ -1562,7 +1602,9 @@ function playAnim(i, by) {
   }
   if (fx.extra) for (let k = 0; k < fx.n; k++) h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(.2, 1.6).toFixed(2)}s;--s:${R(2, 3).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(22, 44).toFixed(0)}px">${fx.extra[Math.floor(Math.random() * fx.extra.length)]}</i>`;
   // салют: на Android телефон вздрагивает на каждом взрыве (на iPhone система не даёт вибрацию без касания)
+  if (fx.sig) h += SIG[fx.sig]();
   if (fx.t === 'drop') h += `<i class="big">${fx.p[0]}</i>`;
+  if (fx.t === 'scene') h += SCENE[fx.sc](R);
   if (fx.x) h += `<em>${fx.x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by);
   if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`;
@@ -1572,7 +1614,7 @@ function playAnim(i, by) {
   const go = () => { if (go.d) return; go.d = 1;
     if (snd) playFile(f, .85);
     const lat = snd && ac ? Math.min(.15, (ac.outputLatency || 0) + (ac.baseLatency || 0)) * 1000 : 0;
-    setTimeout(() => { document.body.appendChild(box); doShake(); setTimeout(() => box.remove(), 3600); }, lat);
+    setTimeout(() => { document.body.appendChild(box); doShake(); setTimeout(() => box.remove(), fx.t === 'scene' ? 4200 : 3600); }, lat);
     if (fx.t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000 + lat)); // салют: вибро на каждом взрыве (Android)
     else vib(30); };
   if (snd) { loadFile(f).then(go, go); setTimeout(go, 450); } else go();
@@ -1679,7 +1721,6 @@ function secShow() {
    Серебряный — все задания дня, 7 дней входа подряд, победа над Мастером
    Золотой — победа в турнире, каждая 5-я победа по сети
    Всё хранится счётчиками прогресса (chp, cw/cs/cg — получено, ow/os/og — открыто), поэтому сундуки общие на все устройства аккаунта */
-const CH_PTS = 10; // для совместимости: шаг деревянного
 // Очки сундука общие: каждый сундук открывается своим шагом по одной шкале + свои особые условия
 const CH_MIN = 60;
 const CH_STEP = { w: 12, s: 40, g: 120 };
@@ -1745,12 +1786,24 @@ function chestEnd() {
   const c = finish.chest;
   if (finish.chWhy) return `<div class="chend no"><i>${chestSvg('w')}</i><span><b>Партия не засчитана для сундуков</b><small>${esc(finish.chWhy)}. Защита от фарма: очки дают только честные партии</small></span></div>`;
   if (!c || (!c.n && !c.pts)) return '';
-  const u = unl(), cnt = chestCnt(u), t = cnt.g ? 'g' : cnt.s ? 's' : 'w', cur = (u.chp | 0) % CH_PTS;
+  const u = unl(), cnt = chestCnt(u), t = cnt.g ? 'g' : cnt.s ? 's' : 'w', cur = (u.chp | 0) % CH_STEP.w;
   if (c.n) return `<button type="button" class="chend has" data-act="chests"><i>${chestSvg(t)}</i><span><b>${c.n > 1 ? '+' + c.n + ' сундука!' : 'Новый сундук!'}</b><small>${c.pts ? '+' + c.pts + ' к сундуку за партию · ' : ''}Открой — внутри кубики, темы, реакции, фоны</small></span><em>Открыть</em></button>`;
-  return `<div class="chend"><i>${chestSvg('w')}</i><span><b>+${c.pts} ${plural(c.pts, 'очко', 'очка', 'очков')} к сундуку</b><small>До деревянного: ${cur} из ${CH_PTS}</small><u style="--w:${cur / CH_PTS * 100}%"></u></span></div>`;
+  return `<div class="chend"><i>${chestSvg('w')}</i><span><b>+${c.pts} ${plural(c.pts, 'очко', 'очка', 'очков')} к сундуку</b><small>До деревянного: ${cur} из ${CH_STEP.w}</small><u style="--w:${cur / CH_STEP.w * 100}%"></u></span></div>`;
 }
 function chestToast(n) { toast(`🧰 ${n > 1 ? 'Новые сундуки: ' + n : 'Новый сундук!'} Открой в Коллекции`); ui('reward'); renderChestBadge(); }
-function renderChestBadge() { const n = chestTotal(), b = $('#chB'); if (b) { b.hidden = !n; b.textContent = n; } }
+function renderChestBadge() {
+  const n = chestTotal(), b = $('#chB'), ic = document.querySelector('.bchi');
+  if (b) { b.hidden = !n; b.textContent = n; b.closest('button').classList.toggle('glow', n > 0); }
+  if (ic && !ic.firstChild) ic.innerHTML = chestSvg('w');
+  renderDayBadge();
+}
+// бейдж «Задания»: сколько прокрутов колеса доступно, иначе — сколько заданий дня осталось
+function renderDayBadge() {
+  const b = $('#dyB'); if (!b) return;
+  let left = 0, todo = 0; try { left = spinsInfo().left; const d = dayState(); todo = dayTasks(d.day).filter(([id, , n]) => (d.p[id] | 0) < n).length; } catch (e) { }
+  b.hidden = !left && !todo; b.textContent = left ? '🎡' + (left > 1 ? left : '') : todo; b.classList.toggle('spin', !!left);
+  b.closest('button').classList.toggle('glow', left > 0);
+}
 // превью предмета (для сундука и коллекции друга)
 function itemPrev(kind, id) {
   if (kind === 'dice') { const d = DICE.find(x => x[0] === id); return d ? `<span class="dpick ipv"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i></span>` : ''; }
@@ -1776,7 +1829,7 @@ function devAct(k) {
   renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); ui('tap');
 }
 function renderChests() {
-  const c = chestCnt(), u = unl(), pts = (u.chp | 0) % CH_PTS;
+  const c = chestCnt(), u = unl(), pts = (u.chp | 0) % CH_STEP.w;
   const left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
   const cp = u.chp | 0;
   $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${cp}</b></div>`
@@ -1838,8 +1891,8 @@ function friendColl(p) {
 
 /* ---------- колесо удачи: раз в день ---------- */
 // [id, иконка, название, вес]
-const WHEEL = [['reroll', '🔄', 'Доп. бросок', 14], ['theme', '🎨', 'Билет на тему', 14], ['empty', '🥲', 'Пустышка', 18], ['dice', '🎲', 'Билет на кубики', 14],
-  ['freeze', '🧊', 'Заморозка серии', 12], ['chest', '🎁', 'Сундук', 10], ['jack', '🎰', 'Джекпот', 2], ['fun', '🎉', 'Салют', 16]];
+const WHEEL = [['reroll', '🔄', 'Доп. бросок', 18], ['theme', '🎨', 'Билет на тему', 10], ['empty', '🥲', 'Пустышка', 20], ['dice', '🎲', 'Билет на кубики', 10],
+  ['freeze', '🧊', 'Заморозка серии', 10], ['chest', '🎁', 'Сундук', 10], ['jack', '🎰', 'Джекпот', 2], ['empty2', '🙈', 'Пустышка', 20]];
 const WJOKE = ['Кубики сказали «нет» 🎲', 'Повезёт в другой раз 🥲', 'Тут могла быть ваша реклама', 'Зато ты красивый 😎', 'Колесо в отпуске, приходи завтра', 'Мимо! Но было близко… нет, не было'];
 let wheelRot = 0, wheelBusy = false;
 // Колесо — награда за все 3 задания дня
@@ -1858,7 +1911,7 @@ function renderWheel() {
   const m = (ok, n, t) => `<span class="${ok >= n ? 'ok' : ''}">${t} ${ok}/${n}</span>`;
   $('#wheelSrc').innerHTML = m(si.src.win, WIN_SPINS, '🏆 Победы') + m(si.src.day, 1, '📅 Задания дня') + m(si.src.bonus, 1, '⭐ Бонус дня') + `<small>Сегодня прокручено ${w.used} из 5</small>` + devPanel();
   if (today && !wheelBusy && w.txt) $('#wheelRes').innerHTML = w.txt;
-  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Прокрут колеса дают победы над ботом (кроме лёгкого) и по сети — до 3 в день, все 3 задания дня и ⭐ бонус дня. Призы — сундук 🎁, билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰 с золотым сундуком. Всё падает в рюкзак 🎒</span>';
+  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Прокрут колеса дают победы над ботом (кроме лёгкого) и по сети — до 3 в день, все 3 задания дня и ⭐ бонус дня. Призы — сундук 🎁, билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰 с золотым сундуком. Но бывает и пусто 🙈 Всё падает в рюкзак 🎒</span>';
 }
 function openWheel() { renderWheel(); $('#wheelOv').classList.add('show'); }
 function wheelPrize(id) {
@@ -1890,6 +1943,14 @@ function wheelSound(delta, from) {
     if (ptr) setTimeout(() => { ptr.classList.remove('tk'); void ptr.offsetWidth; ptr.classList.add('tk'); if (t > 2.6) vib(6); }, t * 1000);
   }
 }
+// звук приза по его ценности: фанфары — только джекпот (2%), сундук — короткий «сундучный» акцент, мелочь — тихие колокольчики, пустышка — мягкое «оу»
+function wheelWin(id) {
+  if (!cfg.sound) { vib(id === 'jack' ? [40, 30, 80] : 20); return; }
+  if (id.startsWith('empty')) { UI.wood(392, 0, .05, .28); UI.wood(311, .16, .045, .4); vib(15); }
+  else if (id === 'jack') { playFile('a-cash', .7); setTimeout(() => playFile('r-fanfare', .55), 450); vib([40, 30, 80]); }
+  else if (id === 'chest') { playFile('c-rare', .6); vib(30); }
+  else { ui('reward'); vib(20); }
+}
 function spinWheel() {
   if (wheelBusy || spinsInfo().left <= 0) return;
   cfg.sound && ctx();
@@ -1903,7 +1964,7 @@ function spinWheel() {
     wheelBusy = false;
     const txt = wheelPrize(WHEEL[i][0]); { const w = wheelDay(); w.txt = txt; LS.set('wheel', w); }
     renderWheel(); $('#wheelRes').innerHTML = txt; $('#wheelRes').classList.remove('pop'); void $('#wheelRes').offsetWidth; $('#wheelRes').classList.add('pop');
-    WHEEL[i][0].startsWith('empty') ? playFile('r-trombone', .6) : playFile(WHEEL[i][0] === 'jack' ? 'a-cash' : 'r-fanfare', .7);
+    wheelWin(WHEEL[i][0]);
     renderDailyCard(); if ($('#dayOv').classList.contains('show')) renderDaily(); if ($('#collOv').classList.contains('show')) renderColl();
   }, 4300);
 }
@@ -2178,6 +2239,7 @@ function dailyGame(g) {
   return { done, streak, gid: S && S.gid };
 }
 function renderDailyCard() {
+  renderDayBadge();
   const d = dayState(), t = dayTasks(d.day), ok = t.filter(([id, , n]) => (d.p[id] | 0) >= n).length, sn = streakNow();
   $('#dDots').innerHTML = t.map(([id, , n]) => `<i class="${(d.p[id] | 0) >= n ? 'ok' : ''}"></i>`).join('');
   $('#dSub').textContent = (spinsInfo().left ? `🎡 Есть прокрут колеса (${spinsInfo().left})! · ` : '') + (ok === 3 ? 'Все задания выполнены' : ok + ' из 3 выполнено · за все 3 — прокрут 🎡') + (sn ? ` · 🔥 ${sn} ${plural(sn, 'день', 'дня', 'дней')}` : '');
@@ -2226,7 +2288,7 @@ const myStyle = () => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2])) || S
 const myTitle = () => { const t = TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2])); return t && t[0] !== 'none' ? t[1] : ''; };
 function renderColl(lite) {
   renderChestBadge();
-  { const n = chestTotal(), u0 = unl(); $('#chCard').innerHTML = `<i>${chestSvg(n ? (chestCnt(u0).g ? 'g' : chestCnt(u0).s ? 's' : 'w') : 'w')}</i><span><b>Сундуки${n ? ` <em>${n}</em>` : ''}</b><small>${n ? 'Открой — внутри кубики, темы, реакции и фоны' : `До деревянного: ${(u0.chp | 0) % CH_PTS} из ${CH_PTS} · играй и выигрывай`}</small></span><u>›</u>`; $('#chCard').classList.toggle('has', !!n); }
+  { const n = chestTotal(), u0 = unl(); $('#chCard').innerHTML = `<i>${chestSvg(n ? (chestCnt(u0).g ? 'g' : chestCnt(u0).s ? 's' : 'w') : 'w')}</i><span><b>Сундуки${n ? ` <em>${n}</em>` : ''}</b><small>${n ? 'Открой — внутри кубики, темы, реакции и фоны' : `До деревянного: ${(u0.chp | 0) % CH_STEP.w} из ${CH_STEP.w} · играй и выигрывай`}</small></span><u>›</u>`; $('#chCard').classList.toggle('has', !!n); }
   if (!$('#collOv').classList.contains('show')) lite = true; // закрыта — строим только счётчики, сетки соберём при открытии
   if (!lite) $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
