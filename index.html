@@ -58,7 +58,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 @keyframes a-rise{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--w),calc(-100vh - 80px)) scale(1.1)}}
 .anim.burst i{left:50%;top:45%;opacity:0;animation:a-burst 1.9s var(--d) cubic-bezier(.15,.8,.3,1) forwards}
 @keyframes a-burst{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y) + 60px)) scale(1.1) rotate(var(--r))}}
-.anim.fire{background:radial-gradient(circle at 50% 35%,rgba(10,16,60,.55),rgba(5,8,30,.75));animation:a-veil 3.4s forwards}
+
 @keyframes a-veil{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
 .anim.fire b{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c),0 0 26px var(--c);opacity:0;animation:a-spark 1.9s var(--d) cubic-bezier(.1,.7,.3,1) forwards}
 .anim.fire b.flash{width:24px;height:24px;margin:-12px;background:#fff;animation:a-flash .5s var(--d) ease-out forwards}
@@ -599,23 +599,14 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="lbl">Игра</div>
   <div class="grp">
     <button class="opt" data-tg="hints"><span>Подсказки<small>Очки в бланке и советы по ходу игры</small></span><span class="sw"></span></button>
+    <button class="opt" data-tg="react"><span>😊 Реакции<small>Эмодзи, звуки и анимации в игре по сети. Набор эмодзи — в Коллекции</small></span><span class="sw"></span></button>
   </div>
   <div class="lbl">Звук</div>
   <div class="grp">
     <button class="opt" data-act="pushTg" id="pushOpt"><span>🔔 Уведомления<small id="pushSub">Друг зовёт в игру, твой ход, реванш</small></span><span class="sw" id="pushSw"></span></button>
-    <div class="opt volrow"><span>Громкость <b id="volVal"></b></span><div class="volline"><button type="button" class="muteb" id="muteB" data-act="mute" aria-label="Звук вкл/выкл">🔊</button><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Громкость"></div></div>
-    <a class="opt" href="sounds.html" style="text-decoration:none;color:inherit"><span>🎧 Звуки действий<small>Послушать и выбрать вариант для каждого действия</small></span><span class="go">›</span></a>
-    <button class="opt" data-tg="vibro"><span>📳 Вибрация</span><span class="sw"></span></button>
+    <div class="opt smrow"><span>Режим</span><div class="smode" id="sndMode"><button type="button" data-smode="0">🔇<small>Без звука</small></button><button type="button" data-smode="1">📳<small>Вибро</small></button><button type="button" data-smode="2">🔊<small>Звук</small></button></div></div>
+    <div class="opt volrow"><span>Громкость <b id="volVal"></b></span><div class="volline"><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Громкость"></div></div>
   </div>
-  <details class="sdet"><summary><span>😊 Реакции<small id="reactSum">Эмодзи, звуки, анимации в игре по сети</small></span></summary>
-    <div class="grp">
-      <button class="opt" data-tgi="react"><span>🙅 Отключить реакции<small>Не показывать реакции соперников и убрать кнопку 😊</small></span><span class="sw"></span></button>
-      <button class="opt" data-tgi="sndReact"><span>🔕 Без звуков реакций<small>Реакции соперников видно, но не слышно</small></span><span class="sw"></span></button>
-    </div>
-    <details class="sdet in"><summary><span>Эмодзи на панели <em id="emoCnt"></em><small>Выбери до 10 — только они будут в игре</small></span></summary>
-      <div class="emos" id="emoPick"></div>
-    </details>
-  </details>
   <button class="opt" data-act="welcome" style="margin:0 0 10px;width:100%"><span>👋 Возможности и правила<small>Что есть в игре и как играть</small></span><span class="go">›</span></button>
   <button class="opt" data-act="bug" style="margin:0 0 10px;width:100%"><span>🐞 Сообщить об ошибке<small>Опиши, что сломалось — можно со скриншотом</small></span><span class="go">›</span></button>
   <button class="opt" data-act="bugAdm" id="bugAdmB" style="margin:0 0 10px;width:100%" hidden><span>📥 Отчёты об ошибках<small>Видно только админу</small></span><span class="go">›</span></button>
@@ -674,7 +665,11 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="cinfo" id="collInfo"></div>
   <div data-cp="dice"><div class="dpick" id="dicePick"></div></div>
   <div data-cp="skin" hidden><div class="skins" id="skins"></div></div>
-  <div data-cp="react" hidden><div class="apick" id="animPick"></div></div>
+  <div data-cp="react" hidden>
+    <div class="lbl">Эмодзи на панели <em id="emoCnt"></em></div><p class="note emonote">Выбери до 10 — только они будут под кнопкой 😊 в игре</p>
+    <div class="emos" id="emoPick"></div>
+    <div class="lbl">Анимации</div><div class="apick" id="animPick"></div>
+  </div>
   <div data-cp="style" hidden><div class="spick" id="stylePick"></div></div>
   <div data-cp="title" hidden><div class="tpick" id="titlePick"></div></div>
   <div data-cp="quest" hidden><div class="qlist" id="questList"></div></div>
@@ -1198,6 +1193,24 @@ button.nypill.off{background:rgba(255,255,255,.08);color:rgba(255,255,255,.7)}
 .gtbl tr.sub td{background:var(--panel);font-weight:800}.gtbl tr.tot td{background:var(--panel);font-weight:900;font-size:16px;color:var(--ink)}
 .gtbl td.win,.gtbl th.win{color:var(--good)}.gtbl td.z{color:var(--mute)}
 .gmeta{text-align:left;margin:-4px 2px 10px}
+
+/* режим звука: без звука / вибро / звук */
+.smrow{display:grid!important;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.smode{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--line)}
+.smode button{display:grid;justify-items:center;gap:1px;padding:6px 2px;border-radius:11px;border:0;background:none;color:var(--mute);font-size:18px;line-height:1.1}
+.smode button small{font-size:11px;font-weight:800}
+.smode button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.emonote{text-align:left;margin:-4px 2px 6px;font-size:12px}
+#collOv .emos{margin-bottom:14px}
+/* кубики на главном слегка парят */
+@keyframes hlev{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.stage:not(.hfly) .bob{animation:hlev 3.4s ease-in-out infinite}
+.stage:not(.hfly) .bob:nth-child(2){animation-delay:-.7s}.stage:not(.hfly) .bob:nth-child(3){animation-delay:-1.4s}.stage:not(.hfly) .bob:nth-child(4){animation-delay:-2.1s}.stage:not(.hfly) .bob:nth-child(5){animation-delay:-2.8s}
+@media (prefers-reduced-motion:reduce){.stage .bob{animation:none!important}}
+
+/* салют без затемнения: яркие искры с тонким контуром — видно и на светлой теме */
+.anim.fire b{width:13px;height:13px;margin:-6.5px;box-shadow:0 0 0 1.5px rgba(0,0,0,.18),0 0 10px var(--c),0 0 22px var(--c)}
+.anim.fire b.flash{width:26px;height:26px;margin:-13px;background:radial-gradient(#fff 30%,var(--c));box-shadow:0 0 24px var(--c)}
 </style>
 <canvas id="confetti"></canvas>
 

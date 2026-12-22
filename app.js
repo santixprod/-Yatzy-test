@@ -219,8 +219,7 @@ function noise(t, dur, vol, type, freq, q = 1) { // короткий шумов�
 }
 // звуки интерфейса — свой звук у каждого смыслового действия (uisnd.js); обычные кнопки — только отдача
 const UI = makeUiSound({ ctx, out, on: () => cfg.sound });
-UI.set(LS.get('snd', {}));
-addEventListener('pageshow', () => UI.set(LS.get('snd', {}))); addEventListener('storage', () => UI.set(LS.get('snd', {}))); // выбор из тестера sounds.html
+
 const ui = (k, arg) => UI.play(k, arg);
 // трещотка колеса удачи: щелчок язычка о штырёк
 function wheelTick(t, k) { noise(t, .018, .8 * k, 'bandpass', 2100, 2.5); blip(1250, t, .035, .05 * k, 'triangle'); }
@@ -239,7 +238,7 @@ function mallet(f, t = 0, vol = .1, dur = .3) {
 // мягкий «тук»: короткий шум через фильтр, без писка генератора
 function knock(t, vol, freq) { if (!cfg.sound) return; try { const a = ctx(), len = .045, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'lowpass'; f.frequency.value = freq; f.Q.value = .8; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + t); } catch (e) {} }
 function clack(t, vol) { try { const a = ctx(), len = .035, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'bandpass'; f.frequency.value = 1500 + Math.random() * 2200; f.Q.value = 2.5; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(out(a)); s.start(a.currentTime + t); } catch (e) {} }
-function rattle() { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .4 * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, .36 - i * .09)); }
+function rattle(m = 1) { if (!cfg.sound) return; for (let k = 0; k < 8; k++)clack(k * .05 + Math.random() * .03, .4 * m * (1 - k / 10));[.6, .72, .8].forEach((t, i) => clack(t, (.36 - i * .09) * m)); }
 // Звук разблокируется первым касанием — тогда ЕЦЦЫ соперника или бота тоже слышно
 // Первое касание «разблокирует» звук и подгружает мемы — после этого слышно и чужие реакции
 // iOS считает «жестом» только touchend/click/keydown, поэтому будим звук на всех касаниях.
@@ -344,7 +343,7 @@ document.addEventListener('click', e => {
   const now = Date.now(); logoTaps = now - (logoTaps.at || 0) < 5000 ? logoTaps.concat(now) : [now]; logoTaps.at = now; sfx.tick();
   if (logoTaps.length < 10) { l.classList.remove('poke'); void l.offsetWidth; l.classList.add('poke'); return; }
   logoTaps = []; l.classList.add('boom');
-  playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); secret('egg');
+  playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); setTimeout(() => secret('egg', true), 3000);
   setTimeout(() => l.classList.remove('boom'), 2600);
 });
 // Новогодняя пасхалка: тап по шапке на логотипе или по отсчёту — над экраном пролетает Санта на санях, «Хо-хо-хо!» и бубенцы
@@ -402,6 +401,7 @@ function hero() {
     const v = cws.map(() => 1 + Math.floor(Math.random() * 6));
     const ny = document.body.classList.contains('ny') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     cws.forEach((c, i) => setTimeout(() => { setCube(c, v[i], true); if (ny) { const b = c.closest('.bob'); b.classList.remove('drop'); void b.offsetWidth; b.classList.add('drop'); } }, user ? i * 40 : i * 160)); if (user) { rattle(); vib([15, 30, 15]); }
+    else if (ac && ac.state === 'running' && !document.hidden && $('#setup').style.display !== 'none' && !document.querySelector('.ov.show')) rattle(.3); // сами прыгают — тихий стук (только после первого касания)
     // пасхалка: ЕЦЦЫ на главном экране
     if (user && v.every(x => x === v[0])) setTimeout(() => { document.body.classList.remove('quake'); void document.body.offsetWidth; document.body.classList.add('quake'); setTimeout(() => document.body.classList.remove('quake'), 900); secret('idle'); }, 700);
     return true;
@@ -413,7 +413,7 @@ function hero() {
     const now = Date.now(); taps = now - lastTap < 5000 ? taps + 1 : 1; lastTap = now;
     if (taps < 10) return false;
     taps = 0; busyT = Date.now() + 2800; st.classList.add('hfly'); setTimeout(() => st.classList.remove('hfly'), 2600);
-    playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); setTimeout(() => secret('egg'), 2700); return true;
+    playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); setTimeout(() => secret('egg', true), 3000); return true;
   };
   st.onclick = () => { if (egg()) return; if (!roll(true)) return; clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); };
   clearInterval(heroTimer); heroTimer = setInterval(() => roll(false), 4200); setTimeout(() => roll(false), 700);
@@ -1484,6 +1484,7 @@ function flyEmoji(e, mine, by) {
 // Анимированные реакции — на весь экран у всех игроков
 const animOpen = (a, u = unl()) => !a[3] || (u[a[3][0]] | 0) >= a[3][1];
 const ANIM_TINT = { salute: '#7b8cff', newyear: '#7bd8ff', sad: '#6f8fd6', snow: '#9fd8ff', fire: '#ff6a2a', lol: '#ffc933', love: '#ff4f9a', boom: '#ff7a2a', cash: '#3ddc97', king: '#ffd34d', yatzy: '#ff6b4a', party: '#c46bff', clown: '#ff4747', skull: '#9aa3b5', cup: '#ffd34d' };
+const FIRE_T = [.03, .75, 1.33, 1.68, 2.78]; // моменты взрывов в звуке салюта, с
 function playAnim(i, by) {
   const a = ANIM[i]; if (!a) return;
   const fx = a[4], R = (x, y) => x + Math.random() * (y - x);
@@ -1491,7 +1492,7 @@ function playAnim(i, by) {
   box.style.setProperty('--tint', ANIM_TINT[a[0]] || '#ff6b4a');
   let h = '';
   if (fx.beat) h += `<span class="beat">${fx.beat}</span>`; // большое сердце бьётся в центре
-  if (fx.shake && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const sc = $('#game').style.display === 'block' ? $('#game') : $('#setup'); sc.classList.remove('rshake'); void sc.offsetWidth; sc.classList.add('rshake'); setTimeout(() => sc.classList.remove('rshake'), 450); } // трясём экран под анимацией, а не саму анимацию
+  const doShake = () => { if (fx.shake && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const sc = $('#game').style.display === 'block' ? $('#game') : $('#setup'); sc.classList.remove('rshake'); void sc.offsetWidth; sc.classList.add('rshake'); setTimeout(() => sc.classList.remove('rshake'), 450); } }; // трясём экран под анимацией, а не саму анимацию
   const pick = () => fx.p[Math.floor(Math.random() * fx.p.length)];
   if (fx.t === 'rain' || fx.t === 'rise') for (let k = 0; k < fx.n; k++)
     h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(0, 1.2).toFixed(2)}s;--s:${R(1.6, 2.6).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(26, 54).toFixed(0)}px">${pick()}</i>`;
@@ -1500,24 +1501,30 @@ function playAnim(i, by) {
     h += `<i style="--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist).toFixed(0)}px;--d:${R(0, .25).toFixed(2)}s;--r:${R(-360, 360).toFixed(0)}deg;font-size:${R(30, 58).toFixed(0)}px">${pick()}</i>`;
   }
   if (fx.t === 'fire') {
-    const C = ['#ff3b47', '#ffd34d', '#39d0ff', '#7cff6b', '#ff7ae0', '#ffffff'];
-    for (let b = 0; b < 4; b++) {
-      const cx = R(20, 80), cy = R(18, 55), col = C[b % C.length], d = .2 + b * .42;
+    const C = ['#ff2d55', '#ffb000', '#1e9bff', '#22c55e', '#d946ef', '#ff6b00'];
+    FIRE_T.forEach((d, b) => {
+      const cx = R(20, 80), cy = R(18, 55), col = C[b % C.length], sm = b === 3 ? .6 : 1;
       h += `<b class="flash" style="left:${cx}%;top:${cy}%;--d:${d}s;--c:${col}"></b>`;
-      for (let k = 0; k < 24; k++) { const ang = k / 24 * Math.PI * 2, dist = R(80, 150);
+      for (let k = 0; k < 24; k++) { const ang = k / 24 * Math.PI * 2, dist = R(80, 150) * sm;
         h += `<b style="left:${cx}%;top:${cy}%;--x:${(Math.cos(ang) * dist).toFixed(0)}px;--y:${(Math.sin(ang) * dist).toFixed(0)}px;--d:${d}s;--c:${k % 3 ? col : C[(b + 2) % C.length]}"></b>`; }
-    }
+    });
   }
   if (fx.extra) for (let k = 0; k < fx.n; k++) h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(.2, 1.6).toFixed(2)}s;--s:${R(2, 3).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(22, 44).toFixed(0)}px">${fx.extra[Math.floor(Math.random() * fx.extra.length)]}</i>`;
   // салют: на Android телефон вздрагивает на каждом взрыве (на iPhone система не даёт вибрацию без касания)
-  if (fx.t === 'fire') [0, 1, 2, 3].forEach(b => setTimeout(() => vib(b === 3 ? 60 : 35), (.2 + b * .42) * 1000 + 60));
   if (fx.t === 'drop') h += `<i class="big">${fx.p[0]}</i>`;
   if (fx.x) h += `<em>${fx.x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by);
   if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`;
-  box.innerHTML = h; document.body.appendChild(box);
-  if (!by || cfg.sndReact) playFile('a-' + a[0], .85); vib(30);
-  setTimeout(() => box.remove(), 3600);
+  box.innerHTML = h;
+  // картинка стартует вместе со звуком: ждём, пока файл загружен (не дольше 0,45 с), и учитываем задержку вывода звука
+  const f = 'a-' + a[0], snd = cfg.sound && (!by || cfg.sndReact);
+  const go = () => { if (go.d) return; go.d = 1;
+    if (snd) playFile(f, .85);
+    const lat = snd && ac ? Math.min(.15, (ac.outputLatency || 0) + (ac.baseLatency || 0)) * 1000 : 0;
+    setTimeout(() => { document.body.appendChild(box); doShake(); setTimeout(() => box.remove(), 3600); }, lat);
+    if (fx.t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000 + lat)); // салют: вибро на каждом взрыве (Android)
+    else vib(30); };
+  if (snd) { loadFile(f).then(go, go); setTimeout(go, 450); } else go();
 }
 let reactT = 0;
 function sendReact(i, k = 'e') {
@@ -1584,26 +1591,27 @@ function renderSetup() {
 }
 function renderTour() { document.querySelectorAll('.tsw').forEach(b => { b.classList.toggle('on', !!tourN); b.querySelector('em').textContent = tourN ? `${tourN} ${tourN === 3 ? 'партии' : 'партий'} · таблица очков` : 'выкл'; }); }
 function renderSeats() { $('#seatSeg').innerHTML = [2, 3, 4].map(n => `<button type="button" data-seats="${n}" class="${netSeats === n ? 'on' : ''}">${n}</button>`).join(''); }
+const sndMode = () => cfg.sound ? 2 : cfg.vibro ? 1 : 0; // 0 — без звука, 1 — вибро, 2 — звук (и вибро)
 function renderSettings() {
   document.querySelectorAll('[data-tg]').forEach(b => b.querySelector('.sw').classList.toggle('on', cfg[b.dataset.tg]));
   renderPush(); $('#volRange').value = cfg.vol; $('#volVal').textContent = cfg.vol + '%';
   document.querySelectorAll('[data-tgi]').forEach(b => { const w = b.querySelector('.sw'); if (w) w.classList.toggle('on', !cfg[b.dataset.tgi]); });
-  $('#muteB').textContent = cfg.sound ? '🔊' : '🔇'; $('#muteB').classList.toggle('off', !cfg.sound); $('#muteB').closest('.volrow').classList.toggle('mute', !cfg.sound);
+  const sm = sndMode(); document.querySelectorAll('[data-smode]').forEach(b => b.classList.toggle('on', +b.dataset.smode === sm)); $('.volrow').classList.toggle('mute', !cfg.sound);
   renderColl();
   const me = ME(), acc = LS.get('acct', null);
   $('#setAv').innerHTML = avHtml(me.av, me.name, 'bav'); $('#setName').textContent = me.name;
   $('#setAcc').textContent = acc ? '☁️ ' + acc.email : 'Войди, чтобы играть с одного аккаунта на всех устройствах';
   $('#setAcc').classList.toggle('on', !!acc);
   $('#menuBtn').style.display = $('#game').style.display === 'block' ? 'block' : 'none';
-  $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
-  $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
 }
 /* ---------- коллекция: кубики, темы, анимации ---------- */
 let collTab = 'dice';
 let collSel = null; // [вид, id] закрытого предмета — показываем, как открыть
 /* ---------- секретные мем-ачивки ---------- */
 const secQ = [];
-function secret(id) {
+const secQuiet = new Set();
+function secret(id, quiet) {
+  if (quiet) secQuiet.add(id);
   const x = SECRET.find(a => a[0] === id); if (!x || (unl()['m_' + id] | 0) || secQ.includes(id)) return;
   gain('m_' + id, { set: 1 }); secQ.push(id); if (secQ.length === 1) secShow();
 }
@@ -1611,7 +1619,7 @@ function secShow() {
   const id = secQ[0]; if (!id) return;
   const x = SECRET.find(a => a[0] === id), t = TITLES.find(a => a[0] === 'm_' + id), el = $('#achPop');
   el.innerHTML = `<i>${x[1]}</i><span><small>🤫 Секретная ачивка!</small><b>${esc(x[2])}</b><em>${esc(x[3])}</em>${t ? `<s>🎁 Титул «${esc(t[1])}»</s>` : ''}</span>`;
-  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); playFile(x[4], .8); vib([40, 30, 80]);
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); if (!secQuiet.delete(id)) playFile(x[4], .8); vib([40, 30, 80]);
   clearTimeout(secShow.t); secShow.t = setTimeout(() => { el.classList.remove('show'); secQ.shift(); setTimeout(secShow, 400); }, 3400);
 }
 
@@ -1993,6 +2001,8 @@ function pickProf(kind, id) {
 const myStyle = () => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2])) || STYLES[0])[0];
 const myTitle = () => { const t = TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2])); return t && t[0] !== 'none' ? t[1] : ''; };
 function renderColl() {
+  $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
+  $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
   const u = unl(), sortOpen = (arr, op) => arr.filter(op).concat(arr.filter(x => !op(x)));
   const dOn = d => cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
   $('#dicePick').innerHTML = sortOpen(DICE, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
@@ -2017,7 +2027,7 @@ function renderColl() {
   const cnt = (nD + nS + nA + nP) + ' из ' + (DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length);
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt.replace(' из ', '/');
   const tb = (ic, n, a, b) => `<i>${ic}</i><span>${n}</span><em>${a}/${b}</em>`;
-  const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('✨', 'Анимации', nA, ANIM.length), style: tb('🖼', 'Стили', STYLES.filter(x => condOpen(x[2], u)).length, STYLES.length), title: tb('🏷', 'Титулы', TITLES.filter(x => condOpen(x[2], u)).length, TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
+  const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('😊', 'Реакции', nA, ANIM.length), style: tb('🖼', 'Стили', STYLES.filter(x => condOpen(x[2], u)).length, STYLES.length), title: tb('🏷', 'Титулы', TITLES.filter(x => condOpen(x[2], u)).length, TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
   if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   const ab = document.querySelector(`[data-ctab="${collTab}"]`); if (ab && ab.scrollIntoView) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -2043,7 +2053,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -2120,6 +2130,7 @@ document.addEventListener('click', e => {
   else if (d.game) openGame(d.game);
   else if (d.act === 'gAll') { gAll = !gAll; renderGames(profMode); }
   else if (d.act === 'closeGame') $('#gameOv').classList.remove('show');
+  else if (d.smode) { const m = +d.smode; cfg.sound = m === 2; cfg.vibro = m >= 1; LS.set('cfg', cfg); applySession(); setHapOn(cfg.vibro); renderSettings(); if (m === 2) ui('toggle', true); else if (m === 1) vib([30, 40, 30]); }
   else if (d.act === 'mute') { cfg.sound = !cfg.sound; LS.set('cfg', cfg); renderSettings(); if (cfg.sound) ui('toggle', true); }
   else if (d.act === 'nyTg') { cfg.ny = !cfg.ny; LS.set('cfg', cfg); applyNY(); ui('toggle', cfg.ny); toast(cfg.ny ? '🎄 Праздник включён' : 'Оформление выключено — нажми плашку, чтобы вернуть'); }
   else if (d.act === 'bug') { $('#setOv').classList.remove('show'); openBug(); }
@@ -2187,7 +2198,7 @@ setHapOn(cfg.vibro); installTapHaptics({ sel: 'button,[data-act],[data-tg],[data
 // Навигация: тактильная отдача на кнопках (у кубиков, реакций и бланка — свои звуки)
 document.addEventListener('click', e => {
   const b = e.target.closest('button,.opt,summary,[data-act]'); if (!b || b.disabled) return;
-  if (b.closest('#dice,.rgrid,.quick,#reactBar,td') || b.matches('[data-snd],[data-meme],[data-anim],[data-emo],[data-tg],[data-tgi],[data-pick]')) return; // у переключателей свой щелчок
+  if (b.closest('#dice,.rgrid,.quick,#reactBar,td') || b.matches('[data-snd],[data-meme],[data-anim],[data-emo],[data-tg],[data-tgi],[data-pick],[data-smode]')) return; // у переключателей свой щелчок
   sfx.tick();
 }, true);
 // Кубики: отмечаем сразу при касании (не ждём «клика») и по всей полосе — попадает в ближайший кубик
