@@ -3,7 +3,7 @@ import { botMove, LEVELS } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
-import { fxPlay, fxHas } from './fx.js';
+import { fxPlay, fxHas, fxTier, cineSfx } from './fx.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -204,7 +204,7 @@ const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая'
   ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')]];
 RAR.frame = { thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
 // Питомцы — только легендарные. Вылупляются из яйца 🥚 (выпадает из золотого сундука) за 15 засчитанных партий
-const PETS = [['1f431', '🐱', 'Котик'], ['1f415', '🐕', 'Пёсик'], ['1f98a', '🦊', 'Лис'], ['1f43c', '🐼', 'Панда'], ['1f427', '🐧', 'Пингвин'], ['1f989', '🦉', 'Сова'], ['1f984', '🦄', 'Единорог'], ['1f409', '🐉', 'Дракон']];
+const PETS = [['1f431', '🐱', 'Котик'], ['1f415', '🐕', 'Пёсик'], ['1f98a', '🦊', 'Лис'], ['1f43c', '🐼', 'Панда'], ['1f427', '🐧', 'Пингвин'], ['1f989', '🦉', 'Сова'], ['1f984', '🦄', 'Единорог'], ['1f409', '🐉', 'Дракон'], ['1f422', '🐢', 'Черепаха'], ['1f985', '🦅', 'Орёл']];
 const EGG_GAMES = 15, EGG_CHANCE = .12;
 const petOwn = (code, u = unl()) => (u['pet_' + code] | 0) > 0;
 const eggs = (u = unl()) => Math.max(0, (u.egg | 0) - (u.hat | 0));
@@ -687,7 +687,7 @@ function syncDice() { if (!diceBuilt) return; dcs().forEach((c, i) => setCube(c,
 function toggleHold(i) {
   // пока кубики докатываются, отметить уже можно — значения известны с момента броска
   if (!S || i < 0 || i > 4 || !myTurn() || S.rolls === 0 || S.rolls >= 3) return;
-  S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.hold(!!S.held[i]); renderDice(); save();
+  S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.hold(!!S.held[i]); renderDice(); save(); if (S.held[i]) petWalk(i);
 }
 function pick(k) {
   if (!myTurn() || S.rolls === 0 || animating || S.sc[S.cur][k] != null) return;
@@ -698,7 +698,7 @@ function commitPick(k) {
   const pts = CATS.find(c => c.id === k).f(S.dice, cnt(S.dice));
   if (S.mode === 'local') hist.push(JSON.stringify(S));
   const hadBonus = bonus(S.sc[S.cur]), who = S.cur;
-  S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero();
+  S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero(); petHome(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
   if (k === 'ch' && pts <= 10 && meAt(who)) setTimeout(() => secret('cheap'), 500);
   if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
   S.rolls = 0; S.held = [0, 0, 0, 0, 0]; S.xr = 0;
@@ -751,6 +751,14 @@ const sid = p => S.mode === 'net' ? (p.id === NET.uid ? ME().id : 'u_' + p.id) :
 /* ---------- мой профиль: имя, аватарка, один id для всех режимов ---------- */
 /* ---------- анимированные эмодзи: lottie грузится только когда нужен ---------- */
 let lottieP = null; const aeTxt = {};
+const AE_SEG = { '1f409': [44, 78] }; // дракон пролетает сквозь рамку — играем только середину, туда-обратно
+const AE_LIVE = new Set();
+// всё с data-ae оживает само при появлении в DOM; удалённое — выключаем, чтобы не крутилось впустую
+new MutationObserver(() => { cancelAnimationFrame(aeObs.r); aeObs.r = requestAnimationFrame(aeObs); }).observe(document.documentElement, { childList: true, subtree: true });
+function aeObs() {
+  AE_LIVE.forEach(el => { if (!el.isConnected) { try { el._ae && el._ae.destroy(); } catch (e) {} el._ae = null; AE_LIVE.delete(el); } });
+  document.querySelectorAll('[data-ae]:not([data-ae-on])').forEach(el => { if (!el.closest('.anim') && !el.closest('.avgrid,.hpick') && el.getClientRects().length) aeMount(el, el.dataset.ae); });
+}
 const loadLottie = () => lottieP || (lottieP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lottie.min.js'; sc.onload = () => ok(window.lottie); sc.onerror = () => { lottieP = null; no(); }; document.head.appendChild(sc); }));
 const aeGet = c => aeTxt[c] || (aeTxt[c] = fetch('ae/' + c + '.json').then(r => { if (!r.ok) throw 0; return r.text(); }).catch(e => { delete aeTxt[c]; throw e; }));
 function aeMount(el, code, loop = true) {
@@ -760,7 +768,10 @@ function aeMount(el, code, loop = true) {
   Promise.all([loadLottie(), aeGet(code)]).then(([L, t]) => {
     if (el.dataset.aeOn !== code || !el.isConnected) return;
     el.textContent = ''; el.classList.add('aeon');
-    el._ae = L.loadAnimation({ container: el, renderer: 'svg', loop, autoplay: !still, animationData: JSON.parse(t), rendererSettings: { progressiveLoad: true } });
+    const seg = AE_SEG[code];
+    el._ae = L.loadAnimation({ container: el, renderer: 'svg', loop: seg ? false : loop, autoplay: !still && !seg, animationData: JSON.parse(t), rendererSettings: { progressiveLoad: true } });
+    AE_LIVE.add(el);
+    if (seg) { let dir = 1; el._ae.playSegments(seg, true); if (still) el._ae.pause(); el._ae.addEventListener('complete', () => { dir = -dir; el._ae.setDirection(dir); el._ae.play(); }); }
   }).catch(() => {});
 }
 const aeHydrate = root => root && root.querySelectorAll('[data-ae]').forEach(el => aeMount(el, el.dataset.ae));
@@ -783,7 +794,7 @@ function setMe(patch) {
 }
 const avOf = id => id === ME().id ? ME().av : null;
 const avHtml = (src, name, cls = 'av') => src && src.startsWith(EAV) ? `<span class="${cls} emav">${esc(src.slice(EAV.length))}</span>`
-  : src && src.startsWith(AAV) ? (a => `<span class="${cls} emav live"${cls === 'bav' && a ? ` data-ae="${a[0]}"` : ''}>${a ? a[1] : '🙂'}</span>`)(AVA.find(x => x[0] === src.slice(AAV.length)))
+  : src && src.startsWith(AAV) ? (a => `<span class="${cls} emav live"${a ? ` data-ae="${a[0]}"` : ''}>${a ? a[1] : '🙂'}</span>`)(AVA.find(x => x[0] === src.slice(AAV.length)))
   : src ? `<img class="${cls}" src="${src}" alt="">` : `<span class="${cls} noav">${esc((name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
 const pname = (st, id, d) => (st.p[id] && st.p[id].name) || d || '?';
 const newPid = () => 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -843,7 +854,7 @@ function openGame(id) {
   $('#gameOv').classList.add('show');
 }
 function finish() {
-  if (finish.done === S.gid) return; finish.done = S.gid; finish.chest = null; finish.spin = 0; finish.chWhy = '';
+  if (finish.done === S.gid) return; finish.done = S.gid; setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0 && t[me] === mx) petMood('dance'); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown(), ts = tourStand();
   const champ = ts && ts.fin && !(ts.rows[1] && ts.rows[1].pts === ts.rows[0].pts && ts.rows[1].sum === ts.rows[0].sum) ? ts.rows[0].i : -1;
@@ -1150,7 +1161,7 @@ function renderProfile() {
   document.querySelector('#profOv .phero').dataset.ps = myStyle();
   const tt = myTitle(); $('#profTtl').textContent = tt || '＋ Выбрать титул'; $('#profTtl').classList.toggle('empty', !tt);
 
-  $('#profName').value = me.name;
+  $('#profName').value = me.name; $('#profNameT').textContent = crown(me.name) + (me.name || 'Игрок');
   $('#profAcc').textContent = acc ? '☁️ ' + acc.email : '📱 Только на этом устройстве';
   $('#profCta').hidden = !!acc;
   const pct = t.g ? Math.round(t.w / t.g * 100) : 0;
@@ -1186,11 +1197,11 @@ let avTab = 'emoji';
 function setAva(code) { const a = AVA.find(x => x[0] === code); if (!a || !avaOpen(a)) return; setMe({ av: AAV + code }); afterAv(); }
 function setFrame(id) { const f = FRAMES.find(x => x[0] === id); if (!f || !frameOpen(f)) return; cfg.frame = id; LS.set('cfg', cfg); pubSoon(); afterAv(); }
 function setPet(code) { if (code && !petOwn(code)) return; cfg.pet = code || ''; LS.set('cfg', cfg); pubSoon(); afterAv(); renderPetGame(); }
-function afterAv() { renderProfile(); renderMeBtn(); pushAv(); if ($('#avOv').classList.contains('show')) renderAvOv(); if ($('#collOv').classList.contains('show')) renderColl(); ui('select'); }
+function afterAv() { if ($('#edOv').classList.contains('show')) renderEdit(); renderProfile(); renderMeBtn(); pushAv(); if ($('#avOv').classList.contains('show')) renderAvOv(); if ($('#collOv').classList.contains('show')) renderColl(); ui('select'); }
 function avGrid(tab) {
   const u = unl(), me = ME(), lk = (op, r) => `${r ? ` rr-${r}` : ''}${op ? '' : ' lock'}`;
   if (tab === 'emoji') return `<div class="avgrid emo">${EMAV.map(e => `<button type="button" data-avs="${e}" class="${me.av === EAV + e ? 'on' : ''}"><i>${e}</i></button>`).join('')}</div>`;
-  if (tab === 'live') return `<div class="avgrid">${AVA.map(a => { const op = avaOpen(a, u); return `<button type="button" data-ava="${a[0]}" class="${me.av === AAV + a[0] ? 'on' : ''}${lk(op, a[3] ? rarOf('ava', a[0]) : '')}"><i>${a[1]}</i>${esc(a[2])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div><p class="avnote">✨ Живые аватарки двигаются в профиле. Закрытые выпадают из сундуков.</p>`;
+  if (tab === 'live') return `<div class="avgrid">${AVA.map(a => { const op = avaOpen(a, u); return `<button type="button" data-ava="${a[0]}" class="${me.av === AAV + a[0] ? 'on' : ''}${lk(op, a[3] ? rarOf('ava', a[0]) : '')}"><i>${a[1]}</i>${esc(a[2])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div>`;
   if (tab === 'frame') return `<div class="avgrid">${FRAMES.map(f => { const op = frameOpen(f, u), on = (myFrame() || 'none') === f[0]; return `<button type="button" data-pfr="${f[0]}" class="${on ? 'on' : ''}${lk(op, f[2] ? rarOf('frame', f[0]) : '')}"><i>${f[0] === 'none' ? '⭕' : `<span class="avfr" data-fr="${f[0]}"><span class="av noav">${esc((me.name || '?').charAt(0).toUpperCase())}</span></span>`}</i>${esc(f[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div><p class="avnote">Обводку видят друзья в твоём профиле. Закрытые — из сундуков и за достижения.</p>`;
   if (tab === 'pet') { const ne = eggs(u), ep = LS.get('eggP', 0);
     return (ne ? `<div class="egg"><i>🥚</i><span><b>Яйцо${ne > 1 ? ' ×' + ne : ''} греется</b><small>Ещё ${EGG_GAMES - ep} ${plural(EGG_GAMES - ep, 'засчитанная партия', 'засчитанные партии', 'засчитанных партий')} — и вылупится питомец</small><em style="--w:${ep / EGG_GAMES * 100}%"></em></span></div>` : '')
@@ -1199,11 +1210,35 @@ function avGrid(tab) {
   return `<div class="avact"><button type="button" class="btn" data-act="avPick">📷 Загрузить фото</button>${me.av && !me.av.startsWith(EAV) && !me.av.startsWith(AAV) ? '<button type="button" class="btn ghost" data-act="avRm">Убрать фото</button>' : ''}${me.av ? '<button type="button" class="btn ghost" data-act="avRm">Без аватарки — буква имени</button>' : ''}</div><p class="avnote">Фото сжимается до маленького квадрата — его видят соперники и друзья.</p>`;
 }
 function renderAvOv() {
-  const me = ME(), T = [['emoji', '😀 Эмодзи'], ['live', '✨ Живые'], ['frame', '⭕ Обводка'], ['pet', '🐾 Питомец'], ['photo', '📷 Фото']];
+  const me = ME(), T = [['emoji', '😀 Эмодзи'], ['photo', '📷 Фото']]; if (avTab !== 'photo') avTab = 'emoji';
   $('#avTabs').innerHTML = T.map(([k, n]) => `<button type="button" data-avt="${k}" class="${avTab === k ? 'on' : ''}">${n}</button>`).join('');
   $('#avPrevA').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#avPrevA'));
-  const pe = myPet(), el = $('#avPrevP'); el.hidden = !pe; el.dataset.aeOn = ''; if (pe) { el.textContent = PETS.find(x => x[0] === pe)[1]; aeMount(el, pe); }
-  $('#avBody').innerHTML = avGrid(avTab);
+  $('#avBody').innerHTML = avTab === 'emoji' ? `<div class="avsec">✨ Анимированные</div>${avGrid('live')}<div class="avsec">😀 Обычные</div>${avGrid('emoji')}` : avGrid('photo');
+}
+const SEX = [['m', '👨 Мужской'], ['f', '👩 Женский'], ['', 'Не скажу']];
+const sexSeg = cur => SEX.map(([k, n]) => `<button type="button" data-sex="${k}" class="${(cur || '') === k ? 'on' : ''}">${n}</button>`).join('');
+function renderEdit() {
+  const me = ME(), u = unl();
+  $('#edAv').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#edAv'));
+  $('#edSex').innerHTML = sexSeg(me.sex); $('#edBd').value = me.bd || '';
+  const row = (lbl, cls, items) => items.length ? `<div class="lbl">${lbl}</div><div class="hpick${cls}">${items.join('')}</div>` : '';
+  const b = (attr, id, on, inner, name) => `<button type="button" ${attr}="${id}" class="${on ? 'on' : ''}">${inner}${esc(name)}</button>`;
+  const more = `<button type="button" class="more" data-act="coll"><i>🎁</i>Все в коллекции</button>`;
+  $('#edCos').innerHTML =
+    row('⭕ Обводка', '', FRAMES.filter(f => frameOpen(f, u)).map(f => b('data-pfr', f[0], (myFrame() || 'none') === f[0], f[0] === 'none' ? '<i>⭕</i>' : itemPrev('frame', f[0]), f[1])).concat(more)) +
+    row('🐾 Питомец', '', [b('data-pet', '', !myPet(), '<i>🚫</i>', 'Без питомца')].concat(PETS.filter(x => petOwn(x[0], u)).map(x => b('data-pet', x[0], myPet() === x[0], `<i>${x[1]}</i>`, x[2]))).concat(more)) +
+    row('🏷 Титул', ' ttl', TITLES.filter(t => condOpen(t[2], u)).map(t => b('data-ttl', t[0], (cfg.ttl || 'none') === t[0], '', t[1]))) +
+    row('🖼 Фон профиля', '', STYLES.filter(x => condOpen(x[2], u)).map(x => b('data-pst', x[0], myStyle() === x[0], itemPrev('style', x[0]), x[1]))) +
+    row('🎲 Кубики', '', DICE.filter(x => condOpen(x[2], u)).map(x => b('data-dice', x[0], cfg.dice === x[0], itemPrev('dice', x[0]), x[1]))) +
+    row('🎨 Тема', '', SKINS.filter(x => skinOpen(x)).map(x => b('data-skin', x[0], cfg.skin === x[0], itemPrev('skin', x[0]), x[1])));
+}
+function openEdit() { renderEdit(); $('#edOv').classList.add('show'); }
+// день рождения: раз в год серебряный сундук
+function bdayCheck() {
+  const me = ME(); if (!me.bd) return; const d = new Date(), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  if (me.bd.slice(5) !== md || LS.get('bdGift', 0) === d.getFullYear()) return;
+  LS.set('bdGift', d.getFullYear()); gain('cs', { add: 1 }); renderChestBadge();
+  setTimeout(() => { toast('🎂 С днём рождения! Держи серебряный сундук 🎁'); const i = ANIM.findIndex(a => a[0] === 'party'); if (i >= 0 && !inGame()) playAnim(i); }, 1500);
 }
 function openAvOv(tab) { if (tab) avTab = tab; saveProfName(); renderAvOv(); $('#avOv').classList.add('show'); }
 // питомец в игре: сидит на краю стола, подпрыгивает на бросок, радуется ЕЦЦЫ, засыпает без дела
@@ -1214,7 +1249,27 @@ function renderPetGame() {
   if (el.dataset.ae !== pe) { el.dataset.ae = pe; el.dataset.aeOn = ''; el.textContent = PETS.find(x => x[0] === pe)[1]; }
   if (!el.hidden) aeMount(el, pe); petWake();
 }
-function petMood(m) { const el = $('#gPet'); if (!el || el.hidden) return; el.classList.remove('hop', 'joy', 'zz'); void el.offsetWidth; el.classList.add(m); clearTimeout(petMood.t); if (m !== 'zz') petMood.t = setTimeout(() => el.classList.remove(m), 1500); petWake(); }
+function petHearts(el, n = 3, ch = ['💖', '💕', '✨']) {
+  const r = el.getBoundingClientRect(); for (let i = 0; i < n; i++) setTimeout(() => { const h = document.createElement('i'); h.className = 'pheart'; h.textContent = ch[i % ch.length];
+    h.style.left = r.left + r.width / 2 + 'px'; h.style.top = r.top + 4 + 'px'; h.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px'); document.body.appendChild(h); setTimeout(() => h.remove(), 1200); }, i * 110);
+}
+// тап по питомцу: гладим. 5 тапов подряд — трюк
+function petPat(el) {
+  if (!el) return; el.classList.remove('pat', 'zz', 'trick'); void el.offsetWidth;
+  const n = petPat.n = (Date.now() - (petPat.t || 0) < 900 ? (petPat.n || 0) + 1 : 1); petPat.t = Date.now();
+  if (n >= 5) { petPat.n = 0; el.classList.add('trick'); petHearts(el, 6, ['⭐', '✨', '💫']); ui('reward'); vib([20, 40, 20]); }
+  else { el.classList.add('pat'); petHearts(el, 2 + (n > 2)); const pe = myPet(); if (pe === '1f431' && n === 1) playFile('meow', .5); else ui('select'); vib(12); }
+  if (el.id === 'gPet') petWake();
+}
+// идёт по бортику к кубику, который отложили
+function petWalk(i) {
+  const el = $('#gPet'); if (!el || el.hidden) return; const c = dcs()[i], tr = el.offsetParent; if (!c || !tr) return;
+  const cr = c.getBoundingClientRect(), trr = tr.getBoundingClientRect(), home = trr.right - 14 - el.offsetWidth / 2, x = cr.left + cr.width / 2 - home;
+  el.style.setProperty('--px', Math.round(x) + 'px'); el.classList.add('walk'); el.classList.toggle('lt', x < 0); petWake();
+  clearTimeout(petWalk.t); petWalk.t = setTimeout(petHome, 4000);
+}
+function petHome() { const el = $('#gPet'); if (el) { el.style.setProperty('--px', '0px'); el.classList.remove('lt'); } }
+function petMood(m) { const el = $('#gPet'); if (!el || el.hidden) return; el.classList.remove('hop', 'joy', 'zz', 'sad', 'dance', 'pat'); void el.offsetWidth; el.classList.add(m); clearTimeout(petMood.t); if (m !== 'zz') petMood.t = setTimeout(() => el.classList.remove(m), m === 'dance' ? 3000 : 1600); petWake(); }
 function petWake() { clearTimeout(petIdle); const el = $('#gPet'); if (el) el.classList.remove('zz'); petIdle = setTimeout(() => { const g = $('#gPet'); if (g && !g.hidden) g.classList.add('zz'); }, 25000); }
 function saveProfName() {
   const nm = $('#profName').value.trim().slice(0, 14); if (!nm) { $('#profName').value = ME().name; return; }
@@ -1675,6 +1730,13 @@ const HERO = { snow: '2744', fire: '1f525', lol: '1f602', love: '1f496', boom: '
 const DICEFX = { fire: ['scorch', .2], dragon: ['scorch', 1], snow: ['frost', .8], newyear: ['frost', .8], diamond: ['frost', .4], boom: ['kick', .55], love: ['pulse', .3],
   cash: ['gold', .6], king: ['gold', .5], cup: ['gold', .6], party: ['dance', .2], yatzy: ['dance', .7], lol: ['dance', .2], clown: ['wobble2', .4], skull: ['dead', .3],
   sad: ['wet', .3], ghost: ['ghost', .2], clap: ['hop2', 0], rocket: ['lift', .4], rainbow: ['hue', .2], salute: ['hop2', .5] };
+// момент «удара» легендарной сцены (по звуку) — к нему выезжает надпись
+const LEG_TIN = { diamond: 1.0, cup: 1.07, dragon: 2.15 };
+function bigShake(p) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const sc = inGame() ? $('#game') : $('#setup'); if (!sc) return;
+  sc.classList.remove('rshake', 'rshake2'); void sc.offsetWidth; sc.classList.add(p > 1.2 ? 'rshake2' : 'rshake'); clearTimeout(bigShake.t); bigShake.t = setTimeout(() => sc.classList.remove('rshake', 'rshake2'), 700);
+  vib(p > 1.2 ? [40, 30, 60] : 35);
+}
 const inGame = () => $('#game') && $('#game').style.display === 'block';
 function diceFx(cls, delay = 0) {
   if (!inGame() || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1720,7 +1782,11 @@ function playAnim(i, by) {
   // салют: на Android телефон вздрагивает на каждом взрыве (на iPhone система не даёт вибрацию без касания)
   if (fx.sig && !(cfx && (fx.sig === 'bolt' || fx.sig === 'arc'))) h += SIG[fx.sig]();
   if (fx.t === 'drop') h += `<i class="big"${hero ? ` data-ae="${hero}"` : ''}>${fx.p[0]}</i>`;
-  if (fx.t === 'scene') h += SCENE[fx.sc](R);
+  const tier = cfx ? fxTier(a[0]) : '', cine = tier === 'l' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (fx.t === 'scene' && !cine) h += SCENE[fx.sc](R);
+  if (cine) { box.classList.add('cine'); box.style.setProperty('--tin', (LEG_TIN[a[0]] || 1) + 's');
+    h += `<b class="slash s1"></b><b class="slash s2"></b><span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>`; }
+  else if (tier === 'e') h += '<span class="ltag etag">◆ ЭПИЧЕСКАЯ</span>';
   if (fx.x) h += `<em>${fx.x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by);
   if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`;
@@ -1731,9 +1797,10 @@ function playAnim(i, by) {
     if (snd) playFile(f, .85);
     const lat = snd && ac ? Math.min(.15, (ac.outputLatency || 0) + (ac.baseLatency || 0)) * 1000 : 0;
     setTimeout(() => { document.body.appendChild(box); doShake(); box.querySelectorAll('[data-ae]').forEach(el => aeMount(el, el.dataset.ae, false));
-      if (cfx) fxPlay(a[0], { floors: fxFloors, fireT: FIRE_T, onStrike: () => diceFx('zap') });
+      if (cfx) fxPlay(a[0], { floors: fxFloors, fireT: FIRE_T, onStrike: () => diceFx('zap'), onShake: bigShake });
+      if (cfx && snd && ac) cineSfx(ac, out(ac), a[0], 0);
       if (DICEFX[a[0]]) diceFx(...DICEFX[a[0]]);
-      setTimeout(() => box.remove(), fx.t === 'scene' ? 4200 : 3600); }, lat);
+      setTimeout(() => box.remove(), cine ? 5000 : fx.t === 'scene' ? 4200 : 3600); }, lat);
     if (fx.t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000 + lat)); // салют: вибро на каждом взрыве (Android)
     else vib(30); };
   if (snd) { loadFile(f).then(go, go); setTimeout(go, 450); } else go();
@@ -2484,7 +2551,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -2510,8 +2577,10 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeFr') $('#frOv').classList.remove('show');
   else if (d.act === 'closeProf') { saveProfName(); $('#profOv').classList.remove('show'); }
   else if (d.act === 'avPick') $('#avFile').click();
-  else if (d.act === 'avOpen') openAvOv();
-  else if (d.act === 'avPet') openAvOv('pet');
+  else if (d.act === 'avOpen') openAvOv('emoji');
+  else if (d.act === 'profEdit') openEdit();
+  else if (d.act === 'edDone') { saveProfName(); $('#edOv').classList.remove('show'); renderProfile(); }
+  else if (d.act === 'petTap') petPat(t);
   else if (d.act === 'avClose') $('#avOv').classList.remove('show');
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
@@ -2544,6 +2613,7 @@ document.addEventListener('click', e => {
   else if (d.ijoin) acceptInvite(d.ijoin);
   else if (d.ino) declineInvite(d.ino);
   else if (d.pst) pickProf('style', d.pst);
+  else if (d.sex !== undefined && t.matches('[data-sex]')) { setMe({ sex: d.sex }); ui('select'); if ($('#edOv').classList.contains('show')) renderEdit(); else $('#welSex').innerHTML = sexSeg(d.sex); }
   else if (d.fcol) { openFriendProf(d.fcol); setTimeout(() => { const c = $('#fpColl'); if (c && c.offsetParent) c.previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 380); }
   else if (d.avt) { avTab = d.avt; renderAvOv(); ui('tab'); }
   else if (d.avs) { setMe({ av: EAV + d.avs }); afterAv(); }
@@ -2634,6 +2704,11 @@ $('#frShare').addEventListener('click', shareFriendCode);
 setInterval(() => { if (FR.on) renderInvite(); }, 30000);
 $('#avFile').addEventListener('change', e => { loadAvatar(e.target.files[0]); e.target.value = ''; });
 $('#profName').addEventListener('change', saveProfName);
+$('#edBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' }); bdayCheck(); });
+$('#welBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' }); });
+$('#edOv').addEventListener('click', e => { if (e.target.closest('[data-pst],[data-ttl],[data-dice],[data-skin]')) setTimeout(() => { if ($('#edOv').classList.contains('show')) renderEdit(); }, 0); });
+$('#welSex').innerHTML = sexSeg(ME().sex); if (ME().bd) $('#welBd').value = ME().bd;
+setTimeout(bdayCheck, 2500);
 $('#profName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 $('#inviteBtn').addEventListener('click', () => join(invite));
 $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value = ''; history.replaceState(null, '', location.pathname); });

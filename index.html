@@ -112,8 +112,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .phero > *{position:relative;z-index:1}
 .phero .avpick{width:100px;height:100px}.phero .bav{width:100px;height:100px;border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .phero .avpick i{border-color:var(--felt2)}
-#profName{width:min(100%,280px);text-align:center;background:transparent;border:2px dashed transparent;border-radius:14px;color:#fff;font:900 22px Unbounded,sans-serif;padding:6px 10px;margin:4px 0 0}
-#profName:focus{outline:none;border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.15)}
+#profNameX{width:min(100%,280px);text-align:center;background:transparent;border:2px dashed transparent;border-radius:14px;color:#fff;font:900 22px Unbounded,sans-serif;padding:6px 10px;margin:4px 0 0}
+#profNameX:focus{outline:none;border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.15)}
 .pacc{font-size:12px;font-weight:800;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.16);backdrop-filter:blur(6px)}
 .phero .avbtns{justify-content:center}.phero .lnk{color:rgba(255,255,255,.85)}
 .pcta{display:grid;gap:8px;padding:16px;border-radius:20px;background:var(--panel);border:1px solid var(--line);margin:0 0 12px;text-align:center}
@@ -207,7 +207,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 @keyframes pfl{to{background-position:0 100%}}
 .phero[data-ps=gold]{background:linear-gradient(120deg,#7a5200,#f5c542 30%,#fff1b8 45%,#d4a537 60%,#7a5200);background-size:250% 100%;animation:pgl 5s ease-in-out infinite alternate}
 @keyframes pgl{from{background-position:0% 50%}to{background-position:100% 50%}}
-.phero[data-ps=gold] .fpn,.phero[data-ps=gold] #profName{text-shadow:0 2px 6px rgba(0,0,0,.4)}
+.phero[data-ps=gold] .fpn,.phero[data-ps=gold] #profNameX{text-shadow:0 2px 6px rgba(0,0,0,.4)}
 .phero[data-ps=royal]{background:radial-gradient(100% 80% at 50% 0%,rgba(212,165,55,.6),transparent 60%),linear-gradient(160deg,#1b1450,#3a1670 60%,#14204a);box-shadow:inset 0 0 0 3px #d4a537}
 .phero[data-ps=galaxy]{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 70% 20%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 85% 70%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 35% 80%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 55% 55%,#ffe27a 50%,transparent 51%),radial-gradient(80% 60% at 70% 30%,#7b3fe4,transparent 70%),radial-gradient(70% 60% at 20% 80%,#1f7ae0,transparent 70%),#0b0726}
 .phero[data-ps=neon]{background:#0b0c18;box-shadow:inset 0 0 0 2px #39ff14,inset 0 0 26px rgba(57,255,20,.45),inset 0 0 0 5px #0b0c18,inset 0 0 0 7px #ff2bd6}
@@ -323,7 +323,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 .tchip.on{border-color:var(--acc);color:var(--acc)}
 .phero[data-ps=cup]{background:radial-gradient(60% 50% at 50% 0%,rgba(255,240,170,.9),transparent 70%),conic-gradient(from 180deg at 50% 120%,#7a4b00,#e0a526,#fff0b0,#e0a526,#7a4b00);}
 .phero[data-ps=cup]::after{content:'🏆';inset:auto;background:none;right:10px;bottom:4px;font-size:40px;opacity:.35;pointer-events:none}
-.phero[data-ps=cup] .fpn,.phero[data-ps=cup] #profName{text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.phero[data-ps=cup] .fpn,.phero[data-ps=cup] #profNameX{text-shadow:0 2px 6px rgba(0,0,0,.45)}
 .popts .opt{white-space:nowrap}.popts .opt .go{display:inline-flex;align-items:center;gap:4px}.pq{font-style:normal;font-size:12px;color:var(--mute)}
 .title .logo{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
 .title .logo.poke{animation:lpoke .25s}
@@ -495,7 +495,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <div class="prow"><div id="players" style="display:contents"></div><button class="icon" data-act="settings" aria-label="Меню"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div class="tray">
       <div class="status"><span class="conn" id="conn" hidden></span><span id="status"></span></div>
-      <div class="dice" id="dice"></div><span class="gpet" id="gPet" hidden></span>
+      <div class="dice" id="dice"></div><span class="gpet" id="gPet" data-act="petTap" aria-label="Питомец" hidden></span>
       <div class="dots" id="dots"></div>
       <div class="peer" id="peerBox" hidden></div>
       <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="friends" style="margin-bottom:10px">👥 Позвать друга</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
@@ -622,19 +622,30 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn ghost" data-act="closeChat" style="margin-top:10px">Закрыть</button>
 </div></div>
 <div class="bubble" id="bubble"></div>
+<div class="ov" id="edOv"><div class="sheet">
+  <h2>Редактировать профиль</h2>
+  <div class="edav"><button type="button" class="avpick" data-act="avOpen" aria-label="Сменить аватарку"><span id="edAv"></span></button>
+    <div class="edavb"><button type="button" class="btn ghost" data-act="avOpen">😀 Эмодзи</button><button type="button" class="btn ghost" data-act="avPick">📷 Фото</button></div></div>
+  <label class="field"><span>Имя</span><input id="profName" maxlength="14" autocomplete="nickname" placeholder="Твоё имя"></label>
+  <div class="edrow"><div class="edcol"><span class="edl">Пол</span><div class="seg edsex" id="edSex"></div></div></div>
+  <label class="field"><span>Дата рождения</span><input type="date" id="edBd" min="1930-01-01"></label>
+  <p class="note ednote">🔒 Пол и дату видишь только ты. В день рождения — подарок 🎁</p>
+  <div id="edCos"></div>
+  <button class="btn" type="button" data-act="edDone" style="margin-top:14px">Готово</button>
+</div></div>
 <div class="ov" id="avOv"><div class="sheet">
-  <div class="avprev"><span id="avPrevA"></span><span class="ppet" id="avPrevP" hidden></span></div>
+  <div class="avprev"><span id="avPrevA"></span></div>
   <div class="seg avtabs" id="avTabs"></div>
   <div id="avBody"></div>
   <button class="btn" type="button" data-act="avClose" style="margin-top:14px">Готово</button>
 </div></div>
 <div class="ov" id="profOv"><div class="sheet">
   <div class="phero">
-    <div class="avrow"><button type="button" class="avpick" data-act="avOpen" aria-label="Аватарка, обводка и питомец"><span id="profAv"></span><i>✏️</i></button><span class="ppet" id="profPet" data-act="avPet" hidden></span></div>
-    <input id="profName" maxlength="14" autocomplete="nickname" placeholder="Твоё имя" aria-label="Имя">
+    <div class="avrow"><button type="button" class="avpick" data-act="profEdit" aria-label="Редактировать профиль"><span id="profAv"></span></button><span class="hpet" id="profPet" data-act="petTap" hidden></span></div>
+    <b class="pname" id="profNameT"></b>
     <button type="button" class="pttl" id="profTtl" data-act="titles"></button>
     <div class="pacc" id="profAcc"></div>
-    
+    <button type="button" class="pedit" data-act="profEdit">✏️ Редактировать профиль</button>
   </div>
   <input type="file" id="avFile" accept="image/*" hidden>
   <div class="seg pmode" id="profMode"></div>
@@ -764,6 +775,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <li><b>ЕЦЦЫ</b> — пять одинаковых: 50 очков. Побеждает тот, у кого больше в сумме.</li>
   </ul></details>
   <label class="field wname wacc"><span>Как тебя зовут?</span><input id="welName" maxlength="14" autocomplete="nickname" placeholder="Имя"></label>
+  <div class="welx wacc"><div class="seg edsex" id="welSex"></div><label class="field"><span>День рождения</span><input type="date" id="welBd" min="1930-01-01"></label></div>
   <button type="button" class="btn gbtn wacc" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Войти через Google</button>
   <button type="button" class="btn ghost wacc" data-act="welMail" style="margin-top:8px">Войти по почте</button>
   <button type="button" class="lnk wskip" data-act="welSkip">Играть без аккаунта</button>
@@ -771,8 +783,10 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="frOv"><div class="sheet">
   <h2>Друзья</h2>
-  <div class="fcode"><span>Твой код друга</span><b id="frCode">······</b><button type="button" class="btn ghost" id="frShare">Отправить другу</button></div>
-  <form class="row" id="frAdd" style="margin:12px 0 4px"><label class="field" style="flex:1;margin:0"><span>Добавить по коду</span><input id="frIn" maxlength="6" placeholder="ABCDEF" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em"></label><button class="btn" type="submit" style="width:auto;min-height:54px">Добавить</button></form>
+  <div class="fbar">
+    <button type="button" class="fmy" id="frShare" aria-label="Отправить свой код другу"><small>Мой код</small><b id="frCode">······</b><i>↗</i></button>
+    <form class="fadd" id="frAdd"><input id="frIn" maxlength="6" placeholder="Код друга" autocomplete="off" autocapitalize="characters" aria-label="Код друга"><button type="submit" aria-label="Добавить друга">＋</button></form>
+  </div>
   <button type="button" class="pushcta" id="frPush" data-act="pushTg" hidden><i>🔔</i><span><b>Включи уведомления</b><small>Узнаешь, когда друг зовёт в игру, даже если игра закрыта</small></span></button>
   <div class="lbl">Мои друзья <em id="frCnt"></em></div>
   <div class="flist" id="frList"></div>
@@ -780,7 +794,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn" data-act="closeFr" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="fpOv"><div class="sheet">
-  <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="ppet" id="fpPet" hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
+  <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="hpet" id="fpPet" data-act="petTap" hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
   <div class="fpbtns"><button class="btn" type="button" data-act="fpInv" id="fpInvB">🎲 Позвать в игру</button><button class="btn ghost" type="button" data-act="fpDm">💬 Написать</button></div>
   <div id="fpBody">
     <div class="seg pmode" id="fpMode" style="grid-template-columns:repeat(3,minmax(0,1fr))" hidden></div>
@@ -1615,6 +1629,100 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 @media (prefers-reduced-motion:reduce){#dice[class*=dfx-] .cw{animation:none!important}}
 
 .credits{margin:14px 4px 0;font-size:11px;line-height:1.4;color:var(--mute);text-align:center}.credits a{color:inherit}
+
+/* ===== уровни реакций: метки, кинематографичные легендарки ===== */
+.anim .ltag{position:absolute;left:50%;top:calc(max(16px,env(safe-area-inset-top)) + 44px);transform:translateX(-50%);white-space:nowrap;padding:5px 14px;border-radius:4px;font:900 11px/1 Unbounded,sans-serif;letter-spacing:.18em;color:#1a1000;
+  background:linear-gradient(100deg,#b8860b,#ffe27a 30%,#fff8d6 45%,#ffd34d 60%,#b8860b) 0 0/250% 100%;box-shadow:0 0 24px rgba(255,200,60,.55);opacity:0;animation:ltag 4.6s .25s ease-out forwards,lgshine 1.4s .6s ease-in-out 2;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
+.anim .ltag.etag{color:#fff;background:linear-gradient(100deg,#6d28d9,#c084fc 45%,#7c3aed);box-shadow:0 0 18px rgba(168,85,247,.6);animation:ltag 3.2s .1s ease-out forwards}
+@keyframes ltag{0%{opacity:0;transform:translateX(-50%) scaleX(.2)}8%{opacity:1;transform:translateX(-50%) scaleX(1.06)}12%{transform:translateX(-50%) scaleX(1)}88%{opacity:1}100%{opacity:0}}
+.anim.cine.cine em{top:66%;font-size:clamp(32px,11vw,62px);opacity:0;animation:lgSlam 3.2s var(--tin) cubic-bezier(.2,1.4,.4,1) forwards,lgshine 1.2s calc(var(--tin) + .3s) ease-in-out 2}
+@keyframes lgSlam{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6);filter:blur(8px) drop-shadow(-6px 0 0 rgba(255,0,80,.8)) drop-shadow(6px 0 0 rgba(0,220,255,.8))}
+  12%{opacity:1;transform:translate(-50%,-50%) scale(.94);filter:blur(0) drop-shadow(-3px 0 0 rgba(255,0,80,.6)) drop-shadow(3px 0 0 rgba(0,220,255,.6))}
+  20%{transform:translate(-50%,-50%) scale(1);filter:drop-shadow(0 6px 0 rgba(0,0,0,.5)) drop-shadow(0 0 26px rgba(255,200,60,.6))}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
+.anim .slash{position:absolute;left:-30%;width:160%;height:64px;top:calc(66% - 32px);transform:rotate(-8deg) translateX(-110%);opacity:.9;mix-blend-mode:screen;animation:slash .7s var(--tin) cubic-bezier(.6,0,.2,1) forwards}
+.anim .slash.s1{background:linear-gradient(90deg,transparent,rgba(255,211,77,.0) 10%,rgba(255,211,77,.85) 50%,rgba(255,255,255,.9) 52%,rgba(255,211,77,.0) 90%,transparent)}
+.anim .slash.s2{height:10px;top:calc(66% + 30px);background:#fff;animation-delay:calc(var(--tin) + .06s)}
+@keyframes slash{to{transform:rotate(-8deg) translateX(110%)}}
+.anim.cine small{top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
+.rshake2{animation:r-shake2 .6s cubic-bezier(.36,.07,.19,.97)}
+@keyframes r-shake2{10%,90%{translate:-2px 1px}20%,80%{translate:5px -3px}30%,50%,70%{translate:-8px 4px;rotate:-.4deg}40%,60%{translate:8px -4px;rotate:.4deg}100%{translate:0 0;rotate:0deg}}
+@media (prefers-reduced-motion:reduce){.rshake2{animation:none}}
+
+/* ===== профиль: чистая шапка, редактор ===== */
+#profOv .phero{position:relative}
+.pname{display:block;font:900 26px/1.15 Unbounded,sans-serif;color:#fff;text-align:center;margin-top:10px;text-shadow:0 2px 10px rgba(0,0,0,.25);word-break:break-word}
+.pedit{margin-top:12px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:800 13.5px/1 inherit;font-family:inherit;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pedit:active{transform:scale(.96)}
+.hpet{position:absolute;right:10px;bottom:8px;width:78px;height:78px;display:grid;place-items:center;font-size:52px;line-height:1;z-index:2;cursor:pointer;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4));-webkit-tap-highlight-color:transparent}
+.hpet[hidden]{display:none}
+.hpet svg,.gpet svg{overflow:visible}
+.hpet.aeon{animation:petbob 3.2s ease-in-out infinite}
+.hpet.pat,.gpet.pat{animation:ppat .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ppat{30%{scale:1.18 .86;translate:0 4px}60%{scale:.92 1.12;translate:0 -12px}}
+.pheart{position:fixed;z-index:60;pointer-events:none;font-size:22px;animation:pheart 1.1s ease-out forwards}
+@keyframes pheart{0%{opacity:0;transform:translate(-50%,0) scale(.4)}20%{opacity:1;transform:translate(-50%,-14px) scale(1.1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),-70px) scale(.8)}}
+.edav{display:flex;align-items:center;gap:16px;margin:6px 0 14px}
+.edav .avpick{width:84px;height:84px}.edav .bav{width:84px;height:84px}
+.edav .avfr .bav{width:84px;height:84px}
+.edavb{display:grid;gap:8px;flex:1}.edavb .btn{margin:0;padding:11px}
+.edl{display:block;font-size:12.5px;font-weight:800;color:var(--mute);margin:0 0 6px 2px}
+.edsex{margin-bottom:12px}
+.ednote{margin:-4px 2px 6px;font-size:12px}
+#edCos .lbl{margin-top:14px}
+.hpick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px}
+.hpick::-webkit-scrollbar{display:none}
+.hpick button{flex:none;width:76px;display:grid;justify-items:center;gap:4px;padding:8px 4px;border-radius:14px;background:var(--panel);border:2px solid var(--line);font:inherit;font-size:10.5px;font-weight:800;color:var(--mute);line-height:1.15;text-align:center}
+.hpick button.on{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 12%,var(--panel))}
+.hpick button>i,.hpick .ipv{font-style:normal;font-size:30px;width:44px;height:44px;display:grid;place-items:center}
+.hpick .avfr{--fs:34px}.hpick .avfr .av{width:34px;height:34px}
+.hpick.ttl button{width:auto;padding:9px 12px;font-size:12px}
+.hpick .more{color:var(--acc)}
+.welx{display:grid;gap:8px;margin-top:8px}.welx .seg{margin:0}
+.avsec{font-size:12.5px;font-weight:800;color:var(--mute);margin:4px 2px 8px}
+.avsec+.avgrid{margin-bottom:12px}
+
+/* ===== живые аватарки в списках и в игре ===== */
+.emav.live.aeon{font-size:0!important}
+.emav.live.aeon svg{width:86%!important;height:86%!important;overflow:visible}
+/* ===== питомец на бортике стола ===== */
+.tray{overflow:visible}
+.gpet.gpet{position:absolute;right:14px;top:-34px;bottom:auto;width:60px;height:60px;font-size:40px;z-index:4;pointer-events:auto;cursor:pointer;
+  translate:var(--px,0px) 0;transition:translate 1.1s cubic-bezier(.45,.05,.3,1);-webkit-tap-highlight-color:transparent}
+.gpet.lt{scale:-1 1}
+.gpet.walk:not(.pat){animation:pwalk .28s ease-in-out 4}
+@keyframes pwalk{50%{translate:var(--px,0px) -5px}}
+.gpet.sad{filter:grayscale(.5) drop-shadow(0 4px 6px rgba(0,0,0,.35));animation:psad 1.6s ease-in-out}
+@keyframes psad{30%,70%{rotate:-8deg;translate:var(--px,0px) 4px}}
+.gpet.sad::after{content:'💧';position:absolute;top:-10px;left:-4px;font-size:16px;animation:a-text 1.5s forwards}
+.gpet.dance{animation:pdance .5s ease-in-out 6}
+@keyframes pdance{0%,100%{rotate:0deg;translate:var(--px,0px) 0}25%{rotate:-14deg;translate:var(--px,0px) -12px}75%{rotate:14deg;translate:var(--px,0px) -12px}}
+.gpet.dance::after{content:'🎉';position:absolute;top:-18px;right:-8px;font-size:20px}
+.gpet.trick,.hpet.trick{animation:ptrick .9s cubic-bezier(.3,1.4,.5,1)}
+@keyframes ptrick{40%{translate:var(--px,0px) -34px;rotate:200deg}80%{translate:var(--px,0px) 0;rotate:360deg}100%{rotate:360deg}}
+.gpet.hop{animation:phop2 .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes phop2{40%{translate:var(--px,0px) -16px}}
+.gpet.joy{animation:pjoy2 1.4s ease-in-out}
+@keyframes pjoy2{15%,45%,75%{translate:var(--px,0px) -22px;rotate:-10deg}30%,60%{translate:var(--px,0px) 0;rotate:10deg}90%{rotate:0deg}}
+
+/* друзья: свой код и добавление — одной строкой */
+.fbar{display:flex;gap:8px;align-items:stretch;margin:4px 0 6px}
+.fmy{flex:none;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:7px 12px;border-radius:14px;border:1.5px dashed var(--line);background:var(--panel);color:var(--ink);font:inherit;text-align:left}
+.fmy small{grid-column:1;font-size:10.5px;font-weight:800;color:var(--mute)}
+.fmy b{grid-column:1;font:900 16px/1.1 Unbounded,sans-serif;letter-spacing:.12em}
+.fmy i{grid-column:2;grid-row:1/3;font-style:normal;font-size:16px;color:var(--acc)}
+.fadd{flex:1;display:flex;min-width:0;border-radius:14px;background:var(--panel);border:1.5px solid var(--line);overflow:hidden}
+.fadd input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:800 15px/1 inherit;font-family:inherit;padding:0 12px;text-transform:uppercase;letter-spacing:.14em;outline:none}
+.fadd input::placeholder{text-transform:none;letter-spacing:0;font-weight:600;color:var(--mute)}
+.fadd button{flex:none;width:48px;border:0;background:var(--acc);color:#fff;font:900 22px/1 inherit;font-family:inherit}
+
+/* питомец — рядом с аватаркой, а не на кнопках */
+.phero .avrow{width:max-content;margin:0 auto}
+.avrow .hpet{right:auto;left:calc(100% - 6px);bottom:-6px;width:70px;height:70px;font-size:46px}
+.gpet.gpet{top:-20px;right:12px;width:54px;height:54px;font-size:36px}
+#edOv #profName{font-weight:700}
+
+.seg.edsex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.edsex button{white-space:nowrap;font-size:13px;padding-left:4px;padding-right:4px}
+.welx .field>span{text-align:left;display:block}
 </style>
 <canvas id="confetti"></canvas>
 
