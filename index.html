@@ -665,10 +665,10 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="chstage" id="chStage" hidden></div>
   <details class="sdet chhow" id="chHow"><summary><span>❓ Как получить сундук<small>Условия и шансы</small></span></summary><div class="chhowb">
     <p><b>Очки сундука</b> — за каждую партию: +1 за игру; за победу над ботом: средний +1, сложный +2, Мастер +3; победа по сети +2; ещё +1 за ЕЦЦЫ и +1 за 250+ очков.</p>
-    <p><b>Шкалы.</b> Очки копятся у всех трёх сундуков сразу: 🪵 каждые 10, 🥈 каждые 30, 👑 каждые 80. Шкала заполнилась — сундук твой.</p>
-    <p><b>Сразу целый сундук:</b> 🥈 за победу над Мастером и 7 дней входа подряд; 👑 за турнир по сети или с сильными ботами, каждую 5-ю победу по сети и джекпот в колесе; 🪵 — сектор колеса удачи.</p>
+    <p><b>Шкалы.</b> Очки копятся у всех трёх сундуков сразу: 🪵 каждые 12, 🥈 каждые 40, 👑 каждые 120. Шкала заполнилась — сундук твой.</p>
+    <p><b>Сразу целый сундук:</b> 🥈 за каждую 3-ю победу над Мастером, турнир на 3 партии и 7 дней входа подряд; 👑 за турнир на 5 партий, каждую 5-ю победу по сети и джекпот в колесе; 🪵 — сектор колеса удачи. Турнир считается по сети или со сложными ботами / Мастером.</p>
     <p><b>🛡 Честная игра.</b> Партия не засчитывается, если её «пролистали» слишком быстро или соперник набрал меньше 60 очков — так набирают только при сливе. В итогах будет написано, почему не засчитано.</p>
-    <p>Повторов нет: выпадает только то, чего у тебя ещё нет. Плюс бонус в рюкзак: в серебряном — билет, в золотом — два.</p>
+    <p><b>Без повторов.</b> Выпадает только то, чего у тебя ещё нет. Редкость сундука не завышается: если все предметы нужной редкости собраны, выпадет попроще или бонус в рюкзак. В серебряном ещё билет, в золотом — два.</p>
   </div></details>
   <button class="btn ghost" type="button" data-act="closeChest" style="margin-top:12px">Готово</button>
 </div></div>
@@ -1378,6 +1378,10 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 .wsrc span{padding:5px 9px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--mute)}
 .wsrc span.ok{color:var(--ink);border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,var(--panel))}
 .wsrc small{flex-basis:100%;text-align:center;font-size:12px;color:var(--mute);font-weight:600}
+
+.devp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:10px 0;padding:8px;border-radius:14px;border:1px dashed #e0457b;background:color-mix(in srgb,#e0457b 8%,var(--panel));flex-basis:100%}
+.devp b{font-size:12px;color:#e0457b;width:100%;text-align:center}
+.devp button{font:inherit;font-size:13px;font-weight:800;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 </style>
 <canvas id="confetti"></canvas>
 

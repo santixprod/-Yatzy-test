@@ -802,7 +802,7 @@ function finish() {
       if (v >= 200) ch.s200 = one; if (v >= 250) ch.s250 = one; if (v >= 300) ch.s300 = one; if (v < 100) ch.low = one;
       if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
       // очки сундука и бонусные сундуки
-      const cz = chestScore(mi, w, t, ids, bot, mi === champ); finish.chWhy = cz.why; finish.spin = mi === w && !cz.why ? addWinSpin() : 0;
+      const cz = chestScore(mi, w, t, ids, bot, mi === champ ? ts.n : 0); finish.chWhy = cz.why; finish.spin = mi === w && !cz.why && !(bot && bot.bot === 'easy') ? addWinSpin() : 0;
       if (cz.pts) ch.chp = { add: cz.pts }; if (cz.cs) ch.cs = { add: cz.cs }; if (cz.cg) ch.cg = { add: cz.cg }; if (cz.nwh) ch.nwh = { add: 1 };
       const lst = []; if (CATS.filter(c => sc[c.id] === 0).length >= 5) lst.push('clown');
       const z = sc.yz === 0 ? LS.get('yz0', 0) + 1 : 0; LS.set('yz0', z); if (z >= 3) lst.push('cursed');
@@ -1682,8 +1682,8 @@ function secShow() {
 const CH_PTS = 10; // для совместимости: шаг деревянного
 // Очки сундука общие: каждый сундук открывается своим шагом по одной шкале + свои особые условия
 const CH_MIN = 60;
-const CH_STEP = { w: 10, s: 30, g: 80 };
-// Сундук из очков = полная шкала + ключ 🗝 (особое условие). Ключи копятся отдельно: kw / ks / kg
+const CH_STEP = { w: 12, s: 40, g: 120 };
+// Сундук из очков: шкалы копятся у всех трёх сундуков сразу
 const fromPts = (u, t) => Math.floor((u.chp | 0) / CH_STEP[t]);
 // Сколько очков и бонусных сундуков даёт партия. Нечестные партии не засчитываются (причина показывается в итогах).
 function chestScore(mi, w, t, ids, bot, champ) {
@@ -1700,8 +1700,8 @@ function chestScore(mi, w, t, ids, bot, champ) {
   r.pts = p;
   const u = unl(), strong = bot && (bot.bot === 'hard' || bot.bot === 'master');
   // особые условия — сразу целый сундук
-  if (win && bot && bot.bot === 'master') r.cs++; // победа над Мастером — серебряный
-  if (champ && (S.mode === 'net' || strong)) r.cg++; // турнир по сети или с сильными ботами — золотой
+  if (win && bot && bot.bot === 'master' && ((u.master | 0) + 1) % 3 === 0) r.cs++; // каждая 3-я победа над Мастером — серебряный
+  if (champ && (S.mode === 'net' || strong)) champ >= 5 ? r.cg++ : r.cs++; // турнир по сети или с сильными ботами: 5 партий — золотой, 3 — серебряный
   if (win && S.mode === 'net') { r.nwh = 1; if (((u.nwh | 0) + 1) % 5 === 0) r.cg++; } // каждая 5-я победа по сети — золотой
   return r;
 }
@@ -1718,13 +1718,13 @@ const chestSvg = (t, cls = '') => { const c = CHEST[t][3], m = t === 'w' ? '#7a8
   <rect x="49" y="44" width="22" height="24" rx="5" fill="#ffd34d" stroke="#8a5a00" stroke-width="2"/><circle cx="60" cy="54" r="3.4" fill="#5a3a00"/><rect x="58.6" y="55" width="2.8" height="7" rx="1.2" fill="#5a3a00"/>
   <defs><linearGradient id="chl${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`; };
 const chestItems = () => REWARDS().filter(x => x.c[0].startsWith('c_'));
-const CH_GIFT = { w: 'сектор «Сундук» в колесе удачи', s: 'победа над Мастером · 7 дней входа подряд', g: 'турнир по сети или с сильными ботами · каждая 5-я победа по сети · джекпот в колесе' };
+const CH_GIFT = { w: 'сектор «Сундук» в колесе удачи', s: 'каждая 3-я победа над Мастером · турнир на 3 партии · 7 дней входа подряд', g: 'турнир на 5 партий · каждая 5-я победа по сети · джекпот в колесе' };
 const KIND_N = { dice: 'Кубики', skin: 'Тема', react: 'Реакция', style: 'Фон профиля', title: 'Титул' };
 function chestRoll(t) {
   const u = unl(), w = CHEST[t][2], free = r => chestItems().filter(x => rarOf(x.kind, x.id) === r && !((u[x.c[0]] | 0) >= 1));
   let x = Math.random() * 100, r = 'c'; for (const k of ['l', 'e', 'r', 'c']) { if (x < w[k]) { r = k; break; } x -= w[k]; }
-  // эта редкость уже собрана — берём ближайшую: сперва повыше, потом пониже
-  const i = RAR_ORD.indexOf(r), order = [r, ...RAR_ORD.slice(0, i).reverse(), ...RAR_ORD.slice(i + 1)];
+  // эта редкость уже собрана — берём пониже; повыше — никогда (иначе легендарки сыпались бы, когда простые закончились), иначе бонус в рюкзак
+  const i = RAR_ORD.indexOf(r), order = [r, ...RAR_ORD.slice(i + 1)];
   for (const rr of order) { const pool = free(rr); if (pool.length) return pool[Math.floor(Math.random() * pool.length)]; }
   return null; // всё собрано — компенсация
 }
@@ -1762,6 +1762,19 @@ function itemPrev(kind, id) {
   return '';
 }
 let chBusy = false, chLast = null;
+// 🧪 только тестовая версия: выдать себе сундуки, очки и прокруты
+function devPanel() {
+  if (!ENV.test) return '';
+  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="spin0">🎡 сброс дня</button></div>`;
+}
+function devAct(k) {
+  if (!ENV.test) return;
+  if (k === 'cw' || k === 'cs' || k === 'cg') gain(k, { add: 1 });
+  else if (k === 'chp') gain('chp', { add: 10 });
+  else if (k === 'spin') { const w = wheelDay(); w.extra = (w.extra | 0) + 1; LS.set('wheel', w); }
+  else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
+  renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); ui('tap');
+}
 function renderChests() {
   const c = chestCnt(), u = unl(), pts = (u.chp | 0) % CH_PTS;
   const left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
@@ -1771,7 +1784,7 @@ function renderChests() {
       <div class="chbar"><em style="--w:${cp % CH_STEP[t] / CH_STEP[t] * 100}%"></em><s>${cp % CH_STEP[t]} / ${CH_STEP[t]}</s></div>
       <p class="chx"><b>Сразу сундук:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0].slice(0, 5)}. ${w[r]}%</em>`).join('')}</small></span>
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : 'Нет'}</button></div>`).join('')
-    + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
+    + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
 function openChests() { chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; renderChests(); $('#chestOv').classList.add('show'); }
 function chestPlay(t) {
@@ -1825,8 +1838,8 @@ function friendColl(p) {
 
 /* ---------- колесо удачи: раз в день ---------- */
 // [id, иконка, название, вес]
-const WHEEL = [['reroll', '🔄', 'Доп. бросок', 14], ['theme', '🎨', 'Билет на тему', 14], ['empty', '🥲', 'Пустышка', 14], ['dice', '🎲', 'Билет на кубики', 14],
-  ['freeze', '🧊', 'Заморозка серии', 12], ['chest', '🎁', 'Сундук', 14], ['jack', '🎰', 'Джекпот', 4], ['fun', '🎉', 'Салют', 14]];
+const WHEEL = [['reroll', '🔄', 'Доп. бросок', 14], ['theme', '🎨', 'Билет на тему', 14], ['empty', '🥲', 'Пустышка', 18], ['dice', '🎲', 'Билет на кубики', 14],
+  ['freeze', '🧊', 'Заморозка серии', 12], ['chest', '🎁', 'Сундук', 10], ['jack', '🎰', 'Джекпот', 2], ['fun', '🎉', 'Салют', 16]];
 const WJOKE = ['Кубики сказали «нет» 🎲', 'Повезёт в другой раз 🥲', 'Тут могла быть ваша реклама', 'Зато ты красивый 😎', 'Колесо в отпуске, приходи завтра', 'Мимо! Но было близко… нет, не было'];
 let wheelRot = 0, wheelBusy = false;
 // Колесо — награда за все 3 задания дня
@@ -1835,7 +1848,7 @@ const dayAll = () => { const d = dayState(); return dayTasks(d.day).every(([id, 
 const WIN_SPINS = 3;
 function wheelDay() { const w = LS.get('wheel', {}); return w.day === dayKey() ? Object.assign({ used: 1, wins: 0 }, w, { used: w.used ?? 1 }) : { day: dayKey(), used: 0, wins: 0 }; }
 function bonusDone() { const d = dayState(), bx = dayBonus(d.day); return (d.p['*' + bx[0]] | 0) >= bx[2]; }
-function spinsInfo() { const w = wheelDay(), src = { win: Math.min(WIN_SPINS, w.wins | 0), day: dayAll() ? 1 : 0, bonus: bonusDone() ? 1 : 0 }, got = src.win + src.day + src.bonus; return { w, src, got, left: Math.max(0, got - w.used) }; }
+function spinsInfo() { const w = wheelDay(), src = { win: Math.min(WIN_SPINS, w.wins | 0), day: dayAll() ? 1 : 0, bonus: bonusDone() ? 1 : 0 }, got = src.win + src.day + src.bonus + (ENV.test ? w.extra | 0 : 0); return { w, src, got, left: Math.max(0, got - w.used) }; }
 function addWinSpin() { const w = wheelDay(); if (w.wins >= WIN_SPINS) return 0; w.wins++; LS.set('wheel', w); return 1; }
 function renderWheel() {
   const si = spinsInfo(), w = si.w, today = w.used > 0;
@@ -1843,9 +1856,9 @@ function renderWheel() {
   const can = si.left > 0; $('#wheelBtn').disabled = wheelBusy || !can;
   $('#wheelBtn').textContent = can ? `Крутить!${si.left > 1 ? ' · ' + si.left : ''}` : w.used >= WIN_SPINS + 2 ? 'Завтра снова 🌙' : '🔒 Прокрутов нет';
   const m = (ok, n, t) => `<span class="${ok >= n ? 'ok' : ''}">${t} ${ok}/${n}</span>`;
-  $('#wheelSrc').innerHTML = m(si.src.win, WIN_SPINS, '🏆 Победы') + m(si.src.day, 1, '📅 Задания дня') + m(si.src.bonus, 1, '⭐ Бонус дня') + `<small>Сегодня прокручено ${w.used} из 5</small>`;
+  $('#wheelSrc').innerHTML = m(si.src.win, WIN_SPINS, '🏆 Победы') + m(si.src.day, 1, '📅 Задания дня') + m(si.src.bonus, 1, '⭐ Бонус дня') + `<small>Сегодня прокручено ${w.used} из 5</small>` + devPanel();
   if (today && !wheelBusy && w.txt) $('#wheelRes').innerHTML = w.txt;
-  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Прокрут колеса дают победы (до 3 в день), все 3 задания дня и ⭐ бонус дня. Призы — сундук 🎁, билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰 с золотым сундуком. Всё падает в рюкзак 🎒</span>';
+  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Прокрут колеса дают победы над ботом (кроме лёгкого) и по сети — до 3 в день, все 3 задания дня и ⭐ бонус дня. Призы — сундук 🎁, билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰 с золотым сундуком. Всё падает в рюкзак 🎒</span>';
 }
 function openWheel() { renderWheel(); $('#wheelOv').classList.add('show'); }
 function wheelPrize(id) {
@@ -2267,7 +2280,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -2343,6 +2356,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'inv') openInv();
   else if (d.game) openGame(d.game);
   else if (d.chopen) chestPlay(d.chopen);
+  else if (d.dev) devAct(d.dev);
   else if (d.act === 'chests') openChests();
   else if (d.act === 'chUse') chestUse();
   else if (d.act === 'chBack') openChests();
