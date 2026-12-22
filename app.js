@@ -1807,7 +1807,7 @@ addEventListener('unhandledrejection', e => { ERRS.push('promise: ' + String(e.r
 let bugImg = null, bugT = 0;
 function bugInfo() {
   const ua = navigator.userAgent;
-  return [(ENV.test ? 'ТЕСТ' : 'основа') + ' · ' + location.host, ua.slice(0, 220), `экран ${screen.width}×${screen.height} @${devicePixelRatio} · окно ${innerWidth}×${innerHeight}`,
+  return [(ENV.test ? 'тест' : 'основа') + ' · ' + location.host, ua.slice(0, 220), `экран ${screen.width}×${screen.height} @${devicePixelRatio} · окно ${innerWidth}×${innerHeight}`,
     'приложение: ' + (isStandalone() ? 'на экране «Домой»' : 'в браузере') + ' · звук ' + (cfg.sound ? cfg.vol + '%' : 'выкл') + ' · вибро ' + (cfg.vibro ? 'вкл' : 'выкл'),
     'тема ' + cfg.skin + ' · кубики ' + cfg.dice + (S ? ` · партия: ${S.mode}, ход ${filled(S.sc[S.cur] || {})}/15, бросок ${S.rolls}` : ' · в меню'),
     'аккаунт: ' + (LS.get('acct', null) ? 'да' : 'нет') + ' · друзей ' + Object.keys(FR.list || {}).length,
