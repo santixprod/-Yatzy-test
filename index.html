@@ -463,7 +463,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <button type="button" class="dcard" id="dCard" data-act="daily"><span class="dic">📅</span><span class="dtx"><b>Задания дня</b><small id="dSub"></small></span><span class="ddots" id="dDots"></span><span class="go">›</span></button>
     <div class="info" id="installBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><div style="flex:1"><b>Поставь игру на телефон</b><span id="installTxt"></span><div class="row" style="margin-top:10px"><button class="btn" type="button" id="installBtn" style="min-height:44px;font-size:15px;width:auto" hidden>Установить</button><button class="btn ghost" type="button" id="installX" style="min-height:44px;font-size:15px;width:auto">Понятно</button></div></div></div>
   </section>
-  <nav class="bnav" id="bnav"><button type="button" data-act="profile"><i>👤</i>Профиль</button><button type="button" data-act="friends"><i>👥</i>Друзья<span class="fdot" id="frDot" hidden></span></button><button type="button" data-act="coll"><i>🎁</i>Коллекция</button></nav>
+  <nav class="bnav" id="bnav"><button type="button" data-act="profile"><i>👤</i>Профиль</button><button type="button" data-act="friends"><i>👥</i>Друзья<span class="fdot" id="frDot" hidden></span></button><button type="button" data-act="coll"><i>🎁</i>Коллекция<b class="chb" id="chB" hidden></b></button></nav>
 </div>
 
 <style>
@@ -659,8 +659,22 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="gtbl" id="gameTbl"></div>
   <button class="btn" type="button" data-act="closeGame" style="margin-top:12px">Закрыть</button>
 </div></div>
+<div class="ov" id="chestOv"><div class="sheet">
+  <h2>Сундуки</h2>
+  <div id="chList"></div>
+  <div class="chstage" id="chStage" hidden></div>
+  <details class="sdet chhow" id="chHow"><summary><span>❓ Как получить сундук<small>Условия и шансы</small></span></summary><div class="chhowb">
+    <p><b>🪵 Деревянный</b> — копи очки сундука: каждая партия +1, победа +1, ЕЦЦЫ +1, 250+ очков +1. 10 очков — сундук.</p>
+    <p><b>🥈 Серебряный</b> — все 3 задания дня, 7 дней входа подряд, победа над ботом-Мастером.</p>
+    <p><b>👑 Золотой</b> — победа в турнире и каждая 5-я победа по сети.</p>
+    <p>Повторов нет: выпадает только то, чего у тебя ещё нет. Когда всё собрано — в сундуках бонусы для рюкзака.</p>
+  </div></details>
+  <button class="btn ghost" type="button" data-act="closeChest" style="margin-top:12px">Готово</button>
+</div></div>
 <div class="ov" id="collOv"><div class="sheet">
   <h2>Коллекция <em class="hcnt" id="collCnt"></em></h2>
+  <button type="button" class="chcard" id="chCard" data-act="chests"></button>
+  <div class="rleg"><span style="--rc:#8b95a5">Обычная</span><span style="--rc:#3b82f6">Редкая</span><span style="--rc:#a855f7">Эпическая</span><span style="--rc:#f59e0b">Легендарная</span></div>
   <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button><button type="button" data-ctab="style">Стили</button><button type="button" data-ctab="title">Титулы</button><button type="button" data-ctab="quest">Задания</button></div>
   <div class="cinfo" id="collInfo"></div>
   <div data-cp="dice"><div class="dpick" id="dicePick"></div></div>
@@ -765,6 +779,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <p class="note pmn" id="fpMNote" hidden></p>
     <div class="lbl">Ты и друг</div><div class="cmpw" id="fpCmp"></div>
     <div id="fpTiL"><div class="lbl">Титулы</div><div class="tchips" id="fpTi"></div></div>
+    <div class="lbl">🎁 Коллекция друга</div><div class="fcoll" id="fpColl"></div>
   </div>
   <p class="note" id="fpOld" style="text-align:center">Друг ещё не обновил приложение — статистика появится, когда он зайдёт в новую версию.</p>
   <div class="lbl">Ваши игры</div><div id="fpH"></div>
@@ -1233,6 +1248,91 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
   @starting-style{.ov.show>.sheet{transform:translateY(100%)}}
 }
 @media (prefers-reduced-motion:reduce){.ov,.ov>.sheet{transition:none!important}}
+
+/* ---------- новые темы (из сундуков) ---------- */
+:root[data-skin=mono]{color-scheme:light;--bg:#f2f2f2;--panel:#fff;--line:#dedede;--ink:#111;--mute:#6b6b6b;--acc:#111;--acc2:#7a7a7a;--felt:#2b2b2b;--felt2:#0d0d0d;--die:#fff;--pip:#111;--good:#2e7d32;--on-acc:#fff}
+:root[data-skin=peach]{color-scheme:light;--bg:#fff3ec;--panel:#fff;--line:#f7dccd;--ink:#3b1d12;--mute:#9a6f5e;--acc:#ff7043;--acc2:#ffb74d;--felt:#ff8a65;--felt2:#d84d2a;--die:#fff;--pip:#3b1d12;--good:#2e9d6a}
+:root[data-skin=arctic]{color-scheme:light;--bg:#eef8ff;--panel:#fff;--line:#d4e9f7;--ink:#0f2a3d;--mute:#5f7f95;--acc:#1e88e5;--acc2:#4dd0e1;--felt:#5aaee6;--felt2:#1d5f99;--die:#fff;--pip:#0f2a3d;--good:#1f9e75}
+:root[data-skin=retro]{color-scheme:light;--bg:#f6ecd9;--panel:#fffaf0;--line:#e6d6b8;--ink:#2d1e12;--mute:#8a7459;--acc:#c8553d;--acc2:#2a9d8f;--felt:#2a6f63;--felt2:#173f39;--die:#fffaf0;--pip:#2d1e12;--good:#2a9d8f}
+:root[data-skin=aurora]{color-scheme:dark;--bg:#06131f;--panel:#0d2133;--line:#183650;--ink:#e8fff8;--mute:#86a9b8;--acc:#18e0b0;--acc2:#a88bff;--felt:#0f4a5a;--felt2:#1d1446;--die:#fff;--pip:#06131f;--good:#18e0b0;--on-acc:#03261f}
+:root[data-skin=volcano]{color-scheme:dark;--bg:#160806;--panel:#26100c;--line:#3d1a12;--ink:#fff0e6;--mute:#c79a85;--acc:#ff5a1f;--acc2:#ffc14d;--felt:#5e1408;--felt2:#1f0604;--die:#fff4ea;--pip:#2b0b05;--good:#ffb347}
+:root[data-skin=lux]{color-scheme:dark;--bg:#0c0b09;--panel:#17150f;--line:#2b261a;--ink:#f7ecd0;--mute:#a8987a;--acc:#e8c15a;--acc2:#fff0b3;--felt:#1d1a12;--felt2:#060504;--die:#fffaf0;--pip:#0c0b09;--good:#d4b45a;--on-acc:#1a1405}
+:root[data-skin=nebula]{color-scheme:dark;--bg:#110820;--panel:#1c0f33;--line:#2f1a52;--ink:#fbeeff;--mute:#a993c8;--acc:#ff4fa3;--acc2:#4fc3ff;--felt:#3a1670;--felt2:#120628;--die:#fff;--pip:#150a2e;--good:#4fe3b0}
+/* ---------- новые фоны профиля ---------- */
+.phero[data-ps=waves]{background:radial-gradient(120% 60% at 50% 120%,#7fe0ff 30%,transparent 31%),radial-gradient(120% 60% at 20% 110%,#3ab0e8 35%,transparent 36%),linear-gradient(180deg,#1b5fa8,#0d2f66)}
+.phero[data-ps=candy]{background:repeating-linear-gradient(135deg,#ff8ab8 0 18px,#ffd1e3 18px 36px,#9ad9ff 36px 54px,#fff3b0 54px 72px)}
+.phero[data-ps=aurora]{background:radial-gradient(80% 60% at 20% 20%,rgba(24,224,176,.75),transparent 60%),radial-gradient(70% 60% at 80% 30%,rgba(168,139,255,.7),transparent 60%),linear-gradient(180deg,#06131f,#0b2436);background-size:200% 200%;animation:paur 9s ease-in-out infinite alternate}
+@keyframes paur{to{background-position:100% 50%}}
+.phero[data-ps=lava]{background:radial-gradient(40% 50% at 25% 80%,#ffb347,transparent 70%),radial-gradient(35% 45% at 75% 70%,#ff5a1f,transparent 70%),linear-gradient(180deg,#2b0b05,#7a1a06)}
+.phero[data-ps=stars]{background:radial-gradient(1.5px 1.5px at 10% 20%,#fff 50%,transparent 51%) 0 0/120px 120px,radial-gradient(1px 1px at 60% 70%,#fff 50%,transparent 51%) 0 0/90px 90px,radial-gradient(2px 2px at 40% 40%,#ffe9a8 50%,transparent 51%) 0 0/150px 150px,linear-gradient(180deg,#05071a,#1b1446);animation:pstar 14s linear infinite}
+@keyframes pstar{to{background-position:0 120px,0 90px,0 150px,0 0}}
+.phero[data-ps=diamond]{background:linear-gradient(135deg,rgba(255,255,255,.5) 0 10%,transparent 10% 50%,rgba(255,255,255,.35) 50% 60%,transparent 60%) 0 0/60px 60px,linear-gradient(160deg,#bff3ff,#59b8ff 50%,#a77bff)}
+.phero[data-ps=dragon]{background:radial-gradient(60% 50% at 80% 20%,rgba(255,90,31,.6),transparent 60%),repeating-radial-gradient(circle at 0 100%,rgba(0,0,0,.18) 0 6px,transparent 6px 14px),linear-gradient(160deg,#0f3d2a,#08261a)}
+.phero[data-ps=goldrush]{background:radial-gradient(2px 2px at 20% 30%,#fff7c2 50%,transparent 51%) 0 0/70px 70px,linear-gradient(120deg,#5a3d00,#f5c542 30%,#fff1b8 45%,#d4a537 60%,#5a3d00);background-size:70px 70px,250% 100%;animation:pgl2 6s linear infinite}
+@keyframes pgl2{to{background-position:0 70px,250% 0}}
+/* ---------- редкость ---------- */
+.rr-c{--rc:#8b95a5}.rr-r{--rc:#3b82f6}.rr-e{--rc:#a855f7}.rr-l{--rc:#f59e0b}
+#collOv .rr-r,#collOv .rr-e,#collOv .rr-l{box-shadow:inset 0 -3px 0 var(--rc)}
+#collOv .rr-l:not(.lock){box-shadow:inset 0 -3px 0 var(--rc),0 0 0 1px color-mix(in srgb,var(--rc) 55%,transparent),0 4px 14px color-mix(in srgb,var(--rc) 30%,transparent)}
+.rleg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;margin:-2px 0 10px;font-size:11px;font-weight:800;color:var(--mute)}
+.rleg span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--rc);margin-right:5px;vertical-align:0}
+.rch{display:inline-block;font-style:normal;font-size:11px;font-weight:900;padding:2px 7px;border-radius:99px;color:#fff;background:var(--rc);vertical-align:middle}
+.cinfo .rch{margin-left:4px}
+/* ---------- карточка и окно сундуков ---------- */
+.chcard{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;padding:10px 14px;margin:0 0 10px;border-radius:18px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;font:inherit}
+.chcard>i{font-style:normal;font-size:30px}.chcard b{display:block;font-size:15px}.chcard b em{font-style:normal;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--acc);color:var(--on-acc,#fff);margin-left:4px}
+.chcard small{display:block;font-size:12px;color:var(--mute);font-weight:600}.chcard u{text-decoration:none;color:var(--mute);font-size:20px}
+.chcard.has{border-color:color-mix(in srgb,#f5c542 60%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,#f5c542 14%,var(--panel)),var(--panel))}
+.chcard.has>i{animation:chwig 2.6s ease-in-out infinite}
+@keyframes chwig{0%,80%,100%{rotate:0deg}85%{rotate:-10deg}90%{rotate:9deg}95%{rotate:-5deg}}
+.bnav button{position:relative}.chb{position:absolute;top:2px;right:calc(50% - 26px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#ff3b47;color:#fff;font-size:11px;font-weight:900;line-height:18px}
+.chpts{display:grid;grid-template-columns:1fr auto;gap:6px;padding:12px 14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);margin-bottom:10px;font-size:14px;font-weight:700}
+.chpts em{grid-column:1/-1;height:8px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}.chpts em::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--w);background:#c08a52;border-radius:99px}
+.chrow{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:12px;border-radius:18px;background:var(--panel);border:1px solid var(--line);margin-bottom:8px}
+.chrow.has{border-color:color-mix(in srgb,var(--cc) 70%,var(--line))}
+.chrow>i{position:relative;font-style:normal;font-size:38px;text-align:center;filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--cc) 60%,transparent))}
+.chrow>i s{position:absolute;right:-2px;bottom:-4px;font-size:18px;text-decoration:none}
+.chrow b{display:block;font-size:15px}.chrow small{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.chrow .rch{font-size:10px;padding:1px 6px}
+.chgo{min-height:44px;width:auto;padding:0 14px;font-size:14px;box-shadow:none}.chgo:disabled{opacity:.4}
+.chleft{text-align:center;margin:6px 0 10px}
+.chhowb{padding:0 14px 10px;font-size:13px;line-height:1.45;color:var(--mute)}.chhowb b{color:var(--ink)}.chhowb p{margin:6px 0}
+.chstage{position:relative;display:grid;justify-items:center;align-content:center;gap:12px;min-height:340px;overflow:hidden;border-radius:22px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--cc) 26%,var(--panel)),var(--panel) 70%)}
+.chbox{position:relative;font-size:120px;line-height:1;filter:drop-shadow(0 12px 22px rgba(0,0,0,.35))}
+.chbox i{font-style:normal}.chbox s{position:absolute;right:-6px;bottom:0;font-size:44px;text-decoration:none}
+.chstage.shake .chbox{animation:chshake 1.15s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes chshake{0%{transform:none}8%{transform:rotate(-8deg)}16%{transform:rotate(7deg)}24%{transform:none}34%{transform:rotate(-10deg) scale(1.03)}42%{transform:rotate(9deg) scale(1.03)}50%{transform:scale(1.03)}60%{transform:rotate(-13deg) scale(1.07)}66%{transform:rotate(12deg) scale(1.07)}72%{transform:rotate(-12deg) scale(1.1)}78%{transform:rotate(11deg) scale(1.1)}86%{transform:scale(1.18);opacity:1}100%{transform:scale(.2);opacity:0}}
+.chstage.glow .chbox{filter:drop-shadow(0 0 22px var(--rc)) drop-shadow(0 0 46px var(--rc))}
+.chrays{position:absolute;left:50%;top:40%;width:520px;height:520px;margin:-260px;border-radius:50%;opacity:0;pointer-events:none;background:repeating-conic-gradient(color-mix(in srgb,var(--rc) 55%,transparent) 0 10deg,transparent 10deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent);mask:radial-gradient(closest-side,#000 20%,transparent)}
+.chstage.open .chrays{animation:chray 6s linear infinite,chfade .5s forwards}
+.chstage.r-c .chrays{display:none}
+@keyframes chray{to{rotate:360deg}}@keyframes chfade{to{opacity:1}}
+.chitem{position:relative;animation:chpop .6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes chpop{from{transform:scale(.2);opacity:0}}
+.chtxt{position:relative;display:grid;justify-items:center;gap:4px;text-align:center;animation:chpop .5s .15s cubic-bezier(.2,1.4,.4,1) both}
+.chtxt b{font-size:22px}.chtxt small{color:var(--mute);font-weight:700}
+.chbtns{position:relative;display:grid;gap:8px;width:100%;padding:4px 10px 12px;animation:chpop .4s .3s both}
+.chbtns .btn{min-height:48px}
+.ipv{display:inline-block}
+.chitem .ipv.dpick i{width:96px;height:96px;padding:14px;border-radius:22px}.chitem .ipv.dpick i b{width:16px;height:16px}
+.chitem .isk{width:110px;height:110px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.chitem .iem{font-style:normal;font-size:96px;line-height:1}
+.chitem .phero{display:block;width:220px;height:110px;margin:0;padding:0;border-radius:20px}
+.chstage.r-l .chitem{filter:drop-shadow(0 0 18px var(--rc))}
+/* ---------- коллекция друга ---------- */
+.fcsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 2px 8px}.fcsum b{font-size:15px;margin-right:4px}
+.fcg{margin-bottom:10px}.fch{font-size:12px;font-weight:900;color:var(--mute);margin:0 2px 6px;text-transform:uppercase;letter-spacing:.04em}.fch em{font-style:normal;opacity:.7}
+.fcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.fci{display:grid;justify-items:center;gap:4px;padding:8px 4px 6px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:inset 0 -3px 0 var(--rc);min-width:0}
+.fci.on{border-color:var(--acc)}.fci small{font-size:10.5px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fci .ipv.dpick i{width:30px;height:30px;padding:4px}.fci .ipv.dpick i b{width:5px;height:5px}
+.fci .isk{width:30px;height:30px;border-radius:9px}.fci .iem{font-style:normal;font-size:26px;line-height:30px}.fci .phero{display:block;width:100%;height:30px;margin:0;padding:0;border-radius:8px}
+.fce{color:var(--mute);font-size:12px}
+@media (prefers-reduced-motion:reduce){.chstage .chbox,.chrays,.phero[data-ps]{animation:none!important}}
+
+.chsvg{display:block;width:100%;height:auto;overflow:visible}
+.chcard>i{width:44px}.chrow>i{width:54px;filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--cc) 55%,transparent))}
+.chbox{width:180px;font-size:0}
+.chstage.glow .chbox{filter:drop-shadow(0 0 18px var(--rc)) drop-shadow(0 0 40px var(--rc))}
 </style>
 <canvas id="confetti"></canvas>
 
