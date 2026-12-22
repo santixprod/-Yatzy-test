@@ -2,9 +2,10 @@
 // псевдо-3D (перспектива и глубина), эмодзи-спрайты из кэша, молнии, конфетти, дым.
 // Частицы умеют «приземляться» на стол и кубики: снег налипает, монеты отскакивают, капли дают круги.
 import { gemMesh, cupMesh, drawMesh, MAT, shards, drawShards } from './fx3d.js';
+import { dragonPlay, dragonReady } from './dragon3d.js';
 const TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
 let cv = null, ctx = null, W = 0, H = 0, dpr = 1, raf = 0, last = 0, T = 0, flash = 0, flashC = '#fff', dark = 0;
-let parts = [], timeline = [], floors = [], floorFn = null, light = false, actors = [], shake = 0, darkCol = '8,10,28', onShake = null;
+let parts = [], timeline = [], floors = [], floorFn = null, light = false, actors = [], shake = 0, darkCol = '8,10,28', onShake = null, clk = null, d3 = null;
 // актёр — то, что рисуется кодом каждый кадр (3D-модели, лучи, полосы кадра). layer 0 — под частицами, 1 — над ними
 const actor = (t0, dur, layer, draw) => actors.push({ t0: T + t0, t1: T + t0 + dur, layer, draw });
 const ease = u => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3), clamp01 = u => Math.max(0, Math.min(1, u));
@@ -19,7 +20,7 @@ function ensure() {
   addEventListener('resize', resize);
 }
 function resize() {
-  if (!cv) return; dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  if (!cv) return; dpr = Math.min(resize.cap || 1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
@@ -73,7 +74,7 @@ function step(dt) {
     if (p.land && p.vy > 0 && !p.z) for (const f of floors) {
       if (p.x > f.x1 && p.x < f.x2 && py <= f.y && p.y >= f.y) {
         if (p.onLand === 'stick' || Math.abs(p.vy) < 90) { p.y = f.y - p.size * .25; p.stuck = true; p.life = p.t + R(1.4, 2.6); break; }
-        if (p.onLand === 'ripple') { ring(p.x, f.y, { col: '#9fd8ff', r: 2, vr: 70, life: .55, w: 1.5, flat: .3 }); p.life = p.t; break; }
+        if (p.onLand === 'ripple') { if (Math.random() < .35) add({ k: 'g', x: p.x, y: f.y, size: 4, life: .25, col: '#cfe8ff', add: true, a: .6 }); p.life = p.t; break; }
         p.y = f.y; p.vy *= -(p.bounce || .35); p.vx *= .7; p.vr *= .6; if (p.onLand === 'clink') spark(p.x, f.y, '#ffe27a', 4); break;
       }
     }
@@ -124,10 +125,9 @@ function draw(dt = .016) {
         const rr = (p.r + p.vr2 * p.t) * s; ctx.strokeStyle = p.col; ctx.lineWidth = Math.max(.5, p.w * (1 - u)); ctx.beginPath();
         ctx.ellipse(x, y, rr, rr * (p.flat || 1), 0, 0, TAU); ctx.stroke();
       } else if (p.k === 'b') { // молния: ломаная со свечением
-        ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.shadowColor = light ? '#3b6fd8' : p.col; ctx.shadowBlur = 18;
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round'; 
         for (const [lw, al, sc] of [[9, .45, light ? '#3b6fd8' : p.col], [3.5, .95, light ? '#9cc4ff' : p.col], [1.4, 1, '#ffffff']]) { ctx.strokeStyle = sc; ctx.lineWidth = lw; ctx.globalAlpha = Math.min(1, a * al) * (Math.random() < .15 ? .4 : 1);
           ctx.beginPath(); p.pts.forEach(([px, py], j) => j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.stroke(); }
-        ctx.shadowBlur = 0;
       }
     }
   }
@@ -137,8 +137,12 @@ function draw(dt = .016) {
   ctx.globalAlpha = 1;
 }
 function loop(now) {
-  const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
-  step(dt); draw(dt);
+  // время сцены идёт по часам звука (clk): если телефон пропустил кадры, картинка догоняет звук, а не отстаёт
+  const fr = now - last; if (fr > 26 && fr < 200) { if (++slow > 12 && perfK > .45) { perfK = Math.max(.45, perfK - .2); slow = 0; if (parts.length > 260) parts.splice(0, parts.length - 260); } } else if (fr < 20) slow = Math.max(0, slow - 1);
+  let dt = Math.min(.05, fr / 1000 || .016); last = now;
+  if (clk) { const c = clk(); dt = Math.max(0, Math.min(.12, c - T)); }
+  for (let left = dt; left > 1e-4; left -= .034) step(Math.min(.034, left));
+  draw(dt);
   if (parts.length || timeline.length || actors.length || flash > 0 || dark > 0) raf = requestAnimationFrame(loop);
   else { raf = 0; ctx.clearRect(0, 0, W, H); floorFn = null; }
 }
@@ -146,9 +150,11 @@ function run() { if (!raf) { last = performance.now(); raf = requestAnimationFra
 const at = (t, fn) => timeline.push({ t: T + t, fn });
 
 /* ---------- готовые элементы ---------- */
-const NQ = n => Math.max(1, Math.round(n * (lowFx() ? .35 : 1)));
+// качество подстраивается под телефон: если кадры тяжёлые, частиц становится меньше (запоминаем на всю сессию)
+let perfK = 1, slow = 0;
+const NQ = n => Math.max(1, Math.round(n * (lowFx() ? .35 : perfK)));
 function spark(x, y, col, n = 8, sp = 160) { for (let i = 0; i < n; i++) { const a = R(0, TAU), v = R(sp * .4, sp); add({ k: 'l', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 300, drag: 2, life: R(.3, .6), col, add: true, w: 2, len: .04 }); } }
-function ring(x, y, o = {}) { return add({ k: 'r', x, y, r: o.r || 10, vr2: o.vr || 400, life: o.life || .7, col: o.col || '#fff', w: o.w || 6, flat: o.flat || 1, add: true, fadeIn: .01 }); }
+function ring(x, y, o = {}) { if (!o.flat) return add({ k: 'g', x, y, size: (o.r || 10) * 1.2 + 30, grow: (o.vr || 400) * .35, life: Math.min(.5, o.life || .5), col: o.col || '#fff', add: true, a: .55, fadeIn: .02 }); return add({ k: 'r', x, y, r: o.r || 10, vr2: o.vr || 400, life: o.life || .7, col: o.col || '#fff', w: o.w || 6, flat: o.flat || 1, add: true, fadeIn: .01 }); }
 // 3D-салют: ракета со шлейфом, вспышка, шар искр в объёме, мерцающий хвост
 function firework(x, y, cols, o = {}) {
   const x0 = x + R(-30, 30), y0 = H + 20, dur = o.rise ?? .55;
@@ -210,37 +216,37 @@ function glitter(n, cols, o = {}) {
 const FX = {
   salute(o) { const C = [['#ff2d55', '#ffd34d'], ['#ffb000', '#ffffff'], ['#1e9bff', '#b3e5ff'], ['#22c55e', '#e6ff8a'], ['#d946ef', '#ffd6ff']];
     (o.fireT || [0, .75, 1.33, 1.68, 2.78]).forEach((t, b) => at(Math.max(0, t - .5), () => firework(R(W * .2, W * .8), R(H * .16, H * .42), C[b % C.length], { n: b === 4 ? 70 : 44, sp: b === 4 ? 300 : 230, soft: 1 }))); },
-  newyear(o) { FX.salute({ fireT: [0, .9, 1.9] }); emojiRain(['❄️', '❄️', '🎁', '⭐', '🎄'], 26, { span: 2.2, v0: 60, v1: 140, g: 40, wob: 40, onLand: 'stick', flip: true }); },
+  newyear(o) { FX.salute({ fireT: [0, .9, 1.9] }); emojiRain(['🎁', '⭐'], 8, { span: 2.2, v0: 60, v1: 140, g: 40, wob: 40, onLand: 'stick', flip: true }); },
   snow() { for (let i = 0; i < NQ(60); i++) at(R(0, 2.2), () => add({ k: 'g', x: R(0, W), y: -10, z: R(-150, 250), vy: R(50, 110), g: 0, life: 4.4, size: R(3, 6), col: '#ffffff', add: true, wob: 30, wf: R(.8, 2), land: true, onLand: 'stick', fadeIn: .3 }));
-    emojiRain(['❄️', '❄️', '❄️', '⛄'], 22, { span: 2, v0: 60, v1: 120, g: 30, drag: .2, wob: 50, onLand: 'stick', s0: 22, s1: 44, flip: true, life: 4.4 }); },
+  },
   fire() { flames(0, W, H + 10, 1.5, { rate: 60, k: .85 }); },
-  lol() { emojiBurst(['😂', '🤣', '😹'], 20); confetti(W / 2, H * .42, 40, -Math.PI / 2, Math.PI, 600); },
-  love() { emojiRise(['💖', '💕', '💗', '❤️', '🥰'], 34, { depth: 1, flip: true }); for (let i = 0; i < 3; i++) at(.35 + i * .62, () => { ring(W / 2, H * .42, { col: '#ff5c9a', r: 60, vr: 260, life: .7, w: 8 }); glitter(10, ['#ff8fbf', '#ffd6e7'], { span: .2 }); }); },
+  lol() { at(.15, () => confetti(W / 2, H * .45, 26, -Math.PI / 2, Math.PI * .8, 520)); },
+  love() { for (let i = 0; i < 3; i++) at(.35 + i * .62, () => { ring(W / 2, H * .42, { col: '#ff5c9a', r: 60, vr: 260, life: .7, w: 8 }); glitter(10, ['#ff8fbf', '#ffd6e7'], { span: .2 }); }); },
   boom() { at(.55, () => { flash = .7; flashC = '#fff2d0'; ring(W / 2, H * .42, { col: '#ffd34d', r: 20, vr: 900, life: .6, w: 14 }); ring(W / 2, H * .42, { col: '#ff6a00', r: 10, vr: 600, life: .8, w: 8 });
       for (let i = 0; i < NQ(60); i++) { const a = R(0, TAU), v = R(200, 900); add({ k: 'l', x: W / 2, y: H * .42, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 600, drag: 1.5, life: R(.5, 1.1), col: pick(['#ffd34d', '#ff8a00', '#fff']), add: true, w: 3, len: .05, land: true, bounce: .4 }); }
       for (let i = 0; i < NQ(16); i++) { const a = R(0, TAU), v = R(60, 220); add({ k: 's', x: W / 2, y: H * .42, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.5, life: R(1.2, 2), size: R(30, 60), grow: 40, col: '#4a4040', a: .55 }); } }); },
-  cash() { emojiRain(['💸', '💵', '💰', '🪙', '🪙'], 36, { flip: true, onLand: 'clink', bounce: .5, span: 1.6 }); glitter(30, ['#ffe27a', '#fff3c4'], { span: 2.4 }); },
+  cash() { emojiRain(['🪙'], 14, { flip: true, onLand: 'clink', bounce: .5, span: 1.6 }); glitter(30, ['#ffe27a', '#fff3c4'], { span: 2.4 }); },
   king() { glitter(70, ['#ffe27a', '#ffd34d', '#fff8d6'], { fall: true, top: true, span: 2.4 }); at(.6, () => ring(W / 2, H * .42, { col: '#ffd34d', r: 60, vr: 420, life: .9, w: 10 })); },
-  yatzy() { emojiRain(['🎲'], 30, { flip: true, bounce: .55, span: 1.5, s0: 30, s1: 54 }); at(.4, () => confetti(W / 2, H * .6, 40, -Math.PI / 2, .9, 900)); },
+  yatzy() { emojiRain(['🎲'], 10, { flip: true, bounce: .55, span: 1.5, s0: 30, s1: 54 }); at(.4, () => confetti(W / 2, H * .6, 40, -Math.PI / 2, .9, 900)); },
   party() { at(.1, () => { confetti(0, H, 36, -Math.PI / 3.2, .35, 1000); confetti(W, H, 36, -Math.PI + Math.PI / 3.2, .35, 1000); }); },
   clown() { for (let i = 0; i < NQ(26); i++) at(R(.3, 1.6), () => add({ k: 'g', x: R(30, W - 30), y: -20, vy: R(100, 300), vx: R(-80, 80), g: 700, life: 2.6, size: R(10, 18), col: pick(['#ff4d6d', '#ffd34d', '#4dc3ff', '#5be37d']), add: true, land: true, bounce: .75 }));
     at(.5, () => confetti(W / 2, H * .4, 40, -Math.PI / 2, Math.PI, 500)); },
   skull() { dark = .6; step.darkUntil = T + 2; for (let i = 0; i < NQ(26); i++) at(R(0, 1.8), () => add({ k: 's', x: R(0, W), y: H + 40, vy: -R(40, 110), vx: R(-20, 20), life: R(2, 3), size: R(50, 90), grow: 30, col: '#20242c', a: .6 }));
     for (let i = 0; i < NQ(60); i++) at(R(.8, 2.4), () => add({ k: 'g', x: R(0, W), y: R(-20, H * .4), vy: R(30, 80), life: R(1.5, 2.5), size: R(1.5, 3), col: '#9aa3b2', add: true, wob: 20, land: true, onLand: 'stick' })); },
   sad() { dark = .35; step.darkUntil = T + 2.4; for (let i = 0; i < NQ(170); i++) at(R(0, 2.4), () => add({ k: 'l', x: R(-40, W), y: R(-40, -10), vx: 60, vy: R(700, 1000), life: 1.6, col: '#a9d4ff', w: 1.3, len: .028, a: .7, land: true, onLand: 'ripple' }));
-    emojiRain(['💧', '😢', '💔'], 10, { span: 2, s0: 24, s1: 38 }); },
+  },
   ghost() { for (let i = 0; i < NQ(30); i++) at(R(0, 1.6), () => add({ k: 's', x: R(0, W), y: R(H * .3, H), vx: R(-40, 40), vy: -R(10, 40), life: R(2, 3), size: R(50, 100), grow: 25, col: '#dfe6f5', a: .45 }));
-    for (let i = 0; i < NQ(8); i++) at(R(.2, 1.6), () => add({ k: 'e', ch: '👻', x: R(30, W - 30), y: R(H * .2, H * .8), z: R(-200, 300), vx: R(-70, 70), vy: -R(20, 60), life: 2.2, size: R(36, 60), wob: 60, wf: 2, a: .85, fadeIn: .5 })); },
+  },
   clap() { [0, .32, .64, 1.05, 1.4].forEach((t, i) => at(t, () => { const x = W / 2 + R(-60, 60), y = H * .42 + R(-40, 40); ring(x, y, { col: '#ffd34d', r: 20, vr: 380, life: .45, w: 6 }); spark(x, y, '#fff3c4', NQ(16), 360);
-    if (i === 4) emojiBurst(['👏', '🙌', '✨'], 12); })); },
+    })); },
   rocket() { const r = add({ k: 'e', ch: '🚀', x: -40, y: H * .85, vx: W * .55, vy: -H * .42, life: 2.2, size: 74, rot: 0, fadeIn: .01 });
     for (let i = 0; i < 44; i++) at(i * .045, () => { if (!r || r.t >= r.life) return; const tx = r.x - 30, ty = r.y + 28;
       add({ k: 'g', x: tx, y: ty, vx: R(-120, -40), vy: R(40, 120), drag: 2, life: R(.3, .55), size: R(10, 22), grow: -20, col: pick(['#ffe27a', '#ff8a00', '#ff3d00']), add: true });
       add({ k: 's', x: tx, y: ty, vx: R(-60, 0), vy: R(10, 60), drag: 1, life: R(1, 1.6), size: R(14, 26), grow: 36, col: '#c9ced8', a: .5 }); });
     glitter(50, ['#ffffff', '#ffe27a', '#b3e5ff'], { span: 2.4 }); },
-  rainbow() { const cols = ['#ff4d6d', '#ff9f1c', '#ffe14d', '#5be37d', '#4dc3ff', '#8f6bff']; const cx = W / 2, cy = H * .55, rr = Math.min(W * .42, 260);
+  rainbow() { glitter(60, ['#ff4d6d', '#ff9f1c', '#ffe14d', '#5be37d', '#4dc3ff', '#8f6bff'], { span: 2.6 }); return; const cols = ['#ff4d6d', '#ff9f1c', '#ffe14d', '#5be37d', '#4dc3ff', '#8f6bff']; const cx = W / 2, cy = H * .55, rr = Math.min(W * .42, 260);
     for (let i = 0; i < NQ(120); i++) { const u = i / 120; at(u * 1.2, () => cols.forEach((c, k) => { const a = Math.PI + u * Math.PI, r = rr - k * 12; add({ k: 'g', x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, vy: R(10, 40), life: R(1.2, 1.8), size: 7, col: c, add: true }); })); }
-    emojiRain(['✨', '🦄', '💫'], 14, { span: 2, flip: true }); },
+  },
   thunder(o) { dark = .85; step.darkUntil = T + 2.4;
     for (let i = 0; i < NQ(190); i++) at(R(0, 2.6), () => add({ k: 'l', x: R(-60, W), y: R(-40, -10), vx: 120, vy: R(900, 1200), life: 1.4, col: '#9fc4ff', w: 1.2, len: .025, a: .6, land: true, onLand: 'ripple' }));
     const tgt = () => { const f = floors.length ? pick(floors) : null; return f ? [(f.x1 + f.x2) / 2, f.y] : [R(W * .2, W * .8), H * .75]; };
@@ -254,22 +260,27 @@ const FX = {
 /* ---------- ЭПИЧЕСКИЕ: затемнение, лучи за героем, удар камеры в такт звуку ---------- */
 const EPIC = { king: { c: '#ffd34d', beat: 1.72 }, yatzy: { c: '#ff6b4a', beat: .05 }, skull: { c: '#9aa3b2', beat: .03 }, rainbow: { c: '#b07bff', beat: 1.83 }, thunder: { c: '#8fb8ff', beat: .08 } };
 function rays(cx, cy, col, n, len, spin, a0 = .5) {
+  let g = null; // градиент создаём один раз, а не на каждый луч каждый кадр
   return (t, u) => { const k = Math.min(1, t * 3) * (u > .8 ? (1 - u) / .2 : 1); ctx.globalCompositeOperation = 'lighter';
+    if (!g) { g = ctx.createRadialGradient(cx, cy, 0, cx, cy, len); g.addColorStop(0, col + 'cc'); g.addColorStop(.4, col + '33'); g.addColorStop(1, col + '00'); }
     for (let i = 0; i < n; i++) { const a = i / n * TAU + t * spin, w = TAU / n * .22;
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, len); g.addColorStop(0, col + 'cc'); g.addColorStop(.4, col + '33'); g.addColorStop(1, col + '00');
       ctx.globalAlpha = a0 * k * (.6 + .4 * Math.sin(t * 3 + i)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(a - w) * len, cy + Math.sin(a - w) * len); ctx.lineTo(cx + Math.cos(a + w) * len, cy + Math.sin(a + w) * len); ctx.closePath(); ctx.fill(); } };
 }
 function epic(e) {
   dark = .8; step.darkUntil = T + 2.4;
-  actor(0, 3.2, 0, rays(W / 2, H * .38, e.c, 12, Math.max(W, H) * .7, .35, .45));
-  at(e.beat, () => { kick(.9); ring(W / 2, H * .38, { col: e.c, r: 30, vr: 700, life: .6, w: 10 }); add({ k: 'g', x: W / 2, y: H * .38, life: .4, size: 160, grow: -200, col: e.c, add: true, fadeIn: .01 }); });
+  let gg = null;
+  actor(0, 3.2, 0, (t, u) => { const k = Math.min(1, t * 2.5) * (u > .75 ? (1 - u) / .25 : 1), r = Math.min(W, H) * .55;
+    if (!gg) { gg = ctx.createRadialGradient(W / 2, H * .4, 0, W / 2, H * .4, r); gg.addColorStop(0, e.c + 'aa'); gg.addColorStop(.45, e.c + '33'); gg.addColorStop(1, e.c + '00'); }
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * (.75 + .25 * Math.sin(t * 4)); ctx.fillStyle = gg; ctx.fillRect(W / 2 - r, H * .4 - r, r * 2, r * 2); });
+  at(e.beat, () => { kick(.9); add({ k: 'g', x: W / 2, y: H * .38, life: .4, size: 160, grow: -200, col: e.c, add: true, fadeIn: .01 }); });
 }
 /* ---------- ЛЕГЕНДАРНЫЕ: кинематографичные 3D-сцены. Время — секунды от начала звука ---------- */
 function letterbox(dur) {
+  let v = null;
   actor(0, dur, 1, (t, u) => { const k = ease(t / .35) * (u > .9 ? (1 - u) / .1 : 1), h = H * .085 * k; ctx.fillStyle = '#000'; ctx.globalAlpha = .92; ctx.fillRect(-20, -20, W + 40, h + 20); ctx.fillRect(-20, H - h, W + 40, h + 20);
-    const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${.55 * k})`);
-    ctx.globalAlpha = 1; ctx.fillStyle = v; ctx.fillRect(-20, -20, W + 40, H + 40); });
+    if (!v) { v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); }
+    ctx.globalAlpha = k; ctx.fillStyle = v; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; });
 }
 function star4(x, y, r, col, a = 1) {
   ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; const im = glow(col); ctx.drawImage(im, x - r * .6, y - r * .6, r * 1.2, r * 1.2);
@@ -301,8 +312,8 @@ const LEG = {
   cup() { CUP = CUP || cupMesh(); const cx = W / 2, cy = H * .4, S = Math.min(W, H * .6) * .22, IMP = 1.07;
     dark = 1.5; darkCol = '18,10,2'; step.darkUntil = T + 3.8; letterbox(4.4);
     actor(0, 4.2, 0, (t, u) => { const k = ease(t / .5) * (u > .85 ? (1 - u) / .15 : 1); ctx.globalCompositeOperation = 'lighter'; // прожектор сверху
-      const g = ctx.createLinearGradient(0, 0, 0, H * .8); g.addColorStop(0, `rgba(255,220,140,${.45 * k})`); g.addColorStop(1, 'rgba(255,200,80,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(cx - 40, -10); ctx.lineTo(cx + 40, -10); ctx.lineTo(cx + W * .45, H * .8); ctx.lineTo(cx - W * .45, H * .8); ctx.fill(); });
+      if (!LEG.sg) { LEG.sg = ctx.createLinearGradient(0, 0, 0, H * .8); LEG.sg.addColorStop(0, 'rgba(255,220,140,.45)'); LEG.sg.addColorStop(1, 'rgba(255,200,80,0)'); }
+      ctx.globalAlpha = k; ctx.fillStyle = LEG.sg; ctx.beginPath(); ctx.moveTo(cx - 40, -10); ctx.lineTo(cx + 40, -10); ctx.lineTo(cx + W * .45, H * .8); ctx.lineTo(cx - W * .45, H * .8); ctx.fill(); });
     actor(IMP, 3.2, 0, rays(cx, cy, '#ffd34d', 14, Math.max(W, H) * .8, .3, .55));
     let ry = 0, lt = 0;
     actor(0, 4.3, 1, (t, u) => { const dt = t - lt; lt = t; const k = ease(t / IMP); ry += dt * (t < IMP ? 9 * (1 - k) + 1 : .9);
@@ -317,6 +328,11 @@ const LEG = {
   },
   dragon() { const ROAR = 2.07, N = 56, cx = W / 2, cy = H * .4, U = Math.min(W, H * .6);
     dark = 1.7; darkCol = '20,4,0'; step.darkUntil = T + 4; letterbox(4.8);
+    if (dragonReady()) { const T0 = T; d3 = dragonPlay(() => T - T0, { low: lowFx() || (navigator.hardwareConcurrency || 8) <= 4 });
+      if (d3) { flames(0, W, H + 10, 4.2, { rate: 30, k: .7 });
+        at(ROAR, () => { flash = .55; flashC = '#ff9a3c'; kick(1.8); darkCol = '60,14,0';
+          for (let i = 0; i < NQ(60); i++) add({ k: 'g', x: R(0, W), y: R(H * .3, H + 20), vx: R(-60, 60), vy: -R(80, 300), life: R(1.4, 2.6), size: R(2, 4), col: pick(['#ffd34d', '#ff8a00']), add: true, wob: 40, wf: 4 }); });
+        at(ROAR + .35, () => kick(1)); return; } }
     // путь головы: из глубины по спирали к камере, зависает перед зрителем, потом улетает вверх
     const head = t => { if (t < 1.9) { const u = t / 1.9, a = t * 4.2, r = (1 - u) * .9 + .15; return [cx + Math.cos(a) * U * r, cy + Math.sin(a) * U * r * .55, 2600 * (1 - ease(u)) + 120]; }
       if (t < 3.05) return [cx + Math.sin((t - 1.9) * 3) * 14, cy + Math.cos((t - 1.9) * 2) * 8, 120];
@@ -344,35 +360,30 @@ const LEG = {
   },
 };
 
-/* ---------- кинематографичный звуковой слой для легендарных и эпических (поверх файла реакции, в такт ударам) ---------- */
-let NOISE = null;
-export function cineSfx(a, dest, id, lat = 0) {
-  const kind = LEG[id] ? id : EPIC[id] ? 'epic' : null; if (!kind || !a || a.state === 'closed') return;
-  if (!NOISE || NOISE.sampleRate !== a.sampleRate) { NOISE = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const t0 = a.currentTime + lat + .02, M = a.createGain(); M.gain.value = .9; M.connect(dest);
-  const env = (g, t, peak, att, dec) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(.0005, t + att + dec); };
-  const noise = (t, dur, type, f0, f1, peak, att, dec) => { const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = NOISE; s.loop = true;
-    fl.type = type; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur); fl.Q.value = type === 'bandpass' ? 1.2 : .7;
-    env(g, t, peak, att, dec); s.connect(fl).connect(g).connect(M); s.start(t); s.stop(t + att + dec + .05); };
-  const boom = (t, k) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(36, t + .55);
-    env(g, t, .55 * k, .006, 1.1); o.connect(g).connect(M); o.start(t); o.stop(t + 1.2); noise(t, .4, 'lowpass', 1800, 160, .28 * k, .003, .45); };
-  const riser = (t, d, k) => noise(t, d, 'bandpass', 350, 3200, .09 * k, d * .95, .06);
-  const glass = t => { noise(t, .3, 'highpass', 2500, 6000, .16, .002, .3); for (let i = 0; i < 14; i++) { const o = a.createOscillator(), g = a.createGain(), tt = t + Math.random() * .3;
-    o.frequency.value = 2400 + Math.random() * 5200; env(g, tt, .035, .002, .25 + Math.random() * .3); o.connect(g).connect(M); o.start(tt); o.stop(tt + .7); } };
-  const sh = (t, d) => { for (let i = 0; i < 5; i++) { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 1760 * Math.pow(1.5, i % 3) * (1 + i * .003);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.012, t + .2); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(M); o.start(t); o.stop(t + d + .05); } };
-  if (kind === 'diamond') { riser(t0, .34, .7); boom(t0 + .36, .45); sh(t0 + .4, 2); glass(t0 + 2.6); boom(t0 + 2.6, .35); }
-  else if (kind === 'cup') { riser(t0 + .1, .95, .9); boom(t0 + 1.07, .8); }
-  else if (kind === 'dragon') { riser(t0 + .9, 1.15, .9); boom(t0 + 2.07, 1); noise(t0 + 2, 1, 'lowpass', 900, 300, .22, .08, 1); }
-  else boom(t0 + EPIC[id].beat, .4);
-}
-
+/* звуковой слой (нарастание, удары, огонь) запечён прямо в файлы sounds/a-*.mp3 — на телефоне ничего не синтезируется */
 export function fxPlay(id, o = {}) {
   const f = FX[id]; if (!f) return false;
-  ensure(); resize(); light = !LEG[id] && !EPIC[id] && bgLight(); floorFn = o.floors || null; floors = floorFn ? floorFn() || [] : [];
+  if (d3) { d3.stop(); d3 = null; } clk = o.clock || null;
+  resize.cap = LEG[id] ? 1.25 : 1.5; LEG.sg = null; ensure(); resize(); light = !LEG[id] && !EPIC[id] && bgLight(); floorFn = o.floors || null; floors = floorFn ? floorFn() || [] : [];
   T = 0; timeline = []; actors = []; step.ft = 0; step.darkUntil = 0; darkCol = '8,10,28'; onShake = o.onShake || null;
   if (LEG[id] && !lowFx()) { parts = []; LEG[id](o); } else { if (EPIC[id]) epic(EPIC[id]); f(o); } run(); return true;
 }
-export function fxStop() { parts = []; timeline = []; actors = []; flash = 0; dark = 0; shake = 0; }
+export function fxStop() { if (d3) { d3.stop(); d3 = null; } parts = []; timeline = []; actors = []; flash = 0; dark = 0; shake = 0; }
+// ЕЦЦЫ в игре: кубики вспыхивают, из каждого бьёт столб искр, пушки конфетти цветами темы, золото сыплется сверху
+export function fxYatzy(rects, cols) {
+  if (lowFx()) return; if (d3) { d3.stop(); d3 = null; } clk = null; resize.cap = 1.5; ensure(); resize(); light = bgLight(); floorFn = null; floors = [];
+  T = 0; timeline = []; actors = []; step.darkUntil = T + 1.6; dark = .7; darkCol = '6,6,16'; onShake = null;
+  const c = cols.filter(Boolean).map(x => x.trim()), gold = ['#ffe27a', '#ffd34d', '#fff3c4'];
+  flash = .35; flashC = c[1] || '#ffe27a'; kick(.9);
+  rects.forEach((r, i) => at(i * .06, () => { const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    add({ k: 'g', x, y, size: r.width * .75, grow: 60, life: .45, col: c[1] || '#ffd34d', add: true, a: .5, fadeIn: .01 });
+    for (let k = 0; k < NQ(18); k++) add({ k: 'l', x: x + R(-r.width / 3, r.width / 3), y: r.top, vx: R(-90, 90), vy: -R(500, 1100), g: 900, drag: .8, life: R(.6, 1.1), col: pick(gold), add: true, w: 2.4, len: .04 }); }));
+  let gg = null; const cx = W / 2, cy = rects.length ? rects[0].top + rects[0].height / 2 : H * .3;
+  actor(0, 1.8, 0, (t, u) => { const k = Math.min(1, t * 4) * (1 - u); if (!gg) { gg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * .6); gg.addColorStop(0, (c[1] || '#ffd34d') + '88'); gg.addColorStop(.5, (c[0] || '#ff6b4a') + '22'); gg.addColorStop(1, '#00000000'); }
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k; ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H); });
+  at(.12, () => { confetti(0, H * .95, 40, -Math.PI / 3, .35, 1250); confetti(W, H * .95, 40, -Math.PI + Math.PI / 3, .35, 1250); kick(.5); });
+  at(.3, () => glitter(70, gold, { fall: true, top: true, span: 1.6 }));
+  run();
+}
 export const fxHas = id => !!FX[id];
 export const fxTier = id => LEG[id] ? 'l' : EPIC[id] ? 'e' : '';

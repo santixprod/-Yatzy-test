@@ -422,6 +422,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <div class="tapme">Нажми на кубики</div>
   </section>
   <section class="panel">
+    <button type="button" class="phome" id="pHome" data-act="petTap" hidden><span class="pden"><span class="ppet" id="pHomePet" data-pose></span></span><span class="ptx"><b id="pHomeN"></b><small id="pHomeS"></small></span><span class="pgo">🤚</span></button>
     <div class="onbox" id="onBox" hidden></div>
     <div class="seg seg3" id="modeSeg">
       <button data-mode="local" class="on">Один телефон</button>
@@ -495,7 +496,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <div class="prow"><div id="players" style="display:contents"></div><button class="icon" data-act="settings" aria-label="Меню"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div class="tray">
       <div class="status"><span class="conn" id="conn" hidden></span><span id="status"></span></div>
-      <div class="dice" id="dice"></div><span class="gpet" id="gPet" data-act="petTap" aria-label="Питомец" hidden></span>
+      <div class="dice" id="dice"></div><span class="gpet" id="gPet" data-act="petTap" data-pose aria-label="Питомец" hidden></span>
       <div class="dots" id="dots"></div>
       <div class="peer" id="peerBox" hidden></div>
       <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="friends" style="margin-bottom:10px">👥 Позвать друга</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
@@ -612,7 +613,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="opt" data-act="bugAdm" id="bugAdmB" style="margin:0 0 10px;width:100%" hidden><span>📥 Отчёты об ошибках<small>Видно только админу</small></span><span class="go">›</span></button>
   <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
   <button class="btn" data-act="close" style="margin-top:12px">Готово</button>
-  <p class="credits">Анимированные эмодзи — <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Noto Emoji Animation</a> © Google, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Проигрыватель — lottie-web (MIT).</p>
+  <p class="credits">Анимированные эмодзи — <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Noto Emoji Animation</a> © Google, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Проигрыватель — lottie-web (MIT). 3D-дракон — Animated Monsters by Quaternius (CC0), движок three.js (MIT).</p>
 </div></div>
 <div class="ov" id="chatOv"><div class="sheet chat">
   <h2>Чат</h2>
@@ -641,7 +642,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="profOv"><div class="sheet">
   <div class="phero">
-    <div class="avrow"><button type="button" class="avpick" data-act="profEdit" aria-label="Редактировать профиль"><span id="profAv"></span></button><span class="hpet" id="profPet" data-act="petTap" hidden></span></div>
+    <div class="avrow"><button type="button" class="avpick" data-act="profEdit" aria-label="Редактировать профиль"><span id="profAv"></span></button><span class="hpet" id="profPet" data-act="petTap" data-pose hidden></span></div>
     <b class="pname" id="profNameT"></b>
     <button type="button" class="pttl" id="profTtl" data-act="titles"></button>
     <div class="pacc" id="profAcc"></div>
@@ -795,7 +796,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn" data-act="closeFr" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="fpOv"><div class="sheet">
-  <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="hpet" id="fpPet" data-act="petTap" hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
+  <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="hpet" id="fpPet" data-act="petTap" data-pose hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
   <div class="fpbtns"><button class="btn" type="button" data-act="fpInv" id="fpInvB">🎲 Позвать в игру</button><button class="btn ghost" type="button" data-act="fpDm">💬 Написать</button></div>
   <div id="fpBody">
     <div class="seg pmode" id="fpMode" style="grid-template-columns:repeat(3,minmax(0,1fr))" hidden></div>
@@ -1727,6 +1728,67 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 
 .devp .dall{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}
 #collDev .devp{margin:0 0 10px}
+
+.fx3c{position:fixed;inset:0;width:100vw;height:100vh;z-index:42;pointer-events:none}
+
+.anim .beat.aeon,.anim .big.aeon,.anim i.fxh{filter:none!important}
+
+/* логотип под тему: заливка из цветов темы, объёмная «тень-торец» в акцентный цвет, блик пробегает при запуске */
+body:not(.ny) .title .logo{text-shadow:none}
+body:not(.ny) .title .logo span{background:linear-gradient(180deg,#fff 0 38%,color-mix(in srgb,var(--acc2) 70%,#fff) 70%,var(--acc2)) ;background-size:100% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 color-mix(in srgb,var(--acc) 85%,#000)) drop-shadow(0 4px 0 color-mix(in srgb,var(--acc) 60%,#000)) drop-shadow(0 10px 14px rgba(0,0,0,.35))}
+body:not(.ny) .title .logo{position:relative}
+body:not(.ny) .title .logo::after{content:"";position:absolute;inset:-6% -4%;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%) -150% 0/60% 100% no-repeat;
+  -webkit-mask:linear-gradient(#000,#000);mix-blend-mode:overlay;pointer-events:none;animation:lshine 2.6s 1s ease-in-out 1 both}
+@keyframes lshine{to{background-position:250% 0}}
+[data-skin=snow] body:not(.ny) .title .logo span,body[data-skin=snow]:not(.ny) .title .logo span{filter:drop-shadow(0 2px 0 color-mix(in srgb,var(--acc) 80%,#000)) drop-shadow(0 4px 0 color-mix(in srgb,var(--acc) 55%,#000)) drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+
+/* питомец: спокойно сидит (стоп-кадр + лёгкое дыхание), живая анимация — только когда погладили */
+@keyframes pbreath{0%,100%{transform:scale(1)}50%{transform:scale(1.035,.975)}}
+[data-pose].aeon svg{transform-origin:50% 92%;animation:pbreath 3.6s ease-in-out infinite}
+.gpet.gpet{top:auto;bottom:8px;right:10px;width:46px;height:46px;font-size:30px;filter:none;translate:none}
+.gpet.gpet::before{content:"";position:absolute;left:8%;right:8%;bottom:-2px;height:10px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.4),transparent);z-index:-1}
+.gpet.walk,.gpet.hop{animation:none}
+.tray{position:relative}
+/* дом питомца на главной */
+.phome{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:8px 14px 8px 8px;border-radius:20px;border:1px solid var(--line);text-align:left;color:var(--ink);cursor:pointer;
+  background:radial-gradient(120% 140% at 0% 100%,color-mix(in srgb,var(--felt) 55%,transparent),transparent 60%),var(--panel);-webkit-tap-highlight-color:transparent}
+.phome[hidden]{display:none}
+.pden{position:relative;flex:none;width:76px;height:66px;display:grid;place-items:end center}
+.pden::before{content:"";position:absolute;inset:6px 4px 0;border-radius:38px 38px 12px 12px;background:linear-gradient(180deg,color-mix(in srgb,var(--felt) 80%,#000),var(--felt2));box-shadow:inset 0 3px 0 rgba(255,255,255,.12),inset 0 -8px 14px rgba(0,0,0,.35)}
+.pden::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:12px;border-radius:50%;background:linear-gradient(180deg,color-mix(in srgb,var(--acc2) 75%,#fff),color-mix(in srgb,var(--acc2) 70%,#000));box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.ppet{position:relative;z-index:1;width:58px;height:58px;display:grid;place-items:center;font-size:40px;line-height:1;margin-bottom:6px}
+.ppet svg{overflow:visible}
+.ptx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ptx b{font:800 15px Unbounded,sans-serif}.ptx small{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgo{flex:none;font-size:20px;opacity:.55}
+.phome.pat .ppet{animation:ppat .7s cubic-bezier(.3,1.6,.5,1)}
+/* обводки: украшения — сверху слева, чтобы не спорить с питомцем справа снизу; кольцо с объёмом */
+.avfr::before{-webkit-mask:radial-gradient(farthest-side,transparent 84%,#000 85%);mask:radial-gradient(farthest-side,transparent 84%,#000 85%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.avfr>.bav,.avfr>.av,.avfr>.mav,.avfr>span:first-child{box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.avfr[data-fr=sakura]::after{right:auto;left:-8%;bottom:auto;top:-4%}
+.avfr[data-fr=dragonf]::after{right:auto;left:-14%;bottom:auto;top:-8%}
+
+/* фоны профиля: без «дешёвой» диагональной штриховки — мягкий верхний блик */
+.phero::after{background:radial-gradient(120% 70% at 50% -10%,rgba(255,255,255,.14),transparent 60%)}
+.phero[data-ps=dragon]{background:radial-gradient(90% 55% at 50% 115%,rgba(255,96,24,.55),transparent 65%),radial-gradient(60% 40% at 85% 0%,rgba(255,160,60,.18),transparent 70%),
+  repeating-radial-gradient(ellipse 22px 14px at 50% 0,rgba(255,255,255,.035) 0 1px,transparent 1px 13px),linear-gradient(170deg,#2a0b0b,#160505 60%,#0d0303)}
+.phero[data-ps=dragon]::before{background:radial-gradient(1.6px 1.6px at 20% 90%,#ffcf7a 50%,transparent 60%) 0 0/90px 120px,radial-gradient(1.2px 1.2px at 70% 60%,#ff7a2a 50%,transparent 60%) 0 0/70px 100px;opacity:.7;animation:none}
+
+.rgrid .rsub{grid-column:1/-1;font:700 11px/1 Unbounded,sans-serif;letter-spacing:.06em;color:var(--mute);text-transform:uppercase;padding:8px 4px 4px}
+.rgrid button.rlive i{display:grid;place-items:center;width:40px;height:40px;margin:auto;font-style:normal}
+.rgrid button.rlive i.aeon{font-size:0}.rgrid button.rlive svg{width:100%!important;height:100%!important}
+.fly.live i{display:grid;place-items:center;width:84px;height:84px;font-style:normal}.fly.live i.aeon{font-size:0}.fly.live svg{width:100%!important;height:100%!important}
+
+.yslam{position:fixed;inset:0;z-index:44;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding-bottom:18vh}
+.yslam b{font:900 clamp(64px,22vw,120px)/1 Unbounded,sans-serif;letter-spacing:-.03em;background:linear-gradient(180deg,#fff 0 35%,color-mix(in srgb,var(--acc2) 75%,#fff) 65%,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 color-mix(in srgb,var(--acc) 85%,#000)) drop-shadow(0 7px 0 color-mix(in srgb,var(--acc) 55%,#000)) drop-shadow(0 16px 24px rgba(0,0,0,.5));animation:yslam 2.2s cubic-bezier(.2,1.4,.4,1) forwards}
+.yslam small{font:800 15px Unbounded,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);opacity:0;animation:ysub 1.95s .25s ease forwards}
+@keyframes yslam{0%{transform:scale(3.2) rotate(-8deg);opacity:0}14%{transform:scale(.92) rotate(2deg);opacity:1}22%{transform:scale(1.04) rotate(0)}30%,82%{transform:scale(1)}100%{transform:scale(1.15);opacity:0}}
+@keyframes ysub{0%{opacity:0;transform:translateY(10px)}20%,80%{opacity:1;transform:none}100%{opacity:0}}
+
+.avfr[data-fr=dragonf]::after{content:none}
+
+.anim.cine em{top:auto;bottom:15vh}
 </style>
 <canvas id="confetti"></canvas>
 

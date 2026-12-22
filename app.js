@@ -3,7 +3,8 @@ import { botMove, LEVELS } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
-import { fxPlay, fxHas, fxTier, cineSfx } from './fx.js';
+import { fxPlay, fxHas, fxTier, fxYatzy } from './fx.js';
+import { dragonLoad } from './dragon3d.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -395,6 +396,15 @@ function playFile(f, vol = .8) {
   }).catch(e => console.warn('sound', f, e));
 }
 const playMeme = i => { if (MEME[i]) playFile(MEME[i][2]); };
+// звук реакции по точному времени аудио-часов: возвращает часы «секунды от начала звука» с учётом задержки вывода
+function playAt(buf, vol = .85) {
+  const a = ctx(); if (a.state === 'closed') return null;
+  const t0 = a.currentTime + .06, lat = Math.min(.2, (a.outputLatency || 0) + (a.baseLatency || 0));
+  const s = a.createBufferSource(), g = a.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g).connect(out(a)); s.start(t0);
+  SRCS.push([s, g]); s.onended = () => { const k = SRCS.findIndex(x => x[0] === s); if (k >= 0) SRCS.splice(k, 1); };
+  if (SRCS.length > 3) { const [o, og] = SRCS.shift(); try { og.gain.setTargetAtTime(0, a.currentTime, .08); o.stop(a.currentTime + .4); } catch (e) {} }
+  return () => a.currentTime - t0 - lat;
+}
 // Звуки реакций и мемы грузим, только когда начинается партия (а не при запуске) — первый запуск быстрее
 let preloaded = false;
 function preloadSounds() { if (preloaded) return; preloaded = true; MEME.forEach((_, i) => loadMeme(i).catch(() => {})); preloadSounds2(); }
@@ -648,7 +658,7 @@ function diceLandFx(cws) {
   box.innerHTML = h; document.body.appendChild(box); setTimeout(() => box.remove(), 900);
 }
 function animateRoll() {
-  animating = true; rattle(); vib([15, 30, 15, 30, 25]); petMood('hop');
+  animating = true; rattle(); vib([15, 30, 15, 30, 25]);
   if (!diceBuilt) buildDice();
   const cws = dcs();
   cws.forEach((c, i) => { c.classList.remove('dim'); if (!S.held[i] || S.rolls === 1) setCube(c, S.dice[i], true); else setCube(c, S.dice[i], false); });
@@ -662,8 +672,9 @@ function animateRoll() {
       const p = S.players[S.cur];
       if (meAt(S.cur)) setTimeout(() => { if (!S) return; if (S.rolls === 1) secret('first'); else if (S.rolls === 3) secret('miracle'); if (S.dice[0] === 6) secret('devil'); if (S.dice[0] === 1) secret('ones'); }, 1600);
       // у всех: и у того, кто бросил, и у соперника по сети, и когда выбросил бот
-      toast(myTurn() && (S.mode === 'net' || S.players.length === 2 && !hasBots()) ? 'ЕЦЦЫ! Пять одинаковых' : 'ЕЦЦЫ у ' + p.name + '!');
-      sfx.yatzy(); burst(); setTimeout(() => petMood('joy'), 300);
+      const mineY = myTurn() && (S.mode === 'net' || S.players.length === 2 && !hasBots());
+      if (matchMedia('(prefers-reduced-motion:reduce)').matches) toast(mineY ? 'ЕЦЦЫ! Пять одинаковых' : 'ЕЦЦЫ у ' + p.name + '!');
+      sfx.yatzy(); yatzyFx(mineY ? 'пять одинаковых' : 'у ' + p.name); setTimeout(() => petMood('joy'), 300);
     }
     botKick();
   }, 1000);
@@ -687,7 +698,7 @@ function syncDice() { if (!diceBuilt) return; dcs().forEach((c, i) => setCube(c,
 function toggleHold(i) {
   // пока кубики докатываются, отметить уже можно — значения известны с момента броска
   if (!S || i < 0 || i > 4 || !myTurn() || S.rolls === 0 || S.rolls >= 3) return;
-  S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.hold(!!S.held[i]); renderDice(); save(); if (S.held[i]) petWalk(i);
+  S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.hold(!!S.held[i]); renderDice(); save(); 
 }
 function pick(k) {
   if (!myTurn() || S.rolls === 0 || animating || S.sc[S.cur][k] != null) return;
@@ -698,7 +709,7 @@ function commitPick(k) {
   const pts = CATS.find(c => c.id === k).f(S.dice, cnt(S.dice));
   if (S.mode === 'local') hist.push(JSON.stringify(S));
   const hadBonus = bonus(S.sc[S.cur]), who = S.cur;
-  S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero(); petHome(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
+  S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
   if (k === 'ch' && pts <= 10 && meAt(who)) setTimeout(() => secret('cheap'), 500);
   if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
   S.rolls = 0; S.held = [0, 0, 0, 0, 0]; S.xr = 0;
@@ -751,7 +762,9 @@ const sid = p => S.mode === 'net' ? (p.id === NET.uid ? ME().id : 'u_' + p.id) :
 /* ---------- мой профиль: имя, аватарка, один id для всех режимов ---------- */
 /* ---------- анимированные эмодзи: lottie грузится только когда нужен ---------- */
 let lottieP = null; const aeTxt = {};
-const AE_SEG = { '1f409': [44, 78] }; // дракон пролетает сквозь рамку — играем только середину, туда-обратно
+const AE_SEG = { '1f409': [44, 78] };
+// питомцы сидят на стоп-кадре (поза покоя), живая анимация — один раз по тапу. Орёл в анимации всё время пикирует — ему только прыжок
+const AE_REST = { '1f409': 60 }, PET_STILL = new Set(['1f985']); // дракон пролетает сквозь рамку — играем только середину, туда-обратно
 const AE_LIVE = new Set();
 // всё с data-ae оживает само при появлении в DOM; удалённое — выключаем, чтобы не крутилось впустую
 new MutationObserver(() => { cancelAnimationFrame(aeObs.r); aeObs.r = requestAnimationFrame(aeObs); }).observe(document.documentElement, { childList: true, subtree: true });
@@ -768,6 +781,9 @@ function aeMount(el, code, loop = true) {
   Promise.all([loadLottie(), aeGet(code)]).then(([L, t]) => {
     if (el.dataset.aeOn !== code || !el.isConnected) return;
     el.textContent = ''; el.classList.add('aeon');
+    const pose = el.hasAttribute('data-pose');
+    if (pose) { el._ae = L.loadAnimation({ container: el, renderer: 'svg', loop: false, autoplay: false, animationData: JSON.parse(t), rendererSettings: { progressiveLoad: true } });
+      el._ae.goToAndStop(AE_REST[code] || 0, true); AE_LIVE.add(el); el._ae.addEventListener('complete', () => el._ae && el._ae.goToAndStop(AE_REST[code] || 0, true)); return; }
     const seg = AE_SEG[code];
     el._ae = L.loadAnimation({ container: el, renderer: 'svg', loop: seg ? false : loop, autoplay: !still && !seg, animationData: JSON.parse(t), rendererSettings: { progressiveLoad: true } });
     AE_LIVE.add(el);
@@ -1196,7 +1212,7 @@ function stkEgg(nm) { if (/^олександр$/i.test((nm || '').trim()) && !st
 let avTab = 'emoji';
 function setAva(code) { const a = AVA.find(x => x[0] === code); if (!a || !avaOpen(a)) return; setMe({ av: AAV + code }); afterAv(); }
 function setFrame(id) { const f = FRAMES.find(x => x[0] === id); if (!f || !frameOpen(f)) return; cfg.frame = id; LS.set('cfg', cfg); pubSoon(); afterAv(); }
-function setPet(code) { if (code && !petOwn(code)) return; cfg.pet = code || ''; LS.set('cfg', cfg); pubSoon(); afterAv(); renderPetGame(); }
+function setPet(code) { if (code && !petOwn(code)) return; cfg.pet = code || ''; LS.set('cfg', cfg); pubSoon(); afterAv(); renderPetGame(); renderPetHome(); }
 function afterAv() { if ($('#edOv').classList.contains('show')) renderEdit(); renderProfile(); renderMeBtn(); pushAv(); if ($('#avOv').classList.contains('show')) renderAvOv(); if ($('#collOv').classList.contains('show')) renderColl(); ui('select'); }
 function avGrid(tab) {
   const u = unl(), me = ME(), lk = (op, r) => `${r ? ` rr-${r}` : ''}${op ? '' : ' lock'}`;
@@ -1226,11 +1242,7 @@ function renderEdit() {
   const more = `<button type="button" class="more" data-act="coll"><i>🎁</i>Все в коллекции</button>`;
   $('#edCos').innerHTML =
     row('⭕ Обводка', '', FRAMES.filter(f => frameOpen(f, u)).map(f => b('data-pfr', f[0], (myFrame() || 'none') === f[0], f[0] === 'none' ? '<i>⭕</i>' : itemPrev('frame', f[0]), f[1])).concat(more)) +
-    row('🐾 Питомец', '', [b('data-pet', '', !myPet(), '<i>🚫</i>', 'Без питомца')].concat(PETS.filter(x => petOwn(x[0], u)).map(x => b('data-pet', x[0], myPet() === x[0], `<i>${x[1]}</i>`, x[2]))).concat(more)) +
-    row('🏷 Титул', ' ttl', TITLES.filter(t => condOpen(t[2], u)).map(t => b('data-ttl', t[0], (cfg.ttl || 'none') === t[0], '', t[1]))) +
-    row('🖼 Фон профиля', '', STYLES.filter(x => condOpen(x[2], u)).map(x => b('data-pst', x[0], myStyle() === x[0], itemPrev('style', x[0]), x[1]))) +
-    row('🎲 Кубики', '', DICE.filter(x => condOpen(x[2], u)).map(x => b('data-dice', x[0], cfg.dice === x[0], itemPrev('dice', x[0]), x[1]))) +
-    row('🎨 Тема', '', SKINS.filter(x => skinOpen(x)).map(x => b('data-skin', x[0], cfg.skin === x[0], itemPrev('skin', x[0]), x[1])));
+    row('🐾 Питомец', '', [b('data-pet', '', !myPet(), '<i>🚫</i>', 'Без питомца')].concat(PETS.filter(x => petOwn(x[0], u)).map(x => b('data-pet', x[0], myPet() === x[0], `<i>${x[1]}</i>`, x[2]))).concat(more));
 }
 function openEdit() { renderEdit(); $('#edOv').classList.add('show'); }
 // день рождения: раз в год серебряный сундук
@@ -1243,6 +1255,13 @@ function bdayCheck() {
 function openAvOv(tab) { if (tab) avTab = tab; saveProfName(); renderAvOv(); $('#avOv').classList.add('show'); }
 // питомец в игре: сидит на краю стола, подпрыгивает на бросок, радуется ЕЦЦЫ, засыпает без дела
 let petIdle = 0;
+const PET_HOME = ['дремлет у камина', 'ждёт новую партию', 'охраняет твои кубики', 'считает очки за тебя', 'верит в ЕЦЦЫ'];
+function renderPetHome() {
+  const el = $('#pHome'); if (!el) return; const pe = myPet(); el.hidden = !pe; if (!pe) return;
+  const x = PETS.find(y => y[0] === pe), pp = $('#pHomePet'), h = new Date().getHours();
+  if (pp.dataset.ae !== pe) { pp.dataset.ae = pe; pp.dataset.aeOn = ''; pp.textContent = x[1]; }
+  $('#pHomeN').textContent = x[2]; $('#pHomeS').textContent = h >= 23 || h < 7 ? 'спит 💤 — погладь тихонько' : PET_HOME[new Date().getDate() % PET_HOME.length];
+}
 function renderPetGame() {
   const el = $('#gPet'); if (!el) return; const pe = myPet();
   el.hidden = !pe || !S; if (!pe) return;
@@ -1254,11 +1273,16 @@ function petHearts(el, n = 3, ch = ['💖', '💕', '✨']) {
     h.style.left = r.left + r.width / 2 + 'px'; h.style.top = r.top + 4 + 'px'; h.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px'); document.body.appendChild(h); setTimeout(() => h.remove(), 1200); }, i * 110);
 }
 // тап по питомцу: гладим. 5 тапов подряд — трюк
+function petPlay(el) {
+  const a = el && el._ae, code = el && el.dataset.ae; if (!a || PET_STILL.has(code) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (AE_SEG[code]) a.playSegments(AE_SEG[code], true); else a.goToAndPlay(0, true);
+}
 function petPat(el) {
-  if (!el) return; el.classList.remove('pat', 'zz', 'trick'); void el.offsetWidth;
+  if (!el) return; if (el.id === 'pHome') { el.classList.remove('pat'); void el.offsetWidth; el.classList.add('pat'); el = $('#pHomePet'); }
+  petPlay(el); el.classList.remove('pat', 'zz', 'trick'); void el.offsetWidth;
   const n = petPat.n = (Date.now() - (petPat.t || 0) < 900 ? (petPat.n || 0) + 1 : 1); petPat.t = Date.now();
   if (n >= 5) { petPat.n = 0; el.classList.add('trick'); petHearts(el, 6, ['⭐', '✨', '💫']); ui('reward'); vib([20, 40, 20]); }
-  else { el.classList.add('pat'); petHearts(el, 2 + (n > 2)); const pe = myPet(); if (pe === '1f431' && n === 1) playFile('meow', .5); else ui('select'); vib(12); }
+  else { el.classList.add('pat'); petHearts(el, 2 + (n > 2)); const pe = myPet(); if (pe === '1f431' && n === 1) playFile('pet-meow', .6); else ui('select'); vib(12); }
   if (el.id === 'gPet') petWake();
 }
 // идёт по бортику к кубику, который отложили
@@ -1505,6 +1529,14 @@ function showWelcome() {
 }
 
 /* ---------- confetti ---------- */
+// ЕЦЦЫ: вспышка кубиков, искры, конфетти, огромная надпись в цветах темы, кубики танцуют
+function yatzyFx(sub = 'пять одинаковых') {
+  const cs = getComputedStyle(document.documentElement), cols = [cs.getPropertyValue('--acc'), cs.getPropertyValue('--acc2'), cs.getPropertyValue('--good'), '#ffffff'];
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return burst();
+  fxYatzy(dcs().map(d => d.getBoundingClientRect()), cols); diceFx('dance', .05); bigShake(.8);
+  const t = document.createElement('div'); t.className = 'yslam'; t.setAttribute('aria-hidden', 'true'); t.innerHTML = '<b>ЕЦЦЫ!</b><small></small>'; t.lastChild.textContent = sub;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2300);
+}
 function burst() {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const cv = $('#confetti'), x = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
@@ -1568,6 +1600,7 @@ function onReact(r) {
   if (r.k === 's') { if (SND[r.e]) { flyEmoji(SND[r.e][0], false, r.by); if (cfg.sndReact) playSnd(r.e); } }
   else if (r.k === 'm') { if (MEME[r.e]) { flyEmoji(MEME[r.e][0], false, r.by); if (cfg.sndReact) playMeme(r.e); } }
   else if (r.k === 'a') { if (ANIM[r.e]) playAnim(r.e, r.by); }
+  else if (r.k === 'l') { if (LIVE_R[r.e]) { flyLive(r.e, false, r.by); sfx.pop(); } }
   else if (EMO[r.e]) { flyEmoji(EMO[r.e], false, r.by); sfx.pop(); }
 }
 // Чат
@@ -1682,14 +1715,19 @@ async function share() {
     try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch (e) { prompt('Скопируй ссылку', url); }
   }
 }
-function flyEmoji(e, mine, by) {
+// живые эмодзи-реакции (Noto Animated, CC BY 4.0). Номер в этом списке уходит по сети — новые только в конец
+const LIVE_R = [['1f602', '😂'], ['1f60e', '😎'], ['1f929', '🤩'], ['1f973', '🥳'], ['1f92f', '🤯'], ['1f621', '😡'], ['1f62d', '😭'], ['1f631', '😱'], ['1f525', '🔥'], ['1f44f', '👏'], ['1f496', '💖'], ['1f921', '🤡'], ['1f480', '💀'], ['1f389', '🎉'], ['1f60d', '😍']];
+function flyLive(i, mine, by) {
+  const x = LIVE_R[i]; if (!x) return; flyEmoji(x[1], mine, by, x[0]);
+}
+function flyEmoji(e, mine, by, ae) {
   const who = mine ? NET.uid : by;
   const pi = S && S.players.findIndex(p => p && (who ? p.id === who : p.id !== NET.uid));
   const box = document.querySelector(`.pl[data-pi="${pi}"]`);
   const rc = box ? box.getBoundingClientRect() : { left: innerWidth / 2 - 50, width: 100, bottom: 120 };
-  const el = document.createElement('div'); el.className = 'fly' + (mine ? ' mine' : ''); el.innerHTML = emoHtml(e);
+  const el = document.createElement('div'); el.className = 'fly' + (mine ? ' mine' : '') + (ae ? ' live' : ''); el.innerHTML = ae ? `<i data-ae="${ae}">${e}</i>` : emoHtml(e);
   el.style.left = (rc.left + rc.width / 2) + 'px'; el.style.top = (rc.bottom + 8) + 'px';
-  document.body.appendChild(el); setTimeout(() => el.remove(), 2300);
+  document.body.appendChild(el); if (ae) aeMount(el.firstChild, ae, false); setTimeout(() => el.remove(), ae ? 2800 : 2300);
 }
 // Анимированные реакции — на весь экран у всех игроков
 const animOpen = (a, u = unl()) => !a[3] || (u[a[3][0]] | 0) >= a[3][1];
@@ -1780,37 +1818,40 @@ function playAnim(i, by) {
   }
   if (!cfx && fx.extra) for (let k = 0; k < fx.n; k++) h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(.2, 1.6).toFixed(2)}s;--s:${R(2, 3).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(22, 44).toFixed(0)}px">${fx.extra[Math.floor(Math.random() * fx.extra.length)]}</i>`;
   // салют: на Android телефон вздрагивает на каждом взрыве (на iPhone система не даёт вибрацию без касания)
-  if (fx.sig && !(cfx && (fx.sig === 'bolt' || fx.sig === 'arc'))) h += SIG[fx.sig]();
+  if (fx.sig && !cfx) h += SIG[fx.sig]();
   if (fx.t === 'drop') h += `<i class="big"${hero ? ` data-ae="${hero}"` : ''}>${fx.p[0]}</i>`;
   const tier = cfx ? fxTier(a[0]) : '', cine = tier === 'l' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (fx.t === 'scene' && !cine) h += SCENE[fx.sc](R);
   if (cine) { box.classList.add('cine'); box.style.setProperty('--tin', (LEG_TIN[a[0]] || 1) + 's');
     h += `<b class="slash s1"></b><b class="slash s2"></b><span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>`; }
   else if (tier === 'e') h += '<span class="ltag etag">◆ ЭПИЧЕСКАЯ</span>';
-  if (fx.x) h += `<em>${fx.x}</em>`;
+  if (fx.x && (cine || !cfx)) h += `<em>${fx.x}</em>`; // надпись — только у легендарных: остальным хватает героя
   const p = by && S && S.players.find(z => z && z.id === by);
   if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`;
   box.innerHTML = h;
-  // картинка стартует вместе со звуком: ждём, пока файл загружен (не дольше 0,45 с), и учитываем задержку вывода звука
-  const f = 'a-' + a[0], snd = cfg.sound && (!by || cfg.sndReact);
+  // картинка идёт по часам звука: звук ставим на точное время, сцену запускаем, когда звук реально зазвучал в динамике.
+  // если звук не успел загрузиться — играем без него (лучше без звука, чем звук не в такт)
+  const f = 'a-' + a[0], snd = cfg.sound && (!by || cfg.sndReact), needD = a[0] === 'dragon' && cine;
+  let buf = null;
   const go = () => { if (go.d) return; go.d = 1;
-    if (snd) playFile(f, .85);
-    const lat = snd && ac ? Math.min(.15, (ac.outputLatency || 0) + (ac.baseLatency || 0)) * 1000 : 0;
-    setTimeout(() => { document.body.appendChild(box); doShake(); box.querySelectorAll('[data-ae]').forEach(el => aeMount(el, el.dataset.ae, false));
-      if (cfx) fxPlay(a[0], { floors: fxFloors, fireT: FIRE_T, onStrike: () => diceFx('zap'), onShake: bigShake });
-      if (cfx && snd && ac) cineSfx(ac, out(ac), a[0], 0);
+    let clock = snd && buf ? playAt(buf) : null;
+    if (!clock) { const p0 = performance.now(); clock = () => (performance.now() - p0) / 1000; }
+    const begin = () => { document.body.appendChild(box); doShake(); box.querySelectorAll('[data-ae]').forEach(el => aeMount(el, el.dataset.ae, true));
+      if (cfx) fxPlay(a[0], { floors: fxFloors, fireT: FIRE_T, onStrike: () => diceFx('zap'), onShake: bigShake, clock });
       if (DICEFX[a[0]]) diceFx(...DICEFX[a[0]]);
-      setTimeout(() => box.remove(), cine ? 5000 : fx.t === 'scene' ? 4200 : 3600); }, lat);
-    if (fx.t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000 + lat)); // салют: вибро на каждом взрыве (Android)
-    else vib(30); };
-  if (snd) { loadFile(f).then(go, go); setTimeout(go, 450); } else go();
+      setTimeout(() => box.remove(), cine ? 5000 : fx.t === 'scene' ? 4200 : 3600);
+      if (fx.t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000)); // салют: вибро на каждом взрыве (Android)
+      else vib(30); };
+    const wait = () => clock() >= 0 ? begin() : requestAnimationFrame(wait); wait(); };
+  const ready = [snd ? loadFile(f).then(b => { buf = b; }) : null, needD ? dragonLoad() : null, hero ? Promise.all([loadLottie(), aeGet(hero)]) : null].filter(Boolean);
+  if (ready.length) { Promise.all(ready).then(go, go); setTimeout(go, needD ? 1500 : 700); } else go();
 }
 let reactT = 0;
 function sendReact(i, k = 'e') {
   $('#reactBar').hidden = true;
   if (!net || !NET.code || Date.now() - reactT < 1200) return;
   reactT = Date.now();
-  if (k === 's') { flyEmoji(SND[i][0], true); playSnd(i); } else if (k === 'm') { flyEmoji(MEME[i][0], true); playMeme(i); } else if (k === 'a') { playAnim(i); } else { flyEmoji(EMO[i], true); sfx.tick(); }
+  if (k === 's') { flyEmoji(SND[i][0], true); playSnd(i); } else if (k === 'm') { flyEmoji(MEME[i][0], true); playMeme(i); } else if (k === 'a') { playAnim(i); } else if (k === 'l') { flyLive(i, true); sfx.tick(); } else { flyEmoji(EMO[i], true); sfx.tick(); }
   net.react(NET.code, i, k).catch(e => { console.warn(e); toast('Реакция не отправилась'); });
 }
 
@@ -1827,7 +1868,7 @@ function setInvite(code) {
   $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code; $('#seatBox').hidden = !!code;
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
-function start() { setTimeout(renderPetGame, 50); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); }), 1500); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
+function start() { setTimeout(renderPetGame, 50); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); if (ANIM.some(x => x[0] === 'dragon' && animOpen(x))) dragonLoad().catch(() => {}); }), 1500); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
 function valid(n) {
   if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
   const k = n.players.length;
@@ -2569,13 +2610,14 @@ const renderReactBar = () => {
   const list = reactTab === 's' ? SND : MEME, kind = reactTab === 's' ? 'snd' : 'meme';
   $('#reactBar').innerHTML = `<div class="rtabs">${tab('e', 'Эмодзи')}${stkOpen() ? tab('t', 'Стикеры') : ''}${tab('a', 'Анимации')}${tab('s', 'Звуки')}${tab('m', 'Мемы')}</div><div class="rgrid${reactTab === 'e' ? '' : reactTab === 't' ? ' stk' : reactTab === 'a' ? ' snd agrid' : ' snd'}">` +
     (reactTab === 'a' ? ANIM.map((a, i) => { const op = animOpen(a); return `<button type="button" data-anim="${i}" class="${op ? '' : 'lock'}" aria-label="${a[1]}"><span>${op ? a[2] : '🔒'}</span><small>${a[1]}</small></button>`; }).join('')
-    : reactTab === 'e' || reactTab === 't' ? (reactTab === 't' ? STK : cfg.emo.filter(i => !STK.includes(i))).map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
+    : reactTab === 'e' ? `<div class="rsub">✨ Живые</div>` + LIVE_R.map(([c, ch], i) => `<button type="button" class="rlive" data-lre="${i}" aria-label="Живая реакция ${ch}"><i data-ae="${c}">${ch}</i></button>`).join('') + `<div class="rsub">😀 Обычные</div>` + cfg.emo.filter(i => !STK.includes(i)).map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
+    : reactTab === 't' ? (reactTab === 't' ? STK : cfg.emo.filter(i => !STK.includes(i))).map(i => `<button type="button" data-emo="${i}" aria-label="Реакция ${emoName(EMO[i])}">${emoHtml(EMO[i])}</button>`).join('')
       : list.map(([ic, n], i) => `<button type="button" data-${kind}="${i}" aria-label="${n}"><span>${ic}</span><small>${n}</small></button>`).join('')) + '</div>' +
     (reactTab !== 'e' && reactTab !== 't' && reactTab !== 'a' && (!cfg.sound || !cfg.sndReact) ? `<div class="rnote">${!cfg.sound ? 'Звук выключен в настройках' : 'Чужие звуковые реакции выключены — у тебя они не играют'}</div>` : '');
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -2628,6 +2670,7 @@ document.addEventListener('click', e => {
   else if (d.rm != null) { const v = pInputs().map(x => x.value); v.splice(+d.rm, 1); renderPlist(v); }
   else if (d.ren) renameProfile(d.ren);
   else if (d.emo) sendReact(+d.emo);
+  else if (d.lre != null) sendReact(+d.lre, 'l');
   else if (d.snd != null) sendReact(+d.snd, 's');
   else if (d.meme != null) sendReact(+d.meme, 'm');
   else if (d.anim != null) { const a = ANIM[+d.anim]; if (a && !animOpen(a)) toast('🔒 ' + a[1] + ': ' + needTxt(a[3]).replace(/^🔒\s*/, '')); else sendReact(+d.anim, 'a'); }
@@ -2732,7 +2775,7 @@ $('#edBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' })
 $('#welBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' }); });
 $('#edOv').addEventListener('click', e => { if (e.target.closest('[data-pst],[data-ttl],[data-dice],[data-skin]')) setTimeout(() => { if ($('#edOv').classList.contains('show')) renderEdit(); }, 0); });
 $('#welSex').innerHTML = sexSeg(ME().sex); if (ME().bd) $('#welBd').value = ME().bd;
-setTimeout(bdayCheck, 2500);
+setTimeout(bdayCheck, 2500); renderPetHome();
 $('#profName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 $('#inviteBtn').addEventListener('click', () => join(invite));
 $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value = ''; history.replaceState(null, '', location.pathname); });
@@ -2898,7 +2941,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
+if (ENV.test && navigator.webdriver) window.__t = { spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 visitShow(visitTick()); renderInvDot();
 if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });
