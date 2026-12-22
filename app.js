@@ -251,7 +251,7 @@ const vib = p => {
   } catch (e) {}
 };
 const sfx = {
-  tick: () => { if (Date.now() - (sfx.navT || 0) < 90) return; sfx.navT = Date.now(); mallet(1047, 0, .045, .12); vib(8); }, // кнопки и меню — короткая тихая «деревяшка»
+  tick: () => { if (Date.now() - (sfx.navT || 0) < 90) return; sfx.navT = Date.now(); vib(8); }, // кнопки и меню — без звука, только тактильная отдача // кнопки и меню — короткая тихая «деревяшка»
   hold: on => { mallet(on === false ? 659 : 784, 0, .11, .3); vib(10); }, // оставил — нота выше, вернул — ниже
   pick: () => { mallet(988, 0, .07, .2); vib(8); }, // выбрал клетку
   write: () => { mallet(784, 0, .1, .35); mallet(1175, .07, .08, .45); vib(20); }, zero: () => { mallet(392, 0, .11, .4); mallet(330, .1, .09, .5); vib([30, 40, 30]); },
@@ -1698,6 +1698,47 @@ async function sendDm() {
   try { const to = DM.id; await net.chatSend(to, x); sfx.tick(); pushSend('msg', to, null, x); } catch (e) { console.warn('dm', e); toast('Не отправилось — проверь интернет'); $('#dmIn').value = x; }
 }
 
+/* ---------- сообщить об ошибке ---------- */
+const ERRS = [];
+addEventListener('error', e => { ERRS.push(String(e.message || e.type).slice(0, 160) + (e.filename ? ' @' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); ERRS.splice(0, ERRS.length - 6); });
+addEventListener('unhandledrejection', e => { ERRS.push('promise: ' + String(e.reason && (e.reason.code || e.reason.message) || e.reason).slice(0, 160)); ERRS.splice(0, ERRS.length - 6); });
+let bugImg = null, bugT = 0;
+function bugInfo() {
+  const ua = navigator.userAgent;
+  return [(ENV.test ? 'ТЕСТ' : 'основа') + ' · ' + location.host, ua.slice(0, 220), `экран ${screen.width}×${screen.height} @${devicePixelRatio} · окно ${innerWidth}×${innerHeight}`,
+    'приложение: ' + (isStandalone() ? 'на экране «Домой»' : 'в браузере') + ' · звук ' + (cfg.sound ? cfg.vol + '%' : 'выкл') + ' · вибро ' + (cfg.vibro ? 'вкл' : 'выкл'),
+    'тема ' + cfg.skin + ' · кубики ' + cfg.dice + (S ? ` · партия: ${S.mode}, ход ${filled(S.sc[S.cur] || {})}/15, бросок ${S.rolls}` : ' · в меню'),
+    'аккаунт: ' + (LS.get('acct', null) ? 'да' : 'нет') + ' · друзей ' + Object.keys(FR.list || {}).length,
+    ERRS.length ? 'ошибки: ' + ERRS.join(' | ') : 'ошибок нет'].join('\n').slice(0, 2900);
+}
+function openBug() { $('#bugTx').value = ''; bugImg = null; renderBugImg(); $('#bugErr').hidden = true; $('#bugSend').disabled = false; $('#bugSend').textContent = 'Отправить'; $('#bugOv').classList.add('show'); setTimeout(() => $('#bugTx').focus(), 300); }
+function renderBugImg() { $('#bugPrev').innerHTML = bugImg ? `<img src="${bugImg}" alt=""><button type="button" class="x" data-act="bugNoPic" aria-label="Убрать скриншот">✕</button>` : ''; $('#bugPicB').hidden = !!bugImg; }
+// скриншот: ужимаем до ~300 КБ, чтобы влез в базу
+function bugPic(file) {
+  if (!file) return; const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => { let w = img.width, h = img.height, k = Math.min(1, 1000 / Math.max(w, h)), q = .7, out = '';
+    for (let n = 0; n < 6; n++) { const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length < 380000) break; k *= .8; q = Math.max(.45, q - .08); }
+    URL.revokeObjectURL(url); bugImg = out.length < 400000 ? out : null; if (!bugImg) toast('Картинка слишком большая'); renderBugImg(); };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Не удалось открыть картинку'); }; img.src = url;
+}
+async function sendBug() {
+  const x = $('#bugTx').value.trim().slice(0, 1500);
+  if (x.length < 3) { $('#bugErr').textContent = 'Опиши, что случилось, хотя бы парой слов'; $('#bugErr').hidden = false; return; }
+  if (Date.now() - bugT < 60000) { $('#bugErr').textContent = 'Подожди минутку перед следующим отчётом'; $('#bugErr').hidden = false; return; }
+  $('#bugSend').disabled = true; $('#bugSend').textContent = 'Отправляем…';
+  try { const n = await loadNet(); const r = { x, i: bugInfo(), n: String(ME().name || '').slice(0, 30) }; if (bugImg) r.img = bugImg; await n.bugSend(r); bugT = Date.now();
+    $('#bugOv').classList.remove('show'); toast('Спасибо! Отчёт отправлен 🙏'); }
+  catch (e) { console.warn('bug', e); $('#bugErr').textContent = 'Не отправилось — проверь интернет и попробуй ещё раз'; $('#bugErr').hidden = false; $('#bugSend').disabled = false; $('#bugSend').textContent = 'Отправить'; }
+}
+// для админа: список отчётов прямо в игре
+async function bugAdmCheck() { try { const n = await loadNet(); if (await n.isAdmin()) $('#bugAdmB').hidden = false; } catch (e) {} }
+async function openBugAdm() {
+  $('#bugAdmL').innerHTML = '<p class="note" style="text-align:center">Загружаем…</p>'; $('#bugAdmOv').classList.add('show');
+  try { const a = await (await loadNet()).bugList();
+    $('#bugAdmL').innerHTML = a.length ? a.map(b => `<div class="bugi"><div class="bh"><b>${esc(b.n || 'Игрок')}</b><small>${b.t ? new Date(b.t).toLocaleString('ru') : ''}</small><button type="button" class="x" data-bugdel="${esc(b.k)}" aria-label="Удалить">🗑</button></div><p>${esc(b.x)}</p>${b.pic ? `<button type="button" class="lnk" data-bugimg="${esc(b.k)}">📷 Показать скриншот</button>` : ''}<details><summary>Устройство</summary><pre>${esc(b.i || '')}</pre></details></div>`).join('') : '<p class="note" style="text-align:center">Отчётов нет 🎉</p>';
+  } catch (e) { $('#bugAdmL').innerHTML = '<p class="note" style="text-align:center">Не удалось загрузить</p>'; }
+}
+
 /* ---------- уведомления на телефон (Web Push) ---------- */
 const PUSH = { url: 'https://yatzy-push.vercel.app/api/push', key: 'BIb_l49WfQVJWCIj7A2ftpL4Rrj-g98WEAuRc01fiw07ifGS-Da0P0zFtwKqt8u13BD1Wt-4aq6QV48LCkVSZUU', p: ENV.test ? 'test' : 'main' };
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -1908,7 +1949,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg]');
   if (!t) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
@@ -1981,6 +2022,13 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');
   else if (d.act === 'fpDm') { $('#fpOv').classList.remove('show'); openDm(fpId); }
   else if (d.act === 'inv') openInv();
+  else if (d.act === 'bug') { $('#setOv').classList.remove('show'); openBug(); }
+  else if (d.act === 'bugPic') $('#bugFile').click();
+  else if (d.act === 'bugNoPic') { bugImg = null; renderBugImg(); }
+  else if (d.act === 'bugSend') sendBug();
+  else if (d.act === 'bugAdm') { $('#setOv').classList.remove('show'); openBugAdm(); }
+  else if (d.bugimg) { const k = d.bugimg, bt = t; bt.textContent = 'Загружаем…'; loadNet().then(n => n.bugImg(k)).then(src => { if (src) bt.outerHTML = `<img src="${src}" alt="">`; else bt.textContent = 'Скриншота нет'; }).catch(() => { bt.textContent = 'Не удалось загрузить'; }); }
+  else if (d.bugdel) { if (confirm('Удалить отчёт?')) loadNet().then(n => n.bugDel(d.bugdel)).then(openBugAdm).catch(() => toast('Не удалось удалить')); }
   else if (d.act === 'closeInv') $('#invOv').classList.remove('show');
   else if (d.act === 'closeDm') closeDm();
   else if (d.act === 'xroll') useXroll();
@@ -2035,10 +2083,10 @@ $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value
 $('#netForm').addEventListener('submit', e => { e.preventDefault(); join($('#code').value); });
 $('#rollBtn').addEventListener('click', doRoll);
 $('#undoBtn').addEventListener('click', undo);
-// Навигация по меню: тихий «тук» на кнопках (у игровых кнопок, реакций и кубиков — свои звуки)
+// Навигация: тактильная отдача на кнопках (у кубиков, реакций и бланка — свои звуки)
 document.addEventListener('click', e => {
   const b = e.target.closest('button,.opt,summary,[data-act]'); if (!b || b.disabled) return;
-  if (b.closest('#dice,#rollBtn,.rgrid,.quick,#reactBar,td') || b.matches('#rollBtn,[data-snd],[data-meme],[data-anim],[data-emo]')) return;
+  if (b.closest('#dice,.rgrid,.quick,#reactBar,td') || b.matches('[data-snd],[data-meme],[data-anim],[data-emo]')) return;
   sfx.tick();
 }, true);
 // Кубики: отмечаем сразу при касании (не ждём «клика») и по всей полосе — попадает в ближайший кубик
@@ -2059,6 +2107,7 @@ renderReactBar();
 $('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; });
 $('#startBtn').addEventListener('click', startLobby);
 $('#dmForm').addEventListener('submit', e => { e.preventDefault(); sendDm(); });
+$('#bugFile').addEventListener('change', e => { bugPic(e.target.files[0]); e.target.value = ''; });
 $('#chatForm').addEventListener('submit', e => { e.preventDefault(); sendChat($('#chatIn').value); });
 $('#quick').innerHTML = QUICK.map((q, i) => `<button type="button" data-quick="${i}">${esc(q)}</button>`).join('');
 const toMenu = () => {
@@ -2189,6 +2238,7 @@ $('#installX').addEventListener('click', () => { $('#installBox').hidden = true;
 /* ---------- старт ---------- */
 if (ENV.test && navigator.webdriver) window.__t = { secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 visitShow(visitTick()); renderInvDot();
+if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });
 // Задания появились позже — засчитываем уже сыгранное на этом устройстве (один раз)
 if (!LS.get('questV', 0)) {

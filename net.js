@@ -367,3 +367,18 @@ function chatQ(fid, n, cb) {
 export const chatWatch = (fid, cb) => chatQ(fid, 60, cb);
 export const chatLast = (fid, cb) => chatQ(fid, 1, a => cb(a[0] || null));
 export const myUid = () => auth.currentUser && auth.currentUser.uid;
+
+/* ---------- баг-репорты ---------- */
+// bugs/<id> — пишет любой игрок (только своё), читают админы (admins/<uid> = true, ставится вручную)
+export async function bugSend(rep) {
+  const uid = await ready(); await online();
+  const img = rep.img; delete rep.img;
+  const k = push(ref(db, 'bugs')).key;
+  await set(ref(db, 'bugs/' + k), Object.assign({}, rep, { u: uid, t: serverTimestamp(), pic: !!img }));
+  if (img) await set(ref(db, 'bugimg/' + k), { u: uid, d: img }).catch(() => {});
+  return k;
+}
+export async function bugImg(k) { await ready(); const s = await get(ref(db, 'bugimg/' + k + '/d')); return s.val(); }
+export async function isAdmin() { const uid = await ready(); try { return (await get(ref(db, 'admins/' + uid))).val() === true; } catch (e) { return false; } }
+export async function bugList() { await ready(); const s = await get(query(ref(db, 'bugs'), limitToLast(60))); const a = []; s.forEach(c => { a.push(Object.assign({ k: c.key }, c.val())); }); return a.reverse(); }
+export async function bugDel(k) { await ready(); await remove(ref(db, 'bugimg/' + k)).catch(() => {}); return remove(ref(db, 'bugs/' + k)); }

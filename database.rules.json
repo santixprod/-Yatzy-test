@@ -142,6 +142,26 @@
           ".validate": "newData.hasChildren(['f','x','t']) && newData.child('f').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length >= 1 && newData.child('x').val().length <= 300 && newData.child('t').isNumber()"
         }
       }
+    },
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "bugs": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('u').val() === auth.uid) || (root.child('admins/' + auth.uid).val() === true && !newData.exists()))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['u','t','x']) && newData.child('x').isString() && newData.child('x').val().length >= 1 && newData.child('x').val().length <= 1500 && newData.child('t').isNumber() && (!newData.child('i').exists() || (newData.child('i').isString() && newData.child('i').val().length <= 3000)))"
+      }
+    },
+    "bugimg": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('u').val() === auth.uid && root.child('bugs/' + $id + '/u').val() === auth.uid) || (root.child('admins/' + auth.uid).val() === true && !newData.exists()))",
+        ".validate": "!newData.exists() || (newData.hasChildren(['u','d']) && newData.child('d').isString() && newData.child('d').val().beginsWith('data:image/') && newData.child('d').val().length <= 400000)"
+      }
     }
   }
 }
