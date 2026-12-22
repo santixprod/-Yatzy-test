@@ -1,6 +1,8 @@
 import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
 import { botMove, LEVELS } from './ai.js';
 import { ENV } from './env.js';
+import { makeUiSound } from './uisnd.js';
+import { IOS_HAP, hapLabel, installTapHaptics } from './hap.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -171,8 +173,8 @@ function diceTone() {
 }
 function pickDice(id) {
   const d = DICE.find(x => x[0] === id); if (!d) return;
-  if (!isOpen(d)) { collSel = ['dice', id]; if ($('#collOv').classList.contains('show')) { renderColl(); sfx.tick(); } else toast(needTxt(d[2])); return; }
-  collSel = null; cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); sfx.tick();
+  if (!isOpen(d)) { collSel = ['dice', id]; if ($('#collOv').classList.contains('show')) { renderColl(); ui('locked'); } else toast(needTxt(d[2])); return; }
+  collSel = null; cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); ui('select');
 }
 function applySkin() {
   let s = cfg.skin; const k = SKINS.find(x => x[0] === s); if (!k || !skinOpen(k)) s = 'auto';
@@ -212,8 +214,11 @@ function noise(t, dur, vol, type, freq, q = 1) { // короткий шумов�
   if (!cfg.sound) return; try { const a = ctx(), at = a.currentTime + t, n = Math.max(1, a.sampleRate * dur | 0), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
     const sr = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol; sr.buffer = b; sr.connect(f).connect(g).connect(out(a)); sr.start(at); } catch (e) {}
 }
-// мягкий щелчок переключателя (вкл — чуть выше, выкл — ниже); кнопки меню — только тактильная отдача
-const swClick = on => { if (on) { noise(0, .014, .45, 'bandpass', 2600, 1.4); blip(1900, 0, .04, .035); } else { noise(0, .014, .36, 'bandpass', 1800, 1.4); blip(1300, 0, .04, .032); } };
+// звуки интерфейса — свой звук у каждого смыслового действия (uisnd.js); обычные кнопки — только отдача
+const UI = makeUiSound({ ctx, out, on: () => cfg.sound });
+UI.set(LS.get('snd', {}));
+addEventListener('pageshow', () => UI.set(LS.get('snd', {}))); addEventListener('storage', () => UI.set(LS.get('snd', {}))); // выбор из тестера sounds.html
+const ui = (k, arg) => UI.play(k, arg);
 // трещотка колеса удачи: щелчок язычка о штырёк
 function wheelTick(t, k) { noise(t, .018, .8 * k, 'bandpass', 2100, 2.5); blip(1250, t, .035, .05 * k, 'triangle'); }
 // «Деревянная» нота как у маримбы: чистый тон + быстро гаснущий обертон, мягкая атака — без писка
@@ -254,18 +259,16 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pageshow', e => { if (e.persisted && ac) { try { ac.close(); } catch (e2) {} ac = null; unlocked = false; } });
 // Вибрация: Android — navigator.vibrate; iPhone (Safari его не умеет) — системный «тик» через переключатель (iOS 18+)
-const iosHaptic = () => { try { const l = document.createElement('label'), i = document.createElement('input'); l.setAttribute('aria-hidden', 'true'); l.style.display = 'none'; i.type = 'checkbox'; i.setAttribute('switch', ''); l.appendChild(i); document.head.appendChild(l); l.click(); document.head.removeChild(l); } catch (e) {} };
 const vib = p => {
   if (!cfg.vibro) return;
   try {
     if (navigator.vibrate) { navigator.vibrate(p); return; }
-    iosHaptic(); // один тик сразу (в момент нажатия)
-    if (Array.isArray(p)) { let t = 0; p.forEach((d, i) => { t += d; if (i % 2 === 1 && i < 5) setTimeout(iosHaptic, t); }); }
+    // iPhone: отдачу даёт только настоящее касание переключателя — это делают ярлыки из hap.js
   } catch (e) {}
 };
 const sfx = {
   tick: () => { if (Date.now() - (sfx.navT || 0) < 60) return; sfx.navT = Date.now(); vib(8); }, // кнопки и меню: без звука, лёгкий тактильный «тык» как у клавиатуры
-  sw: on => { sfx.navT = Date.now(); swClick(on); vib(8); }, // переключатели // кнопки и меню — короткая тихая «деревяшка»
+  sw: on => { sfx.navT = Date.now(); ui('toggle', on); vib(8); }, // переключатели // кнопки и меню — короткая тихая «деревяшка»
   hold: on => { sfx.navT = Date.now(); mallet(on === false ? 659 : 784, 0, .11, .3); vib(10); }, // оставил — нота выше, вернул — ниже (как на основе)
   pick: () => { sfx.navT = Date.now(); mallet(988, 0, .07, .2); vib(8); }, // выбрал клетку
   write: () => { mallet(784, 0, .1, .35); mallet(1175, .07, .08, .45); vib(20); }, zero: () => { mallet(392, 0, .11, .4); mallet(330, .1, .09, .5); vib([30, 40, 30]); },
@@ -318,7 +321,8 @@ const playMeme = i => { if (MEME[i]) playFile(MEME[i][2]); };
 let preloaded = false;
 function preloadSounds() { if (preloaded) return; preloaded = true; MEME.forEach((_, i) => loadMeme(i).catch(() => {})); preloadSounds2(); }
 function preloadSounds2() { SND.forEach(x => loadFile(x[2]).catch(() => {})); ANIM.forEach(a => loadFile('a-' + a[0]).catch(() => {})); }
-function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2300); }
+const ERR_RX = /^(Не |Нужна|Нужно|Нельзя|Неверн|Слишком|Подожди)|не отправил|проверь интернет|занят|не получилось|🔒/i;
+function toast(t) { if (ERR_RX.test(t)) ui('error'); const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2300); }
 
 /* ---------- hero ---------- */
 let heroTimer;
@@ -466,7 +470,8 @@ function commit() {
 
 /* ---------- render ---------- */
 let diceBuilt = false;
-function buildDice() { $('#dice').innerHTML = Array.from({ length: 5 }, cubeHTML).join(''); diceBuilt = true; [...$('#dice').children].forEach((c, i) => setCube(c, S.dice[i], false)); }
+const dcs = () => [...$('#dice').children].filter(c => c.classList.contains('cw'));
+function buildDice() { $('#dice').innerHTML = Array.from({ length: 5 }, cubeHTML).join(''); if (IOS_HAP) $('#dice').appendChild(hapLabel('hapin')); diceBuilt = true; dcs().forEach((c, i) => setCube(c, S.dice[i], false)); }
 function renderPlayers() {
   $('#game').dataset.n = S.players.length;
   $('#players').innerHTML = S.players.map((p, i) => {
@@ -477,7 +482,8 @@ function renderPlayers() {
 }
 function renderDice() {
   if (!diceBuilt) buildDice();
-  [...$('#dice').children].forEach((c, i) => { c.classList.toggle('held', !!(S.held[i] && S.rolls && S.rolls < 3)); c.classList.toggle('dim', S.rolls === 0); });
+  dcs().forEach((c, i) => { c.classList.toggle('held', !!(S.held[i] && S.rolls && S.rolls < 3)); c.classList.toggle('dim', S.rolls === 0); });
+  { const hl = $('#dice .hapin'); if (hl) hl.hidden = !(cfg.vibro && S.rolls && S.rolls < 3 && myTurn()); } // отдача на iPhone — только когда кубик можно оставить
   $('#dots').innerHTML = [0, 1, 2].map(i => `<b class="${i < 3 - S.rolls ? 'on' : ''}"></b>`).join('');
   const p = S.players[S.cur]; let st;
   const isNet = S.mode === 'net';
@@ -551,7 +557,7 @@ function rollNow() {
 function animateRoll() {
   animating = true; rattle(); vib([15, 30, 15, 30, 25]);
   if (!diceBuilt) buildDice();
-  const cws = [...$('#dice').children];
+  const cws = dcs();
   cws.forEach((c, i) => { c.classList.remove('dim'); if (!S.held[i] || S.rolls === 1) setCube(c, S.dice[i], true); else setCube(c, S.dice[i], false); });
   renderPlayers(); renderDice(); renderSheet();
   clearTimeout(animateRoll.t);
@@ -579,11 +585,11 @@ function rollFx() {
     setTimeout(() => document.body.classList.remove('quake'), 900); fxText('ЕЦЦЫ!', 'yz'); vib([80, 40, 120, 40, 200]);
   } else if (S.rolls === 3 && uniq === 5 && !straight) { fxText('Пусто…', 'sad'); playFile('r-trombone', .55); }
   else if (Math.random() < .07) {
-    const free = [...$('#dice').children].filter((x, i) => !S.held[i]); const d = free[Math.floor(Math.random() * free.length)];
+    const free = dcs().filter((x, i) => !S.held[i]); const d = free[Math.floor(Math.random() * free.length)];
     if (d) { d.classList.remove('wobble'); void d.offsetWidth; d.classList.add('wobble'); setTimeout(() => d.classList.remove('wobble'), 1000); }
   }
 }
-function syncDice() { if (!diceBuilt) return; [...$('#dice').children].forEach((c, i) => setCube(c, S.dice[i], false)); }
+function syncDice() { if (!diceBuilt) return; dcs().forEach((c, i) => setCube(c, S.dice[i], false)); }
 function toggleHold(i) {
   // пока кубики докатываются, отметить уже можно — значения известны с момента броска
   if (!S || i < 0 || i > 4 || !myTurn() || S.rolls === 0 || S.rolls >= 3) return;
@@ -1288,8 +1294,8 @@ function onState(raw) {
   if (!initial && n.gid === S.gid && (n.v | 0) < (S.v | 0) && myTurn()) return; // старое эхо моего же хода — не откатываем быстрые нажатия
   const rolled = n.rollId !== lastRollSeen && n.rolls > 0, wasReady = ready(), newGame = n.gid !== S.gid, before = S.players.filter(Boolean).length;
   S = Object.assign(n, { mode: 'net', room: NET.code }); lastRollSeen = S.rollId; sel = null;
-  if (!initial && !wasReady && ready()) { toast(S.players.length > 2 ? 'Все в сборе, играем!' : 'Партнёр на месте, играем!'); sfx.pop(); }
-  else if (!initial && !ready() && S.players.filter(Boolean).length > before) { const p = S.players.filter(Boolean).pop(); toast(p.name + ' в игре'); sfx.pop(); }
+  if (!initial && !wasReady && ready()) { toast(S.players.length > 2 ? 'Все в сборе, играем!' : 'Партнёр на месте, играем!'); ui('start'); }
+  else if (!initial && !ready() && S.players.filter(Boolean).length > before) { const p = S.players.filter(Boolean).pop(); toast(p.name + ' в игре'); ui('message'); }
   if (newGame && !initial) { $('#endOv').classList.remove('show'); toast('Новая партия!'); }
   if (rolled && !initial) animateRoll(); else { animating = false; syncDice(); render(); }
   if (S.over) finish(); else $('#endOv').classList.remove('show');
@@ -1319,7 +1325,7 @@ function onChat(id, m) {
   CHAT.list.push({ id, by: m.by, n: String(m.n || '?'), x: m.x, t: m.t || Date.now() });
   const open = $('#chatOv').classList.contains('show');
   if (open) renderChat();
-  else if (m.by !== NET.uid && NET.chatInit) { CHAT.unread++; renderChatBadge(); bubble(m.n, m.x); sfx.pop(); }
+  else if (m.by !== NET.uid && NET.chatInit) { CHAT.unread++; renderChatBadge(); bubble(m.n, m.x); ui('message'); }
 }
 function renderChatBadge() { const b = $('#chatBadge'); b.hidden = !CHAT.unread; b.textContent = CHAT.unread > 9 ? '9+' : CHAT.unread; }
 function renderChat() {
@@ -1339,7 +1345,7 @@ function sendChat(x) {
   if (Date.now() - chatT < 700) { toast('Не так быстро 🙂'); return; }
   chatT = Date.now();
   const me = S.players.find(p => p && p.id === NET.uid);
-  net.say(NET.code, (me ? me.name : myName()).slice(0, 14), x).catch(e => { console.warn(e); toast('Сообщение не отправилось'); });
+  ui('send'); net.say(NET.code, (me ? me.name : myName()).slice(0, 14), x).catch(e => { console.warn(e); toast('Сообщение не отправилось'); });
   $('#chatIn').value = '';
 }
 function onConn(on) { NET.online = on; if (S && S.mode === 'net') renderDice(); }
@@ -1648,7 +1654,7 @@ function invUse(a) {
   if (k === 'theme') { const x = SKINS.find(s => s[0] === id); if (!x) return; tmp.skin = id; LS.set('temp', tmp); cfg.skin = id; LS.set('cfg', cfg); applySkin(); toast(`🎨 Тема «${x[1]}» — твоя до полуночи!`); }
   else if (k === 'dice') { const x = DICE.find(s => s[0] === id); if (!x) return; tmp.dice = id; LS.set('temp', tmp); cfg.dice = id; LS.set('cfg', cfg); applyDice(); toast(`🎲 Кубики «${x[1]}» — твои до полуночи!`); }
   else if (k === 'salute') { $('#invOv').classList.remove('show'); if (S && S.mode === 'net' && NET.code && $('#setup').style.display === 'none') sendReact(0, 'a'); else playAnim(0); }
-  invAdd(k, -1); invPick = null; renderInv(); playFile('r-ding', .6);
+  invAdd(k, -1); invPick = null; renderInv(); ui('reward');
   if ($('#collOv').classList.contains('show')) renderColl();
 }
 // 4-й бросок в игре с ботом
@@ -1670,6 +1676,7 @@ const visitNow = () => { const s = LS.get('visit', { n: 0, last: '' }), k = dayK
 function visitShow(r) {
   if (!r || r.n < 2) return;
   const it = r.pr && INV.find(x => x[0] === r.pr);
+  setTimeout(() => ui('reward'), 1200);
   setTimeout(() => toast(`🔥 ${r.n} ${plural(r.n, 'день', 'дня', 'дней')} подряд в игре!${it ? ` +${it[1]} ${it[2].toLowerCase()} в рюкзак` : ''}${r.fz ? ' +🧊' : ''}`), 1800);
 }
 function visitHtml() {
@@ -1688,7 +1695,7 @@ function dmSync() {
   Object.keys(DM.subs).forEach(id => { if (!ids.includes(id)) { DM.subs[id](); delete DM.subs[id]; delete DM.last[id]; } });
   ids.forEach(id => { if (!DM.subs[id]) DM.subs[id] = net.chatLast(id, m => {
     const was = DM.last[id]; DM.last[id] = m;
-    if (m && was !== undefined && (!was || was.k !== m.k) && m.f !== net.myUid() && dmOpen() !== id) { const f = FR.list[id] || {}; bubble((f.n || 'Друг') + ' · 💬', m.x); sfx.pop(); }
+    if (m && was !== undefined && (!was || was.k !== m.k) && m.f !== net.myUid() && dmOpen() !== id) { const f = FR.list[id] || {}; bubble((f.n || 'Друг') + ' · 💬', m.x); ui('message'); }
     if (dmOpen() === id && m) { const s = dmSeen(); s[id] = +m.t || 0; LS.set('dmSeen', s); }
     dmBadges();
   }); });
@@ -1726,7 +1733,7 @@ async function sendDm() {
   if (!x || !DM.id || !net) return;
   if (Date.now() - dmT < 700) { toast('Не так быстро 🙂'); return; }
   dmT = Date.now(); $('#dmIn').value = '';
-  try { const to = DM.id; await net.chatSend(to, x); sfx.tick(); pushSend('msg', to, null, x); } catch (e) { console.warn('dm', e); toast('Не отправилось — проверь интернет'); $('#dmIn').value = x; }
+  try { const to = DM.id; await net.chatSend(to, x); ui('send'); pushSend('msg', to, null, x); } catch (e) { console.warn('dm', e); toast('Не отправилось — проверь интернет'); $('#dmIn').value = x; }
 }
 
 /* ---------- сообщить об ошибке ---------- */
@@ -1754,8 +1761,8 @@ function bugPic(file) {
 }
 async function sendBug() {
   const x = $('#bugTx').value.trim().slice(0, 1500);
-  if (x.length < 3) { $('#bugErr').textContent = 'Опиши, что случилось, хотя бы парой слов'; $('#bugErr').hidden = false; return; }
-  if (Date.now() - bugT < 60000) { $('#bugErr').textContent = 'Подожди минутку перед следующим отчётом'; $('#bugErr').hidden = false; return; }
+  if (x.length < 3) { $('#bugErr').textContent = 'Опиши, что случилось, хотя бы парой слов'; $('#bugErr').hidden = false; ui('error'); return; }
+  if (Date.now() - bugT < 60000) { $('#bugErr').textContent = 'Подожди минутку перед следующим отчётом'; $('#bugErr').hidden = false; ui('error'); return; }
   $('#bugSend').disabled = true; $('#bugSend').textContent = 'Отправляем…';
   try { const n = await loadNet(); const r = { x, i: bugInfo(), n: String(ME().name || '').slice(0, 30) }; if (bugImg) r.img = bugImg; await n.bugSend(r); bugT = Date.now();
     $('#bugOv').classList.remove('show'); toast('Спасибо! Отчёт отправлен 🙏'); }
@@ -1866,7 +1873,7 @@ function dailyGame(g) {
   const d = dayState(), tasks = dayTasks(d.day), done = [];
   tasks.forEach(([id, txt, n, f]) => { const was = d.p[id] | 0; if (was >= n) return; d.p[id] = Math.min(n, was + f(g)); if (d.p[id] >= n) done.push(txt); });
   const bx = dayBonus(d.day), bw = d.p['*' + bx[0]] | 0;
-  if (bw < bx[2]) { d.p['*' + bx[0]] = Math.min(bx[2], bw + bx[3](g)); if (d.p['*' + bx[0]] >= bx[2]) { const pr = BONUS_PRIZE[new Date().getDate() % BONUS_PRIZE.length], it = INV.find(x => x[0] === pr); invAdd(pr); done.push('⭐ ' + bx[1]); setTimeout(() => toast(`⭐ Бонус дня! +${it[1]} ${it[2].toLowerCase()} в рюкзак`), 2200); } }
+  if (bw < bx[2]) { d.p['*' + bx[0]] = Math.min(bx[2], bw + bx[3](g)); if (d.p['*' + bx[0]] >= bx[2]) { const pr = BONUS_PRIZE[new Date().getDate() % BONUS_PRIZE.length], it = INV.find(x => x[0] === pr); invAdd(pr); done.push('⭐ ' + bx[1]); setTimeout(() => { toast(`⭐ Бонус дня! +${it[1]} ${it[2].toLowerCase()} в рюкзак`); ui('reward'); }, 2200); } }
   LS.set('daily', d);
   let streak = 0;
   if (done.length && tasks.every(([id, , n]) => (d.p[id] | 0) >= n)) {
@@ -1922,8 +1929,8 @@ function questInfo(u = unl()) {
 }
 function pickProf(kind, id) {
   const L = kind === 'style' ? STYLES : TITLES, x = L.find(a => a[0] === id); if (!x) return;
-  if (!condOpen(x[2])) { collSel = [kind, id]; renderColl(); sfx.tick(); return; }
-  collSel = null; cfg[kind === 'style' ? 'pst' : 'ttl'] = id; LS.set('cfg', cfg); renderColl(); sfx.tick();
+  if (!condOpen(x[2])) { collSel = [kind, id]; renderColl(); ui('locked'); return; }
+  collSel = null; cfg[kind === 'style' ? 'pst' : 'ttl'] = id; LS.set('cfg', cfg); renderColl(); ui('select');
   if ($('#profOv').classList.contains('show')) renderProfile();
   pubSoon();
 }
@@ -2009,7 +2016,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tgi) { cfg[d.tgi] = !cfg[d.tgi]; LS.set('cfg', cfg); renderSettings(); if (S) render(); if (d.tgi === 'react') $('#reactBar').hidden = true; sfx.sw(!cfg[d.tgi]); }
   else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); if (d.tg === 'ny') applyNY(); d.tg === 'vibro' ? vib(40) : sfx.sw(cfg[d.tg]); }
-  else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); sfx.tick(); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); sfx.tick(); }
+  else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); ui('locked'); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); ui('select'); }
   else if (d.pick != null) {
     const i = +d.pick, on = cfg.emo.includes(i);
     if (on && cfg.emo.length <= 1) { toast('Нужна хотя бы одна реакция'); return; }
@@ -2017,8 +2024,8 @@ document.addEventListener('click', e => {
     cfg.emo = on ? cfg.emo.filter(x => x !== i) : cfg.emo.concat(i).sort((a, b) => a - b);
     LS.set('cfg', cfg); t.classList.toggle('on', !on); $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX; renderReactBar(); sfx.sw(!on); // без полной перерисовки настроек: кнопки не пересоздаются под пальцем
   }
-  else if (d.mode) setMode(d.mode);
-  else if (d.lv) { botCfg.lv = d.lv; LS.set('botCfg', botCfg); renderBotForm(); sfx.tick(); }
+  else if (d.mode) { setMode(d.mode); ui('tab'); }
+  else if (d.lv) { botCfg.lv = d.lv; LS.set('botCfg', botCfg); renderBotForm(); ui('tab'); }
   else if (d.chip != null) {
     const ins = pInputs(); let tgt = ins[lastFocus] && !ins[lastFocus].value.trim() ? ins[lastFocus] : ins.find(x => !x.value.trim());
     if (!tgt && ins.length < 4) { renderPlist(ins.map(x => x.value).concat('')); tgt = pInputs().pop(); }
@@ -2065,13 +2072,13 @@ document.addEventListener('click', e => {
   else if (d.act === 'xroll') useXroll();
   else if (d.act === 'fpInv') { $('#fpOv').classList.remove('show'); inviteFriend(fpId); }
   else if (d.act === 'fpRm') { const id = fpId; $('#fpOv').classList.remove('show'); const b = document.querySelector(`[data-frm="${CSS.escape(id)}"]`); if (b) b.click(); }
-  else if (d.pm) { profMode = d.pm; renderProfile(); sfx.tick(); }
+  else if (d.pm) { profMode = d.pm; renderProfile(); ui('tab'); }
   else if (d.fm) { fpMode = d.fm; openFriendProf(fpId); }
-  else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(); sfx.tick(); }
-  else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { collSel = ['react', a[0]]; renderColl(); sfx.tick(); } else { collSel = null; renderColl(); playAnim(+d.apv); } }
+  else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(); ui('tab'); }
+  else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { collSel = ['react', a[0]]; renderColl(); ui('locked'); } else { collSel = null; renderColl(); playAnim(+d.apv); } }
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
-  else if (d.act === 'tourCycle') { tourN = tourN === 0 ? 3 : tourN === 3 ? 5 : 0; LS.set('tour', tourN); renderTour(); sfx.tick(); if (tourN) toast(`🏆 Турнир из ${tourN} партий`); }
-  else if (d.seats) { netSeats = +d.seats; LS.set('seats', netSeats); renderSeats(); sfx.tick(); }
+  else if (d.act === 'tourCycle') { tourN = tourN === 0 ? 3 : tourN === 3 ? 5 : 0; LS.set('tour', tourN); renderTour(); ui('tab'); if (tourN) toast(`🏆 Турнир из ${tourN} партий`); }
+  else if (d.seats) { netSeats = +d.seats; LS.set('seats', netSeats); renderSeats(); ui('tab'); }
   else if (d.quick != null) sendChat(QUICK[+d.quick]);
   else if (d.act === 'chat') { $('#reactBar').hidden = true; renderChat(); $('#chatOv').classList.add('show'); }
   else if (d.act === 'closeChat') $('#chatOv').classList.remove('show');
@@ -2083,7 +2090,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('input', e => { if (e.target.matches('#plist input')) renderChips(); });
 $('#addP').addEventListener('click', () => { const v = pInputs().map(x => x.value); if (v.length < 4) { renderPlist(v.concat('')); pInputs().pop().focus(); } });
-$('#localForm').addEventListener('submit', e => {
+$('#localForm').addEventListener('submit', e => { ui('start');
   e.preventDefault();
   const names = pInputs().map((x, i) => (x.value.trim() || 'Игрок ' + (i + 1)).slice(0, 14));
   if (new Set(names.map(n => n.toLowerCase())).size < names.length) { toast('Имена должны отличаться'); return; }
@@ -2091,7 +2098,7 @@ $('#localForm').addEventListener('submit', e => {
   const ids = resolveLocal(names, LS.get('slots', [])); LS.set('slots', ids);
   S = fresh(names.map((name, i) => ({ name, id: ids[i] })), 'local'); S.tour = newTour(); hist = []; start(); save();
 });
-$('#botForm').addEventListener('submit', e => {
+$('#botForm').addEventListener('submit', e => { ui('start');
   e.preventDefault();
   const me = ($('#bn').value.trim() || 'Игрок').slice(0, 14);
   if (BOTN.some(b => b.toLowerCase() === me.toLowerCase())) { toast('Это имя занято ботом'); return; }
@@ -2114,6 +2121,7 @@ $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value
 $('#netForm').addEventListener('submit', e => { e.preventDefault(); join($('#code').value); });
 $('#rollBtn').addEventListener('click', doRoll);
 $('#undoBtn').addEventListener('click', undo);
+installTapHaptics({ on: () => cfg.vibro, sel: 'button,[data-act],[data-tg],[data-tgi],summary,td[data-k],a[href],.opt', skip: '#dice,.hapl' });
 // Навигация: тактильная отдача на кнопках (у кубиков, реакций и бланка — свои звуки)
 document.addEventListener('click', e => {
   const b = e.target.closest('button,.opt,summary,[data-act]'); if (!b || b.disabled) return;
@@ -2126,7 +2134,7 @@ $('#dice').addEventListener('pointerdown', e => { if (e.button > 0) return; dTap
 $('#dice').addEventListener('pointerup', e => {
   const d = dTap; dTap = null; if (!d || !diceBuilt) return;
   if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || Date.now() - d.t > 700) return; // это была прокрутка, а не касание
-  const cs = [...$('#dice').children]; if (!cs.length) return;
+  const cs = dcs(); if (!cs.length) return;
   let best = -1, bd = 1e9; cs.forEach((c, i) => { const r = c.getBoundingClientRect(), x = Math.abs(d.x - (r.left + r.width / 2)); if (x < bd) { bd = x; best = i; } });
   if (bd > cs[best].getBoundingClientRect().width * .9) return;
   toggleHold(best);
@@ -2194,8 +2202,11 @@ function syncScrollLock() {
 }
 // Окно, открытое последним, всегда сверху (например, «Профиль» из «Аккаунта» или «Коллекция» из итогов партии)
 let ovZ = 0;
+const OV_QUIET = ['endOv', 'welOv']; // у итогов и приветствия свои звуки
 new MutationObserver(ms => {
-  ms.forEach(m => { const o = m.target; if (o.classList && o.classList.contains('ov')) { const on = o.classList.contains('show'); if (on && !o._on) o.style.zIndex = 21 + Math.min(8, ++ovZ); o._on = on; } });
+  let op = 0, cl = 0;
+  ms.forEach(m => { const o = m.target; if (o.classList && o.classList.contains('ov')) { const on = o.classList.contains('show'); if (on && !o._on) { o.style.zIndex = 21 + Math.min(8, ++ovZ); if (!OV_QUIET.includes(o.id)) op++; } else if (!on && o._on && !OV_QUIET.includes(o.id)) cl++; o._on = on; } });
+  if (performance.now() > 1500) { if (op) ui('open'); else if (cl) ui('close'); } // открытие важнее закрытия, если окна сменились разом
   if (!document.querySelector('.ov.show')) ovZ = 0;
   syncScrollLock(); clearTimeout(ovHistSync.t); ovHistSync.t = setTimeout(ovHistSync, 0);
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ЕЦЦЫ · звуки</title>
+<style>
+body{margin:0;background:#111317;color:#eef1f6;font:600 16px -apple-system,system-ui,sans-serif;padding:18px 16px 120px}
+h1{font-size:24px;margin:6px 0 6px}p{color:#8b94a5;font-size:14px;margin:0 0 14px;line-height:1.4}
+.c{background:#1b1f27;border:1px solid #2a303b;border-radius:18px;padding:14px;margin-bottom:12px}
+.c b{display:block;font-size:18px}.c small{display:block;color:#8b94a5;font-size:13px;margin:2px 0 10px}
+.v{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v button{min-height:52px;border-radius:14px;border:2px solid #2a303b;background:#111317;color:#eef1f6;font:700 14px -apple-system,system-ui,sans-serif;padding:6px 30px 6px 10px;text-align:left;position:relative}
+.v button i{font-style:normal;color:#8b94a5;font-size:12px;display:block}
+.v button.on{border-color:#ff6b4a;background:#2a1a16}
+.v button.on::after{content:'✓';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:#ff6b4a;font-size:18px}
+.v button.pair{grid-column:1/-1}
+.row{display:flex;gap:8px;align-items:center}.row input{flex:1}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:#111317ee;border-top:1px solid #2a303b;display:flex;gap:8px}
+.bar button{flex:1;min-height:50px;border-radius:14px;border:0;background:#ff6b4a;color:#fff;font:800 15px -apple-system,system-ui,sans-serif}
+.bar button.g{background:#2a303b}
+#code{font:600 13px ui-monospace,monospace;color:#3ddc97;word-break:break-all;margin-top:8px}
+.ref button{border-style:dashed}
+</style></head><body>
+<a href="./" style="color:#8b94a5;text-decoration:none;font-size:15px">‹ В игру</a>
+<h1>🎧 Звуки ЕЦЦЫ</h1>
+<p>Нажимай варианты — каждый сразу звучит, а выбранный (✓) <b>сразу начнёт работать в игре</b> на этом телефоне. Обычные кнопки в игре беззвучные (только отдача) — звук только у действий ниже. Внизу — «Сценарий»: прогоняет типичную последовательность с твоим выбором.</p>
+<div class="c"><b>🔊 Громкость</b><div class="row"><input type="range" id="vol" min="0" max="100" step="5" value="60"><span id="volV">60%</span></div></div>
+<div id="list"></div>
+<div class="c ref"><b>🎲 В самой игре (как на основе — не меняются)</b><small>Для сравнения: звуки встают рядом с этими</small>
+<div class="v"><button data-ref="hold">Оставил кубик</button><button data-ref="unhold">Вернул кубик</button><button data-ref="pick">Выбрал клетку</button><button data-ref="write">Записал</button><button data-ref="zero" class="pair">Записал ноль</button></div></div>
+<p>Когда выберешь — нажми «Скопировать выбор» и пришли мне код: сделаю его звучанием по умолчанию для всех.</p>
+<div id="code"></div>
+<div class="bar"><button class="g" id="demo">▶ Сценарий</button><button id="copy">Скопировать выбор</button></div>
+<script type="module">
+import { ENV } from './env.js';
+import { makeUiSound } from './uisnd.js';
+let ac, comp, gain;
+const ctx = () => { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); return ac; };
+const out = a => { if (!comp) { gain = a.createGain(); comp = a.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 8; comp.attack.value = .003; comp.release.value = .2; comp.connect(gain).connect(a.destination); } gain.gain.value = vol(); return comp; };
+const key = ENV.ls + 'snd', cfgKey = ENV.ls + 'cfg';
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const gcfg = load(cfgKey, {}); const volEl = document.getElementById('vol'); volEl.value = gcfg.vol > 3 ? gcfg.vol : 60;
+const vol = () => { const v = volEl.value / 100; return v * v * 1.4; };
+volEl.oninput = () => { document.getElementById('volV').textContent = volEl.value + '%'; if (gain) gain.gain.value = vol(); };
+volEl.oninput();
+const UI = makeUiSound({ ctx, out, on: () => true });
+UI.set(load(key, {}));
+const save = () => { localStorage.setItem(key, JSON.stringify(UI.get())); code(); };
+const code = () => { document.getElementById('code').textContent = UI.CATS.map(c => c[0] + ':' + UI.get()[c[0]]).join(' '); };
+function render() {
+  document.getElementById('list').innerHTML = UI.CATS.map(([k, name, where, vs]) => `<div class="c"><b>${name}</b><small>${where}</small><div class="v">${Object.entries(vs).map(([v, [n]]) =>
+    k === 'toggle' ? `<button data-k="${k}" data-v="${v}" class="pair ${UI.get()[k] === v ? 'on' : ''}">${v}. ${n}<i>вкл → выкл</i></button>` : `<button data-k="${k}" data-v="${v}" class="${UI.get()[k] === v ? 'on' : ''}">${v}. ${n}${UI.DEF[k] === v ? '<i>предлагаю</i>' : ''}</button>`).join('')}</div></div>`).join('');
+}
+// игровые звуки — та же маримба, что в app.js
+function mallet(f, t = 0, v = .1, dur = .3) { const a = ctx(), at = a.currentTime + t; [[1, 1, dur], [3.98, .35, dur * .25], [9.2, .12, .04]].forEach(([m, k, d]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v * k, at + .004); g.gain.exponentialRampToValueAtTime(.0003, at + d); o.connect(g).connect(out(a)); o.start(at); o.stop(at + d + .02); }); }
+const REF = { hold: () => mallet(784, 0, .11, .3), unhold: () => mallet(659, 0, .11, .3), pick: () => mallet(988, 0, .07, .2), write: () => { mallet(784, 0, .1, .35); mallet(1175, .07, .08, .45); }, zero: () => { mallet(392, 0, .11, .4); mallet(330, .1, .09, .5); } };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-k],[data-ref]'); if (!b) return;
+  if (b.dataset.ref) { REF[b.dataset.ref](); return; }
+  const k = b.dataset.k, v = b.dataset.v; UI.set(Object.assign(UI.get(), { [k]: v })); save(); render();
+  if (k === 'toggle') { UI.play(k, true, v); setTimeout(() => UI.play(k, false, v), 350); } else UI.play(k, undefined, v);
+});
+document.getElementById('demo').onclick = () => {
+  const seq = [['open', 0], ['tab', 600], ['tab', 900], ['locked', 1300], ['select', 1800], ['toggle', 2500, true], ['toggle', 2900, false], ['close', 3500], ['start', 4200], ['ref:hold', 5200], ['ref:hold', 5500], ['ref:pick', 6100], ['ref:write', 6600], ['send', 7600], ['message', 8400], ['error', 9300], ['reward', 10100]];
+  seq.forEach(([k, t, a]) => setTimeout(() => k.startsWith('ref:') ? REF[k.slice(4)]() : UI.play(k, a), t));
+};
+document.getElementById('copy').onclick = () => { const t = document.getElementById('code').textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { document.getElementById('copy').textContent = 'Скопировано ✓'; setTimeout(() => document.getElementById('copy').textContent = 'Скопировать выбор', 1500); }, () => prompt('Скопируй код:', t)); };
+render(); code();
+</script></body></html>

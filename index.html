@@ -606,6 +606,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="grp">
     <button class="opt" data-act="pushTg" id="pushOpt"><span>🔔 Уведомления<small id="pushSub">Друг зовёт в игру, твой ход, реванш</small></span><span class="sw" id="pushSw"></span></button>
     <div class="opt volrow"><span>🔊 Громкость <b id="volVal"></b></span><input type="range" id="volRange" min="0" max="100" step="5" aria-label="Громкость"></div>
+    <a class="opt" href="sounds.html" style="text-decoration:none;color:inherit"><span>🎧 Звуки действий<small>Послушать и выбрать вариант для каждого действия</small></span><span class="go">›</span></a>
     <button class="opt" data-tgi="sound"><span>🔇 Беззвучный режим<small>Выключить все звуки в игре</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="vibro"><span>📳 Вибрация</span><span class="sw"></span></button>
   </div>
@@ -1140,6 +1141,12 @@ body.kb .bnav{visibility:hidden}
 .uiseg button{font-size:13px;padding:9px 4px;white-space:nowrap}
 .wptr{transform-origin:50% 0}.wptr.tk{animation:wtk .12s ease-out}
 @keyframes wtk{0%{transform:translateX(-50%) rotate(0)}40%{transform:translateX(-50%) rotate(-14deg)}100%{transform:translateX(-50%) rotate(0)}}
+
+/* невидимые ярлыки системного переключателя — дают тактильную отдачу на iPhone (hap.js) */
+.hapl{position:fixed;z-index:2147483646;display:none;margin:0;padding:0;opacity:.011;background:#000;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.hapl input,.hapin input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.hapin{position:absolute;inset:0;z-index:30;opacity:.011;background:#000;-webkit-tap-highlight-color:transparent}
+.hapin[hidden]{display:none}
 </style>
 <canvas id="confetti"></canvas>
 
