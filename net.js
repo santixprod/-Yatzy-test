@@ -3,7 +3,7 @@
 import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, GoogleAuthProvider, linkWithPopup, signInWithPopup, signInWithCredential, linkWithRedirect, signInWithRedirect, getRedirectResult } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getDatabase, ref, get, set, push, remove, runTransaction, onValue, onChildAdded, onDisconnect, serverTimestamp, query, limitToLast } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+import { getDatabase, ref, get, set, push, remove, runTransaction, onValue, onChildAdded, onDisconnect, serverTimestamp, query, limitToLast, orderByChild, startAfter } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -382,3 +382,20 @@ export async function bugImg(k) { await ready(); const s = await get(ref(db, 'bu
 export async function isAdmin() { const uid = await ready(); try { return (await get(ref(db, 'admins/' + uid))).val() === true; } catch (e) { return false; } }
 export async function bugList() { await ready(); const s = await get(query(ref(db, 'bugs'), limitToLast(60))); const a = []; s.forEach(c => { a.push(Object.assign({ k: c.key }, c.val())); }); return a.reverse(); }
 export async function bugDel(k) { await ready(); await remove(ref(db, 'bugimg/' + k)).catch(() => {}); return remove(ref(db, 'bugs/' + k)); }
+
+/* ---------- общий рейтинг: неделя и месяц ----------
+   lb/<период>/<uid> = { n: имя, a: аватар-эмодзи, s: очки (сумма 5 лучших партий), b: лучшая партия, g: партий, t: время }
+   период: w2026-52 (неделя ISO, UTC) или m2026-12 */
+export async function lbPut(per, row) {
+  const uid = await ready();
+  await set(ref(db, 'lb/' + per + '/' + uid), Object.assign({}, row, { t: serverTimestamp() }));
+}
+export async function lbTop(per, n = 50) {
+  const uid = await ready(); await online();
+  const s = await get(query(ref(db, 'lb/' + per), orderByChild('s'), limitToLast(n)));
+  const a = []; s.forEach(c => { a.push(Object.assign({ u: c.key }, c.val())); });
+  a.sort((x, y) => y.s - x.s || (x.t || 0) - (y.t || 0));
+  let mine = a.find(x => x.u === uid) || null, place = mine ? a.indexOf(mine) + 1 : 0;
+  if (!mine) { const m = (await get(ref(db, 'lb/' + per + '/' + uid))).val(); if (m) { mine = Object.assign({ u: uid }, m); const above = await get(query(ref(db, 'lb/' + per), orderByChild('s'), startAfter(m.s))); place = above.size + 1; } }
+  return { top: a, mine, place, uid };
+}

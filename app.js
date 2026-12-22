@@ -115,7 +115,7 @@ const unl = () => {
   return u;
 };
 // Что нужно сделать, чтобы открыть: [вид, сколько]
-const NEED = { easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', master: 'Победи бота-Мастера', net: 'Победи соперника по сети', friend: 'Добавь друзей',
+const NEED = { lbw: 'Войди в топ-3 рейтинга недели', lbw1: 'Займи 1-е место в рейтинге недели', lbm: 'Войди в топ-3 рейтинга месяца', lbm1: 'Займи 1-е место в рейтинге месяца', easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', master: 'Победи бота-Мастера', net: 'Победи соперника по сети', friend: 'Добавь друзей',
   games: 'Сыграй партий', wins: 'Выиграй партий', yz: 'Выбей ЕЦЦЫ', s200: 'Набери 200+ очков', s250: 'Набери 250+ очков', s300: 'Набери 300+ очков',
   low: 'Набери меньше 100 очков', bonus: 'Получи бонус +50 за верх', clean: 'Партия без единого вычеркнутого (0)',
   dly: 'Выполни заданий дня', strk: 'Серия дней со всеми заданиями дня', jack: 'Выиграй джекпот в колесе удачи', tour: 'Выиграй турнир' };
@@ -154,7 +154,8 @@ const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везу�
   ['loser', '🥔 Неудачник', ['low', 1]], ['botk', '🤖 Гроза ботов', ['hard', 10]], ['mast', '🧠 Укротитель Мастера', ['master', 1]], ['soul', '🤝 Душа компании', ['friend', 5]], ['glad', '⚔️ Гладиатор', ['net', 10]],
   ['iron', '🔥 Железная серия', ['strk', 14]], ['tchamp', '🏆 Чемпион турнира', ['tour', 1]],
   ['hunter', '🧭 Кладоискатель', CHK('title', 'hunter')], ['jewel', '💎 Ювелир', CHK('title', 'jewel')], ['luck', '🍀 Баловень судьбы', CHK('title', 'luck')],
-  ['tamer', '🐉 Укротитель драконов', CHK('title', 'tamer')], ['cosmo', '🌌 Повелитель космоса', CHK('title', 'cosmo')], ['emp', '👑 Император ЕЦЦЫ', CHK('title', 'emp')]];
+  ['tamer', '🐉 Укротитель драконов', CHK('title', 'tamer')], ['cosmo', '🌌 Повелитель космоса', CHK('title', 'cosmo')], ['emp', '👑 Император ЕЦЦЫ', CHK('title', 'emp')],
+  ['lbw', '🏅 Призёр недели', ['lbw', 1]], ['lbw1', '🥇 Чемпион недели', ['lbw1', 1]], ['lbm', '🎖 Призёр месяца', ['lbm', 1]], ['lbm1', '👑 Чемпион месяца', ['lbm1', 1]]];
 const needTxt = (c, u = unl()) => c[0].startsWith('c_') ? '🎁 Выпадает только из сундука' : `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
 // Колесо удачи даёт тему или кубики на сутки: LS temp = { day, skin, dice }
 const tempOpen = (kind, id) => { const t = LS.get('temp', {}); return t.day === dayKey() && t[kind] === id; };
@@ -162,6 +163,8 @@ const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1] || tempO
 // Всё, что открывается достижениями: кубики, темы, анимированные реакции.
 // Анимированные реакции: [id, название, иконка, условие|null, эффект]
 // эффект: t — тип (rain падают, rise всплывают, burst разлетаются, fire салют, drop — одна большая), p — частицы, x — крупная надпись
+// реакции, где надпись — часть шутки; у сцен (радуга, гроза, ракета) и легендарок (кубок, алмаз, дракон) её нет
+const TXT_OK = new Set(['love', 'yatzy', 'king', 'lol', 'boom', 'clap', 'party', 'skull', 'sad', 'clown', 'ghost', 'newyear', 'salute', 'fire', 'cash']);
 const ANIM = [
   ['salute', 'Салют', '🎆', null, { t: 'fire', x: 'УРА!' }],
   ['snow', 'Снегопад', '❄️', null, { t: 'rain', p: ['❄️', '❄️', '❄️', '⛄', '☃️'], n: 34 }],
@@ -891,7 +894,7 @@ function openGame(id) {
   $('#gameOv').classList.add('show');
 }
 function finish() {
-  if (finish.done === S.gid) return; finish.done = S.gid; setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0) petMood(t[me] === mx ? 'dance' : 'sad'); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
+  if (finish.done === S.gid) return; finish.done = S.gid; setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0) petMood(t[me] === mx ? 'dance' : 'sad'); lbGame(); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown(), ts = tourStand();
   const champ = ts && ts.fin && !(ts.rows[1] && ts.rows[1].pts === ts.rows[0].pts && ts.rows[1].sum === ts.rows[0].sum) ? ts.rows[0].i : -1;
@@ -1043,7 +1046,7 @@ function renderFriends() {
 // Публичная карточка (users/uid/p): статистика, оформление и титул — видят друзья
 const pubOf = f => { try { return f && f.p ? JSON.parse(f.p) : null; } catch (e) { return null; } };
 let pubT = 0, fpId = null, fpMode = 'all';
-function pubSoon() { clearTimeout(pubT); pubT = setTimeout(pubMe, 1500); }
+function pubSoon() { clearTimeout(pubT); pubT = setTimeout(() => { pubMe(); lbSync(); }, 1500); }
 function pubMe() {
   if (!FR.on || !net) return;
   const t = myStats(), q = questInfo(), u = unl();
@@ -1318,6 +1321,76 @@ document.addEventListener('pointerdown', e => { petDown = null;
   for (const k of ['fp', 'prof', 'game', 'home']) { const st = PST[k], z = PZONE[k](); if (st && st.pet && !st.host.hidden && z && z.contains(e.target) && st.hit(e.clientX, e.clientY)) { petDown = k; e.stopPropagation(); return; } } }, true);
 document.addEventListener('pointerup', e => { if (!petDown) return; e.stopPropagation(); const k = petDown; petDown = null; petClk = Date.now(); petPat(k); }, true);
 document.addEventListener('click', e => { if (Date.now() - petClk < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
+/* ---------- общий рейтинг: неделя и месяц ----------
+   Очки = сумма 5 лучших партий за период (против бота или по сети; «один телефон» не считается).
+   Топ-3 прошлой недели/месяца получают сундуки и титул — забирают при следующем входе. Время периодов — UTC. */
+const DAYMS = 864e5;
+function perKey(k, d = new Date()) {
+  if (k === 'm') return 'm' + d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn);
+  const y = t.getUTCFullYear(); return 'w' + y + '-' + String(Math.ceil(((t - Date.UTC(y, 0, 1)) / DAYMS + 1) / 7)).padStart(2, '0');
+}
+function perEnd(k, d = new Date()) {
+  if (k === 'm') return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+  const t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); return t + (8 - (new Date(t).getUTCDay() || 7)) * DAYMS;
+}
+const LB_PRIZE = { w: [[{ cg: 1, cs: 1, lbw: 1, lbw1: 1 }, 'золотой и серебряный сундук + титул «Чемпион недели»'], [{ cg: 1, lbw: 1 }, 'золотой сундук + титул «Призёр недели»'], [{ cs: 1, lbw: 1 }, 'серебряный сундук + титул «Призёр недели»']],
+  m: [[{ cg: 2, cs: 1, lbm: 1, lbm1: 1 }, '2 золотых и серебряный сундук + титул «Чемпион месяца»'], [{ cg: 1, cs: 1, lbm: 1 }, 'золотой и серебряный сундук + титул «Призёр месяца»'], [{ cg: 1, lbm: 1 }, 'золотой сундук + титул «Призёр месяца»']] };
+const lbCounts = () => S && (S.mode === 'net' || S.players.some(p => p && p.bot));
+const lbAv = () => { const a = ME().av || ''; return a.length <= 40 ? a : ''; };
+const lbRow = r => ({ n: (ME().name || 'Игрок').slice(0, 30), a: lbAv(), s: r.top.reduce((a, b) => a + b, 0), b: r.top[0] || 0, g: Math.min(2000, r.g) });
+function lbGame() {
+  if (!lbCounts() || lbGame.gid === S.gid) return; lbGame.gid = S.gid;
+  const me = S.players.findIndex((p, i) => meAt(i)); if (me < 0) return; const sc = total(S.sc[me]); if (!(sc >= 0)) return;
+  const L = LS.get('lb', {}); L.pl = L.pl || [];
+  for (const k of ['w', 'm']) { const key = perKey(k); let r = L[k]; if (!r || r.k !== key) r = { k: key, top: [], g: 0 };
+    r.g++; r.top = r.top.concat(Math.min(375, sc)).sort((a, b) => b - a).slice(0, 5); L[k] = r; if (!L.pl.includes(key)) L.pl = L.pl.concat(key).slice(-8); }
+  LS.set('lb', L); lbSync(true);
+  setTimeout(() => { const e = $('#endTxt'); if (!e || e.querySelector('.lbend')) return; const w = L.w, pts = w.top.reduce((a, b) => a + b, 0);
+    e.insertAdjacentHTML('beforeend', `<button type="button" class="lbend" data-act="lb"><i>🏆</i><span>Рейтинг недели<small>твои очки: ${pts} · сумма 5 лучших партий</small></span><b>›</b></button>`); }, 900);
+}
+async function lbSync(force) {
+  const L = LS.get('lb', null); if (!L) return;
+  try { const n = await loadNet(); for (const k of ['w', 'm']) { const r = L[k]; if (r && r.k === perKey(k) && r.g) await n.lbPut(r.k, lbRow(r)); } } catch (e) { }
+}
+// призы за прошедшие периоды, где ты играл
+async function lbPrizes() {
+  const L = LS.get('lb', {}), due = (L.pl || []).filter(p => p !== perKey(p[0]) && !(L.done || {})[p]); if (!due.length) return;
+  let n; try { n = await loadNet(); } catch (e) { return; }
+  for (const per of due) {
+    let res; try { res = await n.lbTop(per, 3); } catch (e) { return; }
+    const i = res.top.findIndex(x => x.u === res.uid); const L2 = LS.get('lb', {}); L2.done = Object.assign(L2.done || {}, { [per]: i + 1 || -1 }); LS.set('lb', L2);
+    if (i < 0) continue; const [ch, txt] = LB_PRIZE[per[0]][i];
+    gainAll(Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, { add: v }]))); renderChestBadge();
+    lbWinPop(per, i, txt);
+  }
+}
+function lbWinPop(per, i, txt) {
+  const d = document.createElement('div'); d.className = 'ov show lbwin'; const medal = ['🥇', '🥈', '🥉'][i];
+  d.innerHTML = `<div class="sheet"><div class="lbmed">${medal}</div><h2>${i + 1}-е место ${per[0] === 'w' ? 'недели' : 'месяца'}!</h2><p class="note" style="text-align:center">Ты в тройке лучших общего рейтинга.<br>Приз: <b>${txt}</b>. Сундуки уже в «Сундуках».</p><button class="btn" data-x>Забрать</button></div>`;
+  document.body.appendChild(d); ui('reward'); vib([30, 60, 30]); try { burst(); } catch (e) { }
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
+}
+const lbLeft = k => { const ms = perEnd(k) - Date.now(), dd = Math.floor(ms / DAYMS), hh = Math.floor(ms % DAYMS / 36e5), mm = Math.floor(ms % 36e5 / 6e4); return dd ? `${dd} д ${hh} ч` : hh ? `${hh} ч ${mm} мин` : `${mm} мин`; };
+async function lbOpen(k = 'w') {
+  let ov = $('#lbOv'); ov.classList.add('show'); ov.dataset.per = k;
+  ov.querySelectorAll('[data-act=lbTab]').forEach(b => b.classList.toggle('on', b.dataset.per === k));
+  const pr = LB_PRIZE[k].map((p, i) => `<li><i>${['🥇', '🥈', '🥉'][i]}</i><span>${p[1]}</span></li>`).join('');
+  const L = LS.get('lb', {}), r = L[k] && L[k].k === perKey(k) ? L[k] : null, myPts = r ? r.top.reduce((a, b) => a + b, 0) : 0;
+  $('#lbHead').innerHTML = `<div class="lbtime">⏳ До конца ${k === 'w' ? 'недели' : 'месяца'}: <b>${lbLeft(k)}</b></div><ul class="lbpr">${pr}</ul>
+    <p class="note">Очки — сумма 5 лучших партий за ${k === 'w' ? 'неделю' : 'месяц'} против бота или по сети. ${r ? `У тебя: <b>${myPts}</b> (${r.g} ${r.g === 1 ? 'партия' : r.g < 5 ? 'партии' : 'партий'}).` : 'Сыграй партию, чтобы попасть в таблицу.'}</p>`;
+  const body = $('#lbBody'); body.innerHTML = '<p class="note lbload">Загружаю рейтинг…</p>';
+  try {
+    if (r) await lbSync();
+    const n = await loadNet(), res = await n.lbTop(perKey(k), 50); if (ov.dataset.per !== k) return;
+    const row = (x, i) => `<li class="${x.u === res.uid ? 'me' : ''}${i < 3 ? ' p' + (i + 1) : ''}"><b>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</b>${avHtml(x.a || '', x.n || '?', 'rav')}<span>${esc(x.n || 'Игрок')}${x.u === res.uid ? ' <small>это ты</small>' : ''}<small>лучшая ${x.b | 0} · ${x.g | 0} парт.</small></span><em>${x.s | 0}</em></li>`;
+    body.innerHTML = res.top.length ? `<ol class="lbl2">${res.top.map(row).join('')}</ol>${res.mine && res.place > res.top.length ? `<ol class="lbl2 mine">${row(res.mine, res.place - 1)}</ol>` : ''}`
+      : '<p class="note" style="text-align:center;margin:18px 0">Пока никто не сыграл. Стань первым! 🎲</p>';
+    lbChip(res);
+  } catch (e) { body.innerHTML = '<p class="note" style="text-align:center;margin:18px 0">Нет связи — рейтинг загрузится, когда появится интернет.</p>'; }
+}
+function lbChip(res) { const c = $('#lbChip'); if (!c) return; const L = LS.get('lb', {}), r = L.w && L.w.k === perKey('w') ? L.w : null;
+  $('#lbMe').textContent = res && res.place ? `ты #${res.place}` : r ? `${r.top.reduce((a, b) => a + b, 0)} очк.` : 'призы топ-3'; }
 function saveProfName() {
   const nm = $('#profName').value.trim().slice(0, 14); if (!nm) { $('#profName').value = ME().name; return; }
   if (nm === ME().name) return;
@@ -1847,7 +1920,7 @@ function playAnim(i, by) {
   if (cine) { box.classList.add('cine'); box.style.setProperty('--tin', (LEG_TIN[a[0]] || 1) + 's');
     h += `<b class="slash s1"></b><b class="slash s2"></b><span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>`; }
   else if (tier === 'e') h += '<span class="ltag etag">◆ ЭПИЧЕСКАЯ</span>';
-  if (fx.x && (a[0] === 'love' || !cfx)) h += `<em>${fx.x}</em>`; // надпись: у «Люблю» (как было) и в простом режиме без эффектов; крутым реакциям хватает анимации
+  if (fx.x && (TXT_OK.has(a[0]) || !cfx)) h += `<em${a[0] === 'yatzy' ? ' class="gold"' : ''}>${fx.x}</em>`; // надпись — у реакций-«выкриков»; сцены и легендарки говорят анимацией
   const p = by && S && S.players.find(z => z && z.id === by);
   if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`;
   box.innerHTML = h;
@@ -2645,6 +2718,8 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
+  else if (d.act === 'lb') lbOpen(d.per || 'w');
+  else if (d.act === 'lbTab') lbOpen(d.per);
   else if (d.act === 'records') { renderRecords(); $('#recOv').classList.add('show'); }
   else if (d.act === 'profile') { $('#accOv').classList.remove('show'); renderProfile(); $('#profOv').classList.add('show'); }
   else if (d.act === 'coll') openColl(d.cto);
@@ -2798,7 +2873,7 @@ $('#edBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' })
 $('#welBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' }); });
 $('#edOv').addEventListener('click', e => { if (e.target.closest('[data-pst],[data-ttl],[data-dice],[data-skin]')) setTimeout(() => { if ($('#edOv').classList.contains('show')) renderEdit(); }, 0); });
 $('#welSex').innerHTML = sexSeg(ME().sex); if (ME().bd) $('#welBd').value = ME().bd;
-setTimeout(bdayCheck, 2500); renderPetHome();
+setTimeout(bdayCheck, 2500); renderPetHome(); lbChip(); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => lbPrizes()), 5000);
 $('#profName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 $('#inviteBtn').addEventListener('click', () => join(invite));
 $('#ownBtn').addEventListener('click', () => { setInvite(null); $('#code').value = ''; history.replaceState(null, '', location.pathname); });
@@ -2964,7 +3039,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
+if (ENV.test && navigator.webdriver) window.__t = { lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 visitShow(visitTick()); renderInvDot();
 if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });
