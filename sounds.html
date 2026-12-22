@@ -2,7 +2,10 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ЕЦЦЫ · звуки</title>
 <style>
-body{margin:0;background:#111317;color:#eef1f6;font:600 16px -apple-system,system-ui,sans-serif;padding:18px 16px 120px}
+body{margin:0;background:#111317;color:#eef1f6;font:600 16px -apple-system,system-ui,sans-serif;padding:0 16px 120px}
+.top{position:sticky;top:0;z-index:5;margin:0 -16px 12px;padding:max(14px,env(safe-area-inset-top)) 16px 10px;background:#111317;border-bottom:1px solid #2a303b;display:flex;align-items:center;gap:12px}
+.top a{flex:none;display:flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;background:#2a303b;color:#eef1f6;text-decoration:none;font-weight:800;font-size:15px}
+.top h1{margin:0;font-size:20px}
 h1{font-size:24px;margin:6px 0 6px}p{color:#8b94a5;font-size:14px;margin:0 0 14px;line-height:1.4}
 .c{background:#1b1f27;border:1px solid #2a303b;border-radius:18px;padding:14px;margin-bottom:12px}
 .c b{display:block;font-size:18px}.c small{display:block;color:#8b94a5;font-size:13px;margin:2px 0 10px}
@@ -19,8 +22,7 @@ h1{font-size:24px;margin:6px 0 6px}p{color:#8b94a5;font-size:14px;margin:0 0 14p
 #code{font:600 13px ui-monospace,monospace;color:#3ddc97;word-break:break-all;margin-top:8px}
 .ref button{border-style:dashed}
 </style></head><body>
-<a href="./" style="color:#8b94a5;text-decoration:none;font-size:15px">‹ В игру</a>
-<h1>🎧 Звуки ЕЦЦЫ</h1>
+<header class="top"><a href="./">‹ В игру</a><h1>🎧 Звуки ЕЦЦЫ</h1></header>
 <p>Нажимай варианты — каждый сразу звучит, а выбранный (✓) <b>сразу начнёт работать в игре</b> на этом телефоне. Обычные кнопки в игре беззвучные (только отдача) — звук только у действий ниже. Внизу — «Сценарий»: прогоняет типичную последовательность с твоим выбором.</p>
 <div class="c"><b>🔊 Громкость</b><div class="row"><input type="range" id="vol" min="0" max="100" step="5" value="60"><span id="volV">60%</span></div></div>
 <div id="list"></div>

@@ -127,9 +127,9 @@ const ANIM = [
   ['salute', 'Салют', '🎆', null, { t: 'fire', x: 'С НОВЫМ ГОДОМ!' }],
   ['snow', 'Снегопад', '❄️', null, { t: 'rain', p: ['❄️', '❄️', '❄️', '⛄', '☃️'], n: 34 }],
   ['fire', 'Огонь', '🔥', null, { t: 'rise', p: ['🔥', '🔥', '💥'], n: 26, x: 'ОГОНЬ!' }],
-  ['lol', 'Ржака', '😂', ['friend', 1], { t: 'burst', p: ['😂', '🤣', '😹'], n: 22 }],
-  ['love', 'Сердечки', '💖', ['friend', 3], { t: 'rise', p: ['💖', '💕', '💗', '❤️'], n: 30 }],
-  ['boom', 'Бум', '💥', ['hard', 1], { t: 'drop', p: ['💥'], x: 'БУМ!' }],
+  ['lol', 'Ржака', '😂', ['friend', 1], { t: 'burst', p: ['😂', '🤣', '😹'], n: 22, x: 'АХАХАХ!', shake: 1 }],
+  ['love', 'Сердечки', '💖', ['friend', 3], { t: 'rise', p: ['💖', '💕', '💗', '❤️', '🥰'], n: 30, x: 'ЛЮБЛЮ!', beat: '💖' }],
+  ['boom', 'Бум', '💥', ['hard', 1], { t: 'drop', p: ['💥'], x: 'БУМ!', shake: 1 }],
   ['cash', 'Деньги', '💸', ['net', 1], { t: 'rain', p: ['💸', '💵', '💰', '🪙'], n: 32 }],
   ['king', 'Корона', '👑', ['net', 3], { t: 'drop', p: ['👑'], x: 'КОРОЛЬ!' }],
   ['yatzy', 'ЕЦЦЫ!', '🎲', ['net', 5], { t: 'rain', p: ['🎲'], n: 26, x: 'ЕЦЦЫ!' }],
@@ -305,15 +305,18 @@ function loadFile(f) {
 }
 const loadMeme = i => loadFile(MEME[i][2]);
 let curSrc = null;
+const SRCS = [];
 function playFile(f, vol = .8) {
   if (!cfg.sound || !f) return;
   const a = ctx();
   const now = Date.now(); if (playFile.last === f && now - playFile.at < 700) return; // один и тот же звук не чаще раза в 0,7 с
   playFile.last = f; playFile.at = now;
   loadFile(f).then(buf => {
-    try { if (curSrc) curSrc.stop(); } catch (e) {}
+    // звуки не обрывают друг друга (фанфары ачивки, реакции); одновременно — не больше трёх, лишний самый старый гасим плавно
     const s = a.state === 'closed' ? null : a.createBufferSource(); if (!s) return;
     const g = a.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g).connect(out(a)); s.start(); curSrc = s;
+    SRCS.push([s, g]); s.onended = () => { const k = SRCS.findIndex(x => x[0] === s); if (k >= 0) SRCS.splice(k, 1); };
+    if (SRCS.length > 3) { const [o, og] = SRCS.shift(); try { og.gain.setTargetAtTime(0, a.currentTime, .08); o.stop(a.currentTime + .4); } catch (e) {} }
   }).catch(e => console.warn('sound', f, e));
 }
 const playMeme = i => { if (MEME[i]) playFile(MEME[i][2]); };
@@ -330,6 +333,8 @@ let heroTimer;
 const isBoss = n => /^santix$/i.test(String(n || '').trim());
 const crown = n => isBoss(n) ? '👑 ' : '';
 let logoTaps = [];
+// под часами/строкой состояния: когда страницу прокрутили, кладём сплошную полосу — текст не уезжает под размытие iOS
+addEventListener('scroll', () => document.documentElement.classList.toggle('scrolled', scrollY > 4), { passive: true });
 document.addEventListener('click', e => {
   const l = e.target.closest('#setup .title .logo'); if (!l) return;
   if (e.target.closest('.hat')) { santa(); return; }
@@ -1435,11 +1440,15 @@ function flyEmoji(e, mine, by) {
 }
 // Анимированные реакции — на весь экран у всех игроков
 const animOpen = (a, u = unl()) => !a[3] || (u[a[3][0]] | 0) >= a[3][1];
+const ANIM_TINT = { salute: '#7b8cff', snow: '#9fd8ff', fire: '#ff6a2a', lol: '#ffc933', love: '#ff4f9a', boom: '#ff7a2a', cash: '#3ddc97', king: '#ffd34d', yatzy: '#ff6b4a', party: '#c46bff', clown: '#ff4747', skull: '#9aa3b5', cup: '#ffd34d' };
 function playAnim(i, by) {
   const a = ANIM[i]; if (!a) return;
   const fx = a[4], R = (x, y) => x + Math.random() * (y - x);
   const box = document.createElement('div'); box.className = 'anim ' + fx.t; box.setAttribute('aria-hidden', 'true');
-  let h = '';
+  box.style.setProperty('--tint', ANIM_TINT[a[0]] || '#ff6b4a');
+  let h = fx.t === 'fire' ? '' : '<q class="veil"></q>'; // цветная подсветка экрана под реакцию
+  if (fx.beat) h += `<span class="beat">${fx.beat}</span>`; // большое сердце бьётся в центре
+  if (fx.shake && !matchMedia('(prefers-reduced-motion: reduce)').matches) { document.body.classList.remove('rshake'); void document.body.offsetWidth; document.body.classList.add('rshake'); setTimeout(() => document.body.classList.remove('rshake'), 700); }
   const pick = () => fx.p[Math.floor(Math.random() * fx.p.length)];
   if (fx.t === 'rain' || fx.t === 'rise') for (let k = 0; k < fx.n; k++)
     h += `<i style="left:${R(-4, 96).toFixed(1)}%;--d:${R(0, 1.2).toFixed(2)}s;--s:${R(1.6, 2.6).toFixed(2)}s;--r:${R(-200, 200).toFixed(0)}deg;--w:${R(-60, 60).toFixed(0)}px;font-size:${R(26, 54).toFixed(0)}px">${pick()}</i>`;
@@ -1459,7 +1468,7 @@ function playAnim(i, by) {
   if (fx.t === 'drop') h += `<i class="big">${fx.p[0]}</i><u></u>`;
   if (fx.x) h += `<em>${fx.x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by);
-  if (p) h += `<small>${esc(p.name)}</small>`;
+  if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`;
   box.innerHTML = h; document.body.appendChild(box);
   if (!by || cfg.sndReact) playFile('a-' + a[0], .85); vib(30);
   setTimeout(() => box.remove(), 3600);
@@ -2279,7 +2288,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
+if (ENV.test && navigator.webdriver) window.__t = { playAnim, ANIM, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 visitShow(visitTick()); renderInvDot();
 if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });
