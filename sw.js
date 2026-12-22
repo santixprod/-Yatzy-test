@@ -1,6 +1,6 @@
 // Service worker: кэширует оболочку игры, чтобы «Один телефон» работал без интернета.
 // Запросы к Firebase не трогаем. При каждом деплое VERSION меняется (deploy.sh).
-const VERSION = 'test-20261215-125828';
+const VERSION = 'test-20261222-050208';
 const CACHE = 'eccy-test-' + VERSION;
 const FONTS = 'eccy-test-fonts';
 const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'env.js', 'manifest.webmanifest',
@@ -20,6 +20,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
+    if (/\/haptic\.html$/.test(url.pathname)) return; // страница-тестер отдачи — всегда из сети
     if (req.mode === 'navigate') {
       e.respondWith(caches.match('index.html').then(r => r || fetch(req)));
     } else {
