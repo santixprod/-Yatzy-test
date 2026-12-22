@@ -52,11 +52,11 @@ const RAR_N = { c: ['Обычная', '#8b95a5'], r: ['Редкая', '#3b82f6']
 const RAR_ORD = ['l', 'e', 'r', 'c'];
 const CHK = (k, id) => ['c_' + k + '_' + id, 1]; // условие «выпал из сундука» — счётчик в прогрессе, синхронизируется как всё остальное
 const RAR = {
-  dice: { classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'e', ember: 'e',
+  dice: { lv15: 'l', classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'e', ember: 'e',
     candy: 'c', ink: 'c', jade: 'r', ice: 'r', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l' },
-  skin: { sakura: 'r', royal: 'e', cyber: 'e', forest: 'c', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'c', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
-  react: { lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
-  style: { ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'c', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
+  skin: { lv20: 'l', sakura: 'r', royal: 'e', cyber: 'e', forest: 'c', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'c', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
+  react: { lv25: 'l', lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
+  style: { lv30: 'l', ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'c', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
     waves: 'c', candy: 'c', aurora: 'r', lava: 'r', stars: 'e', diamond: 'e', dragon: 'l', goldrush: 'l' },
 };
 RAR.title = { hunter: 'c', jewel: 'r', luck: 'r', tamer: 'e', cosmo: 'e', emp: 'l', vet: 'r', champ: 'e', king: 'e', yzl: 'l', iron: 'l', tchamp: 'r', glad: 'e', mast: 'e', soul: 'r', botk: 'r' };
@@ -70,7 +70,7 @@ const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 
   ['mono', 'Монохром', 'linear-gradient(135deg,#111 50%,#f2f2f2 50%)', CHK('skin', 'mono')], ['peach', 'Персик', 'linear-gradient(135deg,#ffe0cc,#ff8a65)', CHK('skin', 'peach')],
   ['arctic', 'Арктика', 'linear-gradient(135deg,#e8f6ff,#7cc4f0)', CHK('skin', 'arctic')], ['retro', 'Ретро', 'linear-gradient(135deg,#f3e3c3,#c8553d)', CHK('skin', 'retro')],
   ['aurora', 'Сияние', 'linear-gradient(135deg,#06131f,#18c29c 55%,#8a5cff)', CHK('skin', 'aurora')], ['volcano', 'Вулкан', 'linear-gradient(135deg,#1a0705,#ff4d1a 60%,#ffb347)', CHK('skin', 'volcano')],
-  ['lux', 'Люкс', 'linear-gradient(135deg,#0c0b09 50%,#e8c15a)', CHK('skin', 'lux')], ['nebula', 'Туманность', 'linear-gradient(135deg,#150a2e,#ff4fa3 55%,#4fc3ff)', CHK('skin', 'nebula')]];
+  ['lux', 'Люкс', 'linear-gradient(135deg,#0c0b09 50%,#e8c15a)', CHK('skin', 'lux')], ['nebula', 'Туманность', 'linear-gradient(135deg,#150a2e,#ff4fa3 55%,#4fc3ff)', CHK('skin', 'nebula')], ['lv20', 'Трон', 'linear-gradient(135deg,#1a0f2e 50%,#ffcc4d)', ['lvl', 20]]];
 // Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
 const DICE = [
   ['classic', 'Классика', null, '', '', ''],
@@ -103,6 +103,7 @@ const DICE = [
   ['rosegold', 'Розовое золото', CHK('dice', 'rosegold'), '#f4c2b8', '#6e2f25', '#ffffff', 'rosegold'],
   ['matrix', 'Матрица', CHK('dice', 'matrix'), '#020b02', '#39ff14', '#c8ffbf', 'matrix'],
   ['prism', 'Призма', CHK('dice', 'prism'), '#ffffff', '#15171f', '#ffffff', 'prism'],
+  ['lv15', 'Магистр', ['lvl', 15], '#16204a', '#ffd24a', '#ff5a7a', 'gold'],
 ];
 const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', master: 'мастер', net: 'по сети', friend: 'друзья' };
 const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, master: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
@@ -111,11 +112,29 @@ const otherDevs = () => Object.values(LS.get('cloudDevs', {})).concat(Object.val
 // Прогресс по всем устройствам аккаунта: победы складываются, друзья — максимум
 const unl = () => {
   const u = unlOwn();
-  otherDevs().forEach(d => { const x = (d && d.unlock) || {}; Object.keys(x).forEach(k => { u[k] = k === 'friend' || k === 'strk' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); }); });
+  otherDevs().forEach(d => { const x = (d && d.unlock) || {}; Object.keys(x).forEach(k => { if (k === 'lvl') return; u[k] = k === 'friend' || k === 'strk' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); });
+    if (x.xp == null) u.xp = (u.xp | 0) + xpEst(x); }); // устройство со старой версией: опыт оцениваем на лету, не записывая
+  delete u.lvl; u.lvl = levelOf(u.xp); // уровень не хранится — считается из опыта (иначе уровни устройств сложились бы)
   return u;
 };
+/* ---------- уровни игрока: все числа здесь ---------- */
+const XP = { game: 10, winHum: 8, winBot: { easy: 2, normal: 4, hard: 6, master: 8 }, yz: 10, bonus: 5, daily: 5 };
+const lvlXp = L => 5 * L * (L - 1); // сколько опыта нужно для уровня L
+const levelOf = xp => { let L = 1; while (lvlXp(L + 1) <= (xp | 0)) L++; return L; };
+const xpEst = x => (x.games | 0) * 10 + (x.wins | 0) * 4 + (x.yz | 0) * 10; // оценка для старых игроков
+// что когда открывается: [уровень, иконка, название, зачем — одна фраза]
+const FEAT = { coll: [2, '🎁', 'Коллекция', 'Всё, что ты собрал: кубики, темы, реакции и фоны'], daily: [3, '🎯', 'Задания дня', 'Три задания каждый день и серия входов — за них награды'],
+  tour: [4, '🏆', 'Турнир', 'Серия из 3 или 5 партий: кто чаще победит, тот чемпион'], chests: [5, '🧰', 'Сундуки', 'Копи очки за партии — внутри редкие кубики и темы'],
+  wheel: [6, '🎡', 'Колесо удачи', 'Прокруты за победы и задания — тема или кубики на день'], pets: [7, '🐾', 'Питомцы', 'Живой друг, который болеет за тебя'],
+  lb: [8, '📈', 'Рейтинг', 'Неделя и месяц: топ-3 получают сундуки и титулы'] };
+const LV_NAME = [[1, 'Случайно зашёл'], [2, 'Любитель кубиков'], [3, 'Трясун'], [4, 'Кубикоид'], [5, 'Знаток комбинаций'], [6, 'Счастливчик'], [7, 'Укротитель удачи'], [8, 'Гроза стола'],
+  [9, 'Профи'], [10, 'Ветеран стола'], [12, 'Мастер бросков'], [15, 'Магистр ЕЦЦЫ'], [20, 'Легенда стола'], [25, 'Ходячий генератор случайности'], [30, 'Повелитель стола']];
+const lvName = L => LV_NAME.filter(x => x[0] <= L).pop()[1];
+const LV_ITEM = { 10: ['ttl', 'lv10', '🎖 Титул «Ветеран стола» и обводка «Десятка»'], 15: ['dice', 'lv15', '🎲 Кубики «Магистр»'], 20: ['skin', 'lv20', '🎨 Тема «Трон»'], 25: ['anim', 'lv25', '✨ Реакция «Повелитель»'], 30: ['pst', 'lv30', '🖼 Фон профиля «Тронный зал»'] };
+const LV_DICE3 = ['candy', 'ink', 'jade']; // подарок 2-го уровня: один цвет на выбор
+
 // Что нужно сделать, чтобы открыть: [вид, сколько]
-const NEED = { lbw: 'Войди в топ-3 рейтинга недели', lbw1: 'Займи 1-е место в рейтинге недели', lbm: 'Войди в топ-3 рейтинга месяца', lbm1: 'Займи 1-е место в рейтинге месяца', easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', master: 'Победи бота-Мастера', net: 'Победи соперника по сети', friend: 'Добавь друзей',
+const NEED = { lvl: 'Достигни уровня', lbw: 'Войди в топ-3 рейтинга недели', lbw1: 'Займи 1-е место в рейтинге недели', lbm: 'Войди в топ-3 рейтинга месяца', lbm1: 'Займи 1-е место в рейтинге месяца', easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', master: 'Победи бота-Мастера', net: 'Победи соперника по сети', friend: 'Добавь друзей',
   games: 'Сыграй партий', wins: 'Выиграй партий', yz: 'Выбей ЕЦЦЫ', s200: 'Набери 200+ очков', s250: 'Набери 250+ очков', s300: 'Набери 300+ очков',
   low: 'Набери меньше 100 очков', bonus: 'Получи бонус +50 за верх', clean: 'Партия без единого вычеркнутого (0)',
   dly: 'Выполни заданий дня', strk: 'Серия дней со всеми заданиями дня', jack: 'Выиграй джекпот в колесе удачи', tour: 'Выиграй турнир' };
@@ -147,7 +166,7 @@ const STYLES = [['base', 'Сукно', null], ['sunset', 'Закат', null], ['
   ['matrix', 'Хакер', ['games', 100]], ['robot', 'Робот', ['hard', 5]], ['potato', 'Картошка', ['low', 1]], ['rainbow', 'Радуга', ['clean', 3]],
   ['sunrise', 'Рассвет', ['dly', 10]], ['fireflies', 'Светлячки', ['strk', 7]], ['cup', 'Кубок', ['tour', 3]],
   ['waves', 'Волны', CHK('style', 'waves')], ['candy', 'Конфеты', CHK('style', 'candy')], ['aurora', 'Сияние', CHK('style', 'aurora')], ['lava', 'Лава', CHK('style', 'lava')],
-  ['stars', 'Звездопад', CHK('style', 'stars')], ['diamond', 'Бриллиант', CHK('style', 'diamond')], ['dragon', 'Дракон', CHK('style', 'dragon')], ['goldrush', 'Золотая лихорадка', CHK('style', 'goldrush')]];
+  ['stars', 'Звездопад', CHK('style', 'stars')], ['diamond', 'Бриллиант', CHK('style', 'diamond')], ['dragon', 'Дракон', CHK('style', 'dragon')], ['goldrush', 'Золотая лихорадка', CHK('style', 'goldrush')], ['lv30', 'Тронный зал', ['lvl', 30]]];
 // Титулы под именем: [id, текст, условие|null]
 const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везунчик', ['yz', 1]], ['yzl', '🌟 Легенда ЕЦЦЫ', ['yz', 25]],
   ['rookie', '🐣 Новичок', ['games', 10]], ['vet', '🎖 Ветеран', ['games', 100]], ['champ', '🏆 Чемпион', ['wins', 50]], ['king', '👑 Король 300', ['s300', 1]],
@@ -155,7 +174,7 @@ const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везу�
   ['iron', '🔥 Железная серия', ['strk', 14]], ['tchamp', '🏆 Чемпион турнира', ['tour', 1]],
   ['hunter', '🧭 Кладоискатель', CHK('title', 'hunter')], ['jewel', '💎 Ювелир', CHK('title', 'jewel')], ['luck', '🍀 Баловень судьбы', CHK('title', 'luck')],
   ['tamer', '🐉 Укротитель драконов', CHK('title', 'tamer')], ['cosmo', '🌌 Повелитель космоса', CHK('title', 'cosmo')], ['emp', '👑 Император ЕЦЦЫ', CHK('title', 'emp')],
-  ['lbw', '🏅 Призёр недели', ['lbw', 1]], ['lbw1', '🥇 Чемпион недели', ['lbw1', 1]], ['lbm', '🎖 Призёр месяца', ['lbm', 1]], ['lbm1', '👑 Чемпион месяца', ['lbm1', 1]]];
+  ['lv10', '🎖 Ветеран стола', ['lvl', 10]], ['lbw', '🏅 Призёр недели', ['lbw', 1]], ['lbw1', '🥇 Чемпион недели', ['lbw1', 1]], ['lbm', '🎖 Призёр месяца', ['lbm', 1]], ['lbm1', '👑 Чемпион месяца', ['lbm1', 1]]];
 const needTxt = (c, u = unl()) => c[0].startsWith('c_') ? '🎁 Выпадает только из сундука' : `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
 // Колесо удачи даёт тему или кубики на сутки: LS temp = { day, skin, dice }
 const tempOpen = (kind, id) => { const t = LS.get('temp', {}); return t.day === dayKey() && t[kind] === id; };
@@ -189,7 +208,8 @@ const ANIM = [
   ['rainbow', 'Радуга', '🌈', CHK('react', 'rainbow'), { t: 'rain', p: ['✨', '🦄', '💫', '✨'], n: 20, x: 'КРАСОТА!', sig: 'arc' }],
   ['thunder', 'Гроза', '⚡', CHK('react', 'thunder'), { t: 'rain', p: ['💧', '💧', '💧', '🌧️'], n: 30, x: 'БАХ!', sig: 'bolt' }],
   ['diamond', 'Бриллианты', '💎', CHK('react', 'diamond'), { t: 'scene', sc: 'diamond', x: 'БОГАЧ!' }],
-  ['dragon', 'Дракон', '🐉', CHK('react', 'dragon'), { t: 'scene', sc: 'dragon', x: 'РРРА!' }]
+  ['dragon', 'Дракон', '🐉', CHK('react', 'dragon'), { t: 'scene', sc: 'dragon', x: 'РРРА!' }],
+  ['lv25', 'Повелитель', '🎲', ['lvl', 25], { t: 'rain', p: ['🎲', '👑', '✨', '🎲'], n: 30, x: 'ПОВЕЛИТЕЛЬ!', sig: 'rays' }]
 ];
 // Живые аватарки — анимированные эмодзи Google Noto (CC BY 4.0), рисуются lottie. [код, эмодзи, имя, условие]
 const AVA = [['1f60e', '😎', 'Крутой', null], ['1f929', '🤩', 'Звёзды в глазах', null], ['1f602', '😂', 'Ржака', null], ['1f973', '🥳', 'Тусовщик', null],
@@ -206,8 +226,8 @@ const EAV = 'data:image/x-emoji,', AAV = 'data:image/x-ae,'; // так ават�
 // Обводки аватарки [id, имя, условие]
 const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая', ['games', 5]], ['gold', 'Золото', ['wins', 25]], ['neon', 'Неон', CHK('frame', 'neon')],
   ['sakura', 'Сакура', CHK('frame', 'sakura')], ['ice', 'Лёд', CHK('frame', 'ice')], ['fire', 'Пламя', CHK('frame', 'fire')], ['rainbow', 'Радуга', CHK('frame', 'rainbow')],
-  ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')]];
-RAR.frame = { thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
+  ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')], ['lv10', 'Десятка', ['lvl', 10]]];
+RAR.frame = { lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
 // Питомцы — только легендарные. Вылупляются из яйца 🥚 (выпадает из золотого сундука) за 15 засчитанных партий
 const PETS = [['1f431', '🐱', 'Котик', 'cat'], ['1f415', '🐶', 'Пёсик', 'dog'], ['1f98a', '🦊', 'Лис', 'fox'], ['1f43c', '🐼', 'Панда', 'panda'], ['1f427', '🐧', 'Пингвин', 'penguin'],
   ['1f989', '🦜', 'Попугай', 'parrot'], ['1f984', '🐰', 'Зайка', 'bunny'], ['1f409', '🐉', 'Дракон', 'dragon'], ['1f422', '🐨', 'Коала', 'koala'], ['1f985', '🦁', 'Лев', 'lion'],
@@ -894,12 +914,12 @@ function openGame(id) {
   $('#gameOv').classList.add('show');
 }
 function finish() {
-  if (finish.done === S.gid) return; finish.done = S.gid; setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0) petMood(t[me] === mx ? 'dance' : 'sad'); lbGame(); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
+  if (finish.done === S.gid) return; finish.done = S.gid; finish.xp = null; setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0) petMood(t[me] === mx ? 'dance' : 'sad'); lbGame(); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown(), ts = tourStand();
   const champ = ts && ts.fin && !(ts.rows[1] && ts.rows[1].pts === ts.rows[0].pts && ts.rows[1].sum === ts.rows[0].sum) ? ts.rows[0].i : -1;
   if (!st.seen.includes(S.gid)) {
-    const cb = chestTotal();
+    const cb = chestTotal(), lv0 = unl().lvl;
     st.seen = st.seen.concat(S.gid).slice(-300);
     const bot = S.mode === 'local' && S.players.find(p => p.bot), ch = {};
     if (bot && w >= 0 && !S.players[w].bot) ch[bot.bot] = { add: 1 };
@@ -912,7 +932,7 @@ function finish() {
       if (v >= 200) ch.s200 = one; if (v >= 250) ch.s250 = one; if (v >= 300) ch.s300 = one; if (v < 100) ch.low = one;
       if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
       // очки сундука и бонусные сундуки
-      const cz = chestScore(mi, w, t, ids, bot, mi === champ ? ts.n : 0); finish.chWhy = cz.why; finish.spin = mi === w && !cz.why && !(bot && bot.bot === 'easy') ? addWinSpin() : 0;
+      const cz = chestScore(mi, w, t, ids, bot, mi === champ ? ts.n : 0); finish.chWhy = cz.why; finish.spin = featOpen('wheel') && mi === w && !cz.why && !(bot && bot.bot === 'easy') ? addWinSpin() : 0;
       if (cz.pts) { ch.chp = { add: cz.pts }; eggTick(); } if (cz.cs) ch.cs = { add: cz.cs }; if (cz.cg) ch.cg = { add: cz.cg }; if (cz.nwh) ch.nwh = { add: 1 };
       const lst = []; if (CATS.filter(c => sc[c.id] === 0).length >= 5) lst.push('clown');
       const z = sc.yz === 0 ? LS.get('yz0', 0) + 1 : 0; LS.set('yz0', z); if (z >= 3) lst.push('cursed');
@@ -920,11 +940,15 @@ function finish() {
       if (mi === w && t.length > 1 && v - Math.max(...t.filter((x, j) => j !== mi)) <= 2) lst.push('photo');
       const hr = new Date().getHours(); if (hr >= 2 && hr < 5) lst.push('night');
       lst.forEach((id, j) => setTimeout(() => secret(id), 2600 + j * 3800));
-      finish.day = dailyGame({ v, sc, win: mi === w, bot: bot ? bot.bot : null, net: S.mode === 'net' });
+      finish.day = featOpen('daily') ? dailyGame({ v, sc, win: mi === w, bot: bot ? bot.bot : null, net: S.mode === 'net' }) : { done: [] }; // задания до открытия не начинаются
+      // опыт: за любую засчитанную партию; если защита от фарма сработала — без опыта, причина видна в итогах
+      if (!cz.why) { let x = XP.game; if (mi === w) x += bot ? (XP.winBot[bot.bot] | 0) : XP.winHum; if (sc.yz === 50) x += XP.yz; if (bonus(sc)) x += XP.bonus; x += finish.day.done.length * XP.daily;
+        ch.xp = { add: x }; finish.xp = { n: x, gid: S.gid, lv0 }; } else finish.xp = { n: 0, why: cz.why, gid: S.gid, lv0 };
       if (finish.day.done.length) ch.dly = { add: finish.day.done.length };
       if (finish.day.streak) ch.strk = { set: finish.day.streak };
     } else finish.day = null;
     finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
+    if (finish.xp) { const u = unl(); Object.assign(finish.xp, { lv: u.lvl, xp: u.xp | 0 }); LS.set('lastXp', finish.xp); applyFeat(); }
     { const ca = chestTotal(); finish.chest = { n: Math.max(0, ca - cb), pts: ch.chp ? ch.chp.add : 0 }; renderChestBadge(); } // показываем в итогах партии
     renderDailyCard();
     const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
@@ -949,9 +973,9 @@ function finish() {
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const head = ts && ts.fin ? `<div class="tcup">🏆</div><div class="big">${champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)}</div>`
     : `${ts ? `<div class="tlbl">🏆 Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>`;
-  $('#endTxt').innerHTML = `${head}${score}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `${head}${score}${xpEnd()}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   renderRematch();
-  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } } }, 700);
+  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } setTimeout(lvClaim, 1500); } }, 700);
 }
 
 // Таблица и пьедестал турнира
@@ -1168,7 +1192,7 @@ async function shareFriendCode() {
 }
 
 /* ---------- экран профиля ---------- */
-function renderMeBtn() { const me = ME(); $('#meBtn').innerHTML = avHtml(me.av, me.name, 'mav'); }
+function renderMeBtn() { const me = ME(); $('#meBtn').innerHTML = avHtml(me.av, me.name, 'mav'); renderLvBadge(); }
 const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
 function myStats() {
   const st = ST(), me = ME(), mine = Object.entries(st.p).filter(([id, r]) => id === me.id || r.me).map(([, r]) => r);
@@ -1200,6 +1224,7 @@ function renderProfile() {
   $('#profAv').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#profAv'));
   petStage('prof', $('#profPet'), myPet());
   document.querySelector('#profOv .phero').dataset.ps = myStyle();
+  $('#profLv').innerHTML = lvProfHtml(u);
   const tt = myTitle(); $('#profTtl').textContent = tt || '＋ Выбрать титул'; $('#profTtl').classList.toggle('empty', !tt);
 
   $('#profName').value = me.name; $('#profNameT').textContent = crown(me.name) + (me.name || 'Игрок');
@@ -1267,7 +1292,7 @@ function renderEdit() {
   const more = `<button type="button" class="more" data-act="coll"><i>🎁</i>Все в коллекции</button>`;
   $('#edCos').innerHTML =
     row('⭕ Обводка', '', FRAMES.filter(f => frameOpen(f, u)).map(f => b('data-pfr', f[0], (myFrame() || 'none') === f[0], f[0] === 'none' ? '<i>⭕</i>' : itemPrev('frame', f[0]), f[1])).concat(more)) +
-    row('🐾 Питомец', '', [b('data-pet', '', !myPet(), '<i>🚫</i>', 'Без питомца')].concat(PETS.filter(x => petOwn(x[0], u)).map(x => b('data-pet', x[0], myPet() === x[0], `<i>${x[1]}</i>`, x[2]))).concat(more));
+    (!featOpen('pets', u) ? '' : row('🐾 Питомец', '', [b('data-pet', '', !myPet(), '<i>🚫</i>', 'Без питомца')].concat(PETS.filter(x => petOwn(x[0], u)).map(x => b('data-pet', x[0], myPet() === x[0], `<i>${x[1]}</i>`, x[2]))).concat(more)));
 }
 function openEdit() { renderEdit(); $('#edOv').classList.add('show'); }
 // день рождения: раз в год серебряный сундук
@@ -1346,7 +1371,7 @@ function lbGame() {
   for (const k of ['w', 'm']) { const key = perKey(k); let r = L[k]; if (!r || r.k !== key) r = { k: key, top: [], g: 0 };
     r.g++; r.top = r.top.concat(Math.min(375, sc)).sort((a, b) => b - a).slice(0, 5); L[k] = r; if (!L.pl.includes(key)) L.pl = L.pl.concat(key).slice(-8); }
   LS.set('lb', L); lbSync(true);
-  setTimeout(() => { const e = $('#endTxt'); if (!e || e.querySelector('.lbend')) return; const w = L.w, pts = w.top.reduce((a, b) => a + b, 0);
+  setTimeout(() => { const e = $('#endTxt'); if (!e || e.querySelector('.lbend') || !featOpen('lb')) return; const w = L.w, pts = w.top.reduce((a, b) => a + b, 0);
     e.insertAdjacentHTML('beforeend', `<button type="button" class="lbend" data-act="lb"><i>🏆</i><span>Рейтинг недели<small>твои очки: ${pts} · сумма 5 лучших партий</small></span><b>›</b></button>`); }, 900);
 }
 async function lbSync(force) {
@@ -1372,7 +1397,7 @@ function lbWinPop(per, i, txt) {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
 }
 const lbLeft = k => { const ms = perEnd(k) - Date.now(), dd = Math.floor(ms / DAYMS), hh = Math.floor(ms % DAYMS / 36e5), mm = Math.floor(ms % 36e5 / 6e4); return dd ? `${dd} д ${hh} ч` : hh ? `${hh} ч ${mm} мин` : `${mm} мин`; };
-async function lbOpen(k = 'w') {
+async function lbOpen(k = 'w') { if (!featGate('lb')) return;
   let ov = $('#lbOv'); ov.classList.add('show'); ov.dataset.per = k;
   ov.querySelectorAll('[data-act=lbTab]').forEach(b => b.classList.toggle('on', b.dataset.per === k));
   const pr = LB_PRIZE[k].map((p, i) => `<li><i>${['🥇', '🥈', '🥉'][i]}</i><span>${p[1]}</span></li>`).join('');
@@ -1391,6 +1416,95 @@ async function lbOpen(k = 'w') {
 }
 function lbChip(res) { const c = $('#lbChip'); if (!c) return; const L = LS.get('lb', {}), r = L.w && L.w.k === perKey('w') ? L.w : null;
   $('#lbMe').textContent = res && res.place ? `ты #${res.place}` : r ? `${r.top.reduce((a, b) => a + b, 0)} очк.` : 'призы топ-3'; }
+/* ---------- уровни: доступ к разделам, подарки, сцена нового уровня ---------- */
+const featHave = f => !!(LS.get('lvLegacy', {}) || {})[f]; // старым игрокам привычное не прячем
+function featOpen(f, u = unl()) { const x = FEAT[f]; return !x || u.lvl >= x[0] || featHave(f); }
+const featSeen = () => LS.get('fseen', {}) || {};
+function lvLeft(L, u = unl()) { const need = Math.max(1, lvlXp(L) - (u.xp | 0)), lo = Math.max(1, Math.ceil(need / 26)), hi = Math.max(lo, Math.ceil(need / 14)); return [lo === hi ? lo : lo + '–' + hi, hi]; }
+function lockToast(f) { const x = FEAT[f], [t, hi] = lvLeft(x[0]); toast(`🔒 ${x[2]} откроется на ${x[0]} уровне. Осталось примерно ${t} ${plural(hi, 'партия', 'партии', 'партий')}`); ui('tab'); }
+function featGate(f) { if (featOpen(f)) { featFirst(f); return true; } lockToast(f); return false; }
+function featFirst(f) { const s = featSeen(); if (s[f]) return; s[f] = 1; LS.set('fseen', s); renderNav(); if (featHave(f)) return; const x = FEAT[f]; setTimeout(() => toast(`${x[1]} ${x[2]}: ${x[3]}`), 450); }
+function applyFeat() {
+  const u = unl(), R = document.documentElement; Object.keys(FEAT).forEach(f => R.classList.toggle('nf-' + f, !featOpen(f, u)));
+  if (!featOpen('tour', u) && tourN) { tourN = 0; LS.set('tour', 0); try { renderTour(); } catch (e) { } }
+  renderNav(u); renderLvBadge(u);
+}
+// нижнее меню: открытые разделы + один следующий с замком
+function renderNav(u = unl()) {
+  const nv = $('#bnav'); if (!nv) return; const fs = featSeen(); let next = null;
+  nv.querySelectorAll(':scope > button').forEach(b => { const f = { daily: 'daily', chests: 'chests', coll: 'coll' }[b.dataset.act]; if (!f) return;
+    const op = featOpen(f, u); let sm = b.querySelector('.lkn'); if (!sm) { sm = document.createElement('small'); sm.className = 'lkn'; b.appendChild(sm); }
+    const nw = op && !fs[f] && !featHave(f); b.classList.toggle('lk', !op); b.classList.toggle('nw', nw); sm.textContent = op ? (nw ? 'Новое' : '') : 'Ур. ' + FEAT[f][0];
+    b.hidden = !op; if (!op && (!next || FEAT[f][0] < FEAT[next][0])) next = f; });
+  if (next) nv.querySelector(`:scope > [data-act=${next}]`).hidden = false;
+  nv.style.gridTemplateColumns = `repeat(${[...nv.children].filter(b => !b.hidden).length},1fr)`;
+}
+function lvPct(u) { const L = u.lvl, a = lvlXp(L), b = lvlXp(L + 1); return Math.max(0, Math.min(100, ((u.xp | 0) - a) / (b - a) * 100)); }
+function renderLvBadge(u = unl()) { const b = $('#lvBdg'), m = $('#meBtn'); if (b) b.textContent = u.lvl; if (m) m.closest('.mew').style.setProperty('--xp', lvPct(u).toFixed(1)); }
+function lvProfHtml(u) {
+  const L = u.lvl, a = lvlXp(L), b = lvlXp(L + 1);
+  const nx = Object.entries(FEAT).filter(([f]) => !featOpen(f, u)).sort((x, y) => x[1][0] - y[1][0]).slice(0, 2).map(([, x]) => `<li><i>${x[1]}</i><span>${x[2]}</span><em>ур. ${x[0]}</em></li>`)
+    .concat(Object.entries(LV_ITEM).filter(([l]) => +l > L).slice(0, 1).map(([l, it]) => `<li><i>${it[2].split(' ')[0]}</i><span>${it[2].replace(/^\S+ /, '')}</span><em>ур. ${l}</em></li>`)).join('');
+  return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Уровень ${L} · ${(u.xp | 0) - a} из ${b - a} опыта до ${L + 1}-го</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}`;
+}
+// полоска опыта в итогах партии (переживает перезагрузку: lastXp по id партии)
+function xpEnd() {
+  const lx = LS.get('lastXp', null), x = finish.xp && finish.xp.gid === S.gid ? finish.xp : lx && lx.gid === S.gid ? lx : null; if (!x) return '';
+  if (x.why) return `<div class="xpend no"><span><b>Опыт не начислен</b><small>${esc(x.why)}</small></span></div>`;
+  if (x.lv == null) return '';
+  const L = x.lv, a = lvlXp(L), b = lvlXp(L + 1), p1 = Math.min(100, (x.xp - a) / (b - a) * 100), up = x.lv > x.lv0, p0 = up ? 0 : Math.max(0, (x.xp - x.n - a) / (b - a) * 100);
+  return `<div class="xpend${up ? ' up' : ''}"><i class="xpl">${L}</i><span><b>+${x.n} опыта</b><small>${up ? `Новый уровень — «${lvName(L)}»!` : `До ${L + 1}-го уровня: ${b - x.xp} опыта`}</small><u style="--p0:${p0}%;--p1:${p1}%"><i></i></u></span></div>`;
+}
+// подарки за уровни — ровно один раз: флаг lvgN в unlock (общий для всех устройств аккаунта)
+const LVQ = [];
+function lvClaim() {
+  const u = unl(), q = [];
+  for (let L = 2; L <= u.lvl; L++) {
+    if ((u['lvg' + L] | 0) > 0 || LVQ.some(g => g.L === L) || (lvShow.cur && lvShow.cur.L === L)) continue;
+    const g = { L, open: Object.keys(FEAT).filter(f => FEAT[f][0] === L && !featHave(f)), gift: '', item: LV_ITEM[L] ? LV_ITEM[L][2] : '' };
+    if (L === 2) g.pick = 1; // флаг ставим, когда выбран цвет
+    else { gain('lvg' + L, { set: 1 });
+      if (L === 5) { gain('cw', { add: 1 }); g.gift = '🪵 Деревянный сундук в подарок — открой сразу'; }
+      else if (L === 6) { const w = wheelDay(); w.gift = (w.gift | 0) + 1; LS.set('wheel', w); g.gift = '🎡 Один бесплатный прокрут колеса'; }
+      else if (L === 7) { gain('egg', { add: 1 }); g.gift = `🥚 Яйцо питомца: оно греется партиями — через ${EGG_GAMES} партий кто-то вылупится`; } }
+    q.push(g);
+  }
+  if (!q.length) return; LVQ.push(...q); pubSoon(); applyFeat(); renderChestBadge();
+  if (!lvShow.on) lvShow();
+}
+function lvShow() {
+  const g = LVQ.shift(); lvShow.cur = g || null; if (!g) { lvShow.on = false; return; } lvShow.on = true;
+  const red = matchMedia('(prefers-reduced-motion: reduce)').matches, el = document.createElement('div'); el.className = 'lvup';
+  const op = g.open.map(f => `<li><i>${FEAT[f][1]}</i><span><b>${FEAT[f][2]}</b><small>${FEAT[f][3]}</small></span></li>`).join('');
+  const pick = g.pick ? `<p class="lvg">🎁 Выбери цвет кубиков в подарок</p><div class="lvpick">${LV_DICE3.map(id => { const d = DICE.find(x => x[0] === id); return `<button type="button" data-lvd="${id}"><i style="--d:${d[3]};--p:${d[4]}"><b></b><b></b><b></b><b></b><b></b></i>${d[1]}</button>`; }).join('')}</div>` : '';
+  el.innerHTML = `<div class="lvbox"><div class="lvcube${red ? ' still' : ''}"><span class="f1"><b></b><b></b><b></b><b></b><b></b><b></b></span><span class="f2">${g.L}</span></div>
+    <div class="lvt">Новый уровень!</div><div class="lvn">«${lvName(g.L)}»</div>${op ? `<ul class="lvop">${op}</ul>` : ''}${g.gift ? `<p class="lvg">${g.gift}</p>` : ''}${g.item ? `<p class="lvg">${g.item}</p>` : ''}${pick}
+    ${g.pick ? '' : `<div class="lvbtns">${op || g.gift || g.item ? '<button type="button" class="btn" data-lvgo>Посмотреть</button>' : ''}<button type="button" class="btn ghost" data-lvx>${LVQ.length ? 'Дальше' : 'Отлично!'}</button></div><small class="lvtap">Нажми в любом месте, чтобы закрыть</small>`}</div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
+  ui('reward'); vib([20, 40, 20, 40, 60]); try { if (!red) burst(); } catch (e) { }
+  try { petMood('joy'); if (PST.home && PST.home.pet) PST.home.react('joy'); } catch (e) { }
+  if (!red) setTimeout(() => lvEaster(g.L), 500);
+  const close = go => { if (el.dataset.c) return; el.dataset.c = 1; el.classList.add('out'); setTimeout(() => el.remove(), 260); if (go) lvGo(g); setTimeout(lvShow, go ? 500 : 280); };
+  el.addEventListener('click', e => {
+    const dd = e.target.closest('[data-lvd]');
+    if (dd) { const id = dd.dataset.lvd; gain('c_dice_' + id, { set: 1 }); gain('lvg2', { set: 1 }); cfg.dice = id; LS.set('cfg', cfg); applyDice(); pubSoon(); ui('reward'); toast('🎲 Новые кубики уже на столе!'); return close(false); }
+    if (g.pick) return; close(!!e.target.closest('[data-lvgo]'));
+  });
+}
+function lvGo(g) {
+  const f = g.open[0];
+  if (g.L === 5) openChests(); else if (g.L === 6) openWheel(); else if (f === 'daily') openDaily(); else if (f === 'lb') lbOpen('w'); else if (f === 'coll' || g.item) openColl();
+  else if (f === 'tour') toast('🏆 Переключатель «Турнир» — на главной, над кнопкой «Играть»');
+  else if (f === 'pets') { renderProfile(); $('#profOv').classList.add('show'); setTimeout(() => toast('🥚 Яйцо лежит в профиле: «Редактировать» → «Питомец»'), 400); }
+}
+// пасхалки на 5, 10 и 20 уровне
+function lvEaster(L) {
+  const n = { 5: 'party', 10: 'salute', 20: 'king' }[L]; if (!n || !fxHas(n)) return;
+  try { fxPlay(n, { fireT: FIRE_T }); } catch (e) { }
+  if (L === 5) setTimeout(() => toast('🥳 Пятый уровень! Кубики устроили вечеринку в твою честь'), 900);
+  if (L === 10) setTimeout(() => toast('🎆 Десятка! Салют только для тебя'), 900);
+  if (L === 20) setTimeout(() => toast('👑 Двадцатый уровень. Стол признал тебя королём'), 900);
+}
 function saveProfName() {
   const nm = $('#profName').value.trim().slice(0, 14); if (!nm) { $('#profName').value = ME().name; return; }
   if (nm === ME().name) return;
@@ -2115,6 +2229,7 @@ function chestOpen(t) {
 }
 // блок в итогах партии: новый сундук с кнопкой «Открыть» или прогресс до деревянного
 function chestEnd() {
+  if (!featOpen('chests')) return ''; // закрытые разделы молчат
   const c = finish.chest;
   if (finish.chWhy) return `<div class="chend no"><i>${chestSvg('w')}</i><span><b>Партия не засчитана для сундуков</b><small>${esc(finish.chWhy)}. Защита от фарма: очки дают только честные партии</small></span></div>`;
   if (!c || (!c.n && !c.pts)) return '';
@@ -2154,7 +2269,7 @@ let chBusy = false, chLast = null;
 // 🧪 только тестовая версия: выдать себе сундуки, очки и прокруты
 function devPanel() {
   if (!ENV.test) return '';
-  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="all" class="dall">🔓 Открыть всё</button>${LS.get('devSnap', null) ? '<button type="button" data-dev="undo">↩ Вернуть как было</button>' : ''}<button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button></div>`;
+  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="all" class="dall">🔓 Открыть всё</button>${LS.get('devSnap', null) ? '<button type="button" data-dev="undo">↩ Вернуть как было</button>' : ''}<button type="button" data-dev="xp10">+10 опыта</button><button type="button" data-dev="lvup">+1 уровень</button><button type="button" data-dev="lvreset">Сбросить уровень</button><button type="button" data-dev="newbie">Как новичок</button><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button></div>`;
 }
 // 🧪 тест: [атрибут кнопки, список, где условие, как найти]
 const DEV_MAP = [['dice', () => DICE, 2], ['skin', () => SKINS, 3], ['pst', () => STYLES, 2], ['ttl', () => TITLES, 2], ['pfr', () => FRAMES, 2], ['ava', () => AVA, 3], ['apv', () => ANIM, 3, 1], ['anim', () => ANIM, 3, 1]];
@@ -2163,6 +2278,7 @@ function devUnlockAll() {
   if (!LS.get('devSnap', null)) LS.set('devSnap', LS.get('unlock', {}));
   DEV_MAP.forEach(([, arr, ci]) => arr().forEach(x => devOpen(x[ci])));
   PETS.forEach(x => gain('pet_' + x[0], { set: 1 })); gain('stk', { set: 1 });
+  const u = unl(), f = {}; if ((u.xp | 0) < lvlXp(30)) f.xp = { add: lvlXp(30) - (u.xp | 0) }; for (let L = 2; L <= 30; L++) f['lvg' + L] = { set: 1 }; gainAll(f); // все уровни без сцен
   toast('🧪 Открыто всё: реакции, стикеры, кубики, темы, фоны, титулы, обводки, аватарки, питомцы');
 }
 function devRefresh() { renderChestBadge(); if ($('#collOv').classList.contains('show')) renderColl(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#profOv').classList.contains('show')) renderProfile();
@@ -2181,12 +2297,17 @@ function devAct(k) {
   if (!ENV.test) return;
   if (k === 'all') devUnlockAll();
   else if (k === 'undo') { const sn = LS.get('devSnap', null); if (sn && confirm('Вернуть открытия, как было до «Открыть всё»?')) { LS.set('unlock', sn); LS.set('devSnap', null); toast('↩ Вернул как было'); } }
+  if (k === 'newbie') { if (confirm('🧪 Стереть всё на этом устройстве и начать как новый игрок?')) { Object.keys(localStorage).filter(x => x.startsWith(ENV.ls)).forEach(x => localStorage.removeItem(x)); location.href = location.pathname + '?welcome'; } return; }
+  if (k === 'xp10') gain('xp', { add: 10 });
+  else if (k === 'lvup') { const u = unl(); gain('xp', { add: lvlXp(u.lvl + 1) - (u.xp | 0) }); }
+  else if (k === 'lvreset') { const o = unlOwn(); o.xp = 0; Object.keys(o).filter(x => /^lvg\d+$/.test(x)).forEach(x => delete o[x]); LS.set('unlock', o); LS.set('lvLegacy', {}); LS.set('fseen', {}); LS.set('xpV', 1); }
   if (k === 'cw' || k === 'cs' || k === 'cg') gain(k, { add: 1 });
   else if (k === 'chp') gain('chp', { add: 10 });
   else if (k === 'egg') gain('egg', { add: 1 });
   else if (k === 'hatch') { if (!eggs()) gain('egg', { add: 1 }); LS.set('eggP', EGG_GAMES - 1); eggTick(); }
   else if (k === 'spin') { const w = wheelDay(); w.extra = (w.extra | 0) + 1; LS.set('wheel', w); }
   else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
+  applyFeat(); lvClaim(); if ($('#setDev')) $('#setDev').innerHTML = devPanel();
   renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); devRefresh(); if ($('#collDev')) $('#collDev').innerHTML = devPanel(); ui('tap');
 }
 const chLeft = n => `Ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'очко' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'очка' : 'очков'}`;
@@ -2201,7 +2322,7 @@ function renderChests() {
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : chLeft(CH_STEP[t] - cp % CH_STEP[t])}</button></div>`).join('')
     + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
-function openChests() { chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; $('#chWheel').hidden = false; renderDaily(); renderChests(); $('#chestOv').classList.add('show'); }
+function openChests() { if (!featGate('chests')) return; chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; $('#chWheel').hidden = false; renderDaily(); renderChests(); $('#chestOv').classList.add('show'); }
 function chestPlay(t) {
   if (chBusy) return; const it = chestOpen(t); if (!it) return;
   chBusy = true; chLast = it; renderChestBadge();
@@ -2265,7 +2386,7 @@ const dayAll = () => { const d = dayState(); return dayTasks(d.day).every(([id, 
 const WIN_SPINS = 3;
 function wheelDay() { const w = LS.get('wheel', {}); return w.day === dayKey() ? Object.assign({ used: 1, wins: 0 }, w, { used: w.used ?? 1 }) : { day: dayKey(), used: 0, wins: 0 }; }
 function bonusDone() { const d = dayState(), bx = dayBonus(d.day); return (d.p['*' + bx[0]] | 0) >= bx[2]; }
-function spinsInfo() { const w = wheelDay(), src = { win: Math.min(WIN_SPINS, w.wins | 0), day: dayAll() ? 1 : 0, bonus: bonusDone() ? 1 : 0 }, got = src.win + src.day + src.bonus + (ENV.test ? w.extra | 0 : 0); return { w, src, got, left: Math.max(0, got - w.used) }; }
+function spinsInfo() { const w = wheelDay(), src = { win: Math.min(WIN_SPINS, w.wins | 0), day: dayAll() ? 1 : 0, bonus: bonusDone() ? 1 : 0 }, got = src.win + src.day + src.bonus + (w.gift | 0) + (ENV.test ? w.extra | 0 : 0); return { w, src, got, left: Math.max(0, got - w.used) }; }
 function addWinSpin() { const w = wheelDay(); if (w.wins >= WIN_SPINS) return 0; w.wins++; LS.set('wheel', w); return 1; }
 function renderWheel() {
   const si = spinsInfo(), w = si.w, today = w.used > 0;
@@ -2277,7 +2398,7 @@ function renderWheel() {
   if (today && !wheelBusy && w.txt) $('#wheelRes').innerHTML = w.txt;
   else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Прокрут колеса дают победы над ботом (кроме лёгкого) и по сети — до 3 в день, все 3 задания дня и ⭐ бонус дня. Призы — сундук 🎁, билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰 с золотым сундуком. Но бывает и пусто 🙈 Всё падает в рюкзак 🎒</span>';
 }
-function openWheel() { renderWheel(); $('#wheelOv').classList.add('show'); }
+function openWheel() { if (!featGate('wheel')) return; renderWheel(); $('#wheelOv').classList.add('show'); }
 function wheelPrize(id) {
   const lockedSkins = SKINS.filter(x => !skinOpen(x)), lockedDice = DICE.filter(x => !isOpen(x));
   const bag = ' — лежит в <b>рюкзаке 🎒</b>, применяй когда захочешь';
@@ -2377,6 +2498,7 @@ function useXroll() { if (!xrollCan()) return; invAdd('reroll', -1); S.xr = 1; S
 // цикл 7 дней: 2 — салют, 3 — доп. бросок, 5 — билет на кубики, 7 — билет на тему (+🧊 каждые 14)
 const VISIT_PRIZE = { 2: 'salute', 3: 'reroll', 4: 'salute', 5: 'dice', 6: 'reroll', 7: 'theme' };
 function visitTick() {
+  if (!featOpen('daily')) return null; // серия входов — с 3-го уровня
   const k = dayKey(), s = LS.get('visit', { n: 0, last: '', best: 0 });
   if (s.last === k) return null;
   s.n = s.last === prevDay(k) ? s.n + 1 : 1; s.last = k; s.best = Math.max(s.best | 0, s.n); LS.set('visit', s);
@@ -2606,7 +2728,7 @@ function renderDailyCard() {
   renderDayBadge();
   const d = dayState(), t = dayTasks(d.day), ok = t.filter(([id, , n]) => (d.p[id] | 0) >= n).length, sn = streakNow();
   $('#dDots').innerHTML = t.map(([id, , n]) => `<i class="${(d.p[id] | 0) >= n ? 'ok' : ''}"></i>`).join('');
-  $('#dSub').textContent = (spinsInfo().left ? `🎡 Есть прокрут колеса (${spinsInfo().left})! · ` : '') + (ok === 3 ? 'Все задания выполнены' : ok + ' из 3 выполнено · за все 3 — прокрут 🎡') + (sn ? ` · 🔥 ${sn} ${plural(sn, 'день', 'дня', 'дней')}` : '');
+  $('#dSub').textContent = (spinsInfo().left && featOpen('wheel') ? `🎡 Есть прокрут колеса (${spinsInfo().left})! · ` : '') + (ok === 3 ? 'Все задания выполнены' : ok + ' из 3 выполнено · за все 3 — прокрут 🎡') + (sn ? ` · 🔥 ${sn} ${plural(sn, 'день', 'дня', 'дней')}` : '');
   $('#dCard').classList.toggle('all', ok === 3);
 }
 function renderDaily() {
@@ -2627,7 +2749,7 @@ function renderDaily() {
   const rw = REWARDS().filter(r => r.c[0] === 'strk' || r.c[0] === 'dly').sort((a, b) => (a.c[0] === b.c[0] ? 0 : a.c[0] === 'strk' ? -1 : 1) || a.c[1] - b.c[1]);
   $('#dayRw').innerHTML = rw.map(r => { const ok = (u[r.c[0]] | 0) >= r.c[1]; return `<s class="${ok ? 'ok' : ''}">${ok ? '✓' : r.c[0] === 'strk' ? '🔥' + r.c[1] : '📅' + r.c[1]} · ${esc(r.name)}</s>`; }).join('');
 }
-function openDaily() { renderDaily(); $('#dayOv').classList.add('show'); }
+function openDaily() { if (!featGate('daily')) return; renderDaily(); $('#dayOv').classList.add('show'); }
 // Задания: по каждому счётчику — ступени наград и прогресс. Выполненной считается каждая ступень.
 function questInfo(u = unl()) {
   const by = {};
@@ -2698,7 +2820,7 @@ function renderColl(lite) {
     el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}${rr ? ` <small class="rch" style="--rc:${RAR_N[rr][1]}">${RAR_N[rr][0]}</small>` : ''}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
   } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
-function openColl(tab) { if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); }
+function openColl(tab) { if (!featGate('coll')) return; if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); }
 let reactTab = 'e';
 const renderReactBar = () => {
   if (reactTab === 't' && !stkOpen()) reactTab = 'e';
@@ -2717,7 +2839,7 @@ document.addEventListener('click', e => {
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
-  if (d.act === 'settings') { renderSettings(); $('#setOv').classList.add('show'); }
+  if (d.act === 'settings') { renderSettings(); if ($('#setDev')) $('#setDev').innerHTML = devPanel(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
   else if (d.act === 'lb') lbOpen(d.per || 'w');
   else if (d.act === 'lbTab') lbOpen(d.per);
@@ -2832,7 +2954,7 @@ document.addEventListener('click', e => {
   else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(true); ui('tab'); }
   else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { collSel = ['react', a[0]]; renderColl(); ui('locked'); } else { collSel = null; renderColl(); playAnim(+d.apv); } }
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
-  else if (d.act === 'tourCycle') { tourN = tourN === 0 ? 3 : tourN === 3 ? 5 : 0; LS.set('tour', tourN); renderTour(); ui('tab'); if (tourN) toast(`🏆 Турнир из ${tourN} партий`); }
+  else if (d.act === 'tourCycle') { if (!featGate('tour')) return; tourN = tourN === 0 ? 3 : tourN === 3 ? 5 : 0; LS.set('tour', tourN); renderTour(); ui('tab'); if (tourN) toast(`🏆 Турнир из ${tourN} партий`); }
   else if (d.seats) { netSeats = +d.seats; LS.set('seats', netSeats); renderSeats(); ui('tab'); }
   else if (d.quick != null) sendChat(QUICK[+d.quick]);
   else if (d.act === 'chat') { $('#reactBar').hidden = true; renderChat(); $('#chatOv').classList.add('show'); }
@@ -3042,8 +3164,10 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
-visitShow(visitTick()); renderInvDot();
+if (ENV.test && navigator.webdriver) window.__t = { lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
+  quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
+    LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
+renderInvDot();
 if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });
 // Задания появились позже — засчитываем уже сыгранное на этом устройстве (один раз)
@@ -3052,6 +3176,27 @@ if (!LS.get('questV', 0)) {
   const r = [...mine].map(id => st.p[id]).filter(Boolean), sum = f => r.reduce((a, x) => a + (x[f] | 0), 0), top = st.top.filter(x => mine.has(x.id));
   const ch = { games: { set: sum('g') }, wins: { set: sum('w') }, yz: { set: sum('yz') }, s200: { set: top.filter(x => x.s >= 200).length }, s250: { set: top.filter(x => x.s >= 250).length }, s300: { set: top.filter(x => x.s >= 300).length } };
   gainAll(ch); LS.set('questV', 1);
+}
+// Уровни появились позже — один раз считаем опыт из счётчиков этого устройства и не прячем привычное
+if (!LS.get('xpV', 0)) {
+  const o = unlOwn(), est = xpEst(o);
+  if (est > 0 && !(o.xp > 0)) {
+    gainAll({ xp: { add: est } }); const u = unl(), w = LS.get('wheel', null);
+    LS.set('lvLegacy', { coll: true, daily: (u.dly | 0) > 0 || visitNow() > 1, tour: (u.tour | 0) > 0 || !!LS.get('tour', 0), chests: chestTotal(u) > 0 || (u.chp | 0) > 0 || ['ow', 'os', 'og'].some(k => (u[k] | 0) > 0),
+      wheel: !!(w && (w.used || w.wins)), pets: eggs(u) > 0 || PETS.some(x => petOwn(x[0], u)), lb: !!LS.get('lb', null) });
+    const fl = {}; for (let i = 2; i <= u.lvl; i++) fl['lvg' + i] = { set: 1 }; gainAll(fl);
+    LS.set('fseen', Object.fromEntries(Object.keys(FEAT).map(f => [f, 1]))); LS.set('lvHello', 1);
+  }
+  LS.set('xpV', 1);
+}
+applyFeat(); visitShow(visitTick());
+if (LS.get('lvHello', 0)) { LS.set('lvHello', 0); setTimeout(lvHello, 1200); } else setTimeout(lvClaim, 1500);
+function lvHello() {
+  const u = unl(), el = document.createElement('div'); el.className = 'lvup';
+  el.innerHTML = `<div class="lvbox"><div class="lvcube still"><span class="f2">${u.lvl}</span></div><div class="lvt">Теперь есть уровни</div><div class="lvn">У тебя уже ${u.lvl}-й — «${lvName(u.lvl)}»</div>
+    <p class="lvg">Опыт посчитан по твоим партиям. Всё, что у тебя было, осталось на месте. Опыт дают партии, победы, ЕЦЦЫ и задания.</p>${lvProfHtml(u)}<div class="lvbtns"><button type="button" class="btn" data-lvx>Круто!</button></div></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('in')); ui('reward');
+  el.addEventListener('click', () => { el.classList.add('out'); setTimeout(() => el.remove(), 260); setTimeout(lvClaim, 400); });
 }
 applySkin(); applyDice(); renderSetup(); applyNY(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
 {
