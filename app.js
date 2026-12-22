@@ -50,12 +50,13 @@ const RAR_ORD = ['l', 'e', 'r', 'c'];
 const CHK = (k, id) => ['c_' + k + '_' + id, 1]; // условие «выпал из сундука» — счётчик в прогрессе, синхронизируется как всё остальное
 const RAR = {
   dice: { classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'e', ember: 'e',
-    candy: 'c', ink: 'c', jade: 'r', ice: 'r', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l' },
+    candy: 'c', ink: 'c', jade: 'r', ice: 'r', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l' },
   skin: { sakura: 'r', royal: 'e', cyber: 'e', forest: 'c', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'c', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
   react: { lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
   style: { ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'c', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
     waves: 'c', candy: 'c', aurora: 'r', lava: 'r', stars: 'e', diamond: 'e', dragon: 'l', goldrush: 'l' },
 };
+RAR.title = { hunter: 'c', jewel: 'r', luck: 'r', tamer: 'e', cosmo: 'e', emp: 'l', vet: 'r', champ: 'e', king: 'e', yzl: 'l', iron: 'l', tchamp: 'r', glad: 'e', mast: 'e', soul: 'r', botk: 'r' };
 const rarOf = (kind, id) => (RAR[kind] && RAR[kind][id]) || 'c';
 // Темы: [id, имя, образец, условие открытия | нет]
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64'],
@@ -90,12 +91,15 @@ const DICE = [
   ['candy', 'Карамель', CHK('dice', 'candy'), '#ffd6e8', '#c2185b', '#2196f3'],
   ['ink', 'Чернила', CHK('dice', 'ink'), '#14161c', '#eef1f5', '#ff3b47'],
   ['jade', 'Нефрит', CHK('dice', 'jade'), '#2e8b57', '#eafff2', '#ffd36b'],
-  ['ice', 'Лёд', CHK('dice', 'ice'), '#e3f6ff', '#1565c0', '#00bcd4', 'chrome'],
-  ['pearl', 'Жемчуг', CHK('dice', 'pearl'), '#f7f3ec', '#6b5b4a', '#d4a537', 'chrome'],
-  ['lava', 'Лава', CHK('dice', 'lava'), '#2b0b05', '#ff6a00', '#ffd34d', 'neon'],
+  ['ice', 'Лёд', CHK('dice', 'ice'), '#e3f6ff', '#1565c0', '#00bcd4', 'frost'],
+  ['pearl', 'Жемчуг', CHK('dice', 'pearl'), '#f7f3ec', '#6b5b4a', '#d4a537', 'pearl'],
+  ['lava', 'Лава', CHK('dice', 'lava'), '#2b0b05', '#ffb347', '#ffe08a', 'magma'],
   ['toxic', 'Токсик', CHK('dice', 'toxic'), '#16220f', '#b6ff3b', '#ff3bd4', 'neon'],
-  ['cosmos', 'Космос', CHK('dice', 'cosmos'), '#0b0e2a', '#ffffff', '#ff7ae0', 'holo'],
-  ['diamond', 'Бриллиант', CHK('dice', 'diamond'), '#e8f7ff', '#2a4a6a', '#ff2d75', 'holo'],
+  ['cosmos', 'Космос', CHK('dice', 'cosmos'), '#0b0e2a', '#ffffff', '#ff7ae0', 'cosmos'],
+  ['diamond', 'Бриллиант', CHK('dice', 'diamond'), '#e8f7ff', '#1d3a5a', '#ff2d75', 'diamond'],
+  ['rosegold', 'Розовое золото', CHK('dice', 'rosegold'), '#f4c2b8', '#6e2f25', '#ffffff', 'rosegold'],
+  ['matrix', 'Матрица', CHK('dice', 'matrix'), '#020b02', '#39ff14', '#c8ffbf', 'matrix'],
+  ['prism', 'Призма', CHK('dice', 'prism'), '#ffffff', '#15171f', '#ffffff', 'prism'],
 ];
 const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', master: 'мастер', net: 'по сети', friend: 'друзья' };
 const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, master: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
@@ -145,7 +149,9 @@ const STYLES = [['base', 'Сукно', null], ['sunset', 'Закат', null], ['
 const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везунчик', ['yz', 1]], ['yzl', '🌟 Легенда ЕЦЦЫ', ['yz', 25]],
   ['rookie', '🐣 Новичок', ['games', 10]], ['vet', '🎖 Ветеран', ['games', 100]], ['champ', '🏆 Чемпион', ['wins', 50]], ['king', '👑 Король 300', ['s300', 1]],
   ['loser', '🥔 Неудачник', ['low', 1]], ['botk', '🤖 Гроза ботов', ['hard', 10]], ['mast', '🧠 Укротитель Мастера', ['master', 1]], ['soul', '🤝 Душа компании', ['friend', 5]], ['glad', '⚔️ Гладиатор', ['net', 10]],
-  ['iron', '🔥 Железная серия', ['strk', 14]], ['tchamp', '🏆 Чемпион турнира', ['tour', 1]]];
+  ['iron', '🔥 Железная серия', ['strk', 14]], ['tchamp', '🏆 Чемпион турнира', ['tour', 1]],
+  ['hunter', '🧭 Кладоискатель', CHK('title', 'hunter')], ['jewel', '💎 Ювелир', CHK('title', 'jewel')], ['luck', '🍀 Баловень судьбы', CHK('title', 'luck')],
+  ['tamer', '🐉 Укротитель драконов', CHK('title', 'tamer')], ['cosmo', '🌌 Повелитель космоса', CHK('title', 'cosmo')], ['emp', '👑 Император ЕЦЦЫ', CHK('title', 'emp')]];
 const needTxt = (c, u = unl()) => c[0].startsWith('c_') ? '🎁 Выпадает только из сундука' : `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
 // Колесо удачи даёт тему или кубики на сутки: LS temp = { day, skin, dice }
 const tempOpen = (kind, id) => { const t = LS.get('temp', {}); return t.day === dayKey() && t[kind] === id; };
@@ -588,7 +594,7 @@ function renderSheet() {
   h += `<tr class="total"><td class="lb"><div>Итого</div></td>${ix.map(i => `<td class="c">${total(S.sc[i])}</td>`).join('')}</tr></tbody>`;
   $('#sheet').innerHTML = h;
 }
-function render() { renderPlayers(); renderDice(); renderSheet(); }
+function render() { if (S && S.gid && S.started) { const g = LS.get('gT', {}); if (g.gid !== S.gid) LS.set('gT', { gid: S.gid, t: Date.now() }); } renderPlayers(); renderDice(); renderSheet(); }
 
 /* ---------- actions ---------- */
 function doRoll() {
@@ -778,7 +784,7 @@ function openGame(id) {
   $('#gameOv').classList.add('show');
 }
 function finish() {
-  if (finish.done === S.gid) return; finish.done = S.gid; finish.chest = null;
+  if (finish.done === S.gid) return; finish.done = S.gid; finish.chest = null; finish.chWhy = '';
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown(), ts = tourStand();
   const champ = ts && ts.fin && !(ts.rows[1] && ts.rows[1].pts === ts.rows[0].pts && ts.rows[1].sum === ts.rows[0].sum) ? ts.rows[0].i : -1;
@@ -796,10 +802,8 @@ function finish() {
       if (v >= 200) ch.s200 = one; if (v >= 250) ch.s250 = one; if (v >= 300) ch.s300 = one; if (v < 100) ch.low = one;
       if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
       // очки сундука и бонусные сундуки
-      ch.chp = { add: 1 + (mi === w ? 1 : 0) + (sc.yz === 50 ? 1 : 0) + (v >= 250 ? 1 : 0) };
-      let cG = 0, cS = 0; if (mi === champ) cG++; if (bot && bot.bot === 'master' && mi === w) cS++;
-      if (S.mode === 'net' && mi === w && ((unl().net | 0) + 1) % 5 === 0) cG++;
-      if (cG) ch.cg = { add: cG }; if (cS) ch.cs = { add: cS };
+      const cz = chestScore(mi, w, t, ids, bot, mi === champ); finish.chWhy = cz.why;
+      if (cz.pts) ch.chp = { add: cz.pts }; if (cz.cs) ch.cs = { add: cz.cs }; if (cz.cg) ch.cg = { add: cz.cg }; if (cz.nwh) ch.nwh = { add: 1 };
       const lst = []; if (CATS.filter(c => sc[c.id] === 0).length >= 5) lst.push('clown');
       const z = sc.yz === 0 ? LS.get('yz0', 0) + 1 : 0; LS.set('yz0', z); if (z >= 3) lst.push('cursed');
       if (bot && bot.bot === 'easy' && w >= 0 && S.players[w].bot) lst.push('shame');
@@ -1675,9 +1679,34 @@ function secShow() {
    Серебряный — все задания дня, 7 дней входа подряд, победа над Мастером
    Золотой — победа в турнире, каждая 5-я победа по сети
    Всё хранится счётчиками прогресса (chp, cw/cs/cg — получено, ow/os/og — открыто), поэтому сундуки общие на все устройства аккаунта */
-const CH_PTS = 10;
+const CH_PTS = 10; // для совместимости: шаг деревянного
+// Очки сундука общие: каждый сундук открывается своим шагом по одной шкале + свои особые условия
+const CH_STEP = { w: 10, s: 40, g: 120 };
+const CH_DAY = 30; // защита от гринда: не больше 30 очков сундука в день
+const chDay = () => { const d = LS.get('chday', {}); return d.day === dayKey() ? d : { day: dayKey(), p: 0, o: {} }; };
+// Сколько очков и бонусных сундуков даёт партия. Нечестные партии не засчитываются (причина показывается в итогах).
+function chestScore(mi, w, t, ids, bot, champ) {
+  const v = t[mi], sc = S.sc[mi], win = mi === w, g = LS.get('gT', {}), dur = g.gid === S.gid ? (Date.now() - g.t) / 1000 : 0;
+  const hum = S.players.map((_, i) => i).filter(i => i !== mi && !S.players[i].bot), r = { pts: 0, cs: 0, cg: 0, nwh: 0, why: '' };
+  const d = chDay(), opp = hum.map(i => ids[i]).sort().join('|');
+  if (dur < (hum.length ? 150 : 60)) r.why = 'партия сыграна слишком быстро';
+  else if (hum.some(i => t[i] < 100)) r.why = 'у соперника меньше 100 очков — похоже на слив';
+  else if (S.mode === 'net' && (d.o[opp] | 0) >= 3) r.why = 'с этим соперником сегодня уже 3 засчитанные партии';
+  else if (d.p >= CH_DAY) r.why = 'на сегодня набран лимит — ' + CH_DAY + ' очков сундука';
+  if (r.why) return r;
+  let p = 1; if (win) p += bot ? ({ easy: 0, normal: 1, hard: 2, master: 3 }[bot.bot] | 0) : hum.length ? 2 : 0;
+  if (sc.yz === 50) p++; if (v >= 250) p++;
+  r.pts = Math.min(p, CH_DAY - d.p);
+  const u = unl();
+  if (win && bot && bot.bot === 'hard' && ((u.hard | 0) + 1) % 3 === 0) r.cs++; // каждая 3-я победа над сложным
+  if (win && bot && bot.bot === 'master' && ((u.master | 0) + 1) % 3 === 0) r.cg++; // каждая 3-я победа над Мастером
+  if (champ && (S.mode === 'net' || (bot && (bot.bot === 'hard' || bot.bot === 'master')))) r.cg++; // турнир — по сети или против сильного бота
+  if (win && S.mode === 'net') { r.nwh = 1; if (((u.nwh | 0) + 1) % 5 === 0) r.cg++; } // каждая 5-я честная победа по сети
+  d.p += r.pts; if (S.mode === 'net') d.o[opp] = (d.o[opp] | 0) + 1; LS.set('chday', d);
+  return r;
+}
 const CHEST = { w: ['🪵', 'Деревянный', { c: 70, r: 25, e: 5, l: 0 }, '#b5763d'], s: ['🥈', 'Серебряный', { c: 20, r: 50, e: 24, l: 6 }, '#c9d3df'], g: ['👑', 'Золотой', { c: 0, r: 20, e: 50, l: 30 }, '#f2be2e'] };
-const chestCnt = (u = unl()) => ({ w: Math.max(0, Math.floor((u.chp | 0) / CH_PTS) + (u.cw | 0) - (u.ow | 0)), s: Math.max(0, (u.cs | 0) - (u.os | 0)), g: Math.max(0, (u.cg | 0) - (u.og | 0)) });
+const chestCnt = (u = unl()) => Object.fromEntries(['w', 's', 'g'].map(t => [t, Math.max(0, Math.floor((u.chp | 0) / CH_STEP[t]) + (u['c' + t] | 0) - (u['o' + t] | 0))]));
 const chestTotal = (u = unl()) => { const c = chestCnt(u); return c.w + c.s + c.g; };
 // рисованный сундук: цвет — материал (дерево / серебро / золото)
 const chestSvg = (t, cls = '') => { const c = CHEST[t][3], m = t === 'w' ? '#7a8088' : t === 's' ? '#6f7f95' : '#b8860b';
@@ -1689,7 +1718,8 @@ const chestSvg = (t, cls = '') => { const c = CHEST[t][3], m = t === 'w' ? '#7a8
   <rect x="49" y="44" width="22" height="24" rx="5" fill="#ffd34d" stroke="#8a5a00" stroke-width="2"/><circle cx="60" cy="54" r="3.4" fill="#5a3a00"/><rect x="58.6" y="55" width="2.8" height="7" rx="1.2" fill="#5a3a00"/>
   <defs><linearGradient id="chl${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`; };
 const chestItems = () => REWARDS().filter(x => x.c[0].startsWith('c_'));
-const KIND_N = { dice: 'Кубики', skin: 'Тема', react: 'Реакция', style: 'Фон профиля' };
+const CH_EXTRA = { w: '+ сектор «Сундук» в колесе удачи', s: '+ все задания дня · 7 дней входа подряд · каждая 3-я победа над сложным ботом', g: '+ джекпот в колесе · турнир (по сети или против сильного бота) · каждая 3-я победа над Мастером · каждая 5-я победа по сети' };
+const KIND_N = { dice: 'Кубики', skin: 'Тема', react: 'Реакция', style: 'Фон профиля', title: 'Титул' };
 function chestRoll(t) {
   const u = unl(), w = CHEST[t][2], free = r => chestItems().filter(x => rarOf(x.kind, x.id) === r && !((u[x.c[0]] | 0) >= 1));
   let x = Math.random() * 100, r = 'c'; for (const k of ['l', 'e', 'r', 'c']) { if (x < w[k]) { r = k; break; } x -= w[k]; }
@@ -1703,13 +1733,18 @@ function chestOpen(t) {
   const it = chestRoll(t), ch = { ['o' + t]: { add: 1 } };
   if (it) ch[it.c[0]] = { set: 1 };
   gainAll(ch); pubSoon();
+  // бонус сверху: деревянный — иногда билет, серебряный — билет, золотой — два
+  const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)];
+  if (it && bn) { invAdd(bk, bn); it.bonus = INV.find(z => z[0] === bk)[1] + ' ' + INV.find(z => z[0] === bk)[2] + (bn > 1 ? ' ×' + bn : ''); }
   if (it) return it;
   const k = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)]; invAdd(k, 2);
   return { kind: 'inv', id: k, name: INV.find(z => z[0] === k)[2] + ' ×2' };
 }
 // блок в итогах партии: новый сундук с кнопкой «Открыть» или прогресс до деревянного
 function chestEnd() {
-  const c = finish.chest; if (!c || (!c.n && !c.pts)) return '';
+  const c = finish.chest;
+  if (finish.chWhy) return `<div class="chend no"><i>${chestSvg('w')}</i><span><b>Партия не засчитана для сундуков</b><small>${esc(finish.chWhy)}. Защита от фарма: очки дают только честные партии</small></span></div>`;
+  if (!c || (!c.n && !c.pts)) return '';
   const u = unl(), cnt = chestCnt(u), t = cnt.g ? 'g' : cnt.s ? 's' : 'w', cur = (u.chp | 0) % CH_PTS;
   if (c.n) return `<button type="button" class="chend has" data-act="chests"><i>${chestSvg(t)}</i><span><b>${c.n > 1 ? '+' + c.n + ' сундука!' : 'Новый сундук!'}</b><small>${c.pts ? '+' + c.pts + ' к сундуку за партию · ' : ''}Открой — внутри кубики, темы, реакции, фоны</small></span><em>Открыть</em></button>`;
   return `<div class="chend"><i>${chestSvg('w')}</i><span><b>+${c.pts} ${plural(c.pts, 'очко', 'очка', 'очков')} к сундуку</b><small>До деревянного: ${cur} из ${CH_PTS}</small><u style="--w:${cur / CH_PTS * 100}%"></u></span></div>`;
@@ -1722,6 +1757,7 @@ function itemPrev(kind, id) {
   if (kind === 'skin') { const k = SKINS.find(x => x[0] === id); return k ? `<i class="ipv isk" style="background:${k[2]}"></i>` : ''; }
   if (kind === 'react') { const a = ANIM.find(x => x[0] === id); return a ? `<i class="ipv iem">${a[2]}</i>` : ''; }
   if (kind === 'style') return `<i class="ipv phero" data-ps="${id}"></i>`;
+  if (kind === 'title') { const x = TITLES.find(y => y[0] === id); return `<i class="ipv itl">${x ? esc(x[1]) : ''}</i>`; }
   if (kind === 'inv') { const v = INV.find(x => x[0] === id); return `<i class="ipv iem">${v ? v[1] : '🎁'}</i>`; }
   return '';
 }
@@ -1729,8 +1765,10 @@ let chBusy = false, chLast = null;
 function renderChests() {
   const c = chestCnt(), u = unl(), pts = (u.chp | 0) % CH_PTS;
   const left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
-  $('#chList').innerHTML = `<div class="chpts"><span>🪵 До деревянного сундука</span><b>${pts} / ${CH_PTS}</b><em style="--w:${pts / CH_PTS * 100}%"></em></div>`
-    + Object.entries(CHEST).map(([t, [ic, n, w, col]]) => `<div class="chrow${c[t] ? ' has' : ''}" style="--cc:${col}"><i>${chestSvg(t)}</i><span><b>${n} сундук</b><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0].slice(0, 5)}. ${w[r]}%</em>`).join('')}</small></span>
+  const dd = chDay(), cp = u.chp | 0;
+  $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${cp}</b> · сегодня ${dd.p} из ${CH_DAY}</div>`
+    + Object.entries(CHEST).map(([t, [ic, n, w, col]]) => `<div class="chrow${c[t] ? ' has' : ''}" style="--cc:${col}"><i>${chestSvg(t)}</i><span><b>${n} сундук</b>
+      <div class="chbar"><em style="--w:${cp % CH_STEP[t] / CH_STEP[t] * 100}%"></em><s>${cp % CH_STEP[t]} / ${CH_STEP[t]}</s></div><p class="chx">${CH_EXTRA[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0].slice(0, 5)}. ${w[r]}%</em>`).join('')}</small></span>
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : 'Нет'}</button></div>`).join('')
     + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
@@ -1747,9 +1785,9 @@ function chestPlay(t) {
   setTimeout(() => st.classList.add('glow'), 620);
   setTimeout(() => {
     st.className = 'chstage open r-' + r;
-    const eq = ['dice', 'skin', 'style'].includes(it.kind), more = chestCnt()[t];
+    const eq = ['dice', 'skin', 'style', 'title'].includes(it.kind), more = chestCnt()[t];
     st.innerHTML = `<div class="chrays"></div><div class="chitem">${itemPrev(it.kind, it.id)}</div>
-      <div class="chtxt"><em class="rch" style="--rc:${rc}">${it.kind === 'inv' ? 'Бонус' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${it.kind === 'inv' ? 'Из сундуков всё уже собрано — держи бонус в рюкзак' : KIND_N[it.kind]}</small></div>
+      <div class="chtxt"><em class="rch" style="--rc:${rc}">${it.kind === 'inv' ? 'Бонус' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${it.kind === 'inv' ? 'Из сундуков всё уже собрано — держи бонус в рюкзак' : KIND_N[it.kind]}</small>${it.bonus ? `<span class="chbonus">+ ${esc(it.bonus)} в рюкзак 🎒</span>` : ''}</div>
       <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">Надеть</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : ''}
       ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div>`;
     if (r === 'l') playFile('c-leg', .8); else if (r === 'e') playFile('c-epic', .8); else if (r === 'r') playFile('c-rare', .8); else ui('reward');
@@ -1762,6 +1800,7 @@ function chestUse() {
   if (it.kind === 'dice') pickDice(it.id);
   else if (it.kind === 'skin') { cfg.skin = it.id; LS.set('cfg', cfg); applySkin(); renderSettings(); ui('select'); }
   else if (it.kind === 'style') pickProf('style', it.id);
+  else if (it.kind === 'title') pickProf('title', it.id);
   else if (it.kind === 'react') { const i = ANIM.findIndex(a => a[0] === it.id); if (i >= 0) playAnim(i); return; }
   toast('Готово — надето ✨');
 }
@@ -2183,7 +2222,7 @@ function renderColl(lite) {
   if (!lite) $('#stylePick').innerHTML = sortOpen(STYLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
     return `<button type="button" data-pst="${id}" class="rr-${rarOf('style', id)}${op && pOn(id) ? ' on' : ''}${op ? '' : ' lock'}"><i class="phero" data-ps="${id}"></i>${esc(n)}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
   if (!lite) $('#titlePick').innerHTML = sortOpen(TITLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
-    return `<button type="button" data-ttl="${id}" class="${op && tOn(id) ? 'on' : ''}${op ? '' : ' lock'}">${op ? '' : '🔒 '}${!op && id.startsWith('m_') ? '🤫 ???' : esc(n)}</button>`; }).join('');
+    return `<button type="button" data-ttl="${id}" class="rr-${rarOf('title', id)}${op && tOn(id) ? ' on' : ''}${op ? '' : ' lock'}">${op ? '' : '🔒 '}${!op && id.startsWith('m_') ? '🤫 ???' : esc(n)}</button>`; }).join('');
   const nP = STYLES.filter(x => condOpen(x[2], u)).length + TITLES.filter(x => condOpen(x[2], u)).length;
   const q = questInfo(u);
   const sOpen = SECRET.filter(x => u['m_' + x[0]] | 0).length;
@@ -2201,7 +2240,7 @@ function renderColl(lite) {
   const el = $('#collInfo');
   if (x && (u[x.c[0]] | 0) < x.c[1]) {
     const have = Math.min(u[x.c[0]] | 0, x.c[1]);
-    const rr = ['dice', 'skin', 'react', 'style'].includes(x.kind) ? rarOf(x.kind, x.id) : null;
+    const rr = ['dice', 'skin', 'react', 'style', 'title'].includes(x.kind) ? rarOf(x.kind, x.id) : null;
     el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}${rr ? ` <small class="rch" style="--rc:${RAR_N[rr][1]}">${RAR_N[rr][0]}</small>` : ''}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
   } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
@@ -2523,7 +2562,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { gS: () => S, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
+if (ENV.test && navigator.webdriver) window.__t = { gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 visitShow(visitTick()); renderInvDot();
 if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });

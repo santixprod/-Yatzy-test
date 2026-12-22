@@ -664,10 +664,11 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div id="chList"></div>
   <div class="chstage" id="chStage" hidden></div>
   <details class="sdet chhow" id="chHow"><summary><span>❓ Как получить сундук<small>Условия и шансы</small></span></summary><div class="chhowb">
-    <p><b>🪵 Деревянный</b> — копи очки сундука: каждая партия +1, победа +1, ЕЦЦЫ +1, 250+ очков +1. 10 очков — сундук.</p>
-    <p><b>🥈 Серебряный</b> — все 3 задания дня, 7 дней входа подряд, победа над ботом-Мастером.</p>
-    <p><b>👑 Золотой</b> — победа в турнире и каждая 5-я победа по сети.</p>
-    <p>Повторов нет: выпадает только то, чего у тебя ещё нет. Когда всё собрано — в сундуках бонусы для рюкзака.</p>
+    <p><b>Очки сундука</b> — за каждую партию: +1 за игру, за победу +2 (бот: средний +1, сложный +2, Мастер +3), +1 за ЕЦЦЫ, +1 за 250+ очков. Все три сундука копятся из одних очков: 🪵 каждые 10, 🥈 каждые 40, 👑 каждые 120.</p>
+    <p><b>🥈 Серебряный ещё</b> — все задания дня, 7 дней входа подряд, каждая 3-я победа над сложным ботом.</p>
+    <p><b>👑 Золотой ещё</b> — джекпот в колесе, победа в турнире (по сети или против сильного бота), каждая 3-я победа над Мастером, каждая 5-я победа по сети.</p>
+    <p><b>🛡 Честная игра.</b> Очки дают только настоящие партии: не быстрее 2,5 минут с живым соперником, соперник набрал от 100 очков, не больше 3 партий в день с одним и тем же соперником и не больше 30 очков в день. Если партия не засчитана — в итогах будет написано почему.</p>
+    <p>Повторов нет: выпадает только то, чего у тебя ещё нет. Плюс бонус в рюкзак: в серебряном — билет, в золотом — два.</p>
   </div></details>
   <button class="btn ghost" type="button" data-act="closeChest" style="margin-top:12px">Готово</button>
 </div></div>
@@ -1342,6 +1343,32 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 .chend.has>i{animation:chwig 2.2s ease-in-out infinite}
 .chend em{font-style:normal;font-weight:900;font-size:14px;padding:8px 12px;border-radius:12px;background:var(--acc);color:var(--on-acc,#fff)}
 .wchest{display:block;width:100%;min-height:46px;margin-top:10px;font-size:15px}
+
+/* ---------- уникальные эффекты кубиков (у каждого редкого — свой вид) ---------- */
+:root[data-dfx=cosmos] .fc,.dpick i[data-fx=cosmos]{background:radial-gradient(1.2px 1.2px at 18% 28%,#fff 50%,transparent 52%),radial-gradient(1.6px 1.6px at 72% 62%,#fff 50%,transparent 52%),radial-gradient(1px 1px at 42% 84%,#cfe3ff 50%,transparent 52%),radial-gradient(1px 1px at 86% 22%,#ffd6f5 50%,transparent 52%),radial-gradient(70% 60% at 28% 18%,#4b2fa8,transparent 70%),radial-gradient(60% 50% at 85% 90%,#a0257a,transparent 70%),#0b0e2a}
+:root[data-dfx=cosmos] .fc i,.dpick i[data-fx=cosmos] b{box-shadow:0 0 calc(var(--s,40px)*.07) #fff,0 0 calc(var(--s,40px)*.14) #ff7ae0}
+:root[data-dfx=diamond] .fc,.dpick i[data-fx=diamond]{background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%) 0 0/260% 100%,conic-gradient(from 22deg,#e9f8ff,#b9e3ff,#ffffff,#9fd3ff,#eaf6ff,#cdeaff,#ffffff,#b0dcff,#e9f8ff);animation:dshine 3.2s ease-in-out infinite}
+@keyframes dshine{0%,40%{background-position:130% 0,0 0}100%{background-position:-130% 0,0 0}}
+:root[data-dfx=frost] .fc,.dpick i[data-fx=frost]{background:radial-gradient(circle at 24% 20%,rgba(255,255,255,.95) 0 14%,transparent 38%),repeating-linear-gradient(60deg,rgba(255,255,255,.25) 0 2px,transparent 2px 9px),linear-gradient(160deg,#f2fbff,#c2e8fb 60%,#8fd0f2)}
+:root[data-dfx=pearl] .fc,.dpick i[data-fx=pearl]{background:radial-gradient(circle at 30% 24%,#fff 0 14%,transparent 46%),linear-gradient(135deg,#fbf6ef,#f5dbe7 32%,#dcf2ea 62%,#f7ecd8)}
+:root[data-dfx=magma] .fc,.dpick i[data-fx=magma]{background:radial-gradient(80% 55% at 50% 115%,#ff6a00,transparent 70%),radial-gradient(40% 30% at 82% 8%,#ff3d00,transparent 72%),linear-gradient(160deg,#3a0f06,#1a0503);animation:magma 2.4s ease-in-out infinite alternate}
+@keyframes magma{to{box-shadow:inset 0 calc(var(--s,40px)*-.08) calc(var(--s,40px)*.3) rgba(255,120,0,.55)}}
+:root[data-dfx=magma] .fc i,.dpick i[data-fx=magma] b{box-shadow:0 0 calc(var(--s,40px)*.08) #ff9a3d}
+:root[data-dfx=rosegold] .fc,.dpick i[data-fx=rosegold]{background:linear-gradient(135deg,#fbe1d8,#e6a597 34%,#fde9e1 54%,#c98070 80%,#f4cbbf)}
+:root[data-dfx=matrix] .fc,.dpick i[data-fx=matrix]{background:repeating-linear-gradient(0deg,rgba(57,255,20,.16) 0 2px,transparent 2px 7px),radial-gradient(circle at 50% 50%,#062b06,#010601);background-size:100% 14px,100% 100%;animation:mtx 1.6s linear infinite}
+@keyframes mtx{to{background-position:0 14px,0 0}}
+:root[data-dfx=matrix] .fc i,.dpick i[data-fx=matrix] b{box-shadow:0 0 calc(var(--s,40px)*.09) #39ff14}
+:root[data-dfx=prism] .fc,.dpick i[data-fx=prism]{background:linear-gradient(120deg,#ffd1dc,#fff1b8,#c8f7d8,#c3e4ff,#e2d1ff,#ffd1dc);background-size:300% 300%;animation:holo 5s linear infinite}
+@media (prefers-reduced-motion:reduce){:root[data-dfx] .fc,.dpick i[data-fx]{animation:none!important}}
+.chitem .itl{font-style:normal;font-size:26px;font-weight:900;padding:16px 22px;border-radius:18px;background:var(--panel);border:2px solid var(--rc);box-shadow:0 8px 26px color-mix(in srgb,var(--rc) 35%,transparent)}
+.chbonus{display:inline-block;margin-top:6px;padding:5px 10px;border-radius:10px;background:var(--panel);font-size:13px;font-weight:800}
+.chday{text-align:center;font-size:13px;font-weight:700;color:var(--mute);margin:-4px 0 10px}.chday b{color:var(--ink)}
+.chbar{position:relative;height:16px;margin:6px 0 4px;border-radius:99px;background:var(--line);overflow:hidden}
+.chbar em{position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--cc);border-radius:99px}
+.chbar s{position:absolute;inset:0;text-align:center;font-size:10.5px;font-weight:900;line-height:16px;text-decoration:none;color:var(--ink)}
+.chx{margin:0 0 4px;font-size:11.5px;line-height:1.35;color:var(--mute);font-weight:600}
+.chrow{align-items:start}.chrow>i{margin-top:6px}.chrow .chgo{align-self:center}
+.chend.no{border-color:color-mix(in srgb,#ff6b6b 50%,var(--line))}.chend.no>i{opacity:.45;filter:grayscale(1)}
 </style>
 <canvas id="confetti"></canvas>
 
