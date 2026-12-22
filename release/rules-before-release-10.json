@@ -1,0 +1,147 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && $uid === auth.uid",
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+        },
+        "av": {
+          ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 20000"
+        },
+        "c": {
+          ".validate": "newData.isString() && root.child('codes/' + newData.val()).val() === auth.uid"
+        },
+        "on": {
+          ".validate": "newData.isBoolean()"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "p": {
+          ".validate": "newData.isString() && newData.val().length <= 1500"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "codes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+        ".validate": "$code.matches(/^[A-Z]{6}$/)"
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        "$fid": {
+          ".write": "auth != null && ($uid === auth.uid || $fid === auth.uid) && $uid !== $fid",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "invites": {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        "$from": {
+          ".write": "auth != null && ($uid === auth.uid || ($from === auth.uid && root.child('friends/' + $uid + '/' + auth.uid).val() === true))",
+          ".validate": "newData.child('room').isString() && newData.child('room').val().matches(/^[A-Z]{4}$/) && newData.child('n').isString() && newData.child('n').val().length <= 30 && newData.child('t').isNumber()"
+        }
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.child('hostUid').val() === auth.uid && newData.child('members').child(auth.uid).val() === true",
+        "max": {
+          ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 4"
+        },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/state/started').val() !== true && root.child('rooms/' + $code).exists()",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "names": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          }
+        },
+        "state": {
+          ".write": "auth != null && data.exists() && root.child('rooms/' + $code + '/members/' + auth.uid).exists()"
+        },
+        "updatedAt": {
+          ".write": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).exists()"
+        },
+        "react": {
+          ".write": "auth != null && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+          ".validate": "newData.child('by').val() === auth.uid && newData.child('e').isNumber()"
+        },
+        "chat": {
+          "$id": {
+            ".write": "auth != null && !data.exists() && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+            ".validate": "newData.child('by').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length >= 1 && newData.child('x').val().length <= 200 && newData.child('n').isString() && newData.child('n').val().length <= 30"
+          }
+        },
+        "av": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 20000"
+          }
+        },
+        "rm": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+            ".validate": "newData.isNumber()"
+          }
+        },
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid"
+          }
+        },
+        "push": {
+          "$uid": {
+            ".write": "auth != null && $uid === auth.uid && root.child('rooms/' + $code + '/members/' + auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().length <= 1500"
+          }
+        }
+      }
+    },
+    "priv": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "push": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('friends/' + $uid + '/' + auth.uid).val() === true)",
+        "$dev": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().length <= 1500"
+        }
+      }
+    },
+    "xfer": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid) && (!newData.exists() || newData.child('u').val() === auth.uid)",
+        ".validate": "!newData.exists() || ($code.length === 6 && newData.hasChildren(['u','t','d']) && newData.child('d').isString() && newData.child('d').val().length < 900000)"
+      }
+    },
+    "chats": {
+      "$pair": {
+        ".read": "auth != null && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
+        "$msg": {
+          ".write": "auth != null && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid)) && root.child('friends/' + auth.uid + '/' + $pair.replace(auth.uid, '').replace('_', '')).val() === true",
+          ".validate": "newData.hasChildren(['f','x','t']) && newData.child('f').val() === auth.uid && newData.child('x').isString() && newData.child('x').val().length >= 1 && newData.child('x').val().length <= 300 && newData.child('t').isNumber()"
+        }
+      }
+    }
+  }
+}
