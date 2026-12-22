@@ -784,7 +784,7 @@ function openGame(id) {
   $('#gameOv').classList.add('show');
 }
 function finish() {
-  if (finish.done === S.gid) return; finish.done = S.gid; finish.chest = null; finish.chWhy = ''; finish.keys = null;
+  if (finish.done === S.gid) return; finish.done = S.gid; finish.chest = null; finish.chWhy = '';
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown(), ts = tourStand();
   const champ = ts && ts.fin && !(ts.rows[1] && ts.rows[1].pts === ts.rows[0].pts && ts.rows[1].sum === ts.rows[0].sum) ? ts.rows[0].i : -1;
@@ -803,7 +803,7 @@ function finish() {
       if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
       // очки сундука и бонусные сундуки
       const cz = chestScore(mi, w, t, ids, bot, mi === champ); finish.chWhy = cz.why;
-      if (cz.pts) ch.chp = { add: cz.pts }; ['kw', 'ks', 'kg'].forEach(k => { if (cz[k]) ch[k] = { add: cz[k] }; }); finish.keys = cz; if (cz.nwh) ch.nwh = { add: 1 };
+      if (cz.pts) ch.chp = { add: cz.pts }; if (cz.cs) ch.cs = { add: cz.cs }; if (cz.cg) ch.cg = { add: cz.cg }; if (cz.nwh) ch.nwh = { add: 1 };
       const lst = []; if (CATS.filter(c => sc[c.id] === 0).length >= 5) lst.push('clown');
       const z = sc.yz === 0 ? LS.get('yz0', 0) + 1 : 0; LS.set('yz0', z); if (z >= 3) lst.push('cursed');
       if (bot && bot.bot === 'easy' && w >= 0 && S.players[w].bot) lst.push('shame');
@@ -1681,35 +1681,28 @@ function secShow() {
    Всё хранится счётчиками прогресса (chp, cw/cs/cg — получено, ow/os/og — открыто), поэтому сундуки общие на все устройства аккаунта */
 const CH_PTS = 10; // для совместимости: шаг деревянного
 // Очки сундука общие: каждый сундук открывается своим шагом по одной шкале + свои особые условия
+const CH_MIN = 60;
 const CH_STEP = { w: 10, s: 30, g: 80 };
 // Сундук из очков = полная шкала + ключ 🗝 (особое условие). Ключи копятся отдельно: kw / ks / kg
-const fromPts = (u, t) => Math.min(Math.floor((u.chp | 0) / CH_STEP[t]), u['k' + t] | 0);
-const chReady = (u, t) => Math.max(0, Math.floor((u.chp | 0) / CH_STEP[t]) - (u['k' + t] | 0));
-const CH_DAY = 30; // защита от гринда: не больше 30 очков сундука в день
-const chDay = () => { const d = LS.get('chday', {}); return d.day === dayKey() ? d : { day: dayKey(), p: 0, o: {} }; };
+const fromPts = (u, t) => Math.floor((u.chp | 0) / CH_STEP[t]);
 // Сколько очков и бонусных сундуков даёт партия. Нечестные партии не засчитываются (причина показывается в итогах).
 function chestScore(mi, w, t, ids, bot, champ) {
   const v = t[mi], sc = S.sc[mi], win = mi === w, g = LS.get('gT', {}), dur = g.gid === S.gid ? (Date.now() - g.t) / 1000 : 0;
   const hum = S.players.map((_, i) => i).filter(i => i !== mi && !S.players[i].bot), r = { pts: 0, cs: 0, cg: 0, nwh: 0, kw: 0, ks: 0, kg: 0, why: '' };
-  const d = chDay(), opp = hum.map(i => ids[i]).sort().join('|');
-  if (dur < (hum.length ? 150 : 60)) r.why = 'партия сыграна слишком быстро';
-  else if (hum.some(i => t[i] < 100)) r.why = 'у соперника меньше 100 очков — похоже на слив';
-  else if (S.mode === 'net' && (d.o[opp] | 0) >= 3) r.why = 'с этим соперником сегодня уже 3 засчитанные партии';
-  else if (d.p >= CH_DAY) r.why = 'на сегодня набран лимит — ' + CH_DAY + ' очков сундука';
+  // Защита от фарма: время (не меньше ~4 с на ход каждого живого игрока, с ботом — минута)
+  // и минимум очков соперника: даже без перебросов честно набирают 60+, а слив даёт 5–55
+  const minT = hum.length ? 4 * 15 * S.players.length : 60;
+  if (dur < minT) r.why = `партия сыграна слишком быстро (меньше ${Math.round(minT / 60 * 10) / 10} мин)`.replace('.', ',');
+  else if (hum.some(i => t[i] < CH_MIN)) r.why = `у соперника меньше ${CH_MIN} очков — похоже на слив`;
   if (r.why) return r;
   let p = 1; if (win) p += bot ? ({ easy: 0, normal: 1, hard: 2, master: 3 }[bot.bot] | 0) : hum.length ? 2 : 0;
   if (sc.yz === 50) p++; if (v >= 250) p++;
-  r.pts = Math.min(p, CH_DAY - d.p);
+  r.pts = p;
   const u = unl(), strong = bot && (bot.bot === 'hard' || bot.bot === 'master');
-  // 🗝 деревянный: победа над сложным/Мастером, победа по сети или ЕЦЦЫ
-  if ((win && (strong || S.mode === 'net')) || sc.yz === 50) r.kw = 1;
-  // 🗝 серебряный: победа над Мастером или победа с 250+ над сильным соперником
-  if (win && ((bot && bot.bot === 'master') || (v >= 250 && (strong || S.mode === 'net')))) r.ks = 1;
-  // 🗝 золотой: турнир (по сети или против сильных ботов), каждая 3-я победа над Мастером, каждая 5-я победа по сети
-  if (champ && (S.mode === 'net' || strong)) r.kg++;
-  if (win && bot && bot.bot === 'master' && ((u.master | 0) + 1) % 3 === 0) r.kg++;
-  if (win && S.mode === 'net') { r.nwh = 1; if (((u.nwh | 0) + 1) % 5 === 0) r.kg++; }
-  d.p += r.pts; if (S.mode === 'net') d.o[opp] = (d.o[opp] | 0) + 1; LS.set('chday', d);
+  // особые условия — сразу целый сундук
+  if (win && bot && bot.bot === 'master') r.cs++; // победа над Мастером — серебряный
+  if (champ && (S.mode === 'net' || strong)) r.cg++; // турнир по сети или с сильными ботами — золотой
+  if (win && S.mode === 'net') { r.nwh = 1; if (((u.nwh | 0) + 1) % 5 === 0) r.cg++; } // каждая 5-я победа по сети — золотой
   return r;
 }
 const CHEST = { w: ['🪵', 'Деревянный', { c: 70, r: 25, e: 5, l: 0 }, '#b5763d'], s: ['🥈', 'Серебряный', { c: 20, r: 50, e: 24, l: 6 }, '#c9d3df'], g: ['👑', 'Золотой', { c: 0, r: 20, e: 50, l: 30 }, '#f2be2e'] };
@@ -1725,8 +1718,7 @@ const chestSvg = (t, cls = '') => { const c = CHEST[t][3], m = t === 'w' ? '#7a8
   <rect x="49" y="44" width="22" height="24" rx="5" fill="#ffd34d" stroke="#8a5a00" stroke-width="2"/><circle cx="60" cy="54" r="3.4" fill="#5a3a00"/><rect x="58.6" y="55" width="2.8" height="7" rx="1.2" fill="#5a3a00"/>
   <defs><linearGradient id="chl${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`; };
 const chestItems = () => REWARDS().filter(x => x.c[0].startsWith('c_'));
-const CH_KEY = { w: 'победа над сложным ботом или Мастером · победа по сети · ЕЦЦЫ', s: 'победа над Мастером · победа с 250+ очков над сильным соперником · все задания дня', g: 'победа в турнире (по сети или с сильными ботами) · каждая 3-я победа над Мастером · каждая 5-я победа по сети' };
-const CH_GIFT = { w: 'Сразу сундук: сектор колеса удачи', s: 'Сразу сундук: 7 дней входа подряд, иногда колесо', g: 'Сразу сундук: джекпот в колесе' };
+const CH_GIFT = { w: 'сектор «Сундук» в колесе удачи', s: 'победа над Мастером · 7 дней входа подряд', g: 'турнир по сети или с сильными ботами · каждая 5-я победа по сети · джекпот в колесе' };
 const KIND_N = { dice: 'Кубики', skin: 'Тема', react: 'Реакция', style: 'Фон профиля', title: 'Титул' };
 function chestRoll(t) {
   const u = unl(), w = CHEST[t][2], free = r => chestItems().filter(x => rarOf(x.kind, x.id) === r && !((u[x.c[0]] | 0) >= 1));
@@ -1752,8 +1744,6 @@ function chestOpen(t) {
 function chestEnd() {
   const c = finish.chest;
   if (finish.chWhy) return `<div class="chend no"><i>${chestSvg('w')}</i><span><b>Партия не засчитана для сундуков</b><small>${esc(finish.chWhy)}. Защита от фарма: очки дают только честные партии</small></span></div>`;
-  const KN = { w: 'деревянного', s: 'серебряного', g: 'золотого' }, ks = finish.keys ? ['w', 's', 'g'].filter(t => finish.keys['k' + t]).map(t => '🗝 ' + KN[t]) : [];
-  if (c && !c.n && ks.length) return `<div class="chend"><i>${chestSvg('w')}</i><span><b>+${c.pts} к сундуку · ключ ${ks.join(', ')}</b><small>Ключ откроет сундук, когда заполнится шкала</small></span></div>`;
   if (!c || (!c.n && !c.pts)) return '';
   const u = unl(), cnt = chestCnt(u), t = cnt.g ? 'g' : cnt.s ? 's' : 'w', cur = (u.chp | 0) % CH_PTS;
   if (c.n) return `<button type="button" class="chend has" data-act="chests"><i>${chestSvg(t)}</i><span><b>${c.n > 1 ? '+' + c.n + ' сундука!' : 'Новый сундук!'}</b><small>${c.pts ? '+' + c.pts + ' к сундуку за партию · ' : ''}Открой — внутри кубики, темы, реакции, фоны</small></span><em>Открыть</em></button>`;
@@ -1775,11 +1765,11 @@ let chBusy = false, chLast = null;
 function renderChests() {
   const c = chestCnt(), u = unl(), pts = (u.chp | 0) % CH_PTS;
   const left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
-  const dd = chDay(), cp = u.chp | 0;
-  $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${cp}</b> · сегодня ${dd.p} из ${CH_DAY}</div>`
+  const cp = u.chp | 0;
+  $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${cp}</b></div>`
     + Object.entries(CHEST).map(([t, [ic, n, w, col]]) => `<div class="chrow${c[t] ? ' has' : ''}" style="--cc:${col}"><i>${chestSvg(t)}</i><span><b>${n} сундук</b>
-      ${chReady(u, t) ? `<div class="chlock">🔒 Шкала полная${chReady(u, t) > 1 ? ' ×' + chReady(u, t) : ''} — нужен ключ 🗝</div>` : `<div class="chbar"><em style="--w:${cp % CH_STEP[t] / CH_STEP[t] * 100}%"></em><s>${cp % CH_STEP[t]} / ${CH_STEP[t]}</s></div>`}
-      <p class="chx"><b>🗝 Ключ${(u['k' + t] | 0) - fromPts(u, t) > 0 ? ` (в запасе: ${(u['k' + t] | 0) - fromPts(u, t)})` : ''}:</b> ${CH_KEY[t]}</p><p class="chx">🎁 ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0].slice(0, 5)}. ${w[r]}%</em>`).join('')}</small></span>
+      <div class="chbar"><em style="--w:${cp % CH_STEP[t] / CH_STEP[t] * 100}%"></em><s>${cp % CH_STEP[t]} / ${CH_STEP[t]}</s></div>
+      <p class="chx"><b>Сразу сундук:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0].slice(0, 5)}. ${w[r]}%</em>`).join('')}</small></span>
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : 'Нет'}</button></div>`).join('')
     + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
@@ -2159,7 +2149,7 @@ function dailyGame(g) {
       if (s.last === prevDay(d.day)) s.n++;
       else if (s.last === prevDay(prevDay(d.day)) && fz > 0) { s.n++; LS.set('freeze', fz - 1); setTimeout(() => toast('🧊 Заморозка спасла серию!'), 1500); }
       else s.n = 1;
-      s.last = d.day; LS.set('streak', s); gain('ks', { add: 1 }); // все задания дня — ключ серебряного сундука
+      s.last = d.day; LS.set('streak', s);
     }
     streak = s.n;
   }
