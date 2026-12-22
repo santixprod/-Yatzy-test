@@ -804,6 +804,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <h2>Колесо удачи</h2>
   <div class="wheelbox"><div class="wptr"></div><div class="wheel" id="wheel"></div><div class="whub">🎲</div></div>
   <div class="wres" id="wheelRes"></div>
+  <div id="wheelSrc" class="wsrc"></div>
   <button class="btn" type="button" id="wheelBtn" data-act="spin">Крутить!</button>
   <button class="btn ghost" type="button" data-act="inv" style="margin-top:8px">🎒 Рюкзак <b class="invn" hidden></b></button>
   <button class="btn ghost" type="button" data-act="closeWheel" style="margin-top:8px">Готово</button>
@@ -1372,6 +1373,11 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 
 .chlock{margin:6px 0 4px;padding:4px 8px;border-radius:10px;font-size:11.5px;font-weight:800;background:color-mix(in srgb,var(--cc) 22%,var(--panel));border:1px dashed var(--cc)}
 .chx b{color:var(--ink)}
+
+.wsrc{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:2px 0 10px}
+.wsrc span{padding:5px 9px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:12.5px;font-weight:800;color:var(--mute)}
+.wsrc span.ok{color:var(--ink);border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,var(--panel))}
+.wsrc small{flex-basis:100%;text-align:center;font-size:12px;color:var(--mute);font-weight:600}
 </style>
 <canvas id="confetti"></canvas>
 
