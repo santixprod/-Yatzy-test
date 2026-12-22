@@ -778,7 +778,7 @@ function openGame(id) {
   $('#gameOv').classList.add('show');
 }
 function finish() {
-  if (finish.done === S.gid) return; finish.done = S.gid;
+  if (finish.done === S.gid) return; finish.done = S.gid; finish.chest = null;
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown(), ts = tourStand();
   const champ = ts && ts.fin && !(ts.rows[1] && ts.rows[1].pts === ts.rows[0].pts && ts.rows[1].sum === ts.rows[0].sum) ? ts.rows[0].i : -1;
@@ -811,7 +811,7 @@ function finish() {
       if (finish.day.streak) ch.strk = { set: finish.day.streak };
     } else finish.day = null;
     finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
-    { const ca = chestTotal(); if (ca > cb) setTimeout(() => chestToast(ca - cb), 2200); }
+    { const ca = chestTotal(); finish.chest = { n: Math.max(0, ca - cb), pts: ch.chp ? ch.chp.add : 0 }; renderChestBadge(); } // показываем в итогах партии
     renderDailyCard();
     const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
     saveGame(m, bot, mi, w, t);
@@ -834,7 +834,7 @@ function finish() {
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const head = ts && ts.fin ? `<div class="tcup">🏆</div><div class="big">${champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)}</div>`
     : `${ts ? `<div class="tlbl">🏆 Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>`;
-  $('#endTxt').innerHTML = `${head}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' ? 'Надень в «Коллекции» → «Стили»' : g.kind === 'title' ? 'Надень в «Коллекции» → «Титулы»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `${head}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${chestEnd()}${(finish.gift || []).map(g => `<div class="gift" data-act="coll" data-cto="${tabOf(g.kind)}">🎁 ${g.label}: <b>${esc(g.name)}</b><small>${g.kind === 'react' ? 'Отправляй в игре: 😊 → «Анимации»' : g.kind === 'style' ? 'Надень в «Коллекции» → «Стили»' : g.kind === 'title' ? 'Надень в «Коллекции» → «Титулы»' : 'Выбрать в «Коллекции»'}</small></div>`).join('')}${score}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   renderRematch();
   setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); sfx.win(); burst(); } }, 700);
 }
@@ -1707,6 +1707,13 @@ function chestOpen(t) {
   const k = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)]; invAdd(k, 2);
   return { kind: 'inv', id: k, name: INV.find(z => z[0] === k)[2] + ' ×2' };
 }
+// блок в итогах партии: новый сундук с кнопкой «Открыть» или прогресс до деревянного
+function chestEnd() {
+  const c = finish.chest; if (!c || (!c.n && !c.pts)) return '';
+  const u = unl(), cnt = chestCnt(u), t = cnt.g ? 'g' : cnt.s ? 's' : 'w', cur = (u.chp | 0) % CH_PTS;
+  if (c.n) return `<button type="button" class="chend has" data-act="chests"><i>${chestSvg(t)}</i><span><b>${c.n > 1 ? '+' + c.n + ' сундука!' : 'Новый сундук!'}</b><small>${c.pts ? '+' + c.pts + ' к сундуку за партию · ' : ''}Открой — внутри кубики, темы, реакции, фоны</small></span><em>Открыть</em></button>`;
+  return `<div class="chend"><i>${chestSvg('w')}</i><span><b>+${c.pts} ${plural(c.pts, 'очко', 'очка', 'очков')} к сундуку</b><small>До деревянного: ${cur} из ${CH_PTS}</small><u style="--w:${cur / CH_PTS * 100}%"></u></span></div>`;
+}
 function chestToast(n) { toast(`🧰 ${n > 1 ? 'Новые сундуки: ' + n : 'Новый сундук!'} Открой в Коллекции`); ui('reward'); renderChestBadge(); }
 function renderChestBadge() { const n = chestTotal(), b = $('#chB'); if (b) { b.hidden = !n; b.textContent = n; } }
 // превью предмета (для сундука и коллекции друга)
@@ -1779,7 +1786,7 @@ function friendColl(p) {
 /* ---------- колесо удачи: раз в день ---------- */
 // [id, иконка, название, вес]
 const WHEEL = [['reroll', '🔄', 'Доп. бросок', 14], ['theme', '🎨', 'Билет на тему', 14], ['empty', '🥲', 'Пустышка', 14], ['dice', '🎲', 'Билет на кубики', 14],
-  ['freeze', '🧊', 'Заморозка серии', 12], ['empty2', '🙈', 'Пустышка', 14], ['jack', '🎰', 'Джекпот', 4], ['fun', '🎉', 'Салют', 14]];
+  ['freeze', '🧊', 'Заморозка серии', 12], ['chest', '🎁', 'Сундук', 14], ['jack', '🎰', 'Джекпот', 4], ['fun', '🎉', 'Салют', 14]];
 const WJOKE = ['Кубики сказали «нет» 🎲', 'Повезёт в другой раз 🥲', 'Тут могла быть ваша реклама', 'Зато ты красивый 😎', 'Колесо в отпуске, приходи завтра', 'Мимо! Но было близко… нет, не было'];
 let wheelRot = 0, wheelBusy = false;
 // Колесо — награда за все 3 задания дня
@@ -1789,7 +1796,7 @@ function renderWheel() {
   $('#wheel').innerHTML = WHEEL.map((x, i) => `<b style="--a:${i * 45 + 22.5}deg"><span>${x[1]}</span></b>`).join('');
   const can = dayAll(); $('#wheelBtn').disabled = today || wheelBusy || !can; $('#wheelBtn').textContent = today ? 'Завтра снова 🌙' : can ? 'Крутить!' : '🔒 Сначала 3 задания дня';
   if (today && !wheelBusy) $('#wheelRes').innerHTML = w.txt || '';
-  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Награда за все 3 задания дня. Призы — билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰. Всё падает в рюкзак 🎒</span>';
+  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Награда за все 3 задания дня. Призы — сундук 🎁, билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰 с золотым сундуком. Всё падает в рюкзак 🎒</span>';
 }
 function openWheel() { renderWheel(); $('#wheelOv').classList.add('show'); }
 function wheelPrize(id) {
@@ -1799,7 +1806,8 @@ function wheelPrize(id) {
   if (id === 'dice' && lockedDice.length) { invAdd('dice'); return '🎲 <b>Билет на кубики</b>' + bag; }
   if (id === 'reroll') { invAdd('reroll'); return '🔄 <b>Доп. бросок</b> для игры с ботом' + bag; }
   if (id === 'theme' || id === 'dice' || id === 'freeze') { const f = invAdd('freeze'); return `🧊 <b>Заморозка серии</b>: если пропустишь день, серия не сгорит (в запасе: ${f})`; }
-  if (id === 'jack') { gain('jack', { add: 1 }); setTimeout(() => playAnim(ANIM.findIndex(a => a[0] === 'cash')), 300); invAdd('salute'); return '🎰 <b>ДЖЕКПОТ!</b> Ты сорвал куш! +🎉 салют в рюкзак'; }
+  if (id === 'chest') { const t = Math.random() < .2 ? 's' : 'w'; gain(t === 's' ? 'cs' : 'cw', { add: 1 }); renderChestBadge(); return `🧰 <b>${CHEST[t][1]} сундук!</b> Внутри — кубики, тема, реакция или фон<button type="button" class="btn wchest" data-act="chests">Открыть сундук</button>`; }
+  if (id === 'jack') { gain('jack', { add: 1 }); gain('cg', { add: 1 }); renderChestBadge(); setTimeout(() => playAnim(ANIM.findIndex(a => a[0] === 'cash')), 300); invAdd('salute'); return '🎰 <b>ДЖЕКПОТ!</b> Ты сорвал куш: 👑 золотой сундук и 🎉 салют в рюкзак<button type="button" class="btn wchest" data-act="chests">Открыть сундук</button>'; }
   if (id === 'fun') { invAdd('salute'); setTimeout(() => playAnim(0), 200); return '🎉 <b>Салют в твою честь!</b> И ещё один' + bag; }
   return '🥲 ' + esc(WJOKE[Math.floor(Math.random() * WJOKE.length)]);
 }
@@ -1887,7 +1895,7 @@ function visitTick() {
   s.n = s.last === prevDay(k) ? s.n + 1 : 1; s.last = k; s.best = Math.max(s.best | 0, s.n); LS.set('visit', s);
   const d = ((s.n - 1) % 7) + 1, pr = VISIT_PRIZE[d] || null, fz = s.n % 14 === 0;
   if (pr) invAdd(pr); if (fz) invAdd('freeze');
-  if (d === 7) { gain('cs'); setTimeout(() => chestToast(1), 2600); } // неделя входов подряд — серебряный сундук
+  if (d === 7) { gain('cs', { add: 1 }); setTimeout(() => chestToast(1), 2600); } // неделя входов подряд — серебряный сундук
   return { n: s.n, pr, fz };
 }
 const visitNow = () => { const s = LS.get('visit', { n: 0, last: '' }), k = dayKey(); return s.last === k || s.last === prevDay(k) ? s.n : 0; };
@@ -2101,7 +2109,7 @@ function dailyGame(g) {
       if (s.last === prevDay(d.day)) s.n++;
       else if (s.last === prevDay(prevDay(d.day)) && fz > 0) { s.n++; LS.set('freeze', fz - 1); setTimeout(() => toast('🧊 Заморозка спасла серию!'), 1500); }
       else s.n = 1;
-      s.last = d.day; LS.set('streak', s); gain('cs'); // все задания дня — серебряный сундук
+      s.last = d.day; LS.set('streak', s); gain('cs', { add: 1 }); // все задания дня — серебряный сундук
     }
     streak = s.n;
   }
@@ -2515,7 +2523,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
+if (ENV.test && navigator.webdriver) window.__t = { gS: () => S, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; } }; // только для автотестов тестовой версии
 visitShow(visitTick()); renderInvDot();
 if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });
