@@ -425,6 +425,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
   <section class="panel">
     <button type="button" class="lbchip" id="lbChip" data-act="lb"><i>🏆</i><span><b>Рейтинг недели</b><small>Топ-3 получают сундуки и титулы</small></span><em id="lbMe"></em></button>
     <div class="onbox" id="onBox" hidden></div>
+    <button type="button" class="dayg" id="dayGBtn" data-act="dayg"><i>🗓</i><span><b>Партия дня</b><small id="dayGSub"></small></span><em>›</em></button>
     <button type="button" class="again" id="quickBtn" data-act="again" hidden><i>🔁</i><span><b>Ещё раз</b><small id="quickSub"></small></span><em>▶</em></button>
     <div class="seg seg3" id="modeSeg">
       <button data-mode="local" class="on">Один телефон</button>
@@ -869,6 +870,11 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="achpop" id="achPop" aria-live="polite"></div>
 <div class="fxtxt" id="fxTxt" aria-hidden="true"></div>
 <div class="invbar" id="invBar" hidden></div>
+<div class="ov" id="dgOv"><div class="sheet">
+  <h2>🗓 Партия дня</h2>
+  <div id="dgHead"></div>
+  <div id="dgBody"></div>
+</div></div>
 <div class="ov" id="lbOv"><div class="sheet">
   <h2>🏆 Рейтинг</h2>
   <div class="lbseg"><button type="button" data-act="lbTab" data-per="w" class="on">Неделя</button><button type="button" data-act="lbTab" data-per="m">Месяц</button></div>
@@ -2105,6 +2111,20 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .fr .frok:disabled,.fr .frno:disabled{opacity:.5}
 .fr.fout{opacity:.85}
 .fr .frno.frx2{width:38px;padding:9px 0}
+
+/* ---------- партия дня ---------- */
+.nf-dayg #dayGBtn{display:none!important}
+.dayg{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:11px 14px;border:0;border-radius:18px;cursor:pointer;text-align:left;color:var(--ink);background:var(--panel);box-shadow:inset 0 0 0 2px color-mix(in srgb,#ffb83d 60%,transparent),0 4px 14px rgba(255,170,40,.15)}
+.dayg>i{font-style:normal;font-size:24px;flex:none}
+.dayg span{flex:1;display:grid;gap:2px;min-width:0}.dayg b{font-size:15px}.dayg small{font-size:12.5px;color:var(--mute);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dayg em{font-style:normal;font-size:22px;color:var(--mute);flex:none}
+.dayg.done{box-shadow:inset 0 0 0 1px var(--line)}
+.dayme{display:grid;justify-items:center;gap:2px;margin:6px 0 12px;padding:12px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.dayme small{font-size:12.5px;color:var(--mute);font-weight:700}.dayme b{font:900 40px/1.1 Unbounded,var(--font,system-ui),sans-serif}.dayme span{font-weight:800;color:var(--acc)}
+#dgHead .btn{margin:6px 0 0}
+.dres{display:grid;gap:6px;justify-items:center;margin:0 0 14px;padding:12px 14px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--mute);font-weight:600;text-align:center}
+.dres b{font-size:16px;color:var(--ink)}.dres .btn{margin-top:4px;min-height:44px}
+#game[data-n="1"] .pl{max-width:none}
 </style>
 <canvas id="confetti"></canvas>
 

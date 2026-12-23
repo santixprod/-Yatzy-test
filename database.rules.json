@@ -242,6 +242,36 @@
           ".validate": "$other === 'o' || $other === 'k'"
         }
       }
+    },
+    "daily": {
+      "$day": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "s"
+        ],
+        "$uid": {
+          ".write": "auth != null && $uid === auth.uid && $day.matches(/^[0-9]{5}$/) && ((!data.exists() && !newData.child('s').exists() && ((now + 18000000 - (now + 18000000) % 86400000) / 86400000) + '' === $day) || (data.exists() && !data.child('s').exists() && newData.child('s').exists() && newData.child('st').val() === data.child('st').val() && newData.child('n').val() === data.child('n').val()))",
+          ".validate": "newData.hasChildren(['st', 'n'])",
+          "st": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          },
+          "s": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 375 && newData.parent().child('t').val() === now && now - newData.parent().child('st').val() >= 60000"
+          },
+          "yz": {
+            ".validate": "newData.isBoolean()"
+          },
+          "t": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
