@@ -426,29 +426,3 @@ export async function lbTop(per, n = 50) {
   if (!mine) { const m = (await get(ref(db, 'lb/' + per + '/' + uid))).val(); if (m) { mine = Object.assign({ u: uid }, m); const above = await get(query(ref(db, 'lb/' + per), orderByChild('s'), startAfter(m.s))); place = above.size + 1; } }
   return { top: a, mine, place, uid };
 }
-
-/* ---------- партия дня ---------- */
-// daily/<номер дня по UTC+5>/<uid>: { st, n } при старте (одна попытка), потом один раз дописываем { s, yz, t }
-export async function dayStart(day, name) {
-  const uid = await ready(); await online();
-  const p = ref(db, 'daily/' + day + '/' + uid), cur = (await get(p)).val();
-  if (cur) return cur; // попытка уже начата (или сыграна)
-  await set(p, { st: serverTimestamp(), n: String(name || 'Игрок').slice(0, 30) });
-  return null;
-}
-export async function dayFinish(day, s, yz) {
-  const uid = await ready(); await online();
-  await update(ref(db, 'daily/' + day + '/' + uid), { s, yz: !!yz, t: serverTimestamp() });
-}
-export async function dayMine(day) { const uid = await ready(); await online(); return (await get(ref(db, 'daily/' + day + '/' + uid))).val(); }
-// Таблица дня: топ n и моё место. friends — список uid друзей
-export async function dayTop(day, n, friends) {
-  const uid = await ready(); await online();
-  const all = (await get(query(ref(db, 'daily/' + day), orderByChild('s'), limitToLast(n)))).val() || {};
-  const rows = Object.entries(all).filter(([, v]) => typeof v.s === 'number').map(([u, v]) => ({ u, n: v.n, s: v.s, yz: v.yz })).sort((a, b) => b.s - a.s);
-  const mine = (await get(ref(db, 'daily/' + day + '/' + uid))).val();
-  let place = null;
-  if (mine && typeof mine.s === 'number') { const above = (await get(query(ref(db, 'daily/' + day), orderByChild('s'), startAfter(mine.s)))).val() || {}; place = Object.values(above).filter(v => typeof v.s === 'number').length + 1; }
-  const fr = (await Promise.all((friends || []).map(async f => { try { const v = (await get(ref(db, 'daily/' + day + '/' + f))).val(); return v && typeof v.s === 'number' ? { u: f, n: v.n, s: v.s, yz: v.yz } : null; } catch (e) { return null; } }))).filter(Boolean);
-  return { rows, place, mine, fr, me: uid };
-}

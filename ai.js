@@ -76,18 +76,6 @@ function plan(P, dice, rolls, sc, depth, noise) {
 export const bestCat = (dice, sc, noise = 0, P = BASE) => plan(P, dice, 3, sc, 0, noise);
 // совет новичку: что оставить (hold) или куда записать (cat) — с учётом оставшихся бросков
 export const coachMove = (dice, rolls, sc) => plan(BASE, dice, rolls, sc, 3, 0);
-// разбор партии: насколько решение игрока хуже лучшего (в «очках пользы», ≈ очки в среднем)
-// move: { hold: [0/1 ×5] } — оставил и перебросил остальные; { cat } — записал
-export function rateMove(dice, rolls, sc, move) {
-  const { bestU, evHold, bestHold } = ctx(BASE, sc), sd = dice.slice().sort((a, b) => a - b), left = 3 - rolls;
-  const best = left > 0 ? bestHold(sd, left) : { v: bestU(sd).u, kept: sd };
-  const stop = bestU(sd); // если лучше остановиться — best.kept = все 5 кубиков
-  let my;
-  if (move.hold) { const kept = dice.filter((_, i) => move.hold[i]).sort((a, b) => a - b); my = kept.length === 5 ? stop.u : evHold(kept, left - 1); }
-  else { const k = CATS.find(c => c.id === move.cat); my = util(BASE, k.id, k.f(sd, cnt(sd)), sc); }
-  const bestMove = best.kept.length < 5 ? { hold: best.kept } : { cat: stop.cat };
-  return { loss: Math.max(0, best.v - my), best: bestMove };
-}
 
 export const LEVELS = [['easy', 'Лёгкий'], ['normal', 'Средний'], ['hard', 'Сложный'], ['master', 'Мастер']];
 

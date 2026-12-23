@@ -1,5 +1,5 @@
 import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
-import { botMove, LEVELS, coachMove, rateMove } from './ai.js';
+import { botMove, LEVELS, coachMove } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
@@ -126,7 +126,7 @@ const xpEst = x => (x.games | 0) * 10 + (x.wins | 0) * 4 + (x.yz | 0) * 10; // �
 const FEAT = { coll: [2, '🎁', 'Коллекция', 'Всё, что ты собрал: кубики, темы, реакции и фоны'], daily: [3, '🎯', 'Задания дня', 'Три задания каждый день и серия входов — за них награды'],
   tour: [4, '🏆', 'Турнир', 'Серия из 3 или 5 партий: кто чаще победит, тот чемпион'], chests: [5, '🧰', 'Сундуки', 'Копи очки за партии — внутри редкие кубики и темы'],
   wheel: [6, '🎡', 'Колесо удачи', 'Прокруты за победы и задания — тема или кубики на день'], pets: [7, '🐾', 'Питомцы', 'Живой друг, который болеет за тебя'],
-  lb: [8, '📈', 'Рейтинг', 'Неделя и месяц: топ-3 получают сундуки и титулы'], dayg: [9, '🗓', 'Партия дня', 'Одинаковые броски у всех, одна попытка в день — кто наберёт больше?'] };
+  lb: [8, '📈', 'Рейтинг', 'Неделя и месяц: топ-3 получают сундуки и титулы'] };
 const LV_NAME = [[1, 'Случайно зашёл'], [2, 'Любитель кубиков'], [3, 'Трясун'], [4, 'Кубикоид'], [5, 'Знаток комбинаций'], [6, 'Счастливчик'], [7, 'Укротитель удачи'], [8, 'Гроза стола'],
   [9, 'Профи'], [10, 'Ветеран стола'], [12, 'Мастер бросков'], [15, 'Магистр ЕЦЦЫ'], [20, 'Легенда стола'], [25, 'Ходячий генератор случайности'], [30, 'Повелитель стола']];
 const lvName = L => LV_NAME.filter(x => x[0] <= L).pop()[1];
@@ -544,7 +544,7 @@ let net = null; // модуль net.js (грузится по требовани
 const loadNet = async () => { if (net) return net; const { firebaseConfig } = await import('./firebase-config.js'); if (!firebaseConfig) throw Object.assign(new Error('nodb'), { code: 'nodb' }); return (net = await import('./net.js')); };
 
 const fresh = (players, mode, room) => ({ mode, room, v: 1, started: mode !== 'net' || players.every(Boolean), players, sc: players.map(() => ({})), dice: [1, 2, 3, 4, 5], held: [0, 0, 0, 0, 0], rolls: 0, cur: 0, rollId: 0, over: false, gid: Date.now(), first: 0, tour: null });
-const ready = () => S && (S.mode !== 'net' || !!S.started) && S.players.length >= (S.daily ? 1 : 2) && S.players.every(Boolean);
+const ready = () => S && (S.mode !== 'net' || !!S.started) && S.players.length >= 2 && S.players.every(Boolean);
 const isBot = i => !!(S && S.mode === 'local' && S.players[i] && S.players[i].bot);
 const meAt = i => { const p = S && S.players[i]; return !!p && (S.mode === 'net' ? p.id === NET.uid : !p.bot && p.id === ME().id); };
 const hasBots = () => !!(S && S.players.some(p => p && p.bot));
@@ -608,7 +608,7 @@ function renderPlayers() {
 }
 // совет для первых 3 партий: какие кубики оставить / какую клетку взять
 function coach() {
-  if (!(myTurn() && S.rolls > 0 && !animating && cfg.hints && S.mode !== 'net' && !S.daily && !isBot(S.cur) && LS.get('games', []).length < 3)) return null;
+  if (!(myTurn() && S.rolls > 0 && !animating && cfg.hints && S.mode !== 'net' && !isBot(S.cur) && LS.get('games', []).length < 3)) return null;
   const key = S.dice.join('') + S.rolls + JSON.stringify(S.sc[S.cur]); if (coach.k === key) return coach.v;
   coach.k = key; return coach.v = coachMove(S.dice, S.rolls, S.sc[S.cur]);
 }
@@ -684,9 +684,8 @@ function doRoll() {
   rollNow();
 }
 function rollNow() {
-  sel = null; if (S.rolls === 0) S.held = [0, 0, 0, 0, 0]; else revLog({ d: S.dice.slice(), r: S.rolls, h: S.held.slice() });
-  const dt = S.daily ? CATS.filter(c => S.sc[0][c.id] != null).length + 1 : 0; // партия дня: броски из даты, хода, броска и места кубика
-  S.dice = S.dice.map((v, i) => S.held[i] ? v : S.daily ? dRoll(S.daily, dt, S.rolls + 1, i) : 1 + Math.floor(Math.random() * 6));
+  sel = null; if (S.rolls === 0) S.held = [0, 0, 0, 0, 0];
+  S.dice = S.dice.map((v, i) => S.held[i] ? v : 1 + Math.floor(Math.random() * 6));
   S.rolls++; S.rollId++; bump(); lastRollSeen = S.rollId; if (Math.random() < .35) petMood('look');
   animateRoll(); save();
 }
@@ -752,7 +751,7 @@ function pick(k) {
 function commitPick(k) {
   const pts = CATS.find(c => c.id === k).f(S.dice, cnt(S.dice));
   if (S.mode === 'local') hist.push(JSON.stringify(S));
-  const hadBonus = bonus(S.sc[S.cur]), who = S.cur; revLog({ d: S.dice.slice(), r: S.rolls, k });
+  const hadBonus = bonus(S.sc[S.cur]), who = S.cur;
   S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
   if (k === 'ch' && pts <= 10 && meAt(who)) setTimeout(() => secret('cheap'), 500);
   if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
@@ -761,7 +760,7 @@ function commitPick(k) {
   bump(); render();
   const td = document.querySelector(`td[data-done="${k}"][data-p="${who}"]`); if (td) td.classList.add('fresh');
   if (S.mode === 'net' && !S.over && NET.code) { const nx = S.players[S.cur]; if (nx && nx.id !== NET.uid && NET.pres && !NET.pres[nx.id]) pushSend('turn', nx.id, NET.code); }
-  save(); if (S.over) finish(); else if (S.mode === 'local' && !S.daily && !isBot(S.cur) && (S.players.length > 2 || !hasBots())) toast('Ход: ' + S.players[S.cur].name);
+  save(); if (S.over) finish(); else if (S.mode === 'local' && !isBot(S.cur) && (S.players.length > 2 || !hasBots())) toast('Ход: ' + S.players[S.cur].name);
   botKick();
 }
 
@@ -915,8 +914,7 @@ function openGame(id) {
   $('#gameOv').classList.add('show');
 }
 function finish() {
-  if (finish.done === S.gid) return; finish.done = S.gid; finish.xp = null;
-  if (S.daily) return dayEnd(); setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0) petMood(t[me] === mx ? 'dance' : 'sad'); lbGame(); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
+  if (finish.done === S.gid) return; finish.done = S.gid; finish.xp = null; setTimeout(() => { const t = S && S.sc.map(total), mx = t && Math.max(...t), me = S && S.players.findIndex(p => p && p.id === ME().id); if (me >= 0) petMood(t[me] === mx ? 'dance' : 'sad'); lbGame(); }, 600); finish.chest = null; finish.spin = 0; finish.chWhy = '';
   const t = S.sc.map(total), mx = Math.max(...t), top = t.map((v, i) => v === mx ? i : -1).filter(i => i >= 0), w = top.length === 1 ? top[0] : -1;
   const ids = S.players.map(sid), key = ids.slice().sort().join('|'), st = STown(), ts = tourStand();
   const champ = ts && ts.fin && !(ts.rows[1] && ts.rows[1].pts === ts.rows[0].pts && ts.rows[1].sum === ts.rows[0].sum) ? ts.rows[0].i : -1;
@@ -975,9 +973,9 @@ function finish() {
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const head = ts && ts.fin ? `<div class="tcup">🏆</div><div class="big">${champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)}</div>`
     : `${ts ? `<div class="tlbl">🏆 Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>`;
-  $('#endTxt').innerHTML = `${head}${score}${xpEnd()}${revEnd()}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `${head}${score}${xpEnd()}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   renderRematch();
-  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } setTimeout(lvClaim, 1500); setTimeout(revRun, 900); } }, 700);
+  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } setTimeout(lvClaim, 1500); } }, 700);
 }
 
 // Таблица и пьедестал турнира
@@ -1517,7 +1515,6 @@ function lvGo(g) {
   const f = g.open[0];
   if (g.L === 5) openChests(); else if (g.L === 6) openWheel(); else if (f === 'daily') openDaily(); else if (f === 'lb') lbOpen('w'); else if (f === 'coll' || g.item) openColl();
   else if (f === 'tour') toast('🏆 Переключатель «Турнир» — на главной, над кнопкой «Играть»');
-  else if (f === 'dayg') openDayG();
   else if (f === 'pets') { renderProfile(); $('#profOv').classList.add('show'); setTimeout(() => toast('🥚 Яйцо лежит в профиле: «Редактировать» → «Питомец»'), 400); }
 }
 // пасхалки на 5, 10 и 20 уровне
@@ -1527,83 +1524,6 @@ function lvEaster(L) {
   if (L === 5) setTimeout(() => toast('🥳 Пятый уровень! Кубики устроили вечеринку в твою честь'), 900);
   if (L === 10) setTimeout(() => toast('🎆 Десятка! Салют только для тебя'), 900);
   if (L === 20) setTimeout(() => toast('👑 Двадцатый уровень. Стол признал тебя королём'), 900);
-}
-/* ---------- партия дня: одинаковые броски у всех, одна попытка ---------- */
-// День начинается в полночь по Казахстану (UTC+5)
-const dayIdx = (t = Date.now()) => Math.floor((t + 18e6) / 864e5);
-// Кубик из (дня, хода, броска, места): удержание одного кубика не сдвигает остальные
-function dRoll(day, turn, roll, i) {
-  let h = 2166136261 ^ 0x9e37; const str = `eccy|${day}|${turn}|${roll}|${i}`;
-  for (let k = 0; k < str.length; k++) { h ^= str.charCodeAt(k); h = Math.imul(h, 16777619); }
-  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
-  return 1 + ((h >>> 0) % 6);
-}
-let dayTab = 'fr', dayData = null;
-const dayLS = () => { const x = LS.get('dayg', null); return x && x.d === dayIdx() ? x : { d: dayIdx() }; };
-function renderDayCard() {
-  const b = $('#dayGBtn'); if (!b) return; const x = dayLS();
-  $('#dayGSub').textContent = x.s != null ? `Твой счёт ${x.s}${x.place ? ' · место ' + x.place : ''} · завтра новые броски` : x.st ? 'Партия начата — доиграй' : 'Одна попытка · одинаковые броски у всех';
-  b.classList.toggle('done', x.s != null);
-}
-async function openDayG() {
-  if (!featGate('dayg')) return;
-  $('#dgOv').classList.add('show'); dayData = null; renderDayG();
-  try { const n = await loadNet(); await dayRetry(n); if (!FR.on) await startFriends().catch(() => {});
-    dayData = await n.dayTop(dayIdx(), 50, Object.keys(FR.list));
-    const x = dayLS(); if (dayData.mine && typeof dayData.mine.s === 'number') { x.s = dayData.mine.s; x.place = dayData.place; x.st = 1; LS.set('dayg', x); }
-    else if (dayData.mine) { x.st = 1; LS.set('dayg', x); }
-    renderDayG(); renderDayCard();
-  } catch (e) { console.warn('day', e); dayData = { err: 1 }; renderDayG(); }
-}
-function renderDayG() {
-  const x = dayLS(), d = dayData, left = 864e5 - ((Date.now() + 18e6) % 864e5), hh = Math.floor(left / 36e5), mm = Math.floor(left % 36e5 / 6e4);
-  const g = LS.get('game', null), live = g && g.daily === x.d && !g.over;
-  $('#dgHead').innerHTML = `<div class="lbtime">⏳ Новые броски через <b>${hh} ч ${mm} мин</b></div>`
-    + (x.s != null ? `<div class="dayme"><small>Твой счёт сегодня</small><b>${x.s}</b>${x.place ? `<span>место ${x.place}</span>` : ''}</div>`
-      : live ? `<button type="button" class="btn" data-act="dayPlay">▶ Доиграть партию дня</button>`
-      : x.st ? `<p class="note" style="text-align:center">Попытка на сегодня уже использована. Завтра — новые броски!</p>`
-      : `<button type="button" class="btn" data-act="dayPlay">🎲 Сыграть партию дня</button><p class="note" style="text-align:center;margin:6px 0 0">Одна попытка. Броски у всех одинаковые — побеждает тот, кто лучше распорядится кубиками.</p>`);
-  const tabs = `<div class="lbseg"><button type="button" data-act="dayTab" data-dt="fr" class="${dayTab === 'fr' ? 'on' : ''}">Друзья</button><button type="button" data-act="dayTab" data-dt="all" class="${dayTab === 'all' ? 'on' : ''}">Все</button></div>`;
-  if (!d) { $('#dgBody').innerHTML = tabs + '<p class="note" style="text-align:center;margin:18px 0">Загружаю таблицу…</p>'; return; }
-  if (d.err) { $('#dgBody').innerHTML = '<p class="note" style="text-align:center;margin:18px 0">Нет связи. Таблица появится, когда будет интернет.</p>'; return; }
-  let rows = dayTab === 'fr' ? d.fr.concat(d.mine && typeof d.mine.s === 'number' ? [{ u: d.me, n: d.mine.n, s: d.mine.s, yz: d.mine.yz }] : []).sort((a, b) => b.s - a.s) : d.rows;
-  const row = (r, i) => { const f = FR.list[r.u] || {}, me = r.u === d.me; return `<li class="${me ? 'me' : ''}${i < 3 ? ' p' + (i + 1) : ''}"><b>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</b>${avHtml(me ? ME().av : f.av || '', r.n || '?', 'rav')}<span>${esc(r.n || 'Игрок')}${me ? ' <small>это ты</small>' : ''}${r.yz ? '<small>🎲 была ЕЦЦЫ</small>' : ''}</span><em>${r.s}</em></li>`; };
-  const mineOut = dayTab === 'all' && d.place && d.place > rows.length ? `<ol class="lbl2 mine">${row({ u: d.me, n: d.mine.n, s: d.mine.s, yz: d.mine.yz }, d.place - 1)}</ol>` : '';
-  $('#dgBody').innerHTML = tabs + (rows.length ? `<ol class="lbl2">${rows.map(row).join('')}</ol>${mineOut}`
-    : `<p class="note" style="text-align:center;margin:18px 0">${dayTab === 'fr' ? 'Из друзей сегодня ещё никто не играл. Позови их!' : 'Пока никто не сыграл. Стань первым! 🎲'}</p>`);
-}
-async function dayPlay() {
-  const x = dayLS(), g = LS.get('game', null);
-  if (g && g.daily === x.d && !g.over && valid(g)) { $('#dgOv').classList.remove('show'); S = g; hist = []; start(); return; }
-  if (x.st) { toast('Попытка на сегодня уже использована'); return; }
-  if (g && !g.over && valid(g) && !confirm('Начать партию дня? Недоигранная партия сохранится до следующей.')) return;
-  try {
-    const n = await loadNet(), was = await n.dayStart(x.d, ME().name);
-    x.st = 1; LS.set('dayg', x);
-    if (was) { toast('Попытка на сегодня уже использована'); renderDayG(); return; }
-  } catch (e) { console.warn(e); toast('Для партии дня нужен интернет'); return; }
-  ui('start'); $('#dgOv').classList.remove('show');
-  S = fresh([{ name: ME().name, id: ME().id }], 'local'); S.daily = x.d; hist = []; start(); save();
-}
-// результат, который не ушёл из-за сети, отправим при следующей возможности
-async function dayRetry(n) { const p = LS.get('dayPend', null); if (!p) return; try { await n.dayFinish(p.d, p.s, p.yz); LS.set('dayPend', null); } catch (e) { if (/permission/i.test(e && e.message)) LS.set('dayPend', null); } }
-function dayEnd() {
-  const sc = S.sc[0], v = total(sc), yz = sc.yz === 50, x = Object.assign(dayLS(), { d: S.daily });
-  if (x.xpg !== S.gid) { // опыт — как за обычную партию, без победы
-    const lv0 = unl().lvl, n = XP.game + (yz ? XP.yz : 0) + (bonus(sc) ? XP.bonus : 0); gain('xp', { add: n }); const u = unl();
-    finish.xp = { n, gid: S.gid, lv0, lv: u.lvl, xp: u.xp | 0 }; LS.set('lastXp', finish.xp); x.xpg = S.gid; applyFeat(); }
-  x.s = v; x.st = 1; LS.set('dayg', x); renderDayCard();
-  $('#endTxt').innerHTML = `<div class="tlbl">🗓 Партия дня</div><div style="font-size:52px;line-height:1.2">${v >= 250 ? '🔥' : v >= 200 ? '🎉' : '🎲'}</div><div class="big">Твой счёт</div><div class="score">${v}</div>${xpEnd()}<div class="dres" id="dayRes">Отправляю результат…</div>${revEnd()}`;
-  renderRematch();
-  setTimeout(() => { if (S && S.over) { $('#endOv').classList.add('show'); sfx.win(); burst(); setTimeout(lvClaim, 1500); setTimeout(revRun, 900); } }, 700);
-  const gid = S.gid, day = S.daily;
-  loadNet().then(async n => {
-    try { await n.dayFinish(day, v, yz); } catch (e) { if (!/permission/i.test(e && e.message)) { LS.set('dayPend', { d: day, s: v, yz }); throw e; } }
-    if (!FR.on) await startFriends().catch(() => {});
-    const t = await n.dayTop(day, 50, Object.keys(FR.list)), fb = t.fr.filter(f => f.s > v).length;
-    const y = dayLS(); y.place = t.place; LS.set('dayg', y); renderDayCard(); dayData = t;
-    const el = $('#dayRes'); if (el && S && S.gid === gid) el.innerHTML = `<b>${t.place ? `Место ${t.place} сегодня` : 'Результат записан'}</b><small>${t.fr.length ? (fb ? `Друзей впереди: ${fb}` : 'Ты лучше всех друзей сегодня! 👑') : 'Позови друзей — сравните, кто лучше распорядится теми же бросками'}</small><button type="button" class="btn ghost" data-act="dayg">Таблица дня</button>`;
-  }).catch(e => { console.warn('day end', e); const el = $('#dayRes'); if (el) el.innerHTML = '<small>Нет связи — результат отправится, когда появится интернет</small>'; });
 }
 /* ---------- быстрый старт «Ещё раз» ---------- */
 function renderAgain(resume) {
@@ -1619,63 +1539,6 @@ function again() {
     S = fresh([{ name: me, id }, { name: BOTN[0], id: `bot_${g.lv}_0`, bot: g.lv }], 'local'); S.tour = newTour(); hist = []; start(); save(); }
   else if (g.m === 'local') { LS.set('names', g.names); startLocal(g.names); }
   else { setMode('net'); if (g.seats) netSeats = g.seats; host(); }
-}
-/* ---------- разбор партии: свои решения → 1–3 хода, где было выгоднее иначе ---------- */
-function revLog(e) {
-  if (!S || S.over || !meAt(S.cur) || isBot(S.cur)) return;
-  let L = LS.get('glog', null); if (!L || L.gid !== S.gid) L = { gid: S.gid, a: [] };
-  const sc = S.sc[S.cur], t = CATS.filter(c => sc[c.id] != null).length + 1; // номер хода
-  L.a.push(Object.assign({ t, sc: Object.assign({}, sc) }, e)); LS.set('glog', L);
-}
-const dHtml = a => `<span class="rvd">${a.map(v => `<i>${v}</i>`).join('')}</span>`;
-const catN = k => (CATS.find(c => c.id === k) || {}).name || k;
-function revText(e, best) {
-  const sd = e.d.slice().sort((a, b) => a - b), up = k => /^n\d$/.test(k);
-  // короткое «почему» — без выдуманных чисел
-  const why = e.k === 'yz' && !CATS.find(c => c.id === 'yz').f(sd, cnt(sd)) ? 'ЕЦЦЫ под ноль жалко — шанс на неё ещё был.'
-    : e.k === 'ch' ? '«Шанс» лучше беречь до конца — он выручает, когда ничего не выпало.'
-    : best.cat && up(best.cat) && !up(e.k) ? 'Так ближе к бонусу +50 за верхнюю часть.'
-    : best.hold && !e.k && best.hold.length > e.d.filter((_, i) => e.h[i]).length ? 'Одинаковые кубики лучше не отпускать.' : '';
-  const tail = why ? ` <em>${why}</em>` : '';
-  if (e.k) {
-    const pts = CATS.find(c => c.id === e.k).f(sd, cnt(sd));
-    if (best.hold) return `Ход ${e.t}: выпало ${dHtml(sd)} — ты записал ${pts} в «${catN(e.k)}». Тут стоило ещё бросить: оставить ${best.hold.length ? dHtml(best.hold) : 'ничего'} и перебросить остальные.${tail}`;
-    const bp = CATS.find(c => c.id === best.cat).f(sd, cnt(sd));
-    return `Ход ${e.t}: с ${dHtml(sd)} ты записал ${pts} в «${catN(e.k)}», а выгоднее было ${bp} в «${catN(best.cat)}».${tail}`;
-  }
-  const kept = e.d.filter((_, i) => e.h[i]).sort((a, b) => a - b);
-  if (best.cat) return `Ход ${e.t}: с ${dHtml(sd)} можно было не бросать дальше — сразу записать в «${catN(best.cat)}».${tail}`;
-  return `Ход ${e.t}, ${e.r}-й бросок: было ${dHtml(sd)}. Ты оставил ${kept.length ? dHtml(kept) : 'ничего'}, а надёжнее было оставить ${best.hold.length ? dHtml(best.hold) : 'ничего'}.${tail}`;
-}
-function revEnd() {
-  const L = LS.get('glog', null), R = LS.get('rev', null);
-  if (R && S && R.gid === S.gid) return revBox(R);
-  if (!L || !S || L.gid !== S.gid || L.a.length < 6) return '';
-  return `<div class="rev" id="revBox"><b>🧠 Разбор партии</b><small class="rvwait">Смотрю твои ходы…</small></div>`;
-}
-function revBox(R) {
-  const head = R.items.length ? ['', 'Один момент, где можно было сыграть лучше:', 'Два момента, где можно было сыграть лучше:', 'Три момента, где можно было сыграть лучше:'][R.items.length] : '';
-  const body = R.items.length ? `<small>${head}</small><ol>${R.items.map(x => `<li>${x}</li>`).join('')}</ol>`
-    : `<small>${R.n >= 20 ? 'Чисто сыграно — серьёзных ошибок не нашёл 👍' : 'Ходов мало — разбирать почти нечего'}</small>`;
-  return `<div class="rev" id="revBox"><b>🧠 Разбор партии</b>${body}</div>`;
-}
-// считаем после партии кусочками, чтобы экран итогов не тормозил
-function revRun() {
-  const L = LS.get('glog', null); if (!L || !S || L.gid !== S.gid || L.a.length < 6) return;
-  const R0 = LS.get('rev', null); if (R0 && R0.gid === L.gid) return;
-  const gid = L.gid, res = []; let i = 0;
-  const step = () => {
-    const t0 = performance.now();
-    while (i < L.a.length && performance.now() - t0 < 12) { const e = L.a[i++];
-      try { const r = rateMove(e.d, e.r, e.sc, e.k ? { cat: e.k } : { hold: e.h }); if (r.loss >= 3) res.push({ e: Object.assign({ loss: r.loss }, e), best: r.best }); } catch (er) { } }
-    if (i < L.a.length) return setTimeout(step, 16);
-    // не больше одного совета на ход, самые дорогие — сверху, потом по порядку ходов
-    const byT = new Map(); res.forEach(x => { const o = byT.get(x.e.t); if (!o || x.e.loss > o.e.loss) byT.set(x.e.t, x); });
-    const top = [...byT.values()].sort((a, b) => b.e.loss - a.e.loss).slice(0, 3).sort((a, b) => a.e.t - b.e.t);
-    const R = { gid, n: L.a.length, items: top.map(x => revText(x.e, x.best)) }; LS.set('rev', R);
-    const box = $('#revBox'); if (box && S && S.gid === gid) { box.outerHTML = revBox(R); }
-  };
-  setTimeout(step, 50);
 }
 function saveProfName() {
   const nm = $('#profName').value.trim().slice(0, 14); if (!nm) { $('#profName').value = ME().name; return; }
@@ -2253,7 +2116,7 @@ function start() { setTimeout(renderPetGame, 50); setTimeout(() => (window.reque
 function valid(n) {
   if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
   const k = n.players.length;
-  return Array.isArray(n.dice) && n.dice.length === 5 && n.dice.every(d => d >= 1 && d <= 6) && k >= (n.daily ? 1 : 2) && k <= 4 && n.sc.length === k &&
+  return Array.isArray(n.dice) && n.dice.length === 5 && n.dice.every(d => d >= 1 && d <= 6) && k >= 2 && k <= 4 && n.sc.length === k &&
     n.players.every(p => p === null || (p && typeof p.name === 'string' && typeof p.id === 'string')) && Number.isInteger(n.cur) && n.cur >= 0 && n.cur < k;
 }
 
@@ -3012,9 +2875,6 @@ document.addEventListener('click', e => {
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
   if (d.act === 'again') { again(); return; }
-  if (d.act === 'dayg') { openDayG(); return; }
-  if (d.act === 'dayPlay') { dayPlay(); return; }
-  if (d.act === 'dayTab') { dayTab = t.dataset.dt; renderDayG(); return; }
   if (d.act === 'settings') { renderSettings(); if ($('#setDev')) $('#setDev').innerHTML = devPanel(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
   else if (d.act === 'lb') lbOpen(d.per || 'w');
@@ -3237,7 +3097,6 @@ function onRematch(v) {
 function renderRematch() {
   const b = $('#againBtn'), note = $('#rmNote');
   const ts = S && S.tour && S.over ? tourStand() : null, nxt = ts ? (ts.fin ? '🏆 Ещё турнир' : `▶ Партия ${ts.done + 1} из ${ts.n}`) : null;
-  b.hidden = !!(S && S.daily);
   if (!S || S.mode !== 'net') { b.disabled = false; b.textContent = nxt || (S && hasBots() ? '🔁 Реванш' : 'Ещё партия'); note.hidden = true; return; }
   const rm = NET.rm || {}, yes = S.players.filter(p => p && rm[p.id] === S.gid), me = rm[NET.uid] === S.gid, others = yes.filter(p => p.id !== NET.uid);
   const gone = S.players.filter(p => p && p.id !== NET.uid && NET.pres && !NET.pres[p.id]);
@@ -3373,7 +3232,7 @@ if (!LS.get('xpV', 0)) {
   }
   LS.set('xpV', 1);
 }
-applyFeat(); visitShow(visitTick()); renderDayCard();
+applyFeat(); visitShow(visitTick()); ['glog', 'rev'].forEach(k => LS.get(k, null) && LS.set(k, null)); // разбор партии убран
 if (LS.get('lvHello', 0)) { LS.set('lvHello', 0); setTimeout(lvHello, 1200); } else setTimeout(lvClaim, 1500);
 function lvHello() {
   const u = unl(), el = document.createElement('div'); el.className = 'lvup';
