@@ -1,5 +1,5 @@
 import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
-import { botMove, LEVELS, coachMove } from './ai.js';
+import { botMove, LEVELS, coachMove, rateMove } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
@@ -684,7 +684,7 @@ function doRoll() {
   rollNow();
 }
 function rollNow() {
-  sel = null; if (S.rolls === 0) S.held = [0, 0, 0, 0, 0];
+  sel = null; if (S.rolls === 0) S.held = [0, 0, 0, 0, 0]; else revLog({ d: S.dice.slice(), r: S.rolls, h: S.held.slice() });
   S.dice = S.dice.map((v, i) => S.held[i] ? v : 1 + Math.floor(Math.random() * 6));
   S.rolls++; S.rollId++; bump(); lastRollSeen = S.rollId; if (Math.random() < .35) petMood('look');
   animateRoll(); save();
@@ -751,7 +751,7 @@ function pick(k) {
 function commitPick(k) {
   const pts = CATS.find(c => c.id === k).f(S.dice, cnt(S.dice));
   if (S.mode === 'local') hist.push(JSON.stringify(S));
-  const hadBonus = bonus(S.sc[S.cur]), who = S.cur;
+  const hadBonus = bonus(S.sc[S.cur]), who = S.cur; revLog({ d: S.dice.slice(), r: S.rolls, k });
   S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
   if (k === 'ch' && pts <= 10 && meAt(who)) setTimeout(() => secret('cheap'), 500);
   if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
@@ -973,9 +973,9 @@ function finish() {
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const head = ts && ts.fin ? `<div class="tcup">🏆</div><div class="big">${champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)}</div>`
     : `${ts ? `<div class="tlbl">🏆 Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>`;
-  $('#endTxt').innerHTML = `${head}${score}${xpEnd()}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `${head}${score}${xpEnd()}${revEnd()}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
   renderRematch();
-  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } setTimeout(lvClaim, 1500); } }, 700);
+  setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } setTimeout(lvClaim, 1500); setTimeout(revRun, 900); } }, 700);
 }
 
 // Таблица и пьедестал турнира
@@ -1505,6 +1505,78 @@ function lvEaster(L) {
   if (L === 10) setTimeout(() => toast('🎆 Десятка! Салют только для тебя'), 900);
   if (L === 20) setTimeout(() => toast('👑 Двадцатый уровень. Стол признал тебя королём'), 900);
 }
+/* ---------- быстрый старт «Ещё раз» ---------- */
+function renderAgain(resume) {
+  const b = $('#quickBtn'), g = LS.get('lastG', null); if (!b) return;
+  const lvN = l => (LEVELS.find(x => x[0] === l) || [, ''])[1];
+  const sub = !g ? '' : g.m === 'bot' ? `С ботом · ${lvN(g.lv)}` : g.m === 'local' ? (g.names || []).join(', ') : `По сети · новая игра на ${g.seats || 2}`;
+  b.hidden = !!resume || !sub; if (sub) $('#quickSub').textContent = sub + (tourN ? ` · турнир до ${tourN === 3 ? 2 : 3} побед` : '');
+}
+function again() {
+  const g = LS.get('lastG', null); if (!g) return; ui('start');
+  if (g.m === 'bot') { botCfg.lv = g.lv; LS.set('botCfg', botCfg); const me = g.me || ME().name || 'Игрок'; LS.set('botName', me);
+    const [id] = resolveLocal([me], LS.get('botSlot', [])); LS.set('botSlot', [id]); LS.set('lastG', g);
+    S = fresh([{ name: me, id }, { name: BOTN[0], id: `bot_${g.lv}_0`, bot: g.lv }], 'local'); S.tour = newTour(); hist = []; start(); save(); }
+  else if (g.m === 'local') { LS.set('names', g.names); startLocal(g.names); }
+  else { setMode('net'); if (g.seats) netSeats = g.seats; host(); }
+}
+/* ---------- разбор партии: свои решения → 1–3 хода, где было выгоднее иначе ---------- */
+function revLog(e) {
+  if (!S || S.over || !meAt(S.cur) || isBot(S.cur)) return;
+  let L = LS.get('glog', null); if (!L || L.gid !== S.gid) L = { gid: S.gid, a: [] };
+  const sc = S.sc[S.cur], t = CATS.filter(c => sc[c.id] != null).length + 1; // номер хода
+  L.a.push(Object.assign({ t, sc: Object.assign({}, sc) }, e)); LS.set('glog', L);
+}
+const dHtml = a => `<span class="rvd">${a.map(v => `<i>${v}</i>`).join('')}</span>`;
+const catN = k => (CATS.find(c => c.id === k) || {}).name || k;
+function revText(e, best) {
+  const sd = e.d.slice().sort((a, b) => a - b), up = k => /^n\d$/.test(k);
+  // короткое «почему» — без выдуманных чисел
+  const why = e.k === 'yz' && !CATS.find(c => c.id === 'yz').f(sd, cnt(sd)) ? 'ЕЦЦЫ под ноль жалко — шанс на неё ещё был.'
+    : e.k === 'ch' ? '«Шанс» лучше беречь до конца — он выручает, когда ничего не выпало.'
+    : best.cat && up(best.cat) && !up(e.k) ? 'Так ближе к бонусу +50 за верхнюю часть.'
+    : best.hold && !e.k && best.hold.length > e.d.filter((_, i) => e.h[i]).length ? 'Одинаковые кубики лучше не отпускать.' : '';
+  const tail = why ? ` <em>${why}</em>` : '';
+  if (e.k) {
+    const pts = CATS.find(c => c.id === e.k).f(sd, cnt(sd));
+    if (best.hold) return `Ход ${e.t}: выпало ${dHtml(sd)} — ты записал ${pts} в «${catN(e.k)}». Тут стоило ещё бросить: оставить ${best.hold.length ? dHtml(best.hold) : 'ничего'} и перебросить остальные.${tail}`;
+    const bp = CATS.find(c => c.id === best.cat).f(sd, cnt(sd));
+    return `Ход ${e.t}: с ${dHtml(sd)} ты записал ${pts} в «${catN(e.k)}», а выгоднее было ${bp} в «${catN(best.cat)}».${tail}`;
+  }
+  const kept = e.d.filter((_, i) => e.h[i]).sort((a, b) => a - b);
+  if (best.cat) return `Ход ${e.t}: с ${dHtml(sd)} можно было не бросать дальше — сразу записать в «${catN(best.cat)}».${tail}`;
+  return `Ход ${e.t}, ${e.r}-й бросок: было ${dHtml(sd)}. Ты оставил ${kept.length ? dHtml(kept) : 'ничего'}, а надёжнее было оставить ${best.hold.length ? dHtml(best.hold) : 'ничего'}.${tail}`;
+}
+function revEnd() {
+  const L = LS.get('glog', null), R = LS.get('rev', null);
+  if (R && S && R.gid === S.gid) return revBox(R);
+  if (!L || !S || L.gid !== S.gid || L.a.length < 6) return '';
+  return `<div class="rev" id="revBox"><b>🧠 Разбор партии</b><small class="rvwait">Смотрю твои ходы…</small></div>`;
+}
+function revBox(R) {
+  const head = R.items.length ? ['', 'Один момент, где можно было сыграть лучше:', 'Два момента, где можно было сыграть лучше:', 'Три момента, где можно было сыграть лучше:'][R.items.length] : '';
+  const body = R.items.length ? `<small>${head}</small><ol>${R.items.map(x => `<li>${x}</li>`).join('')}</ol>`
+    : `<small>${R.n >= 20 ? 'Чисто сыграно — серьёзных ошибок не нашёл 👍' : 'Ходов мало — разбирать почти нечего'}</small>`;
+  return `<div class="rev" id="revBox"><b>🧠 Разбор партии</b>${body}</div>`;
+}
+// считаем после партии кусочками, чтобы экран итогов не тормозил
+function revRun() {
+  const L = LS.get('glog', null); if (!L || !S || L.gid !== S.gid || L.a.length < 6) return;
+  const R0 = LS.get('rev', null); if (R0 && R0.gid === L.gid) return;
+  const gid = L.gid, res = []; let i = 0;
+  const step = () => {
+    const t0 = performance.now();
+    while (i < L.a.length && performance.now() - t0 < 12) { const e = L.a[i++];
+      try { const r = rateMove(e.d, e.r, e.sc, e.k ? { cat: e.k } : { hold: e.h }); if (r.loss >= 3) res.push({ e: Object.assign({ loss: r.loss }, e), best: r.best }); } catch (er) { } }
+    if (i < L.a.length) return setTimeout(step, 16);
+    // не больше одного совета на ход, самые дорогие — сверху, потом по порядку ходов
+    const byT = new Map(); res.forEach(x => { const o = byT.get(x.e.t); if (!o || x.e.loss > o.e.loss) byT.set(x.e.t, x); });
+    const top = [...byT.values()].sort((a, b) => b.e.loss - a.e.loss).slice(0, 3).sort((a, b) => a.e.t - b.e.t);
+    const R = { gid, n: L.a.length, items: top.map(x => revText(x.e, x.best)) }; LS.set('rev', R);
+    const box = $('#revBox'); if (box && S && S.gid === gid) { box.outerHTML = revBox(R); }
+  };
+  setTimeout(step, 50);
+}
 function saveProfName() {
   const nm = $('#profName').value.trim().slice(0, 14); if (!nm) { $('#profName').value = ME().name; return; }
   if (nm === ME().name) return;
@@ -1879,7 +1951,7 @@ async function host() {
   busy(true);
   try {
     const n = await loadNet();
-    const seats = netSeats;
+    const seats = netSeats; LS.set('lastG', { m: 'net', seats });
     const { code, uid, state } = await n.createRoom(name, seats, uid => toDb(Object.assign(fresh([{ name, id: uid }].concat(Array(seats - 1).fill(null)), 'net'), { tour: newTour() })));
     enterRoom(code, uid, state);
     toast(seats > 2 ? 'Игра создана. Отправь ссылку друзьям' : 'Игра создана. Отправь ссылку партнёру');
@@ -2111,7 +2183,7 @@ function renderBotForm() {
 
 function renderSetup() {
   $('#setup').style.display = 'flex'; $('#game').style.display = 'none'; hero();
-  const g = LS.get('game', null); $('#resumeBtn').style.display = g && !g.over && valid(g) ? 'block' : 'none';
+  const g = LS.get('game', null), rs = g && !g.over && valid(g); $('#resumeBtn').style.display = rs ? 'block' : 'none'; renderAgain(rs);
   const n = LS.get('names', []); renderPlist(n.length >= 2 ? n.slice(0, 4) : [n[0] || '', n[1] || '']);
   $('#nn').value = LS.get('name', '') || ME().name; $('#bn').value = LS.get('botName', '') || ME().name || n[0] || '';
   renderMeBtn();
@@ -2839,6 +2911,7 @@ document.addEventListener('click', e => {
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
+  if (d.act === 'again') { again(); return; }
   if (d.act === 'settings') { renderSettings(); if ($('#setDev')) $('#setDev').innerHTML = devPanel(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
   else if (d.act === 'lb') lbOpen(d.per || 'w');
@@ -2972,16 +3045,19 @@ $('#localForm').addEventListener('submit', e => { ui('start');
   const names = pInputs().map((x, i) => (x.value.trim() || 'Игрок ' + (i + 1)).slice(0, 14));
   if (new Set(names.map(n => n.toLowerCase())).size < names.length) { toast('Имена должны отличаться'); return; }
   LS.set('names', names);
-  const ids = resolveLocal(names, LS.get('slots', [])); LS.set('slots', ids);
-  S = fresh(names.map((name, i) => ({ name, id: ids[i] })), 'local'); S.tour = newTour(); hist = []; start(); save();
+  startLocal(names);
 });
+function startLocal(names) {
+  const ids = resolveLocal(names, LS.get('slots', [])); LS.set('slots', ids); LS.set('lastG', { m: 'local', names });
+  S = fresh(names.map((name, i) => ({ name, id: ids[i] })), 'local'); S.tour = newTour(); hist = []; start(); save();
+}
 $('#botForm').addEventListener('submit', e => { ui('start');
   e.preventDefault();
   const me = ($('#bn').value.trim() || 'Игрок').slice(0, 14);
   if (BOTN.some(b => b.toLowerCase() === me.toLowerCase())) { toast('Это имя занято ботом'); return; }
   LS.set('botName', me);
   const [id] = resolveLocal([me], LS.get('botSlot', [])); LS.set('botSlot', [id]);
-  const bots = [{ name: BOTN[0], id: `bot_${botCfg.lv}_0`, bot: botCfg.lv }];
+  const bots = [{ name: BOTN[0], id: `bot_${botCfg.lv}_0`, bot: botCfg.lv }]; LS.set('lastG', { m: 'bot', lv: botCfg.lv, me });
   S = fresh([{ name: me, id }].concat(bots), 'local'); S.tour = newTour(); hist = []; start(); save();
 });
 $('#nn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invite ? join(invite) : host(); } });

@@ -425,6 +425,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
   <section class="panel">
     <button type="button" class="lbchip" id="lbChip" data-act="lb"><i>🏆</i><span><b>Рейтинг недели</b><small>Топ-3 получают сундуки и титулы</small></span><em id="lbMe"></em></button>
     <div class="onbox" id="onBox" hidden></div>
+    <button type="button" class="again" id="quickBtn" data-act="again" hidden><i>🔁</i><span><b>Ещё раз</b><small id="quickSub"></small></span><em>▶</em></button>
     <div class="seg seg3" id="modeSeg">
       <button data-mode="local" class="on">Один телефон</button>
       <button data-mode="bot">С ботом</button>
@@ -2076,6 +2077,23 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .avfr[data-fr=lv10]::after{content:'🎖';left:50%;bottom:-16%;translate:-50% 0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 :root[data-skin=lv20]{color-scheme:dark;--bg:#120a22;--panel:#1d1233;--line:#33235a;--ink:#fff3d6;--mute:#b9a8d6;--acc:#ffc93d;--acc2:#ffe9a3;--felt:#2a1650;--felt2:#0d0620;--die:#fffaf0;--pip:#1a0f2e;--good:#7fd6a8;--on-acc:#2a1400}
 .phero[data-ps=lv30]{background:radial-gradient(60% 45% at 50% 0%,rgba(255,215,90,.55),transparent 70%),repeating-linear-gradient(90deg,rgba(255,215,90,.12) 0 2px,transparent 2px 26px),linear-gradient(180deg,#3a0d1e,#14060c);box-shadow:inset 0 0 0 3px #e7b84a}
+
+/* ---------- быстрый старт «Ещё раз» ---------- */
+.again{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border:0;border-radius:18px;cursor:pointer;text-align:left;color:var(--on-acc,#fff);background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 70%,#000));box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 35%,transparent)}
+.again[hidden]{display:none}
+.again>i{font-style:normal;font-size:24px;flex:none}
+.again span{flex:1;display:grid;gap:2px;min-width:0}.again b{font-size:16px}.again small{font-size:12.5px;font-weight:700;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.again em{font-style:normal;flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:13px}
+.again:active{scale:.98}
+/* ---------- разбор партии ---------- */
+.rev{margin:0 0 14px;padding:12px 14px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);text-align:left;display:grid;gap:6px}
+.rev>b{font-size:15px}.rev>small{font-size:12.5px;color:var(--mute);font-weight:600}
+.rev .rvwait{animation:rvw 1.2s ease-in-out infinite}@keyframes rvw{50%{opacity:.45}}
+.rev ol{margin:0;padding:0 0 0 18px;display:grid;gap:8px;font-size:13.5px;line-height:1.45;font-weight:600}
+.rev li em{display:block;font-style:normal;font-weight:600;font-size:12.5px;color:var(--mute);margin-top:2px}
+.rvd{display:inline-flex;gap:2px;vertical-align:-3px;margin:0 3px}
+.rvd i{font-style:normal;width:19px;height:19px;border-radius:5px;display:inline-grid;place-items:center;font-size:11.5px;font-weight:900;background:var(--die,#fff);color:var(--pip,#222);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 1px 0 rgba(0,0,0,.2)}
+@media (prefers-reduced-motion:reduce){.rev .rvwait{animation:none}}
 </style>
 <canvas id="confetti"></canvas>
 
