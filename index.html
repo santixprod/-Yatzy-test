@@ -1840,7 +1840,7 @@ td.pot.tip::after{content:"💡";position:absolute;top:2px;right:3px;font-size:1
 #endTxt .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 #endTxt .ggrid.one{grid-template-columns:1fr}
 #endTxt .gtile{--rc:#9aa4b2;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border-radius:18px;border:2px solid color-mix(in srgb,var(--rc) 60%,transparent);
- background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,var(--card,#fff)),var(--card,#fff));color:inherit;font:inherit;cursor:pointer;overflow:hidden;opacity:0;animation:gpop .5s var(--d) cubic-bezier(.2,1.5,.4,1) forwards}
+ background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,var(--panel)),var(--panel));color:var(--ink);font:inherit;cursor:pointer;overflow:hidden;opacity:0;animation:gpop .5s var(--d) cubic-bezier(.2,1.5,.4,1) forwards}
 #endTxt .gtile i{font-style:normal;font-size:30px;line-height:1.1;filter:drop-shadow(0 3px 6px color-mix(in srgb,var(--rc) 50%,transparent))}
 #endTxt .gtile b{font-size:15px;line-height:1.2}#endTxt .gtile small{font-size:12px;font-weight:700;opacity:.7}
 #endTxt .gtile.r-r{--rc:#3d8bff}#endTxt .gtile.r-e{--rc:#a35bff}#endTxt .gtile.r-l{--rc:#ffb300}
@@ -2105,6 +2105,10 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .phero[data-ps=nynight]::before{content:'🎄';position:absolute;right:6%;bottom:6%;font-size:28px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,220,120,.6))}
 @media (prefers-reduced-motion:reduce){.avfr[data-fr=nylights]::before{animation:none}}
 :root[data-dfx=nyball] .fc,.dpick i[data-fx=nyball]{background:radial-gradient(circle at 26% 20%,rgba(255,255,255,.9) 0 9%,rgba(255,255,255,.25) 16%,transparent 34%),radial-gradient(circle at 72% 82%,rgba(255,213,74,.35),transparent 40%),linear-gradient(0deg,transparent 46%,rgba(255,213,74,.55) 46% 49%,transparent 49% 51%,rgba(255,213,74,.55) 51% 54%,transparent 54%),linear-gradient(155deg,#ff3a4c,#c8102e 55%,#7a0618)}
+#endTxt .gtile .ipv{width:40px;height:40px;margin-bottom:2px;font-size:30px;display:grid;place-items:center}
+#endTxt .gtile .gpv{display:grid;place-items:center;min-height:42px}
+#endTxt .gtile .ipv.dpick i{width:40px;height:40px;padding:5px;border-radius:11px}#endTxt .gtile .ipv.dpick i b{width:7px;height:7px}
+#endTxt .gtile .ipv.isk{border-radius:12px}#endTxt .gtile .ipv.phero{width:56px;height:40px;margin:0;padding:0;border-radius:10px}
 </style>
 <canvas id="confetti"></canvas>
 

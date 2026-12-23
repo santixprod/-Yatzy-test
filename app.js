@@ -258,7 +258,7 @@ const G_ICO = { dice: '🎲', skin: '🎨', react: '✨', style: '🖼️', titl
 function giftGrid(gs) {
   if (!gs || !gs.length) return '';
   return `<div class="ggl">🎁 ${gs.length > 1 ? 'Новое в коллекции: ' + gs.length : 'Новое в коллекции'}</div><div class="ggrid${gs.length === 1 ? ' one' : ''}">${gs.map((g, i) => { const r = rarOf(g.kind, g.id);
-    return `<button type="button" class="gtile r-${r}" style="--d:${i * .12}s" data-act="coll" data-cto="${tabOf(g.kind)}"><i>${G_ICO[g.kind] || '🎁'}</i><b>${esc(g.name)}</b><small>${g.label} · ${RAR_N[r][0].toLowerCase()}</small></button>`; }).join('')}</div>`;
+    return `<button type="button" class="gtile r-${r}" style="--d:${i * .12}s" data-act="coll" data-cto="${tabOf(g.kind)}">${(() => { const pv = ['dice', 'skin', 'style', 'frame', 'ava'].includes(g.kind) ? itemPrev(g.kind, g.id) : ''; return pv ? `<span class="gpv">${pv}</span>` : `<i>${G_ICO[g.kind] || '🎁'}</i>`; })()}<b>${esc(g.name)}</b><small>${g.label} · ${RAR_N[r][0].toLowerCase()}</small></button>`; }).join('')}</div>`;
 }
 const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
 // Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
@@ -1496,6 +1496,7 @@ function lvClaim() {
     else { gain('lvg' + L, { set: 1 });
       if (L === 5) { gain('cw', { add: 1 }); g.gift = '🪵 Деревянный сундук в подарок — открой сразу'; }
       else if (L === 6) { const w = wheelDay(); w.gift = (w.gift | 0) + 1; LS.set('wheel', w); g.gift = '🎡 Один бесплатный прокрут колеса'; }
+      else if (L === 9) { gain('cs', { add: 1 }); g.gift = '🥈 Серебряный сундук в подарок — в нём шанс на редкое'; }
       else if (L === 7) { gain('egg', { add: 1 }); g.gift = `🥚 Яйцо питомца: оно греется партиями — через ${EGG_GAMES} партий кто-то вылупится`; } }
     q.push(g);
   }
@@ -1523,7 +1524,7 @@ function lvShow() {
 }
 function lvGo(g) {
   const f = g.open[0];
-  if (g.L === 5) openChests(); else if (g.L === 6) openWheel(); else if (f === 'daily') openDaily(); else if (f === 'lb') lbOpen('w'); else if (f === 'coll' || g.item) openColl();
+  if (g.L === 5 || g.L === 9) openChests(); else if (g.L === 6) openWheel(); else if (f === 'daily') openDaily(); else if (f === 'lb') lbOpen('w'); else if (f === 'coll' || g.item) openColl();
   else if (f === 'tour') toast('🏆 Переключатель «Турнир» — на главной, над кнопкой «Играть»');
   else if (f === 'pets') { renderProfile(); $('#profOv').classList.add('show'); setTimeout(() => toast('🥚 Яйцо лежит в профиле: «Редактировать» → «Питомец»'), 400); }
 }
