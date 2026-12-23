@@ -52,14 +52,14 @@ const RAR_N = { c: ['Обычная', '#8b95a5'], r: ['Редкая', '#3b82f6']
 const RAR_ORD = ['l', 'e', 'r', 'c'];
 const CHK = (k, id) => ['c_' + k + '_' + id, 1]; // условие «выпал из сундука» — счётчик в прогрессе, синхронизируется как всё остальное
 const RAR = {
-  dice: { lv15: 'l', classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'e', ember: 'e',
+  dice: { nyball: 'e', lv15: 'l', classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'e', ember: 'e',
     candy: 'c', ink: 'c', jade: 'r', ice: 'r', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l' },
   skin: { lv20: 'l', sakura: 'r', royal: 'e', cyber: 'e', forest: 'c', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'c', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
-  react: { lv25: 'l', lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
-  style: { lv30: 'l', ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'c', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
+  react: { nysanta: 'e', lv25: 'l', lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
+  style: { nynight: 'r', lv30: 'l', ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'c', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
     waves: 'c', candy: 'c', aurora: 'r', lava: 'r', stars: 'e', diamond: 'e', dragon: 'l', goldrush: 'l' },
 };
-RAR.title = { hunter: 'c', jewel: 'r', luck: 'r', tamer: 'e', cosmo: 'e', emp: 'l', vet: 'r', champ: 'e', king: 'e', yzl: 'l', iron: 'l', tchamp: 'r', glad: 'e', mast: 'e', soul: 'r', botk: 'r' };
+RAR.title = { ny27: 'e', hunter: 'c', jewel: 'r', luck: 'r', tamer: 'e', cosmo: 'e', emp: 'l', vet: 'r', champ: 'e', king: 'e', yzl: 'l', iron: 'l', tchamp: 'r', glad: 'e', mast: 'e', soul: 'r', botk: 'r' };
 const rarOf = (kind, id) => (RAR[kind] && RAR[kind][id]) || 'c';
 // Темы: [id, имя, образец, условие открытия | нет]
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64'],
@@ -103,7 +103,8 @@ const DICE = [
   ['rosegold', 'Розовое золото', CHK('dice', 'rosegold'), '#f4c2b8', '#6e2f25', '#ffffff', 'rosegold'],
   ['matrix', 'Матрица', CHK('dice', 'matrix'), '#020b02', '#39ff14', '#c8ffbf', 'matrix'],
   ['prism', 'Призма', CHK('dice', 'prism'), '#ffffff', '#15171f', '#ffffff', 'prism'],
-  ['lv15', 'Магистр', ['lvl', 15], '#16204a', '#ffd24a', '#ff5a7a', 'gold'],
+  ['lv15', 'Магистр', ['lvl', 15], '#16204a', '#ffd24a', '#ff5a7a', 'holo'],
+  ['nyball', 'Ёлочный шар', ['nyd', 1], '#c8102e', '#ffd54a', '#ffffff', 'nyball'],
 ];
 const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', master: 'мастер', net: 'по сети', friend: 'друзья' };
 const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, master: 0, net: 0, friend: 0 }, LS.get('unlock', {}));
@@ -137,7 +138,7 @@ const LV_DICE3 = ['candy', 'ink', 'jade']; // подарок 2-го уровня
 const NEED = { lvl: 'Достигни уровня', lbw: 'Войди в топ-3 рейтинга недели', lbw1: 'Займи 1-е место в рейтинге недели', lbm: 'Войди в топ-3 рейтинга месяца', lbm1: 'Займи 1-е место в рейтинге месяца', easy: 'Победи лёгкого бота', normal: 'Победи среднего бота', hard: 'Победи сложного бота', master: 'Победи бота-Мастера', net: 'Победи соперника по сети', friend: 'Добавь друзей',
   games: 'Сыграй партий', wins: 'Выиграй партий', yz: 'Выбей ЕЦЦЫ', s200: 'Набери 200+ очков', s250: 'Набери 250+ очков', s300: 'Набери 300+ очков',
   low: 'Набери меньше 100 очков', bonus: 'Получи бонус +50 за верх', clean: 'Партия без единого вычеркнутого (0)',
-  dly: 'Выполни заданий дня', strk: 'Серия дней со всеми заданиями дня', jack: 'Выиграй джекпот в колесе удачи', tour: 'Выиграй турнир' };
+  nyd: '🎄 Новогодний календарь — сыграй в праздники, дней', dly: 'Выполни заданий дня', strk: 'Серия дней со всеми заданиями дня', jack: 'Выиграй джекпот в колесе удачи', tour: 'Выиграй турнир' };
 // Секретные мем-ачивки: [id, иконка, название, как получить (видно после открытия), звук]
 const SECRET = [
   ['first', '⚡', 'С первого броска', 'ЕЦЦЫ с первого же броска', 'r-wow'],
@@ -166,7 +167,7 @@ const STYLES = [['base', 'Сукно', null], ['sunset', 'Закат', null], ['
   ['matrix', 'Хакер', ['games', 100]], ['robot', 'Робот', ['hard', 5]], ['potato', 'Картошка', ['low', 1]], ['rainbow', 'Радуга', ['clean', 3]],
   ['sunrise', 'Рассвет', ['dly', 10]], ['fireflies', 'Светлячки', ['strk', 7]], ['cup', 'Кубок', ['tour', 3]],
   ['waves', 'Волны', CHK('style', 'waves')], ['candy', 'Конфеты', CHK('style', 'candy')], ['aurora', 'Сияние', CHK('style', 'aurora')], ['lava', 'Лава', CHK('style', 'lava')],
-  ['stars', 'Звездопад', CHK('style', 'stars')], ['diamond', 'Бриллиант', CHK('style', 'diamond')], ['dragon', 'Дракон', CHK('style', 'dragon')], ['goldrush', 'Золотая лихорадка', CHK('style', 'goldrush')], ['lv30', 'Тронный зал', ['lvl', 30]]];
+  ['stars', 'Звездопад', CHK('style', 'stars')], ['diamond', 'Бриллиант', CHK('style', 'diamond')], ['dragon', 'Дракон', CHK('style', 'dragon')], ['goldrush', 'Золотая лихорадка', CHK('style', 'goldrush')], ['lv30', 'Тронный зал', ['lvl', 30]], ['nynight', 'Зимняя ночь', ['nyd', 5]]];
 // Титулы под именем: [id, текст, условие|null]
 const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везунчик', ['yz', 1]], ['yzl', '🌟 Легенда ЕЦЦЫ', ['yz', 25]],
   ['rookie', '🐣 Новичок', ['games', 10]], ['vet', '🎖 Ветеран', ['games', 100]], ['champ', '🏆 Чемпион', ['wins', 50]], ['king', '👑 Король 300', ['s300', 1]],
@@ -174,7 +175,7 @@ const TITLES = [['none', 'Без титула', null], ['lucky', '🍀 Везу�
   ['iron', '🔥 Железная серия', ['strk', 14]], ['tchamp', '🏆 Чемпион турнира', ['tour', 1]],
   ['hunter', '🧭 Кладоискатель', CHK('title', 'hunter')], ['jewel', '💎 Ювелир', CHK('title', 'jewel')], ['luck', '🍀 Баловень судьбы', CHK('title', 'luck')],
   ['tamer', '🐉 Укротитель драконов', CHK('title', 'tamer')], ['cosmo', '🌌 Повелитель космоса', CHK('title', 'cosmo')], ['emp', '👑 Император ЕЦЦЫ', CHK('title', 'emp')],
-  ['lv10', '🎖 Ветеран стола', ['lvl', 10]], ['lbw', '🏅 Призёр недели', ['lbw', 1]], ['lbw1', '🥇 Чемпион недели', ['lbw1', 1]], ['lbm', '🎖 Призёр месяца', ['lbm', 1]], ['lbm1', '👑 Чемпион месяца', ['lbm1', 1]]];
+  ['lv10', '🎖 Ветеран стола', ['lvl', 10]], ['ny27', '🎄 Встретил 2027', ['nyd', 6]], ['lbw', '🏅 Призёр недели', ['lbw', 1]], ['lbw1', '🥇 Чемпион недели', ['lbw1', 1]], ['lbm', '🎖 Призёр месяца', ['lbm', 1]], ['lbm1', '👑 Чемпион месяца', ['lbm1', 1]]];
 const needTxt = (c, u = unl()) => c[0].startsWith('c_') ? '🎁 Выпадает только из сундука' : `${NEED[c[0]]}: ${Math.min(u[c[0]] | 0, c[1])} из ${c[1]}`;
 // Колесо удачи даёт тему или кубики на сутки: LS temp = { day, skin, dice }
 const tempOpen = (kind, id) => { const t = LS.get('temp', {}); return t.day === dayKey() && t[kind] === id; };
@@ -209,12 +210,13 @@ const ANIM = [
   ['thunder', 'Гроза', '⚡', CHK('react', 'thunder'), { t: 'rain', p: ['💧', '💧', '💧', '🌧️'], n: 30, x: 'БАХ!', sig: 'bolt' }],
   ['diamond', 'Бриллианты', '💎', CHK('react', 'diamond'), { t: 'scene', sc: 'diamond', x: 'БОГАЧ!' }],
   ['dragon', 'Дракон', '🐉', CHK('react', 'dragon'), { t: 'scene', sc: 'dragon', x: 'РРРА!' }],
-  ['lv25', 'Повелитель', '🎲', ['lvl', 25], { t: 'rain', p: ['🎲', '👑', '✨', '🎲'], n: 30, x: 'ПОВЕЛИТЕЛЬ!', sig: 'rays' }]
+  ['lv25', 'Повелитель', '🎲', ['lvl', 25], { t: 'rain', p: ['🎲', '👑', '✨', '🎲'], n: 30, x: 'ПОВЕЛИТЕЛЬ!', sig: 'rays' }],
+  ['nysanta', 'Дед Мороз', '🎅', ['nyd', 4], { t: 'rain', p: ['🎁', '🎅', '❄️', '🎄', '⭐'], n: 32, x: 'ХО-ХО-ХО!', sig: 'rays' }]
 ];
 // Живые аватарки — анимированные эмодзи Google Noto (CC BY 4.0), рисуются lottie. [код, эмодзи, имя, условие]
 const AVA = [['1f60e', '😎', 'Крутой', null], ['1f929', '🤩', 'Звёзды в глазах', null], ['1f602', '😂', 'Ржака', null], ['1f973', '🥳', 'Тусовщик', null],
   ['1f634', '😴', 'Соня', null], ['1f643', '🙃', 'Перевёртыш', null], ['1f607', '😇', 'Ангел', null], ['1f920', '🤠', 'Ковбой', null],
-  ['1f608', '😈', 'Чертёнок', CHK('ava', '1f608')], ['1f921', '🤡', 'Клоун', CHK('ava', '1f921')], ['1f525', '🔥', 'Огонёк', CHK('ava', '1f525')], ['1f976', '🥶', 'Мороз', CHK('ava', '1f976')],
+  ['1f608', '😈', 'Чертёнок', CHK('ava', '1f608')], ['1f921', '🤡', 'Клоун', CHK('ava', '1f921')], ['1f525', '🔥', 'Огонёк', CHK('ava', '1f525')], ['1f976', '🥶', 'Мороз', CHK('ava', '1f976')], ['26c4', '⛄', 'Снеговик', ['nyd', 3]],
   ['1f911', '🤑', 'Богач', CHK('ava', '1f911')], ['1f47d', '👽', 'Пришелец', CHK('ava', '1f47d')], ['1f916', '🤖', 'Робот', CHK('ava', '1f916')], ['1f47b', '👻', 'Призрак', CHK('ava', '1f47b')],
   ['1f92f', '🤯', 'Взрыв мозга', CHK('ava', '1f92f')], ['1fae0', '🫠', 'Тающий', CHK('ava', '1fae0')], ['1f48e', '💎', 'Бриллиант', CHK('ava', '1f48e')],
   ['1f60d', '😍', 'Влюблён', CHK('ava', '1f60d')], ['1f978', '🥸', 'Инкогнито', CHK('ava', '1f978')], ['1f47e', '👾', 'Пиксель', CHK('ava', '1f47e')]];
@@ -226,12 +228,14 @@ const EAV = 'data:image/x-emoji,', AAV = 'data:image/x-ae,'; // так ават�
 // Обводки аватарки [id, имя, условие]
 const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая', ['games', 5]], ['gold', 'Золото', ['wins', 25]], ['neon', 'Неон', CHK('frame', 'neon')],
   ['sakura', 'Сакура', CHK('frame', 'sakura')], ['ice', 'Лёд', CHK('frame', 'ice')], ['fire', 'Пламя', CHK('frame', 'fire')], ['rainbow', 'Радуга', CHK('frame', 'rainbow')],
-  ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')], ['lv10', 'Десятка', ['lvl', 10]]];
-RAR.frame = { lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
+  ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')], ['lv10', 'Десятка', ['lvl', 10]], ['nylights', 'Гирлянда', ['nyd', 2]]];
+RAR.frame = { nylights: 'r', lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
 // Питомцы — только легендарные. Вылупляются из яйца 🥚 (выпадает из золотого сундука) за 15 засчитанных партий
 const PETS = [['1f431', '🐱', 'Котик', 'cat'], ['1f415', '🐶', 'Пёсик', 'dog'], ['1f98a', '🦊', 'Лис', 'fox'], ['1f43c', '🐼', 'Панда', 'panda'], ['1f427', '🐧', 'Пингвин', 'penguin'],
   ['1f989', '🦜', 'Попугай', 'parrot'], ['1f984', '🐰', 'Зайка', 'bunny'], ['1f409', '🐉', 'Дракон', 'dragon'], ['1f422', '🐨', 'Коала', 'koala'], ['1f985', '🦁', 'Лев', 'lion'],
-  ['1f42f', '🐯', 'Тигр', 'tiger'], ['1f435', '🐵', 'Обезьянка', 'monkey'], ['1f425', '🐥', 'Цыплёнок', 'chick'], ['1f418', '🐘', 'Слонёнок', 'elephant'], ['1f43b', '🐻‍❄️', 'Умка', 'polar']];
+  ['1f42f', '🐯', 'Тигр', 'tiger'], ['1f435', '🐵', 'Обезьянка', 'monkey'], ['1f425', '🐥', 'Цыплёнок', 'chick'], ['1f418', '🐘', 'Слонёнок', 'elephant'], ['1f43b', '🐻‍❄️', 'Умка', 'polar'], ['1f410', '🐐', 'Козлик 2027', 'goat']];
+// новогодний календарь: день праздников с партией = подарок; козлик — на 7-й день. Не из яйца.
+const NY_PET = '1f410', NY_DAYS = 7, eggPool = () => PETS.filter(x => x[0] !== NY_PET);
 const petOf = code => PETS.find(x => x[0] === code);
 const EGG_GAMES = 15, EGG_CHANCE = .12;
 const petOwn = (code, u = unl()) => (u['pet_' + code] | 0) > 0;
@@ -293,6 +297,7 @@ function applySkin() {
   if (s === 'graphite') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = s;
   const m = document.querySelector('meta[name=theme-color]');
   if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111317';
+  if (nyReady) applyNY(); // тема «Новый год» включает гирлянду и снег
   diceTone();
 }
 let ac;
@@ -478,7 +483,7 @@ function santa() {
 /* ---------- Новогоднее оформление (как в ЕНТ): гирлянда, шапка на логотипе, снег, отсчёт до Нового года ---------- */
 // Сезон: с 10 декабря по 14 января. Выключается в настройках.
 const nySeason = (d = new Date()) => (d.getMonth() === 11 && d.getDate() >= 10) || (d.getMonth() === 0 && d.getDate() <= 14);
-const nyOn = () => nySeason() && cfg.ny !== false;
+const nyOn = () => (nySeason() && cfg.ny !== false) || cfg.skin === 'xmas'; // тема «Новый год» — оформление круглый год
 const GARLAND = `<svg class="garland" viewBox="0 0 360 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q45 22 90 6 Q135 22 180 6 Q225 22 270 6 Q315 22 360 4" stroke="#0e1a3a" stroke-width="2" fill="none" opacity=".6"/>${[['#ff4d6d', 12, 9], ['#ffd34d', 36, 15], ['#4dc3ff', 62, 15], ['#2fbf71', 102, 9], ['#ff4d6d', 126, 15], ['#b388ff', 152, 15], ['#ffd34d', 192, 9], ['#4dc3ff', 216, 15], ['#ff4d6d', 242, 15], ['#2fbf71', 282, 9], ['#ffd34d', 306, 15], ['#b388ff', 332, 15]].map((l, i) => `<ellipse class="${i % 2 ? 'bl' : 'bl2'}" cx="${l[1]}" cy="${l[2] + 4}" rx="4" ry="5.5" fill="${l[0]}"/>`).join('')}</svg>`;
 const HAT = `<svg class="hat" viewBox="0 0 60 44" aria-hidden="true"><path d="M8 34 C10 14 26 2 44 6 C52 8 56 16 54 24 L46 20 C44 26 38 32 30 34 Z" fill="#e63946"/><rect x="2" y="30" width="40" height="11" rx="5.5" fill="#fff"/><circle cx="53" cy="26" r="6" fill="#fff"/></svg>`;
 function nyPill() {
@@ -498,7 +503,9 @@ function startSnow() {
   const F = Array.from({ length: Math.min(70, Math.round(innerWidth / 6)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 2.2 + .8) * dpr, s: (Math.random() * .6 + .3) * dpr, w: Math.random() * 6.28 }));
   (function f() { if (!document.getElementById('snow')) return; if (!document.hidden && document.body.style.position !== 'fixed') { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const p of F) { p.y += p.s; p.w += .01; p.x += Math.sin(p.w) * .4 * dpr; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } } snowRaf = requestAnimationFrame(f); })();
 }
+var nyReady = false; // var: applySkin может сработать раньше этой строки
 function applyNY() {
+  nyReady = true;
   const on = nyOn(); document.body.classList.toggle('ny', on);
   const hero = document.querySelector('#setup .hero'), logo = document.querySelector('#setup .title .logo'), by = document.querySelector('#setup .title .by');
   hero.querySelectorAll('.garland').forEach(e => e.remove()); logo.querySelectorAll('.hat').forEach(e => e.remove()); document.querySelectorAll('#nyPill').forEach(e => e.remove());
@@ -945,9 +952,12 @@ function finish() {
       if (!cz.why) { let x = XP.game; if (mi === w) x += bot ? (XP.winBot[bot.bot] | 0) : XP.winHum; if (sc.yz === 50) x += XP.yz; if (bonus(sc)) x += XP.bonus; x += finish.day.done.length * XP.daily;
         ch.xp = { add: x }; finish.xp = { n: x, gid: S.gid, lv0 }; } else finish.xp = { n: 0, why: cz.why, gid: S.gid, lv0 };
       if (finish.day.done.length) ch.dly = { add: finish.day.done.length };
+      if (!cz.why && nySeason() && LS.get('nyDay', '') !== dayKey()) { LS.set('nyDay', dayKey()); ch.nyd = { add: 1 }; const n = (unl().nyd | 0) + 1; finish.nyd = n; if (n >= NY_DAYS && !petOwn(NY_PET)) { ch['pet_' + NY_PET] = { set: 1 }; finish.goat = 1; } }
       if (finish.day.streak) ch.strk = { set: finish.day.streak };
     } else finish.day = null;
     finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
+    if (finish.goat) setTimeout(() => { if (!cfg.pet) { cfg.pet = NY_PET; LS.set('cfg', cfg); } pubSoon(); ui('reward'); toast('🐐 Козлик 2027 теперь твой питомец! С Новым годом!'); renderPetGame(); renderPetHome(); }, 2600);
+    else if (finish.nyd && finish.nyd < NY_DAYS) setTimeout(() => toast(`🎄 Новогодний календарь: день ${finish.nyd} из ${NY_DAYS}. На ${NY_DAYS}-й — козлик 2027`), 2600);
     if (finish.xp) { const u = unl(); Object.assign(finish.xp, { lv: u.lvl, xp: u.xp | 0 }); LS.set('lastXp', finish.xp); applyFeat(); }
     { const ca = chestTotal(); finish.chest = { n: Math.max(0, ca - cb), pts: ch.chp ? ch.chp.add : 0 }; renderChestBadge(); } // показываем в итогах партии
     renderDailyCard();
@@ -2202,7 +2212,7 @@ const fromPts = (u, t) => Math.floor((u.chp | 0) / CH_STEP[t]);
 function eggTick() {
   if (!eggs()) return; const e = LS.get('eggP', 0) + 1;
   if (e < EGG_GAMES) { LS.set('eggP', e); return; }
-  LS.set('eggP', 0); const left = PETS.filter(x => !petOwn(x[0])); if (!left.length) return;
+  LS.set('eggP', 0); const left = eggPool().filter(x => !petOwn(x[0])); if (!left.length) return;
   const pet = left[Math.floor(Math.random() * left.length)];
   setTimeout(() => { gain('pet_' + pet[0], { set: 1 }); gain('hat', { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
     pubSoon(); toast(`🐣 Из яйца вылупился ${pet[1]} ${pet[2]}! Он теперь живёт с тобой на главной`); ui('reward'); renderPetGame(); renderPetHome(); }, 2600);
@@ -2253,7 +2263,7 @@ function chestOpen(t) {
   if (chestCnt()[t] <= 0) return null;
   const it = chestRoll(t), ch = { ['o' + t]: { add: 1 } };
   if (it) ch[it.c[0]] = { set: 1 };
-  if (t === 'g' && PETS.some(x => !petOwn(x[0])) && eggs() + PETS.filter(x => petOwn(x[0])).length < PETS.length && Math.random() < EGG_CHANCE) { ch.egg = { add: 1 }; setTimeout(() => toast('🥚 В сундуке было ещё и ЯЙЦО! Сыграй 15 партий — вылупится питомец'), 2600); }
+  if (t === 'g' && eggPool().some(x => !petOwn(x[0])) && eggs() + eggPool().filter(x => petOwn(x[0])).length < eggPool().length && Math.random() < EGG_CHANCE) { ch.egg = { add: 1 }; setTimeout(() => toast('🥚 В сундуке было ещё и ЯЙЦО! Сыграй 15 партий — вылупится питомец'), 2600); }
   gainAll(ch); pubSoon();
   // бонус сверху: деревянный — иногда билет, серебряный — билет, золотой — два
   const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)];

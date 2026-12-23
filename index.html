@@ -2096,6 +2096,15 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .fr .frok:disabled,.fr .frno:disabled{opacity:.5}
 .fr.fout{opacity:.85}
 .fr .frno.frx2{width:38px;padding:9px 0}
+
+/* ---------- новогодняя коллекция ---------- */
+.avfr[data-fr=nylights]::before{background:repeating-conic-gradient(from 0deg,#ff3b47 0 15deg,#1f7a4a 15deg 30deg,#ffd54a 30deg 45deg,#2f8bff 45deg 60deg);animation:nylt 1.6s steps(4) infinite}
+.avfr[data-fr=nylights]::after{content:'⭐';left:50%;top:-18%;translate:-50% 0;filter:drop-shadow(0 0 6px rgba(255,213,74,.8))}
+@keyframes nylt{to{filter:hue-rotate(360deg)}}
+.phero[data-ps=nynight]{background:radial-gradient(1.6px 1.6px at 12% 22%,#fff 50%,transparent 55%) 0 0/90px 90px,radial-gradient(1.2px 1.2px at 62% 68%,#dff1ff 50%,transparent 55%) 0 0/60px 60px,radial-gradient(70% 40% at 50% 115%,#f4fbff 60%,transparent 61%),radial-gradient(50% 50% at 85% 10%,rgba(255,233,160,.35),transparent 70%),linear-gradient(180deg,#071433,#1b3a72)}
+.phero[data-ps=nynight]::before{content:'🎄';position:absolute;right:6%;bottom:6%;font-size:28px;line-height:1;filter:drop-shadow(0 0 8px rgba(255,220,120,.6))}
+@media (prefers-reduced-motion:reduce){.avfr[data-fr=nylights]::before{animation:none}}
+:root[data-dfx=nyball] .fc,.dpick i[data-fx=nyball]{background:radial-gradient(circle at 26% 20%,rgba(255,255,255,.9) 0 9%,rgba(255,255,255,.25) 16%,transparent 34%),radial-gradient(circle at 72% 82%,rgba(255,213,74,.35),transparent 40%),linear-gradient(0deg,transparent 46%,rgba(255,213,74,.55) 46% 49%,transparent 49% 51%,rgba(255,213,74,.55) 51% 54%,transparent 54%),linear-gradient(155deg,#ff3a4c,#c8102e 55%,#7a0618)}
 </style>
 <canvas id="confetti"></canvas>
 
