@@ -797,6 +797,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <form class="fadd" id="frAdd"><input id="frIn" maxlength="6" placeholder="Код друга" autocomplete="off" autocapitalize="characters" aria-label="Код друга"><button type="submit" aria-label="Добавить друга">＋</button></form>
   </div>
   <button type="button" class="pushcta" id="frPush" data-act="pushTg" hidden><i>🔔</i><span><b>Включи уведомления</b><small>Узнаешь, когда друг зовёт в игру, даже если игра закрыта</small></span></button>
+  <div id="frReq"></div>
   <div class="lbl">Мои друзья <em id="frCnt"></em></div>
   <div class="flist" id="frList"></div>
   <p class="note" id="frNote">Друзья видят, когда ты в сети, и могут позвать тебя в игру одной кнопкой — без кода комнаты. За друзей открываются цвета кубиков и темы.</p>
@@ -2094,6 +2095,16 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .rvd{display:inline-flex;gap:2px;vertical-align:-3px;margin:0 3px}
 .rvd i{font-style:normal;width:19px;height:19px;border-radius:5px;display:inline-grid;place-items:center;font-size:11.5px;font-weight:900;background:var(--die,#fff);color:var(--pip,#222);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 1px 0 rgba(0,0,0,.2)}
 @media (prefers-reduced-motion:reduce){.rev .rvwait{animation:none}}
+
+/* заявки в друзья */
+#frReq .lbl em{font-style:normal;background:#ff3b47;color:#fff;border-radius:99px;padding:1px 7px;font-size:12px;margin-left:4px}
+.fr.freq{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 55%,transparent)}
+.fr .frok,.fr .frno{flex:none;border:0;border-radius:12px;padding:9px 12px;font:800 13px var(--font,system-ui);cursor:pointer}
+.fr .frok{background:var(--acc);color:var(--on-acc,#fff)}
+.fr .frno{background:var(--line);color:var(--ink);margin-left:6px}
+.fr .frok:disabled,.fr .frno:disabled{opacity:.5}
+.fr.fout{opacity:.85}
+.fr .frno.frx2{width:38px;padding:9px 0}
 </style>
 <canvas id="confetti"></canvas>
 

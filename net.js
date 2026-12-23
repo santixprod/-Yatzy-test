@@ -3,7 +3,7 @@
 import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInAnonymously, setPersistence, browserSessionPersistence, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, GoogleAuthProvider, linkWithPopup, signInWithPopup, signInWithCredential, linkWithRedirect, signInWithRedirect, getRedirectResult } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getDatabase, ref, get, set, push, remove, runTransaction, onValue, onChildAdded, onDisconnect, serverTimestamp, query, limitToLast, orderByChild, startAfter } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+import { getDatabase, ref, get, set, push, remove, runTransaction, onValue, onChildAdded, onDisconnect, serverTimestamp, update, query, limitToLast, orderByChild, startAfter } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -157,6 +157,7 @@ export function watch(code, h) {
 /* ---------- друзья ---------- */
 // users/<uid>: { n: имя, av: аватарка, c: код друга, on: в сети, t: когда был, p: публичная карточка (JSON) }
 // codes/<КОД>: uid — по коду друга находим игрока. friends/<uid>/<uid друга>: true — у обоих.
+// freq/<кому>/<от кого>: { n, t } — заявка в друзья; дружба пишется только когда адресат её принял (это проверяют правила базы).
 // invites/<кому>/<от кого>: { room, n, t } — приглашение в комнату, видит только адресат.
 const u = p => ref(db, 'users/' + p);
 const newFcode = () => Array.from({ length: 6 }, () => CH[Math.floor(Math.random() * CH.length)]).join('');
@@ -190,18 +191,38 @@ export async function updateMe(name, av) {
 }
 // Публичная карточка для друзей: статистика, оформление, титул (JSON-строка)
 export async function setPub(js) { const uid = await ready(); await set(u(uid + '/p'), js); }
-// Найти игрока по коду друга и добавить в друзья (у обоих)
-export async function addFriend(code) {
+// Найти игрока по коду и отправить заявку. Если он уже звал нас — сразу дружим.
+// Возвращает { uid, n, ..., st: 'sent' | 'friends' | 'already' }
+export async function addFriend(code, myName) {
   const uid = await ready();
   await online();
   const s = await get(ref(db, 'codes/' + code.trim().toUpperCase()));
   const fid = s.val();
   if (!fid) throw fail('nofriend');
   if (fid === uid) throw fail('self');
-  await set(ref(db, 'friends/' + uid + '/' + fid), true);
-  await set(ref(db, 'friends/' + fid + '/' + uid), true);
-  const p = await get(u(fid));
-  return { uid: fid, ...(p.val() || {}) };
+  const p = (await get(u(fid))).val() || {};
+  if ((await get(ref(db, 'friends/' + uid + '/' + fid))).val() === true) return { uid: fid, ...p, st: 'already' };
+  if ((await get(ref(db, 'freq/' + uid + '/' + fid))).exists()) { await acceptFriend(fid); return { uid: fid, ...p, st: 'friends' }; }
+  await set(ref(db, 'freq/' + fid + '/' + uid), { n: String(myName || 'Игрок').slice(0, 30), t: serverTimestamp() });
+  return { uid: fid, ...p, st: 'sent' };
+}
+// Принять заявку: дружба у обоих и заявка удаляется — одной записью
+export async function acceptFriend(fid) {
+  const uid = await ready();
+  await update(ref(db), { ['friends/' + uid + '/' + fid]: true, ['friends/' + fid + '/' + uid]: true, ['freq/' + uid + '/' + fid]: null });
+}
+export async function declineFriend(fid) { const uid = await ready(); await remove(ref(db, 'freq/' + uid + '/' + fid)); }
+export async function cancelFriendReq(fid) { const uid = await ready(); await remove(ref(db, 'freq/' + fid + '/' + uid)); }
+// Ждёт ли наша заявка ответа (видно только нам и адресату)
+export async function reqPending(fid) { const uid = await ready(); try { return (await get(ref(db, 'freq/' + fid + '/' + uid))).exists(); } catch (e) { return false; } }
+// Входящие заявки с карточками: cb({ uid: { n, t, av } })
+export function watchFriendReqs(cb) {
+  const uid = auth.currentUser.uid;
+  return onValue(ref(db, 'freq/' + uid), async s => {
+    const v = s.val() || {}, out = {};
+    await Promise.all(Object.keys(v).map(async id => { let c = {}; try { c = (await get(u(id))).val() || {}; } catch (e) { } out[id] = { n: c.n || v[id].n, av: c.av || null, t: v[id].t }; }));
+    cb(out);
+  }, () => {});
 }
 export async function removeFriend(fid) {
   const uid = await ready();
@@ -250,17 +271,23 @@ async function switchTo(doSign) {
   await online();
   const anon = auth.currentUser.isAnonymous;
   const fr = anon ? Object.keys((await get(ref(db, 'friends/' + old))).val() || {}) : [];
-  const link = (a, on) => Promise.all(fr.map(fid => (on
-    ? Promise.all([set(ref(db, 'friends/' + a + '/' + fid), true), set(ref(db, 'friends/' + fid + '/' + a), true)])
-    : Promise.all([remove(ref(db, 'friends/' + fid + '/' + a)), remove(ref(db, 'friends/' + a + '/' + fid))])).catch(() => {})));
-  // связи анонимного игрока снимаем, пока мы ещё он (после входа прав на это уже не будет)
-  await link(old, false);
+  // пока мы ещё анонимный игрок — оставляем одноразовый ключ: по нему аккаунт докажет, что он — это мы, и заберёт друзей
+  const key = fr.length ? Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('') : null;
+  if (key) await update(ref(db, 'fmv/' + key), { o: old, t: serverTimestamp() }).catch(() => {});
   let res;
   try { res = await doSign(); }
-  catch (e) { await link(old, true); throw errCode(e); }
+  catch (e) { throw errCode(e); }
   const uid = res.user.uid; uidP = Promise.resolve(uid);
   if (uid !== old) dropPresence();
-  await link(uid, true);
+  if (key && uid !== old) {
+    try {
+      await set(ref(db, 'fmv/' + key + '/n'), uid);
+      await set(ref(db, 'fmove/' + uid), { o: old, k: key });
+      const ch = {};
+      fr.forEach(fid => { if (fid === uid) return; ch['friends/' + uid + '/' + fid] = true; ch['friends/' + fid + '/' + uid] = true; ch['friends/' + fid + '/' + old] = null; ch['friends/' + old + '/' + fid] = null; });
+      await update(ref(db), ch);
+    } catch (e) { console.warn('friends move', e); }
+  }
   return { uid, email: res.user.email, name: res.user.displayName || '' };
 }
 export const signIn = (email, pass) => switchTo(() => signInWithEmailAndPassword(auth, email, pass));

@@ -38,7 +38,7 @@
       "$uid": {
         ".read": "auth != null && $uid === auth.uid",
         "$fid": {
-          ".write": "auth != null && ($uid === auth.uid || $fid === auth.uid) && $uid !== $fid",
+          ".write": "auth != null && $uid !== $fid && ((!newData.exists() && ($uid === auth.uid || $fid === auth.uid || root.child('fmove/' + auth.uid + '/o').val() === $uid || root.child('fmove/' + auth.uid + '/o').val() === $fid)) || (newData.exists() && data.exists() && ($uid === auth.uid || $fid === auth.uid)) || ($uid === auth.uid && (root.child('freq/' + $uid + '/' + $fid).exists() || root.child('friends/' + $fid + '/' + $uid).val() === true || (root.child('fmove/' + auth.uid + '/o').isString() && root.child('friends/' + $fid + '/' + root.child('fmove/' + auth.uid + '/o').val()).val() === true))) || ($fid === auth.uid && (root.child('freq/' + $fid + '/' + $uid).exists() || (root.child('fmove/' + auth.uid + '/o').isString() && root.child('friends/' + $uid + '/' + root.child('fmove/' + auth.uid + '/o').val()).val() === true))))",
           ".validate": "newData.val() === true"
         }
       }
@@ -194,6 +194,52 @@
           "$other": {
             ".validate": false
           }
+        }
+      }
+    },
+    "freq": {
+      "$to": {
+        ".read": "auth != null && $to === auth.uid",
+        "$from": {
+          ".read": "auth != null && $from === auth.uid",
+          ".write": "auth != null && $to !== $from && (($from === auth.uid && (!newData.exists() || (!data.exists() && root.child('friends/' + $to + '/' + $from).val() !== true && root.child('users/' + $to).exists()))) || ($to === auth.uid && !newData.exists()))",
+          ".validate": "newData.hasChildren(['n', 't'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30"
+          },
+          "t": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "fmv": {
+      "$key": {
+        ".validate": "$key.matches(/^[0-9a-f]{36}$/)",
+        "o": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+        },
+        "t": {
+          ".write": "auth != null && !data.exists() && newData.parent().child('o').val() === auth.uid",
+          ".validate": "newData.val() === now"
+        },
+        "n": {
+          ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('fmv/' + $key + '/o').exists() && root.child('fmv/' + $key + '/o').val() !== auth.uid"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "fmove": {
+      "$uid": {
+        ".write": "auth != null && $uid === auth.uid && newData.child('k').isString() && root.child('fmv/' + newData.child('k').val() + '/n').val() === auth.uid && root.child('fmv/' + newData.child('k').val() + '/o').val() === newData.child('o').val()",
+        ".validate": "newData.hasChildren(['o', 'k'])",
+        "$other": {
+          ".validate": "$other === 'o' || $other === 'k'"
         }
       }
     }

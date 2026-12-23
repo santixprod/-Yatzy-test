@@ -1025,7 +1025,7 @@ function renderRecords() {
   LS.set('stats', st); LS.set('winsMoved', true);
 })();
 /* ---------- друзья и приглашения ---------- */
-const FR = { on: false, starting: null, list: {}, offF: null, offI: null, inv: {}, hidden: new Set() };
+const FR = { on: false, starting: null, list: {}, offF: null, offI: null, offR: null, inv: {}, req: {}, hidden: new Set() };
 // Подключиться к друзьям: своя карточка, код, список и входящие приглашения
 function startFriends() {
   if (FR.on) return Promise.resolve();
@@ -1036,11 +1036,20 @@ function startFriends() {
     LS.set('fcode', code); FR.on = true; pubMe.last = null; pubSoon(); pushSync();
     FR.offF = n.watchFriends(list => { FR.list = list; onFriends(); });
     FR.offI = n.watchInvites(inv => { FR.inv = inv; renderInvite(); });
+    FR.offR = n.watchFriendReqs(r => { const was = FR.req; FR.req = r; onReqs(was); });
   })().catch(e => { FR.starting = null; throw e; });
   return FR.starting;
 }
+// заявки в друзья: входящие — с кнопками, свои — «ждут ответа»
+function onReqs(was) {
+  const nw = Object.keys(FR.req).filter(id => !was[id]);
+  if (nw.length && !$('#frOv').classList.contains('show')) { const f = FR.req[nw[0]]; toast(`👋 ${f.n || 'Игрок'} хочет дружить — открой «Друзья»`); ui('message'); }
+  dmBadges();
+}
+const frOut = () => LS.get('frOut', {}) || {};
 function onFriends() {
   const ids = Object.keys(FR.list);
+  { const o = frOut(); let ch = 0; ids.forEach(id => { if (o[id]) { toast(`🤝 ${FR.list[id].n || o[id].n || 'Игрок'} принял(а) заявку — теперь вы друзья`); delete o[id]; ch = 1; } }); if (ch) LS.set('frOut', o); }
   const g = gain('friend', { set: ids.length });
   if (g.length) setTimeout(() => toast('🎁 Открыто: ' + g.map(x => `${x.label.toLowerCase()} «${x.name}»`).join(', ')), 400);
   dmSync(); dmBadges(); renderOnline();
@@ -1060,11 +1069,15 @@ function renderFriends() {
   $('#frCode').textContent = LS.get('fcode', '') || '······';
   const ids = Object.keys(FR.list).sort((a, b) => (FR.list[b].on ? 1 : 0) - (FR.list[a].on ? 1 : 0) || String(FR.list[a].n).localeCompare(String(FR.list[b].n)));
   $('#frCnt').textContent = ids.length ? ids.length : '';
+  const rq = Object.keys(FR.req), out = Object.entries(frOut()).filter(([id]) => !FR.list[id]);
+  $('#frReq').innerHTML = (rq.length ? `<div class="lbl">Заявки в друзья <em>${rq.length}</em></div>` + rq.map(id => { const f = FR.req[id];
+      return `<div class="fr freq"><span class="avw">${avHtml(f.av, f.n)}</span><span class="frn"><b>${esc(f.n || 'Игрок')}</b><small>хочет дружить</small></span><button type="button" class="frok" data-fra="${esc(id)}">Принять</button><button type="button" class="frno frx2" data-frd="${esc(id)}" aria-label="Отклонить" title="Отклонить">✕</button></div>`; }).join('') : '')
+    + (out.length ? `<div class="lbl">Ждут ответа</div>` + out.map(([id, f]) => `<div class="fr fout"><span class="avw">${avHtml(f.av, f.n)}</span><span class="frn"><b>${esc(f.n || 'Игрок')}</b><small>заявка отправлена</small></span><button type="button" class="frno" data-frc="${esc(id)}">Отменить</button></div>`).join('') : '');
   $('#frList').innerHTML = !FR.on ? '<p class="note" style="text-align:center">Подключаемся…</p>' : ids.length ? ids.map(id => {
     const f = FR.list[id];
     const pb = pubOf(f), tt = pb && TITLES.find(x => x[0] === pb.tt && x[0] !== 'none');
     return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="dmb" data-fcol="${esc(id)}" aria-label="Коллекция друга">🎁</button><button type="button" class="dmb${dmUnread(id) ? ' new' : ''}" data-dm="${esc(id)}" aria-label="Написать">💬</button><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
-  }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Пока никого. Отправь другу свой код или ссылку — он добавит тебя одним нажатием.</p>';
+  }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Пока никого. Отправь другу свой код или ссылку — он пришлёт заявку, а ты примешь.</p>';
 }
 /* ---------- профиль друга ---------- */
 // Публичная карточка (users/uid/p): статистика, оформление и титул — видят друзья
@@ -1134,15 +1147,22 @@ function openFriendProf(id) {
 }
 async function openFriends() {
   $('#reactBar').hidden = true; renderFriends(); $('#frOv').classList.add('show');
-  try { await startFriends(); renderFriends(); } catch (e) { console.warn(e); $('#frList').innerHTML = '<p class="note" style="text-align:center">Нет связи. Проверь интернет и открой ещё раз.</p>'; FR.starting = null; }
+  try { await startFriends(); renderFriends(); frOutCheck(); } catch (e) { console.warn(e); $('#frList').innerHTML = '<p class="note" style="text-align:center">Нет связи. Проверь интернет и открой ещё раз.</p>'; FR.starting = null; }
 }
+// свои заявки: убираем те, на которые уже ответили (приняли — придёт в друзья, отклонили — заявки больше нет)
+async function frOutCheck() { const o = frOut(), ids = Object.keys(o); if (!ids.length || !net) return; let ch = 0;
+  for (const id of ids) { if (FR.list[id]) { delete o[id]; ch = 1; continue; } if (!(await net.reqPending(id))) { delete o[id]; ch = 1; } }
+  if (ch) { LS.set('frOut', o); renderFriends(); } }
 async function addFriendCode(code) {
   code = (code || '').trim().toUpperCase();
   if (!/^[A-Z]{6}$/.test(code)) { toast('Код друга — 6 букв'); return; }
   try {
     await startFriends();
-    const f = await net.addFriend(code);
-    $('#frIn').value = ''; toast(`${f.n || 'Игрок'} теперь в друзьях`);
+    const f = await net.addFriend(code, ME().name), nm = f.n || 'Игрок';
+    $('#frIn').value = '';
+    if (f.st === 'sent') { const o = frOut(); o[f.uid] = { n: nm, av: f.av || null, t: Date.now() }; LS.set('frOut', o); toast(`📨 Заявка отправлена. Как только ${nm} примет — появится в друзьях`); }
+    else toast(f.st === 'already' ? `${nm} уже в друзьях` : `🤝 ${nm} теперь в друзьях`);
+    renderFriends();
   } catch (e) {
     console.warn(e);
     toast(e && e.code === 'nofriend' ? 'Нет игрока с таким кодом' : e && e.code === 'self' ? 'Это твой код 🙂' : 'Не получилось — проверь интернет');
@@ -2608,7 +2628,7 @@ function dmSync() {
   }); });
 }
 function dmBadges() {
-  const any = Object.keys(FR.list).some(dmUnread);
+  const any = Object.keys(FR.list).some(dmUnread) || Object.keys(FR.req).length > 0;
   $('#frDot').hidden = !(any || Object.keys(FR.list).some(id => FR.list[id].on));
   $('#frDot').classList.toggle('msg', any);
   if ($('#frOv').classList.contains('show')) renderFriends();
@@ -2907,7 +2927,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -2970,6 +2990,10 @@ document.addEventListener('click', e => {
   else if (d.anim != null) { const a = ANIM[+d.anim]; if (a && !animOpen(a)) toast('🔒 ' + a[1] + ': ' + needTxt(a[3]).replace(/^🔒\s*/, '')); else sendReact(+d.anim, 'a'); }
   else if (d.dice) pickDice(d.dice);
   else if (d.finv) inviteFriend(d.finv);
+  else if (d.fra || d.frd || d.frc) { const id = d.fra || d.frd || d.frc, nm = ((FR.req[id] || frOut()[id]) || {}).n || 'Игрок'; t.disabled = true;
+    const p = d.fra ? net.acceptFriend(id) : d.frd ? net.declineFriend(id) : net.cancelFriendReq(id);
+    p.then(() => { if (d.frc) { const o = frOut(); delete o[id]; LS.set('frOut', o); } toast(d.fra ? `🤝 ${nm} теперь в друзьях` : d.frd ? 'Заявка отклонена' : 'Заявка отменена'); ui(d.fra ? 'reward' : 'tap'); renderFriends(); })
+      .catch(() => { t.disabled = false; toast('Не получилось — проверь интернет'); }); }
   else if (d.frm) { const f = FR.list[d.frm] || {}; if (confirm(`Удалить ${f.n || 'игрока'} из друзей?`)) net.removeFriend(d.frm).catch(() => toast('Не получилось — проверь интернет')); }
   else if (d.ijoin) acceptInvite(d.ijoin);
   else if (d.ino) declineInvite(d.ino);
@@ -3279,7 +3303,7 @@ applySkin(); applyDice(); renderSetup(); applyNY(); setMode(['local', 'bot', 'ne
   const fq = (new URLSearchParams(location.search).get('friend') || '').trim().toUpperCase();
   if (/^[A-Z]{6}$/.test(fq)) {
     history.replaceState(null, '', location.pathname);
-    setTimeout(async () => { await openFriends(); if (fq !== LS.get('fcode', '') && confirm('Добавить в друзья игрока с кодом ' + fq + '?')) addFriendCode(fq); }, 400);
+    setTimeout(async () => { await openFriends(); if (fq !== LS.get('fcode', '') && confirm('Отправить заявку в друзья игроку с кодом ' + fq + '?')) addFriendCode(fq); }, 400);
   } else if (LS.get('fcode', null)) startFriends().catch(e => console.warn('friends', e));
   const dmq = new URLSearchParams(location.search).get('dm'); // открыли из уведомления о сообщении
   if (dmq && LS.get('fcode', null)) { history.replaceState(null, '', location.pathname); openDmSoon(dmq); }
