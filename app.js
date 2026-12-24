@@ -230,26 +230,61 @@ const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая'
   ['sakura', 'Сакура', CHK('frame', 'sakura')], ['ice', 'Лёд', CHK('frame', 'ice')], ['fire', 'Пламя', CHK('frame', 'fire')], ['rainbow', 'Радуга', CHK('frame', 'rainbow')],
   ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')], ['lv10', 'Десятка', ['lvl', 10]], ['nylights', 'Гирлянда', ['nyd', 2]]];
 RAR.frame = { nylights: 'r', lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
-// Питомцы — только легендарные. Вылупляются из яйца 🥚 (выпадает из сундуков: 🪵 2%, 🥈 5%, 👑 12%) за 15 засчитанных партий
+// Питомцы: обычные, редкие, легендарные (PET_RAR). Вылупляются из яйца: вид яйца = сундук (EGG_T), время + партии + грелка
 const PETS = [['1f431', '🐱', 'Котик', 'cat'], ['1f415', '🐶', 'Пёсик', 'dog'], ['1f98a', '🦊', 'Лис', 'fox'], ['1f43c', '🐼', 'Панда', 'panda'], ['1f427', '🐧', 'Пингвин', 'penguin'],
   ['1f989', '🦜', 'Попугай', 'parrot'], ['1f984', '🐰', 'Зайка', 'bunny'], ['1f409', '🐉', 'Дракон', 'dragon'], ['1f422', '🐨', 'Коала', 'koala'], ['1f985', '🦁', 'Лев', 'lion'],
   ['1f42f', '🐯', 'Тигр', 'tiger'], ['1f435', '🐵', 'Обезьянка', 'monkey'], ['1f425', '🐥', 'Цыплёнок', 'chick'], ['1f418', '🐘', 'Слонёнок', 'elephant'], ['1f43b', '🐻‍❄️', 'Умка', 'polar'], ['1f410', '🐐', 'Козлик 2027', 'goat']];
 // новогодний календарь: день праздников с партией = подарок; козлик — на 7-й день. Не из яйца.
+// редкость питомцев: обычные / редкие / легендарные (козлик — новогодний, легендарный)
+const PET_RAR = { '1f431': 'c', '1f415': 'c', '1f425': 'c', '1f984': 'c', '1f427': 'c', '1f98a': 'r', '1f43c': 'r', '1f422': 'r', '1f435': 'r', '1f989': 'r' };
+const petRar = code => PET_RAR[code] || 'l';
+const RAR_NM = { c: 'обычный', r: 'редкий', l: 'легендарный' };
+// уровень питомца: растёт от засчитанных партий, где он с тобой; каждый уровень — новая фишка
+const PLV = [0, 5, 15, 30, 60], PLV_PERK = ['', '⭐ радуется звёздами на ЕЦЦЫ и победе', '💫 мягкое сияние вокруг', '✨ сам рассыпает искры', '👑 золотая аура «Легенда»'];
+const petXp = (code, u = unl()) => u['px_' + code] | 0;
+const petLv = (code, u = unl()) => PLV.reduce((l, v, i) => petXp(code, u) >= v ? i + 1 : l, 1);
+/* ---------- сезоны после Нового года: в сезон сыграй засчитанную партию в 7 разных дней — 4 сезонных предмета ---------- */
+// [id, значок, название, начало [месяц, день], конец, цвет, [кубики, обводка, фон, титул]]
+const SEASONS = [
+  ['win', '❄️', 'Зима', [0, 15], [1, 6], '#5fb4ff', ['szfrost', 'szsnow', 'szwinter', 'szwin']],
+  ['val', '💘', 'День влюблённых', [1, 7], [1, 20], '#ff4d7e', ['szheart', 'szlove', 'szlove', 'szval']],
+  ['spr', '🌷', 'Весна', [2, 1], [2, 31], '#3fbf6a', ['szbloom', 'szflow', 'szgarden', 'szspr']]];
+const SZ_DAYS = 7, SZ_AT = [2, 4, 6, 7], SZ_KIND = ['dice', 'frame', 'style', 'title'], SZ_KN = ['Кубики', 'Обводка', 'Фон профиля', 'Титул'];
+const seasonNow = (d = new Date()) => { const v = d.getMonth() * 100 + d.getDate(); return SEASONS.find(s => v >= s[3][0] * 100 + s[3][1] && v <= s[4][0] * 100 + s[4][1]) || null; };
+const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const szDates = z => `${z[3][1]} ${MON[z[3][0]]} — ${z[4][1]} ${MON[z[4][0]]}`;
+DICE.push(['szfrost', 'Иней', ['sz_win', 2], '#e6f4ff', '#1f4f7a', '#5fb4ff', 'frost'], ['szheart', 'Валентинка', ['sz_val', 2], '#ff5c8a', '#ffffff', '#ffd1df', 'szheart'], ['szbloom', 'Цветение', ['sz_spr', 2], '#f3fff0', '#2f7a3a', '#ff7ab3', 'szbloom']);
+FRAMES.push(['szsnow', 'Снежинки', ['sz_win', 4]], ['szlove', 'Сердечки', ['sz_val', 4]], ['szflow', 'Цветы', ['sz_spr', 4]]);
+STYLES.push(['szwinter', 'Зимний лес', ['sz_win', 6]], ['szlove', 'Розовые облака', ['sz_val', 6]], ['szgarden', 'Цветущий сад', ['sz_spr', 6]]);
+TITLES.push(['szwin', '❄️ Снежный король', ['sz_win', 7]], ['szval', '💘 Сердцеед', ['sz_val', 7]], ['szspr', '🌷 Весенний', ['sz_spr', 7]]);
+Object.assign(RAR.dice, { szfrost: 'e', szheart: 'e', szbloom: 'e' }); Object.assign(RAR.frame, { szsnow: 'r', szlove: 'r', szflow: 'r' });
+Object.assign(RAR.style, { szwinter: 'r', szlove: 'r', szgarden: 'r' }); Object.assign(RAR.title, { szwin: 'e', szval: 'e', szspr: 'e' });
+TITLES.push(['flw', '🤝 Король компании', ['flw', 1]]); RAR.title.flw = 'e'; NEED.flw = 'Займи 1-е место в лиге друзей за неделю';
+SEASONS.forEach(z => { NEED['sz_' + z[0]] = `${z[1]} Сезон «${z[2]}» (${szDates(z)}): дней с партией`; });
 const NY_PET = '1f410', NY_DAYS = 7, eggPool = () => PETS.filter(x => x[0] !== NY_PET);
 const petOf = code => PETS.find(x => x[0] === code);
 const EGG_GAMES = 15, EGG_CHANCE = { w: .02, s: .05, g: .12 }; // шанс яйца: чем лучше сундук, тем выше
-// яйцо вылупляется по времени: 24 ч; каждая засчитанная партия −1 ч, грелка из рюкзака −6 ч
+// яйцо вылупляется по времени; каждая засчитанная партия −1 ч, грелка из рюкзака −6 ч
 const EGG_H = 36e5, EGG_HOURS = 24, EGG_GAME_H = 1, EGG_WARM_H = 6;
+// виды яиц: [счётчик яиц, счётчик вылупившихся, редкость питомцев, название, часов]. Чем лучше сундук, тем ценнее яйцо
+const EGG_T = { w: ['egg', 'hat', 'c', 'Обычное яйцо', 12], r: ['egr', 'har', 'r', 'Редкое яйцо', 24], l: ['egl', 'hal', 'l', 'Легендарное яйцо', 36] };
+const EGG_OF_CHEST = { w: 'w', s: 'r', g: 'l' };
+const eggsOf = (k, u = unl()) => Math.max(0, (u[EGG_T[k][0]] | 0) - (u[EGG_T[k][1]] | 0));
+// какое яйцо греется сейчас: начатое, иначе самое ценное
+function eggCur(u = unl()) { const k = LS.get('eggK', null); if (EGG_T[k] && eggsOf(k, u)) return k;
+  if (k === null && LS.get('eggT', 0) && eggsOf('w', u)) return 'w'; // яйцо, начатое до видов яиц, — обычное
+  return ['l', 'r', 'w'].find(x => eggsOf(x, u)) || ''; }
 function eggAt() {
   if (!eggs()) { if (LS.get('eggT', 0)) LS.set('eggT', 0); return 0; }
-  let t = LS.get('eggT', 0);
-  if (!t) { const ep = LS.get('eggP', 0); t = Date.now() + Math.max(1, Math.round(EGG_HOURS * (1 - Math.min(ep, EGG_GAMES - 1) / EGG_GAMES))) * EGG_H; LS.set('eggT', t); if (ep) LS.set('eggP', 0); } // старый прогресс партиями — в часы
+  let t = LS.get('eggT', 0); const k = eggCur();
+  if (LS.get('eggK', '') !== k) LS.set('eggK', k); // начатое до видов яиц — обычное, таймер сохраняется
+  if (!t) { const ep = LS.get('eggP', 0), H = ep ? EGG_HOURS : EGG_T[k][4]; t = Date.now() + Math.max(1, Math.round(H * (1 - Math.min(ep, EGG_GAMES - 1) / EGG_GAMES))) * EGG_H; LS.set('eggT', t); if (ep) LS.set('eggP', 0); } // старый прогресс партиями — в часы
   return t;
 }
 function eggShift(h) { const t = eggAt(); if (!t) return false; LS.set('eggT', t - h * EGG_H); eggCheck(); return true; }
 const eggLeftTxt = () => { const ms = Math.max(0, eggAt() - Date.now()), m = Math.ceil(ms / 6e4); return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${Math.max(1, m)} мин`; };
 const petOwn = (code, u = unl()) => (u['pet_' + code] | 0) > 0;
-const eggs = (u = unl()) => Math.max(0, (u.egg | 0) - (u.hat | 0));
+const eggs = (u = unl()) => eggsOf('w', u) + eggsOf('r', u) + eggsOf('l', u);
 const avaOpen = (a, u) => condOpen(a[3], u), frameOpen = (f, u) => condOpen(f[2], u);
 const myFrame = () => { const f = FRAMES.find(x => x[0] === cfg.frame); return f && frameOpen(f) && f[0] !== 'none' ? f[0] : ''; };
 const myPet = () => cfg.pet && petOwn(cfg.pet) ? cfg.pet : '';
@@ -521,8 +556,19 @@ function applyNY() {
   hero.querySelectorAll('.garland').forEach(e => e.remove()); logo.querySelectorAll('.hat').forEach(e => e.remove()); document.querySelectorAll('#nyPill').forEach(e => e.remove());
   if (on) { hero.insertAdjacentHTML('afterbegin', GARLAND); logo.insertAdjacentHTML('afterbegin', HAT); }
   // в сезон — плашка-кнопка: нажал — оформление выкл/вкл (вместо переключателя в настройках)
+  { const z = seasonNow(); if (z && !nySeason()) { const n = Math.min(SZ_DAYS, unl()['sz_' + z[0]] | 0); by.insertAdjacentHTML('afterend', `<button type="button" class="nypill szpill" id="nyPill" data-act="szOpen" style="--sz:${z[5]}">${z[1]} ${z[2]}: ${n >= SZ_DAYS ? 'всё собрано ✓' : `день ${n} из ${SZ_DAYS}`}</button>`); } }
   if (nySeason()) by.insertAdjacentHTML('afterend', `<button type="button" class="nypill${on ? '' : ' off'}" id="nyPill" data-act="nyTg">${on ? nyPill() : '🎄 Включить праздник'}</button>`);
   startSnow();
+}
+function openSeason() {
+  const z = seasonNow(); if (!z) return; const u = unl(), n = u['sz_' + z[0]] | 0, today = LS.get('szDay', '') === dayKey();
+  $('#szBody').innerHTML = `<div class="szh" style="--sz:${z[5]}"><i>${z[1]}</i><b>Сезон «${esc(z[2])}»</b><small>${szDates(z)} · сыграй засчитанную партию в ${SZ_DAYS} разных дней</small></div>
+    <div class="szd">${Array.from({ length: SZ_DAYS }, (_, i) => `<b class="${i < n ? 'ok' : ''}${SZ_AT.includes(i + 1) ? ' g' : ''}">${i < n ? '✓' : SZ_AT.includes(i + 1) ? '🎁' : i + 1}</b>`).join('')}</div>
+    <p class="note" style="margin:4px 0 10px">${n >= SZ_DAYS ? 'Ты собрал весь сезон! Предметы остаются навсегда.' : today ? '✅ Сегодня день засчитан — приходи завтра' : '🎲 Сыграй сегодня — и день засчитается'}</p>
+    <ul class="lroad">${z[6].map((id, i) => { const ok = n >= SZ_AT[i], nm = (SZ_KIND[i] === 'dice' ? DICE : SZ_KIND[i] === 'frame' ? FRAMES : SZ_KIND[i] === 'style' ? STYLES : TITLES).find(x => x[0] === id);
+      return `<li class="lr ${ok ? 'ok' : 'lock'}"><span class="szpv">${itemPrev(SZ_KIND[i], id)}</span><span><b>${SZ_KN[i]} «${esc(nm ? nm[1] : id)}»</b><small>${ok ? '✅ Твоё — надевай в Коллекции' : `🔒 день ${SZ_AT[i]} из ${SZ_DAYS}`}</small></span></li>`; }).join('')}</ul>
+    <p class="note" style="margin-top:10px">Сезоны идут весь год: ❄️ Зима, 💘 День влюблённых, 🌷 Весна. Не успел — предметы вернутся через год.</p>`;
+  aeHydrate($('#szBody')); $('#szOv').classList.add('show');
 }
 function hero() {
   const st = $('#stage'); st.innerHTML = [0, 1, 2, 3, 4].map(() => `<div class="bob">${cubeHTML()}</div>`).join('');
@@ -659,7 +705,7 @@ function renderDice() {
   }
   let peer = '';
   if (isNet && NET.code && !NET.online) peer = 'Нет связи, переподключаемся…';
-  else if (isNet && ready() && NET.presLoaded && !S.over) { const q = S.players[S.cur]; if (q.id !== NET.uid && !NET.pres[q.id]) peer = q.name + ' не в сети, ждём…'; else if (!NET.peerOn) peer = 'Соперники отключились, ждём…'; }
+  else if (isNet && ready() && NET.presLoaded && !S.over) { const q = S.players[S.cur]; if (q.id !== NET.uid && !NET.pres[q.id]) peer = q.name + ' не в сети, ждём… Можно выйти — доиграете позже ⏸'; else if (!NET.peerOn) peer = 'Соперники отключились, ждём…'; }
   $('#peerBox').hidden = !peer; $('#peerBox').textContent = peer;
   $('#reactBtn').classList.toggle('react', isNet && !!ready() && cfg.react);
   $('#chatBtn').classList.toggle('show', isNet && !!NET.code);
@@ -941,6 +987,8 @@ function finish() {
     const bot = S.mode === 'local' && S.players.find(p => p.bot), ch = {};
     if (bot && w >= 0 && !S.players[w].bot) ch[bot.bot] = { add: 1 };
     else if (S.mode === 'net' && w >= 0 && S.players[w].id === NET.uid) ch.net = { add: 1 };
+    if (S.mode === 'net') { const me = S.players.findIndex(p => p && p.id === NET.uid);
+      if (me >= 0) S.players.forEach((p, i) => { if (i === me || !p || !/^[A-Za-z0-9]{10,40}$/.test(p.id)) return; const k = t[me] > t[i] ? 'hw_' : t[me] < t[i] ? 'hl_' : 'hd_'; ch[k + p.id] = { add: 1 }; }); }
     // задания — только за свою партию (я — игрок с моим профилем)
     const mi = ids.indexOf(ME().id);
     if (mi >= 0) {
@@ -950,7 +998,8 @@ function finish() {
       if (bonus(sc)) ch.bonus = one; if (CATS.every(k => (sc[k.id] | 0) > 0)) ch.clean = one;
       // очки сундука и бонусные сундуки
       const cz = chestScore(mi, w, t, ids, bot, mi === champ ? ts.n : 0); finish.chWhy = cz.why; finish.spin = featOpen('wheel') && mi === w && !cz.why && !(bot && bot.bot === 'easy') ? addWinSpin() : 0;
-      if (cz.pts) { ch.chp = { add: cz.pts }; eggTick(); } if (cz.cs) ch.cs = { add: cz.cs }; if (cz.cg) ch.cg = { add: cz.cg }; if (cz.nwh) ch.nwh = { add: 1 };
+      if (cz.pts) { ch.chp = { add: cz.pts }; eggTick(); }
+      finish.plv = null; if (!cz.why && myPet()) { ch['px_' + myPet()] = { add: 1 }; finish.plv = [myPet(), petLv(myPet())]; } if (cz.cs) ch.cs = { add: cz.cs }; if (cz.cg) ch.cg = { add: cz.cg }; if (cz.nwh) ch.nwh = { add: 1 };
       const lst = []; if (CATS.filter(c => sc[c.id] === 0).length >= 5) lst.push('clown');
       const z = sc.yz === 0 ? LS.get('yz0', 0) + 1 : 0; LS.set('yz0', z); if (z >= 3) lst.push('cursed');
       if (bot && bot.bot === 'easy' && w >= 0 && S.players[w].bot) lst.push('shame');
@@ -963,10 +1012,13 @@ function finish() {
         ch.xp = { add: x }; finish.xp = { n: x, gid: S.gid, lv0 }; } else finish.xp = { n: 0, why: cz.why, gid: S.gid, lv0 };
       if (finish.day.done.length) ch.dly = { add: finish.day.done.length };
       if (!cz.why && nySeason() && LS.get('nyDay', '') !== dayKey()) { LS.set('nyDay', dayKey()); ch.nyd = { add: 1 }; const n = (unl().nyd | 0) + 1; finish.nyd = n; if (n >= NY_DAYS && !petOwn(NY_PET)) { ch['pet_' + NY_PET] = { set: 1 }; finish.goat = 1; } }
+      { const z = seasonNow(); finish.sz = null; if (!cz.why && z && LS.get('szDay', '') !== dayKey()) { LS.set('szDay', dayKey()); ch['sz_' + z[0]] = { add: 1 }; finish.sz = [z, (unl()['sz_' + z[0]] | 0) + 1]; } }
       if (finish.day.streak) ch.strk = { set: finish.day.streak };
       if (!cz.why && featOpen('daily')) { const da = !!finish.day.streak && LS.get('wkDay', '') !== dayKey(); if (da) LS.set('wkDay', dayKey()); finish.wk = weekGame({ v, sc, win: mi === w, bot: bot ? bot.bot : null, net: S.mode === 'net' }, da); }
     } else finish.day = null;
     finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
+    if (finish.plv && petLv(finish.plv[0]) > finish.plv[1]) { const x = petOf(finish.plv[0]), L = petLv(x[0]); setTimeout(() => { toast(`🐾 ${x[1]} ${x[2]} вырос до ур. ${L}: ${PLV_PERK[L - 1]}!`); ui('reward'); renderPetGame(); renderPetHome(); pubSoon(); }, 5200); }
+    if (finish.sz && finish.sz[1] <= SZ_DAYS) { const [z, n] = finish.sz, nx = SZ_AT.find(d => d > n); setTimeout(() => toast(`${z[1]} Сезон «${z[2]}»: день ${n} из ${SZ_DAYS}${SZ_AT.includes(n) ? ' — подарок открыт!' : nx ? `. Подарок — на ${nx}-й день` : ''}`), 3400); }
     if (finish.goat) setTimeout(() => { if (!cfg.pet) { cfg.pet = NY_PET; LS.set('cfg', cfg); } pubSoon(); ui('reward'); toast('🐐 Козлик 2027 теперь твой питомец! С Новым годом!'); renderPetGame(); renderPetHome(); }, 2600);
     else if (finish.nyd && finish.nyd < NY_DAYS) setTimeout(() => toast(`🎄 Новогодний календарь: день ${finish.nyd} из ${NY_DAYS}. На ${NY_DAYS}-й — козлик 2027`), 2600);
     if (finish.xp) { const u = unl(); Object.assign(finish.xp, { lv: u.lvl, xp: u.xp | 0 }); LS.set('lastXp', finish.xp); applyFeat(); }
@@ -988,13 +1040,16 @@ function finish() {
   }
   const sv = ST(), h = sv.h[key] || { w: {} };
   const line = S.players.map((p, i) => `${esc(p.name)} <span style="display:inline;font-size:inherit;color:var(--acc)">${h.w[ids[i]] || 0}</span>`).join(' : ');
+  // по сети вдвоём — общий счёт с другом по всем устройствам
+  const opp = S.mode === 'net' && S.players.length === 2 ? S.players.find(p => p && p.id !== NET.uid) : null, hh = opp ? h2h(opp.id) : null;
+  const line2 = hh && hh.a + hh.b + hh.d ? `Ты <span style="display:inline;font-size:inherit;color:var(--acc)">${hh.a}</span> : <span style="display:inline;font-size:inherit;color:var(--acc)">${hh.b}</span> ${esc(opp.name)}` : line;
   const botWon = w >= 0 && !!S.players[w].bot;
   const rec = !botWon && t[w] != null && t[w] >= (sv.top.filter(x => !x.b && !(sv.p[x.id] || {}).bot).map(x => x.s)[0] || 0) && sv.top.filter(x => x.s === t[w]).length === 1 ? '<div class="newrec">🎉 Новый рекорд!</div>' : '';
   const score = S.players.length === 2 ? `<div class="score">${t[0]} : ${t[1]}</div>`
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const head = ts && ts.fin ? `<div class="tcup">🏆</div><div class="big">${champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)}</div>`
     : `${ts ? `<div class="tlbl">🏆 Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div style="font-size:52px;line-height:1.2">${w < 0 ? '🤝' : '🏆'}</div><div class="big">${w < 0 ? 'Ничья!' : 'Победа: ' + esc(S.players[w].name)}</div>`;
-  $('#endTxt').innerHTML = `${head}${score}${xpEnd()}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>Счёт побед</span>${line}</div>`;
+  $('#endTxt').innerHTML = `${head}${score}${xpEnd()}${ts && ts.fin ? tourPodium(ts) : ''}${rec}${finish.day && finish.day.done.length && finish.day.gid === S.gid ? `<div class="gift dgift" data-act="daily">📅 ${finish.day.done.map(t => 'Задание дня: <b>' + esc(t) + '</b> ✓').join('<br>')}${finish.day.streak ? `<small>Все задания на сегодня выполнены! 🔥 Серия: ${finish.day.streak} ${plural(finish.day.streak, 'день', 'дня', 'дней')}</small>` : '<small>Посмотреть задания дня</small>'}</div>` : ''}${finish.spin ? `<div class="gift" data-act="wheel">🎡 Победа: <b>+1 прокрут колеса удачи</b><small>Побед за сегодня с прокрутом: ${wheelDay().wins} из ${WIN_SPINS} · нажми, чтобы крутить</small></div>` : ''}${chestEnd()}${giftGrid(finish.gift)}${ts ? tourTable(ts) : ''}<div class="wins show" style="margin:0 0 18px"><span>${line2 !== line ? 'Счёт побед за всё время' : 'Счёт побед'}</span>${line2}</div>`;
   renderRematch();
   setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } setTimeout(lvClaim, 1500); } }, 700);
 }
@@ -1055,7 +1110,7 @@ function startFriends() {
     const n = await loadNet(), me = ME();
     const code = await n.initMe(me.name, me.av, LS.get('fcode', null));
     LS.set('fcode', code); FR.on = true; pubMe.last = null; pubSoon(); pushSync();
-    FR.offF = n.watchFriends(list => { FR.list = list; onFriends(); });
+    FR.offF = n.watchFriends(list => { FR.list = list; onFriends(); if (!flPrizes.go && Object.keys(list).length) { flPrizes.go = 1; setTimeout(flPrizes, 3000); } });
     FR.offI = n.watchInvites(inv => { FR.inv = inv; renderInvite(); });
     FR.offR = n.watchFriendReqs(r => { const was = FR.req; FR.req = r; onReqs(was); });
   })().catch(e => { FR.starting = null; throw e; });
@@ -1097,7 +1152,7 @@ function renderFriends() {
   $('#frList').innerHTML = !FR.on ? '<p class="note" style="text-align:center">Подключаемся…</p>' : ids.length ? ids.map(id => {
     const f = FR.list[id];
     const pb = pubOf(f), tt = pb && TITLES.find(x => x[0] === pb.tt && x[0] !== 'none');
-    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><button type="button" class="dmb" data-fcol="${esc(id)}" aria-label="Коллекция друга">🎁</button><button type="button" class="dmb${dmUnread(id) ? ' new' : ''}" data-dm="${esc(id)}" aria-label="Написать">💬</button><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
+    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}${(hh => hh.a + hh.b ? ` · <b class="frh">⚔️ ${hh.a}:${hh.b}</b>` : '')(h2h(id))}</small></span><button type="button" class="dmb" data-fcol="${esc(id)}" aria-label="Коллекция друга">🎁</button><button type="button" class="dmb${dmUnread(id) ? ' new' : ''}" data-dm="${esc(id)}" aria-label="Написать">💬</button><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
   }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Пока никого. Отправь другу свой код или ссылку — он пришлёт заявку, а ты примешь.</p>';
 }
 /* ---------- профиль друга ---------- */
@@ -1109,20 +1164,27 @@ function pubMe() {
   if (!FR.on || !net) return;
   const t = myStats(), q = questInfo(), u = unl();
   const p = { g: t.g, w: t.w, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, st: myStyle(), tt: cfg.ttl, q: q.done, qt: q.total, d: cfg.dice, hard: u.hard | 0, net: u.net | 0,
-    tour: u.tour | 0, sk: streakNow(), c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), o: ownMask(u), sk: cfg.skin, v: 3, fr: myFrame(), pe: myPet() };
+    tour: u.tour | 0, sk: streakNow(), c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), o: ownMask(u), sk: cfg.skin, v: 3, fr: myFrame(), pe: myPet(), pl: myPet() ? petLv(myPet(), u) : 0 };
   const js = JSON.stringify(p); if (js === pubMe.last) return;
   net.setPub(js).then(() => { pubMe.last = js; }).catch(e => console.warn('pub', e));
 }
 // Сколько собрано в коллекции: [есть, всего]
 const collStat = (u = unl()) => [DICE.filter(d => isOpen(d, u)).length + SKINS.filter(k => skinOpen(k, u)).length + ANIM.filter(a => animOpen(a, u)).length + STYLES.filter(x => condOpen(x[2], u)).length + TITLES.filter(x => condOpen(x[2], u)).length,
   DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length];
+// личный счёт с другом: синхронный по устройствам (hw_/hl_/hd_), старые партии — из статистики этого телефона
+function h2h(id) {
+  const u = unl(), S2 = ST(), me = ME(), mine = new Set([me.id, ...Object.keys(S2.p).filter(k => S2.p[k].me)]), fk = 'u_' + id;
+  let a = 0, b = 0, d = 0;
+  Object.entries(S2.h).forEach(([k, h]) => { const ids = k.split('|'); if (ids.length !== 2 || !ids.includes(fk) || !ids.some(x => mine.has(x))) return; const my = ids.find(x => x !== fk); a += h.w[my] | 0; b += h.w[fk] | 0; d += h.d | 0; });
+  return { a: Math.max(a, u['hw_' + id] | 0), b: Math.max(b, u['hl_' + id] | 0), d: Math.max(d, u['hd_' + id] | 0) };
+}
 function openFriendProf(id) {
   const f = FR.list[id]; if (!f) return;
   fpId = id; const p = pubOf(f), tt = p && TITLES.find(x => x[0] === p.tt && x[0] !== 'none');
   const st = p && STYLES.find(x => x[0] === p.st) ? p.st : 'base';
   $('#fpHero').dataset.ps = st;
   $('#fpAv').innerHTML = avFrame(avHtml(f.av, f.n, 'bav'), p && FRAMES.some(x => x[0] === p.fr && x[0] !== 'none') ? p.fr : ''); aeHydrate($('#fpAv'));
-  FPET.code = (p && petOf(p.pe)) ? p.pe : ''; petStage('fp', $('#fpPet'), FPET.code);
+  FPET.code = (p && petOf(p.pe)) ? p.pe : ''; petStage('fp', $('#fpPet'), FPET.code, p && p.pl);
   $('#fpName').textContent = crown(f.n) + (f.n || 'Игрок');
   $('#fpTtl').textContent = tt ? tt[1] : ''; $('#fpTtl').hidden = !tt;
   $('#fpOn').textContent = f.on ? '🟢 в сети' : 'был(а) ' + seenAgo(f.t);
@@ -1160,10 +1222,9 @@ function openFriendProf(id) {
     $('#fpDice').innerHTML = d && d[3] ? `<span class="fpd"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="--d:${d[3]};--p:${d[4]};--p1:${d[5]}"><b></b><b class="c"></b><b></b></i>Кубики «${esc(d[1])}»</span>` : '';
   }
   // наши общие партии (по сети, вдвоём)
-  const S2 = ST(), me = ME(), mine = new Set([me.id, ...Object.keys(S2.p).filter(k => S2.p[k].me)]), fk = 'u_' + id;
-  let a = 0, b = 0, dr = 0;
-  Object.entries(S2.h).forEach(([k, h]) => { const ids = k.split('|'); if (ids.length !== 2 || !ids.includes(fk) || !ids.some(x => mine.has(x))) return; const my = ids.find(x => x !== fk); a += h.w[my] | 0; b += h.w[fk] | 0; dr += h.d | 0; });
-  $('#fpH').innerHTML = a + b + dr ? `<div class="fph"><span>Ты</span><b>${a} : ${b}</b><span>${esc(f.n || 'Друг')}</span>${dr ? `<small>ничьих: ${dr}</small>` : ''}</div>` : '<p class="note" style="text-align:center;margin:4px 0">Вы ещё не играли друг с другом по сети. Позови — сыграйте!</p>';
+  const { a, b, d: dr } = h2h(id), lead = a > b ? '🔥 Ты ведёшь' : a < b ? `😤 ${esc(f.n || 'Друг')} ведёт — отыграйся!` : a ? '🤝 Поровну' : '';
+  $('#fpInvB').textContent = a + b + dr ? `🎲 Ещё одну с ${f.n || 'другом'}` : '🎲 Позвать в игру';
+  $('#fpH').innerHTML = a + b + dr ? `<div class="fph"><span>Ты</span><b>${a} : ${b}</b><span>${esc(f.n || 'Друг')}</span><small>${lead}${dr ? ` · ничьих: ${dr}` : ''}</small></div>` : '<p class="note" style="text-align:center;margin:4px 0">Вы ещё не играли друг с другом по сети. Позови — сыграйте!</p>';
   $('#fpOv').classList.add('show'); sfx.tick();
 }
 async function openFriends() {
@@ -1310,10 +1371,13 @@ function avGrid(tab) {
   if (tab === 'emoji') return `<div class="avgrid emo">${EMAV.map(e => `<button type="button" data-avs="${e}" class="${me.av === EAV + e ? 'on' : ''}"><i>${e}</i></button>`).join('')}</div>`;
   if (tab === 'live') return `<div class="avgrid">${AVA.map(a => { const op = avaOpen(a, u); return `<button type="button" data-ava="${a[0]}" class="${me.av === AAV + a[0] ? 'on' : ''}${lk(op, a[3] ? rarOf('ava', a[0]) : '')}"><i>${a[1]}</i>${esc(a[2])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div>`;
   if (tab === 'frame') return `<div class="avgrid">${FRAMES.map(f => { const op = frameOpen(f, u), on = (myFrame() || 'none') === f[0]; return `<button type="button" data-pfr="${f[0]}" class="${on ? 'on' : ''}${lk(op, f[2] ? rarOf('frame', f[0]) : '')}"><i>${f[0] === 'none' ? '⭕' : `<span class="avfr" data-fr="${f[0]}"><span class="av noav">${esc((me.name || '?').charAt(0).toUpperCase())}</span></span>`}</i>${esc(f[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div><p class="avnote">Обводку видят друзья в твоём профиле. Закрытые — из сундуков и за достижения.</p>`;
-  if (tab === 'pet') { const ne = eggs(u), et = ne ? eggAt() : 0, pc = et ? Math.min(100, Math.max(0, 100 - (et - Date.now()) / (EGG_HOURS * EGG_H) * 100)) : 0, wm = invGet().warm | 0;
-    return (ne ? `<div class="egg"><i>🥚</i><span><b>Яйцо${ne > 1 ? ' ×' + ne : ''} греется</b><small>Вылупится через ${eggLeftTxt()} · каждая партия −${EGG_GAME_H} ч</small><em style="--w:${pc}%"></em>${wm ? `<button type="button" class="btn go eggw" data-iuse="warm">🔥 Грелка −${EGG_WARM_H} ч <b>×${wm}</b></button>` : ''}</span></div>` : '')
-      + `<div class="avgrid">${PETS.map(a => { const op = petOwn(a[0], u); return `<button type="button" data-pet="${a[0]}" class="rr-l${myPet() === a[0] ? ' on' : ''}${op ? '' : ' lock'}"><i>${op ? a[1] : '🥚'}</i>${op ? esc(a[2]) : '???'}</button>`; }).join('')}</div>
-      <p class="avnote">🐾 Питомцы только легендарные. Яйцо иногда лежит в сундуках, а вылупляется за ${EGG_HOURS} часа — каждая партия ускоряет на час, 🔥 грелка — на ${EGG_WARM_H}. Питомец живёт в профиле и сидит рядом в игре.${myPet() ? '' : ''}</p>${myPet() ? '<button type="button" class="btn ghost" data-pet="" style="margin-top:8px">Убрать питомца</button>' : ''}`; }
+  if (tab === 'pet') { const ne = eggs(u), et = ne ? eggAt() : 0, ek = ne ? eggCur(u) : '', E = EGG_T[ek], pc = et ? Math.min(100, Math.max(0, 100 - (et - Date.now()) / (E[4] * EGG_H) * 100)) : 0, wm = invGet().warm | 0;
+    const q = ne > 1 ? ['l', 'r', 'w'].map(k => [k, eggsOf(k, u) - (k === ek ? 1 : 0)]).filter(x => x[1] > 0).map(([k, n]) => EGG_T[k][3].split(' ')[0].toLowerCase() + (n > 1 ? ' ×' + n : '')).join(', ') : '';
+    const mp = myPet(), L = mp ? petLv(mp, u) : 0, px = mp ? petXp(mp, u) : 0, x = mp && petOf(mp);
+    const lvCard = mp ? `<div class="plvc"><i>${x[1]}</i><span><b>${esc(x[2])} · ур. ${L}${L >= 5 ? ' 👑' : ''}</b><small>${L < 5 ? `Ещё ${PLV[L] - px} ${plural(PLV[L] - px, 'партия', 'партии', 'партий')} вместе — ур. ${L + 1}: ${PLV_PERK[L]}` : 'Максимальный уровень — легенда!'}</small><em style="--w:${L < 5 ? Math.round((px - PLV[L - 1]) / (PLV[L] - PLV[L - 1]) * 100) : 100}%"></em>${L > 1 ? `<small class="plvp">${PLV_PERK.slice(1, L).join(' · ')}</small>` : ''}</span></div>` : '';
+    return lvCard + (ne ? `<div class="egg egg-${ek}"><i>🥚</i><span><b>${E[3]} греется</b><small>Вылупится через ${eggLeftTxt()} · ${RAR_NM[E[2]]} питомец · партия −${EGG_GAME_H} ч</small><em style="--w:${pc}%"></em>${q ? `<small>Ждут очереди: ${q}</small>` : ''}${wm ? `<button type="button" class="btn go eggw" data-iuse="warm">🔥 Грелка −${EGG_WARM_H} ч <b>×${wm}</b></button>` : ''}</span></div>` : '')
+      + `<div class="avgrid">${PETS.map(a => { const op = petOwn(a[0], u), r = petRar(a[0]); return `<button type="button" data-pet="${a[0]}" class="rr-${r}${myPet() === a[0] ? ' on' : ''}${op ? '' : ' lock'}"><i>${op ? a[1] : '🥚'}</i>${op ? esc(a[2]) : '???'}<small class="prr">${op ? 'ур. ' + petLv(a[0], u) : RAR_NM[r]}</small></button>`; }).join('')}</div>
+      <p class="avnote">🐾 Яйца лежат в сундуках: в деревянном — обычное (${EGG_T.w[4]} ч), в серебряном — редкое (${EGG_T.r[4]} ч), в золотом — легендарное (${EGG_T.l[4]} ч). Каждая партия ускоряет на час, 🔥 грелка — на ${EGG_WARM_H}. Питомец растёт, когда играет с тобой: новые уровни — новые фишки.</p>${myPet() ? '<button type="button" class="btn ghost" data-pet="" style="margin-top:8px">Убрать питомца</button>' : ''}`; }
   return `<div class="avact"><button type="button" class="btn" data-act="avPick">📷 Загрузить фото</button>${me.av && !me.av.startsWith(EAV) && !me.av.startsWith(AAV) ? '<button type="button" class="btn ghost" data-act="avRm">Убрать фото</button>' : ''}${me.av ? '<button type="button" class="btn ghost" data-act="avRm">Без аватарки — буква имени</button>' : ''}</div><p class="avnote">Фото сжимается до маленького квадрата — его видят соперники и друзья.</p>`;
 }
 function renderAvOv() {
@@ -1351,8 +1415,8 @@ const PST = {}; // сцены: home — низ шапки, game — бортик
 const petNight = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
 const PZONE = { home: () => $('#setup .hero'), game: () => $('#game .tray'), prof: () => $('#profOv .phero'), fp: () => $('#fpOv .phero') };
 const PCFG = { home: { roam: .9, size: .62, night: petNight }, game: { roam: .55, size: .78 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 } };
-function petStage(k, host, code) {
-  if (!host) return; const x = petOf(code);
+function petStage(k, host, code, lv) {
+  if (!host) return; const x = petOf(code); host.dataset.plv = x ? (k === 'fp' ? Math.max(1, Math.min(5, lv | 0)) : petLv(code)) : '';
   host.hidden = !x; host.dataset.emo = x ? x[1] : ''; host.setAttribute('aria-label', x ? 'Питомец: ' + x[2] : '');
   if (!x) { if (PST[k]) PST[k].set(null); return; }
   if (!PST[k] || PST[k].host !== host) { if (PST[k]) PST[k].dispose(); PST[k] = new PetStage(host, PCFG[k]); }
@@ -1380,7 +1444,9 @@ function petPat(k) {
 }
 const FPET = { code: '' };
 // события игры → настроение питомца в лотке
-function petMood(m) { const st = PST.game; if (st && st.pet) st.react(m === 'hop' ? 'yes' : m === 'dance' ? 'joy' : m); }
+function petMood(m) { const st = PST.game; if (!st || !st.pet) return; st.react(m === 'hop' ? 'yes' : m === 'dance' ? 'joy' : m); if ((m === 'joy' || m === 'dance') && petLv(myPet()) >= 2) petHearts(st, 5, ['⭐', '🌟', '✨']); }
+// ур. 4+: питомец иногда сам рассыпает искры
+setInterval(() => { if (document.hidden || Math.random() < .5) return; ['home', 'game'].forEach(k => { const st = PST[k]; if (st && st.pet && !st.host.hidden && +st.host.dataset.plv >= 4 && st.host.getBoundingClientRect().width) petHearts(st, 3, ['✨', '💫', '✨']); }); }, 14000);
 // касание питомца не должно бросать кубики/открывать что-то под ним
 let petDown = null, petClk = 0;
 document.addEventListener('pointerdown', e => { petDown = null;
@@ -1419,8 +1485,24 @@ async function lbSync(force) {
   const L = LS.get('lb', null); if (!L) return;
   try { const n = await loadNet(); for (const k of ['w', 'm']) { const r = L[k]; if (r && r.k === perKey(k) && r.g) await n.lbPut(r.k, lbRow(r)); } } catch (e) { }
 }
+/* ---------- лига друзей: та же неделя и те же очки, но только ты и твои друзья ----------
+   Призы — если играли хотя бы трое: 3 игрока — приз за 1-е место, 4 — за 1–2, 5 и больше — за 1–3. */
+const FL_PRIZE = [[{ cs: 1, flw: 1 }, [], '🥈 серебряный сундук + титул «🤝 Король компании»'], [{ cw: 1 }, ['warm'], '🪵 деревянный сундук + 🔥 грелка'], [{}, ['warm', 'reroll'], '🔥 грелка + 🔄 доп. бросок']];
+const flPaid = n => Math.max(0, Math.min(3, n - 2)); // сколько мест получают приз при n участниках
+async function flPrizes() {
+  const L = LS.get('lb', {}), due = (L.pl || []).filter(p => p[0] === 'w' && p !== perKey('w') && !(L.fdone || {})[p]); if (!due.length || !Object.keys(FR.list || {}).length) return; // друзья ещё не загрузились — проверим в следующий раз
+  let n; try { n = await loadNet(); } catch (e) { return; }
+  for (const per of due) {
+    let res; try { res = await n.lbRows(per, Object.keys(FR.list)); } catch (e) { return; }
+    const i = res.top.findIndex(x => x.u === res.uid), L2 = LS.get('lb', {}); L2.fdone = Object.assign(L2.fdone || {}, { [per]: i + 1 || -1 }); LS.set('lb', L2);
+    if (i < 0 || i >= flPaid(res.top.length)) continue; const [ch, inv, txt] = FL_PRIZE[i];
+    if (Object.keys(ch).length) gainAll(Object.fromEntries(Object.entries(ch).map(([k, v]) => [k, { add: v }]))); inv.forEach(k => invAdd(k)); renderChestBadge();
+    lbWinPop(per, i, txt, true);
+  }
+}
 // призы за прошедшие периоды, где ты играл
 async function lbPrizes() {
+  setTimeout(() => flPrizes(), 4000);
   const L = LS.get('lb', {}), due = (L.pl || []).filter(p => p !== perKey(p[0]) && !(L.done || {})[p]); if (!due.length) return;
   let n; try { n = await loadNet(); } catch (e) { return; }
   for (const per of due) {
@@ -1431,9 +1513,9 @@ async function lbPrizes() {
     lbWinPop(per, i, txt);
   }
 }
-function lbWinPop(per, i, txt) {
+function lbWinPop(per, i, txt, fl) {
   const d = document.createElement('div'); d.className = 'ov show lbwin'; const medal = ['🥇', '🥈', '🥉'][i];
-  d.innerHTML = `<div class="sheet"><div class="lbmed">${medal}</div><h2>${i + 1}-е место ${per[0] === 'w' ? 'недели' : 'месяца'}!</h2><p class="note" style="text-align:center">Ты в тройке лучших общего рейтинга.<br>Приз: <b>${txt}</b>. Сундуки уже в «Сундуках».</p><button class="btn" data-x>Забрать</button></div>`;
+  d.innerHTML = `<div class="sheet"><div class="lbmed">${medal}</div><h2>${i + 1}-е место ${fl ? 'в лиге друзей' : per[0] === 'w' ? 'недели' : 'месяца'}!</h2><p class="note" style="text-align:center">${fl ? 'Ты обошёл друзей за прошлую неделю.' : 'Ты в тройке лучших общего рейтинга.'}<br>Приз: <b>${txt}</b>. Сундуки уже в «Сундуках».</p><button class="btn" data-x>Забрать</button></div>`;
   document.body.appendChild(d); ui('reward'); vib([30, 60, 30]); try { burst(); } catch (e) { }
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
 }
@@ -1441,6 +1523,7 @@ const lbLeft = k => { const ms = perEnd(k) - Date.now(), dd = Math.floor(ms / DA
 async function lbOpen(k = 'w') { if (!featGate('lb')) return;
   let ov = $('#lbOv'); ov.classList.add('show'); ov.dataset.per = k;
   ov.querySelectorAll('[data-act=lbTab]').forEach(b => b.classList.toggle('on', b.dataset.per === k));
+  if (k === 'f') return flOpen(ov);
   const pr = LB_PRIZE[k].map((p, i) => `<li><i>${['🥇', '🥈', '🥉'][i]}</i><span>${p[1]}</span></li>`).join('');
   const L = LS.get('lb', {}), r = L[k] && L[k].k === perKey(k) ? L[k] : null, myPts = r ? r.top.reduce((a, b) => a + b, 0) : 0;
   $('#lbHead').innerHTML = `<div class="lbtime">⏳ До конца ${k === 'w' ? 'недели' : 'месяца'}: <b>${lbLeft(k)}</b></div><ul class="lbpr">${pr}</ul>
@@ -1454,6 +1537,24 @@ async function lbOpen(k = 'w') { if (!featGate('lb')) return;
       : '<p class="note" style="text-align:center;margin:18px 0">Пока никто не сыграл. Стань первым! 🎲</p>';
     lbChip(res);
   } catch (e) { body.innerHTML = '<p class="note" style="text-align:center;margin:18px 0">Нет связи — рейтинг загрузится, когда появится интернет.</p>'; }
+}
+async function flOpen(ov) {
+  if (!Object.keys(FR.list || {}).length && LS.get('fcode', null)) { $('#lbBody').innerHTML = '<p class="note lbload">Загружаю лигу…</p>'; await startFriends().catch(() => {}); for (let i = 0; i < 20 && !Object.keys(FR.list || {}).length; i++) await new Promise(r => setTimeout(r, 100)); if (ov.dataset.per !== 'f') return; }
+  const L = LS.get('lb', {}), r = L.w && L.w.k === perKey('w') ? L.w : null, fr = Object.keys(FR.list || {});
+  $('#lbHead').innerHTML = `<div class="lbtime">⏳ До конца недели: <b>${lbLeft('w')}</b></div><ul class="lbpr">${FL_PRIZE.map((p, i) => `<li><i>${['🥇', '🥈', '🥉'][i]}</i><span>${p[2]}</span></li>`).join('')}</ul>
+    <p class="note">Только ты и друзья. Очки те же, что в рейтинге недели. Призы — если сыграли хотя бы трое (чем больше компания, тем больше призовых мест).</p>`;
+  const body = $('#lbBody');
+  if (!fr.length) { body.innerHTML = '<p class="note" style="text-align:center;margin:18px 0">Добавь друзей — и соревнуйтесь своей компанией 👥</p><button type="button" class="btn" data-act="friends">👥 К друзьям</button>'; return; }
+  body.innerHTML = '<p class="note lbload">Загружаю лигу…</p>';
+  try {
+    if (r) await lbSync();
+    const n = await loadNet(), res = await n.lbRows(perKey('w'), fr); if (ov.dataset.per !== 'f') return;
+    const paid = flPaid(res.top.length), idle = fr.filter(id => !res.top.some(x => x.u === id)).map(id => FR.list[id].n || 'Друг');
+    const row = (x, i) => `<li class="${x.u === res.uid ? 'me' : ''}${i < paid ? ' p' + (i + 1) : ''}"><b>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</b>${avHtml(x.a || '', x.n || '?', 'rav')}<span>${esc(x.n || 'Игрок')}${x.u === res.uid ? ' <small>это ты</small>' : ''}<small>${x.g | 0} ${plural(x.g | 0, 'партия', 'партии', 'партий')} · лучшая ${x.b | 0}</small></span><em>${x.s | 0}</em></li>`;
+    body.innerHTML = (res.top.length ? `<ol class="lbl2">${res.top.map(row).join('')}</ol>` : '<p class="note" style="text-align:center;margin:14px 0">На этой неделе ещё никто не играл. Начни первым! 🎲</p>')
+      + (res.top.length && res.top.length < 3 ? `<p class="note" style="text-align:center">Нужно ещё ${3 - res.top.length} — позови друзей сыграть, и лига разыграет призы</p>` : '')
+      + (idle.length ? `<p class="note" style="margin-top:8px">💤 Ещё не играли: ${idle.map(esc).join(', ')}</p>` : '');
+  } catch (e) { body.innerHTML = '<p class="note" style="text-align:center;margin:18px 0">Нет связи — лига загрузится, когда появится интернет.</p>'; }
 }
 function lbChip(res) { const c = $('#lbChip'); if (!c) return; const L = LS.get('lb', {}), r = L.w && L.w.k === perKey('w') ? L.w : null;
   $('#lbMe').textContent = res && res.place ? `ты #${res.place}` : r ? `${r.top.reduce((a, b) => a + b, 0)} очк.` : 'призы топ-3'; }
@@ -1527,7 +1628,7 @@ function lvClaim() {
       if (L === 5) { gain('cw', { add: 1 }); g.gift = '🪵 Деревянный сундук в подарок — открой сразу'; }
       else if (L === 6) { const w = wheelDay(); w.gift = (w.gift | 0) + 1; LS.set('wheel', w); g.gift = '🎡 Один бесплатный прокрут колеса'; }
       else if (L === 9) { gain('cs', { add: 1 }); g.gift = '🥈 Серебряный сундук в подарок — в нём шанс на редкое'; }
-      else if (L === 7) { gain('egg', { add: 1 }); g.gift = `🥚 Яйцо питомца: вылупится через ${EGG_HOURS} часа, а каждая партия ускоряет на час`; } }
+      else if (L === 7) { gain('egg', { add: 1 }); g.gift = `🥚 Яйцо питомца: вылупится через ${EGG_T.w[4]} часов, а каждая партия ускоряет на час`; } }
     q.push(g);
   }
   if (!q.length) return; LVQ.push(...q); pubSoon(); applyFeat(); renderChestBadge();
@@ -1934,7 +2035,7 @@ function enterRoom(code, uid, raw) {
   enterRoom.fromInv = false;
   S = Object.assign(n || fresh([null, null], 'net', code), { mode: 'net', room: code });
   lastRollSeen = S.rollId; hist = []; start();
-  if (S.over) { pzDrop('n' + code); finish(); }
+  if (S.over) { pzDrop('n' + code); finish(); } else if (S.started) pzAdd({ k: 'net', room: code, names: S.players.map(p => p && p.name), prog: gProg(S) });
   NET.av = {};
   if (cfg.push && LS.get('pushSub', null)) net.roomPush(code, LS.get('pushSub', null)).catch(() => {});
   NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, av: a => { NET.av = a || {}; if (S && S.mode === 'net') renderPlayers(); }, rm: onRematch, conn: onConn, error: e => console.warn(e) });
@@ -2186,7 +2287,7 @@ function renderBotForm() {
 }
 
 function renderSetup() {
-  $('#setup').style.display = 'flex'; $('#game').style.display = 'none'; hero();
+  $('#setup').style.display = 'flex'; $('#game').style.display = 'none'; hero(); if (nyReady) applyNY();
   const g = LS.get('game', null), rs = g && !g.over && valid(g); $('#resumeBtn').style.display = 'none'; renderPaused(); renderAgain(rs || pzList().length > 0);
   const n = LS.get('names', []); renderPlist(n.length >= 2 ? n.slice(0, 4) : [n[0] || '', n[1] || '']);
   $('#nn').value = LS.get('name', '') || ME().name; $('#bn').value = LS.get('botName', '') || ME().name || n[0] || '';
@@ -2245,10 +2346,13 @@ let eggBusy = false;
 function eggCheck(delay = 2600) {
   const t = eggAt(); if (!t || Date.now() < t || eggBusy) return;
   const left = eggPool().filter(x => !petOwn(x[0])); if (!left.length) return;
-  eggBusy = true; LS.set('eggT', 0);
-  const pet = left[Math.floor(Math.random() * left.length)];
-  setTimeout(() => { eggBusy = false; gain('pet_' + pet[0], { set: 1 }); gain('hat', { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
-    pubSoon(); toast(`🐣 Из яйца вылупился ${pet[1]} ${pet[2]}! Он теперь живёт с тобой на главной`); ui('reward'); renderPetGame(); renderPetHome(); eggAt(); }, delay);
+  const k = LS.get('eggK', '') || eggCur(), E = EGG_T[k] || EGG_T.w, same = left.filter(x => petRar(x[0]) === E[2]);
+  // своего вида не осталось — берём следующий по ценности, а если и его нет — любой
+  const ord = { c: ['c', 'r', 'l'], r: ['r', 'l', 'c'], l: ['l', 'r', 'c'] }[E[2]], pool = ord.map(r => left.filter(x => petRar(x[0]) === r)).find(a => a.length) || left;
+  eggBusy = true; LS.set('eggT', 0); LS.set('eggK', '');
+  const pet = (same.length ? same : pool)[Math.floor(Math.random() * (same.length ? same : pool).length)];
+  setTimeout(() => { eggBusy = false; gain('pet_' + pet[0], { set: 1 }); gain(E[1], { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
+    pubSoon(); toast(`🐣 ${E[3].replace(' яйцо', '')} яйцо треснуло: ${pet[1]} ${pet[2]}! Он теперь живёт с тобой на главной`); ui('reward'); renderPetGame(); renderPetHome(); eggAt(); }, delay);
 }
 function chestScore(mi, w, t, ids, bot, champ) {
   const v = t[mi], sc = S.sc[mi], win = mi === w, g = LS.get('gT', {}), dur = g.gid === S.gid ? (Date.now() - g.t) / 1000 : 0;
@@ -2296,7 +2400,7 @@ function chestOpen(t) {
   if (chestCnt()[t] <= 0) return null;
   const it = chestRoll(t), ch = { ['o' + t]: { add: 1 } };
   if (it) ch[it.c[0]] = { set: 1 };
-  if (EGG_CHANCE[t] && eggPool().some(x => !petOwn(x[0])) && eggs() + eggPool().filter(x => petOwn(x[0])).length < eggPool().length && Math.random() < EGG_CHANCE[t]) { ch.egg = { add: 1 }; setTimeout(() => toast('🥚 В сундуке было ещё и ЯЙЦО! Через ${EGG_HOURS} часа вылупится питомец — партии ускоряют'), 2600); }
+  if (EGG_CHANCE[t] && eggPool().some(x => !petOwn(x[0])) && eggs() + eggPool().filter(x => petOwn(x[0])).length < eggPool().length && Math.random() < EGG_CHANCE[t]) { const E = EGG_T[EGG_OF_CHEST[t]]; ch[E[0]] = { add: 1 }; setTimeout(() => toast(`🥚 В сундуке было ещё и ${E[3].toUpperCase()}! Через ${E[4]} ч вылупится питомец — партии ускоряют`), 2600); }
   gainAll(ch); pubSoon();
   // бонус сверху: деревянный — иногда билет, серебряный — билет, золотой — два
   const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute', 'warm'][Math.floor(Math.random() * 5)];
@@ -2339,7 +2443,7 @@ function itemPrev(kind, id) {
   if (kind === 'frame') return `<i class="ipv">${avFrame(`<span class="av noav">${esc((ME().name || '?').charAt(0).toUpperCase())}</span>`, id)}</i>`;
   if (kind === 'ava') { const a = AVA.find(x => x[0] === id); return `<i class="ipv iem" data-ae="${id}">${a ? a[1] : ''}</i>`; }
   if (kind === 'pet') { const a = PETS.find(x => x[0] === id); return `<i class="ipv iem">${a ? a[1] : ''}</i>`; }
-  if (kind === 'egg') return '<i class="ipv iem">🥚</i>';
+  if (kind === 'egg' || kind === 'egr' || kind === 'egl') return '<i class="ipv iem">🥚</i>';
   if (kind === 'inv') { const v = INV.find(x => x[0] === id); return `<i class="ipv iem">${v ? v[1] : '🎁'}</i>`; }
   return '';
 }
@@ -2381,7 +2485,7 @@ function devAct(k) {
   else if (k === 'lvreset') { const o = unlOwn(); o.xp = 0; Object.keys(o).filter(x => /^lvg\d+$/.test(x)).forEach(x => delete o[x]); LS.set('unlock', o); LS.set('lvLegacy', {}); LS.set('fseen', {}); LS.set('xpV', 1); }
   if (k === 'cw' || k === 'cs' || k === 'cg') gain(k, { add: 1 });
   else if (k === 'chp') gain('chp', { add: 10 });
-  else if (k === 'egg') gain('egg', { add: 1 });
+  else if (k === 'egg') gain(['egg', 'egr', 'egl'][Math.floor(Math.random() * 3)], { add: 1 });
   else if (k === 'hatch') { if (!eggs()) gain('egg', { add: 1 }); LS.set('eggT', Date.now() - 1); eggCheck(300); }
   else if (k === 'spin') { const w = wheelDay(); w.extra = (w.extra | 0) + 1; LS.set('wheel', w); }
   else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
@@ -3050,6 +3154,8 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeWheel') $('#wheelOv').classList.remove('show');
   else if (d.act === 'closeDay') $('#dayOv').classList.remove('show');
   else if (d.act === 'lvrX') $('#lvrOv').classList.remove('show');
+  else if (d.act === 'szOpen') { ui('select'); openSeason(); }
+  else if (d.act === 'szX') $('#szOv').classList.remove('show');
   else if (d.act === 'decor') openColl('style');
   else if (d.act === 'titles') openColl('title');
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');

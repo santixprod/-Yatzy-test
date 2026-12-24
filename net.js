@@ -417,6 +417,12 @@ export async function lbPut(per, row) {
   const uid = await ready();
   await set(ref(db, 'lb/' + per + '/' + uid), Object.assign({}, row, { t: serverTimestamp() }));
 }
+// строки рейтинга конкретных игроков (лига друзей): каждая строка читается отдельно
+export async function lbRows(per, uids) {
+  const uid = await ready(); await online();
+  const out = []; await Promise.all([...new Set(uids.concat(uid))].map(async u => { try { const v = (await get(ref(db, 'lb/' + per + '/' + u))).val(); if (v) out.push(Object.assign({ u }, v)); } catch (e) { } }));
+  out.sort((x, y) => y.s - x.s || (x.t || 0) - (y.t || 0)); return { top: out, uid };
+}
 export async function lbTop(per, n = 50) {
   const uid = await ready(); await online();
   const s = await get(query(ref(db, 'lb/' + per), orderByChild('s'), limitToLast(n)));

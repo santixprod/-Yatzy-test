@@ -39,12 +39,12 @@ export async function POST(req) {
   if (!subs) return out(200, { sent: 0 });
   const name = clean(b.name);
   const msg = kind === 'invite' ? { title: `🎲 ${name} зовёт в ЕЦЦЫ!`, body: 'Нажми, чтобы присоединиться к игре' }
-    : kind === 'turn' ? { title: '🎲 Твой ход!', body: `${name} походил(а) — теперь ты` }
+    : kind === 'turn' ? { title: '🎲 Твой ход!', body: `${name} сходил(а) — нажми, чтобы ответить` }
     : { title: `🔁 ${name} хочет реванш!`, body: 'Нажми, чтобы вернуться в игру' };
   const payload = JSON.stringify({ ...msg, url: pr.site + '?room=' + room, tag: kind + room });
   webpush.setVapidDetails('https://yatzy-by-santix.web.app', process.env.VAPID_PUB, process.env.VAPID_PRIV);
   const list = (typeof subs === 'string' ? [subs] : Object.values(subs)).slice(0, 6);
   let sent = 0;
-  await Promise.all(list.map(async s => { try { await webpush.sendNotification(typeof s === 'string' ? JSON.parse(s) : s, payload, { TTL: 600, urgency: 'high' }); sent++; } catch (e) { console.log('push fail', e.statusCode); } }));
+  await Promise.all(list.map(async s => { try { await webpush.sendNotification(typeof s === 'string' ? JSON.parse(s) : s, payload, { TTL: kind === 'turn' ? 86400 : 600, urgency: 'high' }); sent++; } catch (e) { console.log('push fail', e.statusCode); } }));
   return out(200, { sent });
 }

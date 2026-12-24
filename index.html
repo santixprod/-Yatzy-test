@@ -694,7 +694,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <p><b>Сразу целый сундук:</b> 🥈 за каждую 3-ю победу над Мастером, турнир на 3 партии и 7 дней входа подряд; 👑 за турнир на 5 партий, каждую 5-ю победу по сети и джекпот в колесе; 🪵 — сектор колеса удачи. Турнир считается по сети или со сложными ботами / Мастером.</p>
     <p><b>🛡 Честная игра.</b> Партия не засчитывается, если её «пролистали» слишком быстро или соперник набрал меньше 60 очков — так набирают только при сливе. В итогах будет написано, почему не засчитано.</p>
     <p><b>Без повторов.</b> Выпадает только то, чего у тебя ещё нет. Редкость сундука не завышается: если все предметы нужной редкости собраны, выпадет попроще или бонус в рюкзак. В серебряном ещё билет, в золотом — два.</p>
-    <p><b>🥚 Яйцо питомца</b> может попасться в любом сундуке: 🪵 деревянный — 2%, 🥈 серебряный — 5%, 👑 золотой — 12%. Яйцо выпадает, только пока есть питомцы, которых у тебя ещё нет.</p>
+    <p><b>🥚 Яйцо питомца</b> может попасться в любом сундуке: 🪵 деревянный — 2% (обычное яйцо, 12 ч), 🥈 серебряный — 5% (редкое, 24 ч), 👑 золотой — 12% (легендарное, 36 ч). Из какого яйца — такой и питомец. Каждая партия ускоряет на час. Яйцо выпадает, только пока есть питомцы, которых у тебя нет.</p>
   </div></details>
   <button class="btn ghost" type="button" data-act="closeChest" style="margin-top:12px">Готово</button>
 </div></div>
@@ -822,6 +822,10 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn ghost" type="button" data-act="closeFp" style="margin-top:12px">Готово</button>
   <button class="lnk" type="button" data-act="fpRm" style="display:block;margin:12px auto 0;color:var(--mute)">Удалить из друзей</button>
 </div></div>
+<div class="ov" id="szOv"><div class="sheet">
+  <div id="szBody"></div>
+  <button class="btn" type="button" data-act="szX" style="margin-top:12px">Готово</button>
+</div></div>
 <div class="ov" id="lvrOv"><div class="sheet">
   <h2>Награды за уровни</h2>
   <div id="lvrBody"></div>
@@ -881,7 +885,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="invbar" id="invBar" hidden></div>
 <div class="ov" id="lbOv"><div class="sheet">
   <h2>🏆 Рейтинг</h2>
-  <div class="lbseg"><button type="button" data-act="lbTab" data-per="w" class="on">Неделя</button><button type="button" data-act="lbTab" data-per="m">Месяц</button></div>
+  <div class="lbseg"><button type="button" data-act="lbTab" data-per="w" class="on">Неделя</button><button type="button" data-act="lbTab" data-per="m">Месяц</button><button type="button" data-act="lbTab" data-per="f">Друзья</button></div>
   <div id="lbHead"></div>
   <div id="lbBody"></div>
 </div></div>
@@ -2143,6 +2147,58 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .pzgo small{font-size:12px;font-weight:700;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pzgo em{font-style:normal;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22);font-size:12px}
 .pzx{flex:none;width:44px;border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--mute);font-size:15px;cursor:pointer}
+.frn small .frh{display:inline;font-size:inherit;color:var(--acc)}
+.plvc{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--acc) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));margin-bottom:10px}
+.plvc>i{font-style:normal;font-size:36px}.plvc span{flex:1;min-width:0}.plvc b{display:block}.plvc small{display:block;color:var(--mute);font-weight:600}
+.plvc em{display:block;height:6px;border-radius:9px;background:var(--line);margin:6px 0 4px;overflow:hidden}.plvc em::after{content:'';display:block;height:100%;width:var(--w);background:var(--acc)}
+.plvc .plvp{font-size:12px}
+.egg-r{background:color-mix(in srgb,#3b82f6 14%,var(--panel));border-color:#3b82f6}.egg-r em::after{background:#3b82f6}.egg-r>i{filter:hue-rotate(185deg) saturate(1.6) drop-shadow(0 0 6px #3b82f6)}
+.egg-l>i{filter:drop-shadow(0 0 8px #f59e0b)}.egg-l{box-shadow:0 0 0 1px #f59e0b,0 4px 16px rgba(245,158,11,.3)}
+.egg-w>i{filter:grayscale(.2)}
+.avgrid .prr{display:block;font-size:10.5px;font-weight:700;color:var(--mute);margin-top:1px}
+.avgrid .rr-r .prr{color:#3b82f6}.avgrid .rr-l .prr{color:#d98a06}
+.pstage[data-plv="3"] .p3c,.pstage[data-plv="4"] .p3c{filter:drop-shadow(0 0 5px rgba(130,190,255,.85))}
+.pstage[data-plv="5"] .p3c{filter:drop-shadow(0 0 3px #ffd34d) drop-shadow(0 0 10px rgba(255,190,40,.75))}
+/* ---------- сезоны ---------- */
+.szpill{background:color-mix(in srgb,var(--sz) 30%,rgba(255,255,255,.14))!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--sz) 70%,transparent)!important;color:#fff!important}
+.szh{display:grid;justify-items:center;text-align:center;gap:2px;padding:14px 10px;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--sz) 30%,var(--panel)),var(--panel));margin-bottom:12px}
+.szh i{font-style:normal;font-size:44px;line-height:1.1}.szh b{font-size:19px}.szh small{color:var(--mute);font-weight:700}
+.szd{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:4px}
+.szd b{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--mute)}
+.szd b.g{box-shadow:inset 0 0 0 2px color-mix(in srgb,#f5c542 70%,transparent)}
+.szd b.ok{background:color-mix(in srgb,#2fd27a 22%,var(--panel));color:#21b866;box-shadow:inset 0 0 0 1px #2fd27a}
+.lr .szpv{flex:none;width:48px;display:grid;place-items:center}.lr .szpv .ipv{width:44px;height:44px;font-size:30px;display:grid;place-items:center;border-radius:12px}
+.lr .szpv .ipv.itl{width:auto;font-size:11px;font-style:normal;font-weight:800}
+.lr.lock .szpv{filter:grayscale(.75);opacity:.7}
+/* кубики сезонов */
+:root[data-dfx=szheart] .fc,.dpick i[data-fx=szheart]{background:radial-gradient(circle at 26% 22%,rgba(255,255,255,.75) 0 10%,transparent 30%),radial-gradient(circle at 78% 80%,rgba(255,209,223,.5),transparent 42%),linear-gradient(150deg,#ff7aa2,#ff3b6b 55%,#c41c4c)}
+:root[data-dfx=szheart] .fc i{border-radius:50% 50% 50% 50%/60% 60% 40% 40%}
+:root[data-dfx=szbloom] .fc,.dpick i[data-fx=szbloom]{background:radial-gradient(circle at 16% 18%,#ffd1e6 0 7%,transparent 8%),radial-gradient(circle at 84% 84%,#ffd1e6 0 6%,transparent 7%),radial-gradient(circle at 84% 16%,#fff3a8 0 5%,transparent 6%),radial-gradient(circle at 30% 26%,#fff 0,transparent 40%),linear-gradient(160deg,#f6fff2,#d8f5cf)}
+/* обводки сезонов */
+.avfr[data-fr=szsnow]{--ri:-8%;--in:84%;--a1:-35deg;--a2:40deg;--a3:150deg;--a4:215deg}
+.avfr[data-fr=szsnow]::before{background:conic-gradient(from 20deg,#dff3ff,#9fd4ff,#ffffff,#7cc2ff,#dff3ff)!important;box-shadow:0 0 8px rgba(130,200,255,.6)}
+.avfr[data-fr=szsnow] .frx b:nth-child(-n+4){display:block}
+.avfr[data-fr=szsnow] .frx b::before{content:"❄️";top:-12%;font-size:calc(var(--fs,96px)*.16);line-height:1;animation:sway 3.4s ease-in-out infinite alternate}
+.avfr[data-fr=szsnow] .frx b:nth-child(2n)::before{font-size:calc(var(--fs,96px)*.11);animation-delay:-1.5s}
+.avfr[data-fr=szlove]{--ri:-8%;--in:84%;--a1:-40deg;--a2:35deg;--a3:160deg;--a4:220deg}
+.avfr[data-fr=szlove]::before{background:conic-gradient(#ff4d7e,#ffb3c8,#ff2d63,#ffc2d4,#ff4d7e)!important}
+.avfr[data-fr=szlove] .frx b:nth-child(-n+4){display:block}
+.avfr[data-fr=szlove] .frx b::before{content:"💗";top:-12%;font-size:calc(var(--fs,96px)*.15);line-height:1;animation:szbeat 1.4s ease-in-out infinite}
+.avfr[data-fr=szlove] .frx b:nth-child(2n)::before{content:"💘";font-size:calc(var(--fs,96px)*.12);animation-delay:-.7s}
+@keyframes szbeat{0%,100%{scale:1}15%{scale:1.22}30%{scale:1}45%{scale:1.12}}
+.avfr[data-fr=szflow]{--ri:-8%;--in:84%;--a1:-30deg;--a2:50deg;--a3:140deg;--a4:230deg}
+.avfr[data-fr=szflow]::before{background:conic-gradient(#7fd67f,#c7f2a4,#4fbf5f,#e2f8c8,#7fd67f)!important}
+.avfr[data-fr=szflow] .frx b:nth-child(-n+4){display:block}
+.avfr[data-fr=szflow] .frx b::before{content:"🌷";top:-14%;font-size:calc(var(--fs,96px)*.16);line-height:1;animation:sway 3s ease-in-out infinite alternate}
+.avfr[data-fr=szflow] .frx b:nth-child(2)::before{content:"🌼";font-size:calc(var(--fs,96px)*.12)}.avfr[data-fr=szflow] .frx b:nth-child(4)::before{content:"🌸";font-size:calc(var(--fs,96px)*.12);animation-delay:-1s}
+@media (prefers-reduced-motion:reduce){.avfr[data-fr^=sz] .frx b::before{animation:none}}
+/* фоны профиля сезонов */
+.phero[data-ps=szwinter]{background:radial-gradient(1.5px 1.5px at 18% 30%,#fff 50%,transparent 55%) 0 0/70px 70px,radial-gradient(1.2px 1.2px at 70% 60%,#eaf6ff 50%,transparent 55%) 0 0/50px 50px,linear-gradient(180deg,transparent 62%,#eef7ff 62.5%),linear-gradient(180deg,#123a66,#3f7fbf)}
+.phero[data-ps=szwinter]::before{content:'🌲🌲';position:absolute;right:5%;bottom:4%;font-size:26px;letter-spacing:-6px;line-height:1}
+.phero[data-ps=szlove]{background:radial-gradient(60% 45% at 20% 30%,rgba(255,255,255,.55),transparent 70%),radial-gradient(55% 40% at 80% 70%,rgba(255,255,255,.45),transparent 70%),linear-gradient(160deg,#ff9ab8,#ff5d8f 60%,#d93a72)}
+.phero[data-ps=szlove]::before{content:'💕';position:absolute;right:6%;bottom:6%;font-size:28px;line-height:1}
+.phero[data-ps=szgarden]{background:radial-gradient(circle at 12% 80%,#ffd1e6 0 3%,transparent 3.5%),radial-gradient(circle at 30% 88%,#fff3a8 0 2.5%,transparent 3%),radial-gradient(circle at 86% 84%,#ffb3d1 0 3%,transparent 3.5%),linear-gradient(180deg,transparent 70%,#7fcf6f 70.5%,#4fa85a),linear-gradient(180deg,#9fdcff,#e6f7ff)}
+.phero[data-ps=szgarden]::before{content:'🌷';position:absolute;right:6%;bottom:8%;font-size:28px;line-height:1}
 </style>
 <canvas id="confetti"></canvas>
 
