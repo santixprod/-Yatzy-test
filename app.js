@@ -230,14 +230,14 @@ const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая'
   ['sakura', 'Сакура', CHK('frame', 'sakura')], ['ice', 'Лёд', CHK('frame', 'ice')], ['fire', 'Пламя', CHK('frame', 'fire')], ['rainbow', 'Радуга', CHK('frame', 'rainbow')],
   ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')], ['lv10', 'Десятка', ['lvl', 10]], ['nylights', 'Гирлянда', ['nyd', 2]]];
 RAR.frame = { nylights: 'r', lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
-// Питомцы — только легендарные. Вылупляются из яйца 🥚 (выпадает из золотого сундука) за 15 засчитанных партий
+// Питомцы — только легендарные. Вылупляются из яйца 🥚 (выпадает из сундуков: 🪵 2%, 🥈 5%, 👑 12%) за 15 засчитанных партий
 const PETS = [['1f431', '🐱', 'Котик', 'cat'], ['1f415', '🐶', 'Пёсик', 'dog'], ['1f98a', '🦊', 'Лис', 'fox'], ['1f43c', '🐼', 'Панда', 'panda'], ['1f427', '🐧', 'Пингвин', 'penguin'],
   ['1f989', '🦜', 'Попугай', 'parrot'], ['1f984', '🐰', 'Зайка', 'bunny'], ['1f409', '🐉', 'Дракон', 'dragon'], ['1f422', '🐨', 'Коала', 'koala'], ['1f985', '🦁', 'Лев', 'lion'],
   ['1f42f', '🐯', 'Тигр', 'tiger'], ['1f435', '🐵', 'Обезьянка', 'monkey'], ['1f425', '🐥', 'Цыплёнок', 'chick'], ['1f418', '🐘', 'Слонёнок', 'elephant'], ['1f43b', '🐻‍❄️', 'Умка', 'polar'], ['1f410', '🐐', 'Козлик 2027', 'goat']];
 // новогодний календарь: день праздников с партией = подарок; козлик — на 7-й день. Не из яйца.
 const NY_PET = '1f410', NY_DAYS = 7, eggPool = () => PETS.filter(x => x[0] !== NY_PET);
 const petOf = code => PETS.find(x => x[0] === code);
-const EGG_GAMES = 15, EGG_CHANCE = .12;
+const EGG_GAMES = 15, EGG_CHANCE = { w: .02, s: .05, g: .12 }; // шанс яйца: чем лучше сундук, тем выше
 const petOwn = (code, u = unl()) => (u['pet_' + code] | 0) > 0;
 const eggs = (u = unl()) => Math.max(0, (u.egg | 0) - (u.hat | 0));
 const avaOpen = (a, u) => condOpen(a[3], u), frameOpen = (f, u) => condOpen(f[2], u);
@@ -2264,7 +2264,7 @@ function chestOpen(t) {
   if (chestCnt()[t] <= 0) return null;
   const it = chestRoll(t), ch = { ['o' + t]: { add: 1 } };
   if (it) ch[it.c[0]] = { set: 1 };
-  if (t === 'g' && eggPool().some(x => !petOwn(x[0])) && eggs() + eggPool().filter(x => petOwn(x[0])).length < eggPool().length && Math.random() < EGG_CHANCE) { ch.egg = { add: 1 }; setTimeout(() => toast('🥚 В сундуке было ещё и ЯЙЦО! Сыграй 15 партий — вылупится питомец'), 2600); }
+  if (EGG_CHANCE[t] && eggPool().some(x => !petOwn(x[0])) && eggs() + eggPool().filter(x => petOwn(x[0])).length < eggPool().length && Math.random() < EGG_CHANCE[t]) { ch.egg = { add: 1 }; setTimeout(() => toast('🥚 В сундуке было ещё и ЯЙЦО! Сыграй 15 партий — вылупится питомец'), 2600); }
   gainAll(ch); pubSoon();
   // бонус сверху: деревянный — иногда билет, серебряный — билет, золотой — два
   const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)];
@@ -2958,7 +2958,7 @@ document.addEventListener('click', e => {
   else if (d.avs) { setMe({ av: EAV + d.avs }); afterAv(); }
   else if (d.ava) { const a = AVA.find(x => x[0] === d.ava); if (a && avaOpen(a)) setAva(d.ava); else { ui('locked'); toast('🔒 Выпадает из сундука'); } }
   else if (d.pfr) { const f = FRAMES.find(x => x[0] === d.pfr); if (f && frameOpen(f)) setFrame(d.pfr); else { ui('locked'); toast('🔒 ' + (f && f[2] ? NEED[f[2][0]] + (f[2][1] > 1 ? ' — ' + f[2][1] + ' раз' : '') : '')); } }
-  else if (t.dataset.pet !== undefined && t.matches('[data-pet]')) { if (!d.pet || petOwn(d.pet)) setPet(d.pet); else { ui('locked'); toast('🥚 Питомцы вылупляются из яиц — яйцо бывает в золотом сундуке'); } }
+  else if (t.dataset.pet !== undefined && t.matches('[data-pet]')) { if (!d.pet || petOwn(d.pet)) setPet(d.pet); else { ui('locked'); toast('🥚 Питомцы вылупляются из яиц — яйцо бывает в сундуках: чем лучше сундук, тем чаще'); } }
   else if (d.ttl) pickProf('title', d.ttl);
   else if (d.fp) openFriendProf(d.fp);
   else if (d.dm) openDm(d.dm);
