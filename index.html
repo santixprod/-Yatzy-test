@@ -2205,6 +2205,8 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 /* 3D-реакции: надпись ниже героя, читается на любой теме */
 .anim.r3 em{top:71%;-webkit-text-stroke:.05em color-mix(in srgb,var(--tint) 70%,#000);paint-order:stroke fill}
 .anim.r3 em.gold{-webkit-text-stroke:0}
+.ov{bottom:calc(-1*var(--vgap,0px))}
+@media (display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top))}}
 </style>
 <canvas id="confetti"></canvas>
 

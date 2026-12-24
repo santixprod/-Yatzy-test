@@ -35,14 +35,21 @@ export class Sculpt {
   sides(fn) { fn(1, 'L'); fn(-1, 'R'); return this; }
   // твёрдые детали: шар/эллипсоид и трубка по точкам
   ball(bone, c, r, col, o = {}) {
-    if (typeof r === 'number') r = [r, r, r]; const h = this.hard[o.gloss ? 'gloss' : 'matte'], m = o.rot ? rotM(o.rot) : null, seg = o.seg || 14, rg = o.rings || 9, st = h.p.length / 3, C = rgb(col), J = this.bi[bone]; if (J == null) throw new Error('кость? ' + bone);
+    if (typeof r === 'number') r = [r, r, r]; if (this.o.hi) o = { ...o, seg: Math.max(20, (o.seg || 14) * 2), rings: Math.max(12, (o.rings || 9) * 2) }; const h = this.hard[o.gloss ? 'gloss' : 'matte'], m = o.rot ? rotM(o.rot) : null, seg = o.seg || 14, rg = o.rings || 9, st = h.p.length / 3, C = rgb(col), J = this.bi[bone]; if (J == null) throw new Error('кость? ' + bone);
     for (let i = 0; i <= rg; i++) for (let j = 0; j <= seg; j++) { const a = Math.PI * i / rg, b = 2 * Math.PI * j / seg, u = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)]; let q = [u[0] * r[0], u[1] * r[1], u[2] * r[2]], n = norm([u[0] / r[0], u[1] / r[1], u[2] / r[2]]); if (m) { q = app(m, q); n = app(m, n); } h.p.push(...add(c, q)); h.n.push(...n); h.c.push(...C); h.j.push(J); }
     for (let i = 0; i < rg; i++) for (let j = 0; j < seg; j++) { const a = st + i * (seg + 1) + j, b = a + seg + 1; h.i.push(a, a + 1, b, a + 1, b + 1, b); } return this;
   }
   tube(bone, pts, rad, col, o = {}) {
+    if (this.o.hi) { // высокая детализация: сглаженная кривая, больше граней, круглые концы
+      o = { ...o, seg: (o.seg || 9) < 6 ? o.seg : Math.max(16, (o.seg || 9) * 2) };
+      if (pts.length > 2) { const P = [], Q = [], K = [], n = pts.length, at = i => pts[Math.max(0, Math.min(n - 1, i))], M = 4;
+        for (let i = 0; i < n - 1; i++) for (let j = 0; j < M; j++) { const t = j / M, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); P.push([0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3))); Q.push(rad[i] + (rad[i + 1] - rad[i]) * t); K.push(Array.isArray(col) ? col[t < .5 ? i : i + 1] : col); }
+        P.push(pts[n - 1]); Q.push(rad[n - 1]); K.push(Array.isArray(col) ? col[n - 1] : col);
+        if (!o.flat) for (const e of [0, 1]) { const q = e ? P.length - 1 : 0, r = Q[q], T = norm(sub(P[q], P[e ? q - 1 : 1])), A = P[q], C0 = K[q]; if (r > .004) for (const u of [.4, .7, .9, .99]) { const v = add(A, mul(T, r * u)), w = r * Math.sqrt(1 - u * u); e ? (P.push(v), Q.push(w), K.push(C0)) : (P.unshift(v), Q.unshift(w), K.unshift(C0)); } }
+        pts = P; rad = Q; col = Array.isArray(col) ? K : col; } }
     const h = this.hard[o.gloss ? 'gloss' : 'matte'], seg = o.seg || 9, st = h.p.length / 3, J = this.bi[bone]; if (J == null) throw new Error('кость? ' + bone); const cols = Array.isArray(col) ? col.map(rgb) : null, C = cols ? null : rgb(col);
     let up = [0, 0, 1];
-    pts.forEach((p, i) => { const t = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)])); if (Math.abs(dot(up, t)) > .9) up = [1, 0, 0]; const x = norm(cross(up, t)), y = cross(t, x);
+    pts.forEach((p, i) => { const t = norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)])); if (Math.abs(dot(up, t)) > .9) up = [1, 0, 0]; const x = norm(cross(up, t)), y = cross(t, x); if (this.o.hi) up = y; // без перекрута на кольцах
       for (let j = 0; j <= seg; j++) { const a = 2 * Math.PI * j / seg, n = add(mul(x, Math.cos(a)), mul(y, Math.sin(a))); h.p.push(...add(p, mul(n, rad[i]))); h.n.push(...n); h.c.push(...(cols ? cols[i] : C)); h.j.push(J); } });
     for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < seg; j++) { const a = st + i * (seg + 1) + j, b = a + seg + 1; h.i.push(a, a + 1, b, a + 1, b + 1, b); }
     for (const e of [0, pts.length - 1]) if (rad[e] > .004) { const c = h.p.length / 3, n = norm(sub(pts[e], pts[e ? e - 1 : 1])); h.p.push(...pts[e]); h.n.push(...n); h.c.push(...(cols ? cols[e] : C)); h.j.push(J); for (let j = 0; j < seg; j++) { const a = st + e * (seg + 1) + j; e ? h.i.push(c, a, a + 1) : h.i.push(c, a + 1, a); } }

@@ -2183,8 +2183,11 @@ function fxFloors() {
 // можно ли показать реакцию 3D-сценой: есть WebGL и не включено «меньше движения»
 const rxOK = id => rxHas(id) && pet3dOK() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rxTier = id => ({ legendary: 'l', epic: 'e', rare: 'r' })[rarOf('react', id)] || 'c';
-const lightUI = () => getComputedStyle(document.documentElement).colorScheme === 'light';
-// 3D-реакция: грузим модели и звук вместе; не успели за 2,5 с — играет прежняя плоская версия
+// iPhone: когда страница закреплена под шторкой, у приложения с экрана «Домой» окно становится короче экрана на высоту статус-бара — снизу чёрная полоса
+const scrGap = () => { const d = navigator.standalone === true && innerHeight > innerWidth ? screen.height - innerHeight : 0; return d > 0 && d < 80 ? d : 0; };
+const scrH = () => innerHeight + scrGap();
+const fitGap = () => document.documentElement.style.setProperty('--vgap', scrGap() + 'px');
+// 3D-реакция: грузим модели и звук вместе; не успели за 5 с — играет прежняя плоская версия
 function playAnim(i, by) {
   const a = ANIM[i]; if (!a) return;
   if (!rxOK(a[0])) return playAnim2d(i, by);
@@ -2195,7 +2198,7 @@ function playAnim(i, by) {
   const p = by && S && S.players.find(z => z && z.id === by); if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`; box.innerHTML = h;
   const flat = () => { if (!done) { done = true; playAnim2d(i, by); } };
   const go = () => { if (done) return; done = true;
-    const run = rxPrep(id, kit, { tier, fireT: FIRE_T, light: lightUI(), low: (navigator.hardwareConcurrency || 4) <= 4, onStrike: () => diceFx('zap'), onShake: bigShake }); if (!run) return playAnim2d(i, by);
+    const run = rxPrep(id, kit, { tier, fireT: FIRE_T, H: scrH, low: !/iPhone|iPad/.test(navigator.userAgent) && (navigator.hardwareConcurrency || 4) <= 4, onStrike: () => diceFx('zap'), onShake: bigShake }); if (!run) return playAnim2d(i, by);
     let clock = snd && buf ? playAt(buf) : null; if (!clock) { const p0 = performance.now(); clock = () => (performance.now() - p0) / 1000; }
     const begin = () => { document.body.appendChild(box);
       document.querySelectorAll('.anim.r3').forEach(e => e !== box && e.remove());
@@ -2203,7 +2206,7 @@ function playAnim(i, by) {
       if (DICEFX[id]) diceFx(...DICEFX[id]); setTimeout(() => box.remove(), rxDur(id) * 1000);
       if (a[4].t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000)); else vib(30); };
     const wait = () => clock() >= 0 ? begin() : requestAnimationFrame(wait); wait(); };
-  Promise.all([rxLoad(id).then(k => { kit = k; }), snd ? Promise.race([loadFile('a-' + id).then(b => { buf = b; }, () => {}), new Promise(r => setTimeout(r, 1500))]) : null]).then(go, flat); setTimeout(flat, 2500);
+  Promise.all([rxLoad(id).then(k => { kit = k; }), snd ? Promise.race([loadFile('a-' + id).then(b => { buf = b; }, () => {}), new Promise(r => setTimeout(r, 1500))]) : null]).then(go, flat); setTimeout(flat, 5000);
 }
 function playAnim2d(i, by) {
   const a = ANIM[i]; if (!a) return;
@@ -3389,10 +3392,10 @@ function syncScrollLock() {
   const open = !!document.querySelector('.ov.show');
   if (open && lockY === null) {
     lockY = scrollY; const b = document.body.style;
-    b.position = 'fixed'; b.top = -lockY + 'px'; b.left = '0'; b.right = '0'; b.width = '100%';
+    b.position = 'fixed'; b.top = -lockY + 'px'; b.left = '0'; b.right = '0'; b.width = '100%'; fitGap(); setTimeout(fitGap, 60); setTimeout(fitGap, 400);
   } else if (!open && lockY !== null) {
     const b = document.body.style, y = lockY; lockY = null;
-    b.position = b.top = b.left = b.right = b.width = ''; scrollTo(0, y);
+    b.position = b.top = b.left = b.right = b.width = ''; scrollTo(0, y); setTimeout(fitGap, 60);
   }
 }
 // Окно, открытое последним, всегда сверху (например, «Профиль» из «Аккаунта» или «Коллекция» из итогов партии)
