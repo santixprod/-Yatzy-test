@@ -1,4 +1,5 @@
 /* Звери. Единицы — «мировые»: y=0 пол, +z вперёд, +x левый бок. Имена костей общие, чтобы походки и трюки (pet-anim.js) работали у всех. */
+export { eyes, smile, eye };
 import { Sculpt, V, voro } from './sculpt.mjs';
 const { add, mul, sub, norm } = V, DK = 0x1b1a22, WH = 0xffffff;
 const chain = (S, pre, parent, pts) => pts.forEach((p, i) => S.bone(pre + i, i ? pre + (i - 1) : parent, p));

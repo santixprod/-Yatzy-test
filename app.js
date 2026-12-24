@@ -5,7 +5,8 @@ import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
 import { fxPlay, fxHas, fxTier, fxYatzy } from './fx.js';
 import { dragonLoad } from './dragon3d.js';
-import { PetStage, petPreload } from './pet3d.js';
+import { rxHas, rxDur, rxLoad, rxPrep, rxWarm } from './react3d.js';
+import { PetStage, petPreload, pet3dOK } from './pet3d.js';
 import { petTricks, trickName } from './pet-anim.js';
 import { PETS } from './pets-list.js';
 
@@ -2179,7 +2180,32 @@ function fxFloors() {
   dcs().forEach(c => { const r = c.getBoundingClientRect(); if (r.width) f.push({ x1: r.left + r.width * .12, x2: r.right - r.width * .12, y: r.top + r.height * .1 }); });
   return f;
 }
+// можно ли показать реакцию 3D-сценой: есть WebGL и не включено «меньше движения»
+const rxOK = id => rxHas(id) && pet3dOK() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rxTier = id => ({ legendary: 'l', epic: 'e', rare: 'r' })[rarOf('react', id)] || 'c';
+const lightUI = () => getComputedStyle(document.documentElement).colorScheme === 'light';
+// 3D-реакция: грузим модели и звук вместе; не успели за 2,5 с — играет прежняя плоская версия
 function playAnim(i, by) {
+  const a = ANIM[i]; if (!a) return;
+  if (!rxOK(a[0])) return playAnim2d(i, by);
+  const id = a[0], tier = rxTier(id), snd = cfg.sound && (!by || cfg.sndReact); let buf = null, done = false, kit = null;
+  const box = document.createElement('div'); box.className = 'anim r3' + (tier === 'l' ? ' cine' : '') + ' r-' + rarOf('react', id); box.setAttribute('aria-hidden', 'true'); box.style.setProperty('--tin', '.35s'); box.style.setProperty('--tint', ANIM_TINT[id] || '#ff6b4a');
+  let h = tier === 'l' ? '<span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>' : tier === 'e' ? '<span class="ltag etag">◆ ЭПИЧЕСКАЯ</span>' : '';
+  if (a[4].x && TXT_OK.has(id)) h += `<em${id === 'yatzy' ? ' class="gold"' : ''}>${a[4].x}</em>`;
+  const p = by && S && S.players.find(z => z && z.id === by); if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`; box.innerHTML = h;
+  const flat = () => { if (!done) { done = true; playAnim2d(i, by); } };
+  const go = () => { if (done) return; done = true;
+    const run = rxPrep(id, kit, { tier, fireT: FIRE_T, light: lightUI(), low: (navigator.hardwareConcurrency || 4) <= 4, onStrike: () => diceFx('zap'), onShake: bigShake }); if (!run) return playAnim2d(i, by);
+    let clock = snd && buf ? playAt(buf) : null; if (!clock) { const p0 = performance.now(); clock = () => (performance.now() - p0) / 1000; }
+    const begin = () => { document.body.appendChild(box);
+      document.querySelectorAll('.anim.r3').forEach(e => e !== box && e.remove());
+      run(clock);
+      if (DICEFX[id]) diceFx(...DICEFX[id]); setTimeout(() => box.remove(), rxDur(id) * 1000);
+      if (a[4].t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000)); else vib(30); };
+    const wait = () => clock() >= 0 ? begin() : requestAnimationFrame(wait); wait(); };
+  Promise.all([rxLoad(id).then(k => { kit = k; }), snd ? Promise.race([loadFile('a-' + id).then(b => { buf = b; }, () => {}), new Promise(r => setTimeout(r, 1500))]) : null]).then(go, flat); setTimeout(flat, 2500);
+}
+function playAnim2d(i, by) {
   const a = ANIM[i]; if (!a) return;
   const fx = a[4], R = (x, y) => x + Math.random() * (y - x);
   const box = document.createElement('div'); box.className = 'anim ' + fx.t + (fx.extra ? ' rain' : '') + ' r-' + rarOf('react', a[0]) + (fx.sc ? ' sc-' + fx.sc : ''); box.setAttribute('aria-hidden', 'true');
@@ -2258,7 +2284,7 @@ function setInvite(code) {
   $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code; $('#seatBox').hidden = !!code;
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
-function start() { setTimeout(renderPetGame, 50); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); if (ANIM.some(x => x[0] === 'dragon' && animOpen(x))) dragonLoad().catch(() => {}); }), 1500); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
+function start() { setTimeout(renderPetGame, 50); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); if (S && S.mode === 'net' && pet3dOK()) rxWarm(ANIM.map(x => x[0]).filter(x => rxOK(x) && rxTier(x) === 'c')); }), 1500); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
 function valid(n) {
   if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
   const k = n.players.length;
@@ -3312,7 +3338,7 @@ $('#dice').addEventListener('pointercancel', () => { dTap = null; });
 $('#shareBtn').addEventListener('click', share);
 $('#shareBtn').textContent = navigator.share ? 'Поделиться ссылкой' : 'Скопировать ссылку';
 renderReactBar();
-$('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; });
+$('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; if (!$('#reactBar').hidden) rxWarm([...$('#reactBar').querySelectorAll('[data-anim]')].map(b => ANIM[+b.dataset.anim]?.[0]).filter(rxOK)); });
 $('#startBtn').addEventListener('click', startLobby);
 $('#dmForm').addEventListener('submit', e => { e.preventDefault(); sendDm(); });
 $('#bugFile').addEventListener('change', e => { bugPic(e.target.files[0]); e.target.value = ''; });
