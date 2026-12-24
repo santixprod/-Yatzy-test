@@ -3,10 +3,11 @@
 import { Rig, FLY, SIDE, petSide } from './pet-anim.js';
 const HUNT = new Set(['pounce', 'snowdive', 'ballhunt', 'flyhunt']);
 import { Props } from './pet-props.js';
+import { mv } from './media-ver.js';
 let M = null, mP = null;
 const BUF = new Map();
-const three = () => mP || (mP = import('./three-lite.js').then(m => (M = m)));
-const fileOf = model => `ae/pets/${model}.glb`;
+const three = () => mP || (mP = import(mv('./three-lite.js')).then(m => (M = m)));
+const fileOf = model => mv(`ae/pets/${model}.glb`);
 function buf(model) {
   if (!BUF.has(model)) BUF.set(model, fetch(fileOf(model)).then(r => { if (!r.ok) throw new Error('pet ' + r.status); return r.arrayBuffer(); }).catch(e => { BUF.delete(model); throw e; }));
   return BUF.get(model);
@@ -20,10 +21,10 @@ export function pet3dOK() {
 const R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const STAGES = new Set(); let raf = 0, last = 0;
+const STAGES = new Set(); let raf = 0, last = 0, ema = .017;
 function loop(now) {
   raf = STAGES.size ? requestAnimationFrame(loop) : 0;
-  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; ema += (dt - ema) * .03; /* телефон не успевает — питомец рисуется реже */
   if (document.hidden) return;
   for (const s of STAGES) s.tick(dt, now);
 }
@@ -133,9 +134,9 @@ export class PetStage {
     p.st = 'idle'; p.tYaw = p.dir * c.view * R(.6, 1.1); if (r.name !== 'idle') this.anim('idle'); this.next(R(1.6, 3.6));
   }
   tick(dt) {
-    const p = this.pet; if (!p || !this.R || !this.vis || this.dead) return;
+    const p = this.pet; if (!p || !this.R || !this.vis || this.dead) return; if (document.body.style.position === 'fixed' && !this.dirty && (this.inOv ??= !!this.host.closest('.ov')) === false) return; /* поверх открыто окно — питомца под ним не рисуем */
     const r = p.rig, c = r.c; this.acc = (this.acc || 0) + dt; const busy = p.st !== 'sleep' && p.st !== 'idle' && p.st !== 'sit' || r.fade < 1 || Math.abs(p.tYaw - p.yaw) > .02 || this.dirty;
-    if (this.acc < (busy ? 0 : 1 / 32)) return; dt = Math.min(.05, this.acc); this.acc = 0; this.dirty = false; p.t += dt; let dist = 0;
+    if (this.acc < (window.__rx ? 1 / 16 : ema > .027 ? 1 / 20 : busy ? 0 : 1 / 32)) return; /* идёт реакция — видеокарту отдаём ей */ dt = Math.min(.05, this.acc); this.acc = 0; this.dirty = false; p.t += dt; let dist = 0;
     if (p.st === 'walk') {
       const dx = p.tx - p.x, face = clamp(p.yaw * Math.sign(dx) / 1.1, 0, 1), want = c.sp * face * clamp(Math.abs(dx) / .12, .25, 1); p.v += (want - p.v) * (1 - Math.exp(-dt * 6)); dist = Math.min(Math.abs(dx), p.v * dt * p.k); p.x += Math.sign(dx) * dist; dist = Math.max(dist / p.k, face < .6 ? c.sp * .4 * dt : 0); // на развороте перебирает лапами
       if (Math.abs(dx) < .015) { p.st = 'idle'; p.v = 0; p.tYaw = p.dir * c.view; this.anim('idle'); this.next(R(.8, 2)); }

@@ -5,7 +5,7 @@ import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
 import { fxPlay, fxHas, fxTier, fxYatzy, bgLight } from './fx.js';
 import { dragonLoad } from './dragon3d.js';
-import { rxHas, rxDur, rxLoad, rxPrep, rxWarm } from './react3d.js';
+import { rxHas, rxDur, rxLoad, rxPrep, rxWarm, rxTap, rxCancel } from './react3d.js';
 import { PetStage, petPreload, pet3dOK } from './pet3d.js';
 import { petTricks, trickName } from './pet-anim.js';
 import { PETS } from './pets-list.js';
@@ -491,8 +491,8 @@ function playAt(buf, vol = .85) {
 }
 // Звуки реакций и мемы грузим, только когда начинается партия (а не при запуске) — первый запуск быстрее
 let preloaded = false;
-function preloadSounds() { if (preloaded) return; preloaded = true; MEME.forEach((_, i) => loadMeme(i).catch(() => {})); preloadSounds2(); }
-function preloadSounds2() { SND.forEach(x => loadFile(x[2]).catch(() => {})); ANIM.forEach(a => loadFile('a-' + a[0]).catch(() => {})); }
+// по одному, а не все сразу — чтобы не забивать сеть и процессор
+async function preloadSounds() { if (preloaded) return; preloaded = true; for (const f of [...ANIM.map(a => 'a-' + a[0]), ...SND.map(x => x[2]), ...MEME.map(x => x[2])]) await loadFile(f).catch(() => {}); }
 const ERR_RX = /^(Не |Нужна|Нужно|Нельзя|Неверн|Слишком|Подожди)|не отправил|проверь интернет|занят|не получилось|🔒/i;
 function toast(t) { if (ERR_RX.test(t)) ui('error'); const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2300); }
 
@@ -546,7 +546,7 @@ function startSnow() {
   const size = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; };
   size(); addEventListener('resize', size);
   const F = Array.from({ length: Math.min(70, Math.round(innerWidth / 6)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 2.2 + .8) * dpr, s: (Math.random() * .6 + .3) * dpr, w: Math.random() * 6.28 }));
-  (function f() { if (!document.getElementById('snow')) return; if (!document.hidden && document.body.style.position !== 'fixed') { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const p of F) { p.y += p.s; p.w += .01; p.x += Math.sin(p.w) * .4 * dpr; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } } snowRaf = requestAnimationFrame(f); })();
+  let odd = 0; (function f() { if (!document.getElementById('snow')) return; if ((odd ^= 1) && !document.hidden && document.body.style.position !== 'fixed') { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const p of F) { p.y += p.s * 2; p.w += .02; p.x += Math.sin(p.w) * .8 * dpr; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } } snowRaf = requestAnimationFrame(f); })();
 }
 var nyReady = false; // var: applySkin может сработать раньше этой строки
 function applyNY() {
@@ -1930,10 +1930,10 @@ function yatzyFx(sub = 'пять одинаковых') {
 }
 function burst() {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const cv = $('#confetti'), x = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const cv = $('#confetti'), x = cv.getContext('2d'); cv.style.display = 'block'; const my = burst.n = (burst.n || 0) + 1; cv.width = innerWidth; cv.height = innerHeight;
   const cs = getComputedStyle(document.documentElement), cols = [cs.getPropertyValue('--acc'), cs.getPropertyValue('--acc2'), cs.getPropertyValue('--good'), '#fff'];
   const P = Array.from({ length: 130 }, () => ({ x: cv.width / 2, y: cv.height * .3, vx: (Math.random() - .5) * 15, vy: -Math.random() * 14 - 4, r: Math.random() * 7 + 4, c: cols[Math.floor(Math.random() * 4)], a: Math.random() * 6 }));
-  let f = 0; (function step() { x.clearRect(0, 0, cv.width, cv.height); P.forEach(p => { p.vy += .4; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); }); if (++f < 120) requestAnimationFrame(step); else x.clearRect(0, 0, cv.width, cv.height); })();
+  let f = 0; (function step() { x.clearRect(0, 0, cv.width, cv.height); P.forEach(p => { p.vy += .4; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); }); if (++f < 120) requestAnimationFrame(step); else if (my === burst.n) cv.style.display = 'none'; })();
 }
 
 /* ---------- сеть (Firebase) ---------- */
@@ -2187,7 +2187,10 @@ const rxTier = id => rarOf('react', id);
 const scrGap = () => { const d = navigator.standalone === true && innerHeight > innerWidth ? screen.height - innerHeight : 0; return d > 0 && d < 80 ? d : 0; };
 const scrH = () => innerHeight + scrGap();
 const fitGap = () => document.documentElement.style.setProperty('--vgap', scrGap() + 'px');
-// 3D-реакция: грузим модели и звук вместе; не успели за 5 с — играет прежняя плоская версия
+const rxOpt = id => ({ tier: rxTier(id), light: bgLight(), H: scrH, low: !/iPhone|iPad/.test(navigator.userAgent) && (navigator.hardwareConcurrency || 4) <= 4 });
+// заранее готовим реакции из набора игрока: файлы и сцены
+const rxReady = () => { if (!pet3dOK()) return; const ids = ANIM.filter(a => animOpen(a) && rxOK(a[0])).map(a => a[0]); if (S && S.mode === 'net') ids.push(...ANIM.map(a => a[0]).filter(x => rxOK(x) && !ids.includes(x))); ids.forEach(id => rxWarm([id], rxOpt(id))); };
+// 3D-реакция: грузим модели и звук вместе; не успели за 2,5 с — играет плоская версия
 function playAnim(i, by) {
   const a = ANIM[i]; if (!a) return;
   if (!rxOK(a[0])) return playAnim2d(i, by);
@@ -2196,9 +2199,11 @@ function playAnim(i, by) {
   let h = tier === 'l' ? '<span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>' : '';
   if (a[4].x && TXT_OK.has(id)) h += `<em${id === 'yatzy' ? ' class="gold"' : ''}>${a[4].x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by); if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`; box.innerHTML = h;
-  const flat = () => { if (!done) { done = true; playAnim2d(i, by); } };
-  const go = () => { if (done) return; done = true;
-    const run = rxPrep(id, kit, { tier, light: bgLight(), fireT: FIRE_T, H: scrH, low: !/iPhone|iPad/.test(navigator.userAgent) && (navigator.hardwareConcurrency || 4) <= 4, onStrike: () => diceFx('zap'), onShake: bigShake }); if (!run) return playAnim2d(i, by);
+  const wt = document.createElement('i'); wt.className = 'rxwait'; wt.textContent = a[2]; const wT = setTimeout(() => document.body.appendChild(wt), 180); // отклик на нажатие, пока сцена готовится
+  rxTap(1); let tapped = true; const ready = () => { clearTimeout(wT); wt.remove(); if (tapped) { tapped = false; rxTap(-1); } };
+  const flat = () => { if (!done) { done = true; ready(); playAnim2d(i, by); } };
+  const go = async () => { if (done) return; done = true;
+    const run = await Promise.race([rxPrep(id, kit, { ...rxOpt(id), fireT: FIRE_T, onStrike: () => diceFx('zap'), onShake: bigShake }), new Promise(r => setTimeout(r, 2500, 'late'))]); ready(); if (run === null) return; if (run === 'late') rxCancel(); if (!run || run === 'late') return playAnim2d(i, by);
     let clock = snd && buf ? playAt(buf) : null; if (!clock) { const p0 = performance.now(); clock = () => (performance.now() - p0) / 1000; }
     const begin = () => { document.body.appendChild(box);
       document.querySelectorAll('.anim.r3').forEach(e => e !== box && e.remove());
@@ -2206,7 +2211,7 @@ function playAnim(i, by) {
       if (DICEFX[id]) diceFx(...DICEFX[id]); setTimeout(() => box.remove(), rxDur(id) * 1000);
       if (a[4].t === 'fire') FIRE_T.forEach((t, b) => setTimeout(() => vib(b === 4 ? 60 : 35), t * 1000)); else vib(30); };
     const wait = () => clock() >= 0 ? begin() : requestAnimationFrame(wait); wait(); };
-  Promise.all([rxLoad(id).then(k => { kit = k; }), snd ? Promise.race([loadFile('a-' + id).then(b => { buf = b; }, () => {}), new Promise(r => setTimeout(r, 1500))]) : null]).then(go, flat); setTimeout(flat, 5000);
+  Promise.all([rxLoad(id).then(k => { kit = k; }), snd ? Promise.race([loadFile('a-' + id).then(b => { buf = b; }, () => {}), new Promise(r => setTimeout(r, 900))]) : null]).then(go, flat); setTimeout(flat, 2500);
 }
 function playAnim2d(i, by) {
   const a = ANIM[i]; if (!a) return;
@@ -2287,7 +2292,7 @@ function setInvite(code) {
   $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code; $('#seatBox').hidden = !!code;
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
-function start() { setTimeout(renderPetGame, 50); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); if (S && S.mode === 'net' && pet3dOK()) rxWarm(ANIM.map(x => x[0]).filter(x => rxOK(x) && rxTier(x) === 'c')); }), 1500); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
+function start() { setTimeout(renderPetGame, 50); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { rxReady(); loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); }), 1200); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
 function valid(n) {
   if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
   const k = n.players.length;
@@ -3341,7 +3346,7 @@ $('#dice').addEventListener('pointercancel', () => { dTap = null; });
 $('#shareBtn').addEventListener('click', share);
 $('#shareBtn').textContent = navigator.share ? 'Поделиться ссылкой' : 'Скопировать ссылку';
 renderReactBar();
-$('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; if (!$('#reactBar').hidden) rxWarm([...$('#reactBar').querySelectorAll('[data-anim]')].map(b => ANIM[+b.dataset.anim]?.[0]).filter(rxOK)); });
+$('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; if (!$('#reactBar').hidden) rxReady(); });
 $('#startBtn').addEventListener('click', startLobby);
 $('#dmForm').addEventListener('submit', e => { e.preventDefault(); sendDm(); });
 $('#bugFile').addEventListener('change', e => { bugPic(e.target.files[0]); e.target.value = ''; });

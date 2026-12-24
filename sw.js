@@ -1,9 +1,10 @@
 // Service worker: кэширует оболочку игры, чтобы «Один телефон» работал без интернета.
 // Запросы к Firebase не трогаем. При каждом деплое VERSION меняется (deploy.sh).
-const VERSION = 'test-20261224-143334';
+const VERSION = 'test-20261224-175550';
 const CACHE = 'eccy-test-' + VERSION;
 const FONTS = 'eccy-test-fonts';
-const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'env.js', 'uisnd.js', 'hap.js', 'fx.js', 'fx3d.js', 'dragon3d.js', 'pet3d.js', 'pet-anim.js', 'pets-list.js', 'pet-props.js', 'react3d.js', 'manifest.webmanifest',
+const MEDIA = 'eccy-test-media'; // модели, звуки, стикеры: обновление игры их не стирает
+const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'env.js', 'uisnd.js', 'hap.js', 'fx.js', 'fx3d.js', 'dragon3d.js', 'pet3d.js', 'pet-anim.js', 'pets-list.js', 'media-ver.js', 'pet-props.js', 'react3d.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/fonts.css', 'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin-ext.woff2', 'fonts/manrope-latin.woff2', 'fonts/unbounded-cyrillic-ext.woff2', 'fonts/unbounded-cyrillic.woff2', 'fonts/unbounded-latin-ext.woff2', 'fonts/unbounded-latin.woff2'];
 
@@ -11,9 +12,19 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('eccy-test') && k !== CACHE && k !== FONTS).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('eccy-test') && k !== CACHE && k !== FONTS && k !== MEDIA).map(k => caches.delete(k)))));
 });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
+
+// большие файлы кладём в кэш, когда впервые понадобились. С отпечатком (?v=) — навсегда; без него — отдаём сразу и раз за запуск сверяем с сервером
+const seen = new Set();
+async function media(e, req, url) {
+  const c = await caches.open(MEDIA), hit = await c.match(req);
+  const load = async o => { const r = await fetch(req, o); if (r.status === 200) { const cp = r.clone(); e.waitUntil(c.delete(req, { ignoreSearch: true }).then(() => c.put(req, cp)).catch(() => {})); } return r; };
+  if (hit) { if (!url.search && !seen.has(url.pathname)) { seen.add(url.pathname); e.waitUntil(load({ cache: 'no-cache' }).catch(() => {})); } return hit; }
+  seen.add(url.pathname);
+  try { return await load(); } catch (x) { const old = await c.match(req, { ignoreSearch: true }); if (old) return old; throw x; }
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -25,11 +36,8 @@ self.addEventListener('fetch', e => {
     if (req.mode === 'navigate') {
       e.respondWith(caches.match('index.html').then(r => r || fetch(req)));
     } else {
-      // звуки и стикеры не грузим при установке — кладём в кэш, когда они впервые понадобятся
-      e.respondWith(caches.match(req, { ignoreSearch: true }).then(r => r || fetch(req).then(res => {
-        if (res.ok && (/\/(sounds|stickers|ae)\//.test(url.pathname) || /(lottie\.min|three-lite)\.js$/.test(url.pathname))) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
-        return res;
-      })));
+      if (/\/(sounds|stickers|ae)\//.test(url.pathname) || /(lottie\.min|three-lite)\.js$/.test(url.pathname)) return e.respondWith(media(e, req, url));
+      e.respondWith(caches.match(req, { ignoreSearch: true }).then(r => r || fetch(req)));
     }
   } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.open(FONTS).then(async c => {

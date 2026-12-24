@@ -2207,6 +2207,13 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .anim.r3 em.gold{-webkit-text-stroke:.03em #6b3200;filter:drop-shadow(0 .05em 0 #7a3b00) drop-shadow(0 .1em .16em rgba(60,25,0,.45));text-shadow:none}
 .ov{bottom:calc(-1*var(--vgap,0px))}
 @media (display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top))}}
+.rxwait{position:fixed;left:50%;top:44%;z-index:90;font:normal 64px/1 system-ui;margin:-32px 0 0 -32px;pointer-events:none;animation:rxw .7s ease-in-out infinite alternate}
+@keyframes rxw{from{transform:scale(.72)}to{transform:scale(1)}}
+/* меньше работы для телефона: под открытым окном главная замирает, панель без размытия, в коллекции переливается только выбранное */
+#confetti{display:none}
+.bnav{background:color-mix(in srgb,var(--panel) 97%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
+body[style*="fixed"] :is(#setup,.bnav) *{animation-play-state:paused!important}
+.dpick button:not(.on) i{animation-play-state:paused!important}
 </style>
 <canvas id="confetti"></canvas>
 

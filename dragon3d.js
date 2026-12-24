@@ -1,9 +1,10 @@
 // Легендарная реакция «Дракон»: настоящая 3D-модель (Animated Monsters by Quaternius, CC0) на three.js (MIT)
 // и огонь из частиц. Время сцены задаёт внешний clock() — секунды от начала звука, поэтому картинка не отстаёт от звука.
+import { mv } from './media-ver.js';
 let T3 = null, GLB = null, loading = null;
 export function dragonLoad() {
   if (loading) return loading;
-  loading = import('./three-lite.js').then(m => { T3 = m; return new Promise((ok, no) => new m.GLTFLoader().load('ae/dragon.glb', g => { GLB = g; ok(); }, undefined, no)); })
+  loading = import(mv('./three-lite.js')).then(m => { T3 = m; return new Promise((ok, no) => new m.GLTFLoader().load('ae/dragon.glb', g => { GLB = g; ok(); }, undefined, no)); })
     .catch(e => { loading = null; throw e; });
   return loading;
 }

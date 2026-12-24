@@ -4,28 +4,30 @@
    легендарная — кино: свой мир, полосы кадра, ходы камеры, несколько фаз. */
 import { Rig } from './pet-anim.js';
 import { gemMesh } from './fx3d.js';
+import { mv } from './media-ver.js';
 const TAU = Math.PI * 2, PI = Math.PI, { sin, cos, abs, min, max, hypot, floor } = Math;
 const R = (a, b) => a + Math.random() * (b - a), pick = a => a[floor(Math.random() * a.length)], cl = u => max(0, min(1, u)), lerp = (a, b, u) => a + (b - a) * u;
 const ss = (a, b, t) => { const u = cl((t - a) / (b - a)); return u * u * (3 - 2 * u); }, eo = u => 1 - Math.pow(1 - cl(u), 3), ei = u => Math.pow(cl(u), 3);
 const fr = x => x - floor(x), spring = (t, w = 13, k = 5) => t <= 0 ? 0 : 1 - cos(t * w) * Math.exp(-t * k), hit = (t, a, w = .25) => t < a ? 0 : Math.exp(-(t - a) / w), bump = (t, a, b) => t > a && t < b ? sin((t - a) / (b - a) * PI) : 0;
 let M = null, mod = null, RR = null, env = null, cv = null, cur = null, idle = 0; const bufs = new Map();
-const lib = () => mod || (mod = import('./three-lite.js').then(m => { M = m; }).catch(e => { mod = null; throw e; }));
-const file = u => { if (!bufs.has(u)) bufs.set(u, fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).catch(e => { bufs.delete(u); throw e; })); return bufs.get(u); };
+const lib = () => mod || (mod = import(mv('./three-lite.js')).then(m => { M = m; }).catch(e => { mod = null; throw e; }));
+const file = u => { if (!bufs.has(u)) bufs.set(u, fetch(mv(u)).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).catch(e => { bufs.delete(u); throw e; })); return bufs.get(u); };
 const parse = ab => new Promise((ok, no) => new M.GLTFLoader().parse(ab.slice(0), 'ae/fx/', ok, no));
 const raw = c => new M.Color().setHex(c, 'srgb-linear'); // цвет для своих шейдеров — без перевода в линейный
 const hex = c => { const v = [c >> 16 & 255, c >> 8 & 255, c & 255]; return v.map(x => x / 255); };
 
-/* ---------- рендер общий на все реакции, живёт ещё 25 с после показа ---------- */
+/* ---------- рендер общий на все реакции, живёт 5 минут после показа ---------- */
 function gl() {
   clearTimeout(idle); if (RR) return RR;
   cv = document.createElement('canvas'); cv.className = 'fx3c'; cv.setAttribute('aria-hidden', 'true');
+  cv.addEventListener('webglcontextlost', e => { if (e.target !== cv) return; if (cur) cur.stop(); RR = env = cv = null; }, { once: true });
   RR = new M.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' }); RR.outputColorSpace = M.SRGBColorSpace; RR.toneMapping = M.ACESFilmicToneMapping; RR.toneMappingExposure = 1.08; RR.setClearColor(0, 0); RR.shadowMap.enabled = true; RR.shadowMap.type = 1;
   // «студия» для отражений в золоте и бриллианте
   const s = new M.Scene(), box = (x, y, z, w, h, d, c, k) => { const m = new M.Mesh(new M.BoxGeometry(w, h, d), new M.MeshBasicMaterial({ color: c })); m.material.color.multiplyScalar(k); m.position.set(x, y, z); s.add(m); };
   const room = new M.Mesh(new M.SphereGeometry(10, 16, 10), new M.MeshBasicMaterial({ color: 0x1a1420, side: 1 })); s.add(room); box(0, 7, 0, 7, .3, 5, 0xfff4dc, 9); box(-6, 2, 3, .3, 5, 3, 0xffe2b0, 5); box(6, 1, 2, .3, 6, 2, 0xaecbff, 5); box(0, 1.6, 8, 7, 1.6, .3, 0xffffff, 3.4); box(0, -1.2, 8.4, 11, 6, .3, 0xffe9c4, .95); box(0, -7, 0, 9, .3, 9, 0xa8642a, 1.3); box(2, 2, -7, 3, 4, .3, 0xffffff, 3);
   const pg = new M.PMREMGenerator(RR); env = pg.fromScene(s, .02).texture; pg.dispose(); return RR;
 }
-function drop() { if (cur || !RR) return; env.dispose(); RR.dispose(); try { RR.forceContextLoss(); } catch (e) {} cv.remove(); RR = env = cv = null; }
+function drop() { if (cur || !RR) return; clearTimeout(idle); env.dispose(); RR.dispose(); try { RR.forceContextLoss(); } catch (e) {} cv.remove(); RR = env = cv = null; }
 
 const PV = 'attribute vec3 ip;attribute float size;attribute vec4 color;attribute float kind;varying vec4 vC;varying float vK;varying vec2 vP;void main(){vC=color;vK=kind;vP=position.xy*2.;vec4 mv=modelViewMatrix*vec4(ip,1.);if(kind>=3.)vC.a*=smoothstep(1.6,3.6,-mv.z);mv.xy+=position.xy*size;gl_Position=projectionMatrix*mv;}';
 const PF = `varying vec4 vC;varying float vK;varying vec2 vP;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
@@ -46,7 +48,7 @@ class Stage {
   constructor(o, kit) {
     const s = this.sc = new M.Scene(); this.o = o; this.leg = o.tier === 'l'; this.kit = kit; this.low = o.low; this.t = 0; this.ev = []; this.up = []; this.shk = 0; this.fl = [1, 1, 1, 0]; this.trash = []; this.tm = { value: 0 };
     this.cam = new M.PerspectiveCamera(40, 1, .1, 120); this.eye = new M.Vector3(0, 0, 8.24); this.look = new M.Vector3(0, 0, 0); this.roll = 0;
-    s.environment = env; s.environmentIntensity = .42; s.add(this.hemi = new M.HemisphereLight(0xffffff, 0x6a5a86, 1.05)); this.key = new M.DirectionalLight(0xfff2e0, 2.4); this.key.position.set(2.6, 6, 5.5); s.add(this.key); { const k = this.key, c = k.shadow.camera; k.castShadow = true; k.shadow.mapSize.set(o.low ? 1024 : 2048, o.low ? 1024 : 2048); c.left = -4; c.right = 4; c.top = 4.5; c.bottom = -4.5; c.near = 1; c.far = 24; k.shadow.bias = -.0006; k.shadow.normalBias = .025; k.shadow.radius = 5; } this.rim = new M.DirectionalLight(0x9fb4ff, 1.4); this.rim.position.set(-4, 3, -3); s.add(this.rim);
+    s.environment = env; s.environmentIntensity = .42; s.add(this.hemi = new M.HemisphereLight(0xffffff, 0x6a5a86, 1.05)); this.key = new M.DirectionalLight(0xfff2e0, 2.4); this.key.position.set(2.6, 6, 5.5); s.add(this.key); { const k = this.key, c = k.shadow.camera; k.castShadow = true; k.shadow.mapSize.set(o.low ? 1024 : 1536, o.low ? 1024 : 1536); c.left = -4; c.right = 4; c.top = 4.5; c.bottom = -4.5; c.near = 1; c.far = 24; k.shadow.bias = -.0006; k.shadow.normalBias = .025; k.shadow.radius = 5; } this.rim = new M.DirectionalLight(0x9fb4ff, 1.4); this.rim.position.set(-4, 3, -3); s.add(this.rim);
     this.pl = new M.PointLight(0xffffff, 0, 20, 1.5); s.add(this.pl);
     this.add = this.pts(o.low ? 420 : 900, true); this.smk = this.pts(o.low ? 160 : 300, false);
     // фон рисуется самым первым (непрозрачный проход), передний слой — самым последним
@@ -118,7 +120,7 @@ class Stage {
     this.on(t, () => { this.p({ x, y, z, s: 2.2, e: .4, l: .3, c: cols[0] }); this.pl.position.set(x, y, z + 2); this.pl.color.set(cols[0]); this.pi = 26; const k = o.kind || 0; if (k === 1) { this.burst(x, y, z, n * .5, v * .7, { c: cols[1], even: 1, g: -1, l: 1.2, s: .13 }); for (let i = 0; i < this.N(n * .6); i++) { const a = i / (n * .6) * TAU * (this.low ? 2 : 1); this.p({ x, y, z, vx: cos(a) * v * 1.2, vy: sin(a) * v * .38, vz: sin(a) * v, g: -1, d: 1.6, l: R(1, 1.5), s: .13, k: 1, c: cols[0] }); } }
       else if (k === 2) this.burst(x, y, z, n, v * .9, { c: cols, g: -2.4, d: 1.1, l: 1.9, s: .12, w: 1 }); else if (k === 3) for (let i = 0; i < this.N(n); i++) { const a = i / this.N(n) * TAU, u = v * .072; this.p({ x, y, z, vx: 16 * sin(a) ** 3 * u, vy: (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) * u, vz: R(-.2, .2), g: -.7, d: 1.6, l: R(1.2, 1.6), s: .15, k: i % 2, c: cols[i % 2] }); }
       else this.burst(x, y, z, n, v, { c: cols, even: 1, g: -1.3, l: 1.35, s: .14 }); this.on(this.t + .75, () => { for (let i = 0; i < this.N(18); i++) this.p({ x: x + R(-v, v) * .5, y: y + R(-v, v) * .5 - .3, z, vy: -.3, k: 1, s: R(.1, .22), l: R(.2, .5), c: 0xfff3cf, w: 1 }); }); }); }
-  size() { const w = innerWidth, h = this.o.H ? this.o.H() : innerHeight, d = min(this.dpr, devicePixelRatio || 1, max(1, Math.sqrt(3e6 / (w * h)))); cv.style.height = h + 'px'; RR.setPixelRatio(d); RR.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.W = 3 * w / h; this.bg.asp.value = w / h; }
+  size() { const w = innerWidth, h = this.o.H ? this.o.H() : innerHeight, d = min(this.dpr, devicePixelRatio || 1, max(1, Math.sqrt(1.9e6 / (w * h)))); cv.style.height = h + 'px'; RR.setPixelRatio(d); RR.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.W = 3 * w / h; this.bg.asp.value = w / h; }
   flushP(P, dt) { const L = P.list, A = P.a; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; q.t += dt; if (q.t >= q.l) L.splice(i, 1); } const n = min(L.length, P.n); for (let i = 0; i < n; i++) { const q = L[i], u = q.t / q.l, f = q.d ? Math.exp(-q.d * dt) : 1; q.vy += q.g * dt; q.vx *= f; q.vy *= f; q.vz *= f; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const C = q.C, D = q.D; A.ip[i * 3] = q.x; A.ip[i * 3 + 1] = q.y; A.ip[i * 3 + 2] = q.z; for (let k = 0; k < 3; k++) A.color[i * 4 + k] = D ? lerp(C[k], D[k], u) : C[k]; A.color[i * 4 + 3] = q.a * min(1, q.t * 14) * (u > .55 ? (1 - u) / .45 : 1) * (q.w ? .55 + .45 * sin(q.t * 24 + i) : 1); A.size[i] = q.e != null ? lerp(q.s, q.e, u) * 2 : q.s * 2 * (1 - u * .35); A.kind[i] = q.k; } P.g.instanceCount = n; for (const k in A) P.g.attributes[k].needsUpdate = true; }
   frame(t, dt) {
     this.t = t; this.tm.value = t; while (this.ev.length && this.ev[0].t <= t) this.ev.shift().f(); if (this.run) this.run(t, dt); for (const f of this.up) f(t, dt); this.bg.t.value = t;
@@ -287,21 +289,42 @@ const RX = {
 export const rxHas = id => !!RX[id];
 export const rxDur = id => RX[id] ? RX[id].d : 0;
 const list = id => [...(RX[id].m || []).map(n => [n, `ae/fx/${n}.glb`]), ...(RX[id].p || []).map(n => ['@' + n, `ae/${n === 'dragon' ? 'fx' : 'pets'}/${n}.glb`])];
-// заранее скачать файлы (без разбора) — чтобы реакция пошла сразу
-export function rxWarm(ids) { lib().then(() => { (window.requestIdleCallback || setTimeout)(() => { try { gl(); idle = setTimeout(drop, 60000); } catch (e) {} }); ids.filter(rxHas).forEach(id => list(id).forEach(([, u]) => file(u).catch(() => {}))); }).catch(() => {}); }
+// заранее: файлы по одному (нажатая реакция не стоит в очереди), потом шейдеры первых сцен — без заморозки экрана
+const queue = []; let pumping = false, tok = 0, busyTap = 0;
+const nap = ms => new Promise(r => setTimeout(r, ms));
+export function rxWarm(ids, o = {}) { ids.filter(rxHas).forEach(id => { if (!queue.some(q => q.id === id)) queue.push({ id, o }); }); pump(); }
+async function pump() {
+  if (pumping) return; pumping = true;
+  try { await lib(); for (const q of queue) for (const [, u] of q.done ? [] : list(q.id)) { while (busyTap) await nap(150); await file(u).catch(() => {}); }
+    for (const q of queue.slice(0, 8)) { if (q.done) continue; while (cur || busyTap || document.hidden) await nap(400); await nap(250); q.done = true; await warmUp(q).catch(() => {}); } for (const q of queue) q.done = true; }
+  catch (e) {} finally { pumping = false; if (RR && !cur) { clearTimeout(idle); idle = setTimeout(drop, 300000); } }
+}
+async function warmUp({ id, o }) { const kit = await rxLoad(id); if (cur || busyTap) return; const K = stage(id, kit, o); try { await RR.compileAsync(K.sc, K.cam); keep(); } finally { K.free(); } }
+// собранные шейдеры не выбрасываем вместе со сценой — следующая реакция стартует сразу
+const keep = () => { if (RR) for (const p of RR.info.programs) if (!p.kept) { p.kept = true; p.usedTimes++; } };
+// качество под телефон: если кадры не успевают, снижаем чёткость и запоминаем
+let Q = 0; const QK = 'eccy_rxq'; const quality = low => { if (!Q) { try { Q = +localStorage.getItem(QK) || 0; } catch (e) {} } return Q || (low ? 1.6 : 2); }, lower = d => { Q = d; try { localStorage.setItem(QK, d); } catch (e) {} };
+function stage(id, kit, o) {
+  gl(); const RAR = o.tier || 'c', K = new Stage(Object.assign({ fireT: [.03, .75, 1.33, 1.68, 2.78] }, o, { light: !!o.light && RAR !== 'l' }), kit);
+  try { K.dpr = quality(o.low); K.size(); K.run = RX[id].run(K); K.sc.traverse(m => { const q = m.material; if (m.isMesh && q && q.isMeshStandardMaterial && !q.transparent) { m.castShadow = !m.isInstancedMesh; m.receiveShadow = true; } }); if (K.run) K.run(.001, .001); return K; } catch (e) { K.free(); throw e; }
+}
+// ждём видеокарту, не останавливая страницу
+async function gpuDone() { const G = RR.getContext(); if (!G.fenceSync) return; const f = G.fenceSync(G.SYNC_GPU_COMMANDS_COMPLETE, 0); G.flush(); for (let i = 0; i < 60; i++) { const s = G.clientWaitSync(f, 0, 0); if (s === G.ALREADY_SIGNALED || s === G.CONDITION_SATISFIED || s === G.WAIT_FAILED) break; await nap(8); } G.deleteSync(f); }
 export async function rxLoad(id) {
   if (!RX[id]) throw new Error('нет сцены'); await lib(); const kit = {}; await Promise.all(list(id).map(async ([n, u]) => { const g = await parse(await file(u)); (kit[n] = kit[n] || []).push(g); })); gl(); return kit;
 }
-// собрать сцену и прогреть шейдеры ДО звука; вернёт запуск: start(clock)
-export function rxPrep(id, kit, o = {}) {
-  const S = RX[id]; if (!kit) return false; rxStop(); let K; const RAR = o.tier || 'c';
-  try { gl(); K = new Stage(Object.assign({ fireT: [.03, .75, 1.33, 1.68, 2.78] }, o, { light: !!o.light && RAR !== 'l' }), kit); K.dpr = o.low ? 2.25 : 2.5; K.size(); K.run = S.run(K); K.sc.traverse(m => { const q = m.material; if (m.isMesh && q && q.isMeshStandardMaterial && !q.transparent) { m.castShadow = !m.isInstancedMesh; m.receiveShadow = true; } }); if (K.run) K.run(.001, .001); RR.render(K.sc, K.cam); const G = RR.getContext(); G.readPixels(0, 0, 1, 1, G.RGBA, G.UNSIGNED_BYTE, new Uint8Array(4)); RR.clear(); /* readPixels ждёт видеокарту по-настоящему */ }
-  catch (e) { console.warn('react3d', e); if (K) K.free(); return false; }
-  return clock => { document.body.appendChild(cv); cv.style.opacity = '1'; cv.style.background = 'none'; const rs = () => K.size(); addEventListener('resize', rs); let last = 0, raf = 0, dead = false, slow = 0, wall = 0; const D = S.d;
-  const loop = now => { if (dead) return; const t = clock(), dt = max(0, min(.1, t - last)); last = t; if (t >= D) return stop(); const w = now - wall; wall = now; if (w > 46 && w < 250) { if (++slow > 12 && K.dpr > 1.5) { K.dpr = max(1.5, min(K.dpr, devicePixelRatio || 1) - .5); K.size(); slow = 0; } } else slow = max(0, slow - 1);
+export const rxTap = d => { busyTap = max(0, busyTap + d); }; // нажали реакцию: фоновая загрузка уступает
+export const rxCancel = () => { tok++; };
+// собрать сцену и прогреть шейдеры ДО звука. Вернёт запуск start(clock); null — пока готовили, нажали другую; false — не вышло
+export async function rxPrep(id, kit, o = {}) {
+  const S = RX[id]; if (!kit) return false; rxStop(); let K = null; const RAR = o.tier || 'c', my = ++tok;
+  try { K = stage(id, kit, o); await RR.compileAsync(K.sc, K.cam); if (my !== tok) { K.free(); return null; } RR.render(K.sc, K.cam); keep(); await gpuDone(); if (my !== tok) { K.free(); return null; } RR.clear(); }
+  catch (e) { console.warn('react3d', e); if (K) K.free(); return my === tok ? false : null; }
+  return clock => { window.__rx = 1; document.body.appendChild(cv); cv.style.opacity = '1'; cv.style.background = 'none'; const rs = () => K.size(); addEventListener('resize', rs); let last = 0, raf = 0, dead = false, slow = 0, wall = 0; const D = S.d;
+  const loop = now => { if (dead) return; const t = clock(), dt = max(0, min(.1, t - last)); last = t; if (t >= D) return stop(); const w = now - wall; wall = now; if (w > 24 && w < 250) { if (++slow > 14 && K.dpr > 1.1) { K.dpr = max(1.1, min(K.dpr, devicePixelRatio || 1) - .3); K.size(); lower(K.dpr); slow = 0; } } else slow = max(0, slow - .5);
     const env0 = ss(0, RAR === 'l' ? .12 : .22, t) * (1 - ss(D - .4, D, t)); K.bg.a.value = K.leg ? (K.bgA || 0) * env0 : 0; if (RAR === 'l') { K.fg.bar.value = .15 * eo(t / .35) * (1 - ss(D - .35, D, t)); K.fg.vig.value = .6 * env0; } if (t > D - .25) cv.style.opacity = String((D - t) / .25);
     try { if (dt > 0 || !raf) K.frame(t, dt); } catch (e) { console.error('react3d', id, e); return stop(); } raf = requestAnimationFrame(loop); };
-  const stop = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); removeEventListener('resize', rs); cur = null; RR.clear(); cv.remove(); K.free(); clearTimeout(idle); idle = setTimeout(drop, 25000); }; cur = { stop, K }; loop(performance.now()); };
+  const stop = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); removeEventListener('resize', rs); cur = null; window.__rx = 0; if (RR) { RR.clear(); cv.remove(); } K.free(); clearTimeout(idle); idle = setTimeout(drop, 300000); }; cur = { stop, K }; loop(performance.now()); };
 }
-export function rxPlay(id, kit, o) { const f = rxPrep(id, kit, o); if (f) f(o.clock); return !!f; }
+export async function rxPlay(id, kit, o) { const f = await rxPrep(id, kit, o); if (f) f(o.clock); return !!f; }
 export function rxStop() { if (cur) cur.stop(); }
