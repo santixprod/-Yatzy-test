@@ -3,7 +3,7 @@ import { botMove, LEVELS, coachMove } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
 import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
-import { fxPlay, fxHas, fxTier, fxYatzy } from './fx.js';
+import { fxPlay, fxHas, fxTier, fxYatzy, bgLight } from './fx.js';
 import { dragonLoad } from './dragon3d.js';
 import { rxHas, rxDur, rxLoad, rxPrep, rxWarm } from './react3d.js';
 import { PetStage, petPreload, pet3dOK } from './pet3d.js';
@@ -187,7 +187,7 @@ const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1] || tempO
 // Анимированные реакции: [id, название, иконка, условие|null, эффект]
 // эффект: t — тип (rain падают, rise всплывают, burst разлетаются, fire салют, drop — одна большая), p — частицы, x — крупная надпись
 // реакции, где надпись — часть шутки; у сцен (радуга, гроза, ракета) и легендарок (кубок, алмаз, дракон) её нет
-const TXT_OK = new Set(['love', 'yatzy', 'king', 'lol', 'boom', 'clap', 'party', 'skull', 'sad', 'clown', 'ghost', 'newyear', 'salute', 'fire', 'cash']);
+const TXT_OK = new Set(['love', 'yatzy', 'king', 'lol', 'boom', 'clap', 'party', 'sad', 'clown', 'ghost', 'newyear', 'salute', 'fire', 'cash']);
 const ANIM = [
   ['salute', 'Салют', '🎆', null, { t: 'fire', x: 'УРА!' }],
   ['snow', 'Снегопад', '❄️', null, { t: 'rain', p: ['❄️', '❄️', '❄️', '⛄', '☃️'], n: 34 }],
@@ -200,7 +200,7 @@ const ANIM = [
   ['yatzy', 'ЕЦЦЫ!', '🎲', ['net', 5], { t: 'rain', p: ['🎲'], n: 26, x: 'ЕЦЦЫ!' }],
   ['party', 'Вечеринка', '🥳', null, { t: 'burst', p: ['🎉', '🥳', '🎊', '🪩'], n: 26, x: 'ТУСА!' }],
   ['clown', 'Клоун', '🤡', ['low', 1], { t: 'drop', p: ['🤡'], x: 'КЛОУН!' }],
-  ['skull', 'Мне конец', '💀', ['strk', 3], { t: 'drop', p: ['💀'], x: 'Я ВСЁ' }],
+  ['skull', 'Мне конец', '💀', ['strk', 3], { t: 'drop', p: ['💀'], x: '' }],
   ['cup', 'Чемпион', '🏆', ['tour', 1], { t: 'scene', sc: 'cup', x: 'ЧЕМПИОН!' }],
   // новые — только в конец: по сети реакция передаётся номером
   ['newyear', 'Новый год', '🎄', null, { t: 'fire', extra: ['❄️', '❄️', '🎄', '🎁', '⭐'], n: 22, x: 'С НОВЫМ ГОДОМ!' }],
@@ -2182,7 +2182,7 @@ function fxFloors() {
 }
 // можно ли показать реакцию 3D-сценой: есть WebGL и не включено «меньше движения»
 const rxOK = id => rxHas(id) && pet3dOK() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-const rxTier = id => ({ legendary: 'l', epic: 'e', rare: 'r' })[rarOf('react', id)] || 'c';
+const rxTier = id => rarOf('react', id);
 // iPhone: когда страница закреплена под шторкой, у приложения с экрана «Домой» окно становится короче экрана на высоту статус-бара — снизу чёрная полоса
 const scrGap = () => { const d = navigator.standalone === true && innerHeight > innerWidth ? screen.height - innerHeight : 0; return d > 0 && d < 80 ? d : 0; };
 const scrH = () => innerHeight + scrGap();
@@ -2193,12 +2193,12 @@ function playAnim(i, by) {
   if (!rxOK(a[0])) return playAnim2d(i, by);
   const id = a[0], tier = rxTier(id), snd = cfg.sound && (!by || cfg.sndReact); let buf = null, done = false, kit = null;
   const box = document.createElement('div'); box.className = 'anim r3' + (tier === 'l' ? ' cine' : '') + ' r-' + rarOf('react', id); box.setAttribute('aria-hidden', 'true'); box.style.setProperty('--tin', '.35s'); box.style.setProperty('--tint', ANIM_TINT[id] || '#ff6b4a');
-  let h = tier === 'l' ? '<span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>' : tier === 'e' ? '<span class="ltag etag">◆ ЭПИЧЕСКАЯ</span>' : '';
+  let h = tier === 'l' ? '<span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>' : '';
   if (a[4].x && TXT_OK.has(id)) h += `<em${id === 'yatzy' ? ' class="gold"' : ''}>${a[4].x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by); if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`; box.innerHTML = h;
   const flat = () => { if (!done) { done = true; playAnim2d(i, by); } };
   const go = () => { if (done) return; done = true;
-    const run = rxPrep(id, kit, { tier, fireT: FIRE_T, H: scrH, low: !/iPhone|iPad/.test(navigator.userAgent) && (navigator.hardwareConcurrency || 4) <= 4, onStrike: () => diceFx('zap'), onShake: bigShake }); if (!run) return playAnim2d(i, by);
+    const run = rxPrep(id, kit, { tier, light: bgLight(), fireT: FIRE_T, H: scrH, low: !/iPhone|iPad/.test(navigator.userAgent) && (navigator.hardwareConcurrency || 4) <= 4, onStrike: () => diceFx('zap'), onShake: bigShake }); if (!run) return playAnim2d(i, by);
     let clock = snd && buf ? playAt(buf) : null; if (!clock) { const p0 = performance.now(); clock = () => (performance.now() - p0) / 1000; }
     const begin = () => { document.body.appendChild(box);
       document.querySelectorAll('.anim.r3').forEach(e => e !== box && e.remove());

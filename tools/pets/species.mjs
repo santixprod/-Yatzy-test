@@ -6,10 +6,12 @@ const chain = (S, pre, parent, pts) => pts.forEach((p, i) => S.bone(pre + i, i ?
 function leg(S, n, par, a, b, c, r, col, o = {}) {
   S.bone(n + '0', par, a).bone(n + '1', n + '0', b).bone(n + '2', n + '1', c);
   S.cap(n + '0', a, b, r[0], r[1], col, { k: o.k ?? .06 }).cap(n + '1', b, c, r[1], r[2], o.low ?? col, { k: .03 });
-  if (o.paw !== 0) { const p = o.paw || [r[2] * 1.35, r[2] * .85, r[2] * 1.6]; S.ell(n + '2', [c[0] + (o.px || 0), Math.max(p[1], c[1] - r[2] * .3), c[2] + p[2] * .3], p, o.foot ?? o.low ?? col, { k: .025 }); }
+  if (o.paw !== 0) { const p = o.paw || [r[2] * 1.35, r[2] * .85, r[2] * 1.6]; S.ell(n + '2', [c[0] + (o.px || 0), Math.max(p[1], c[1] - r[2] * .3), c[2] + p[2] * .3], p, o.foot ?? o.low ?? col, { k: .025 });
+    if (o.toes) { const F = o.foot ?? o.low ?? col, x = c[0] + (o.px || 0), y = Math.max(p[1], c[1] - r[2] * .3), z = c[2] + p[2] * .3; for (let i = -1; i <= 1; i++) S.ell(n + '2', [x + i * p[0] * .56, y - p[1] * .2, z + p[2] * (.8 - .13 * Math.abs(i))], [p[0] * .37, p[1] * .72, p[2] * .4], F, { k: .007 }); // пальчики
+      if (o.toes !== 2) { const pad = (dx, dz, a, b) => S.paint(0xe58a92, (q, nn) => nn[1] < -.6 && q[1] < y ? Math.max(0, Math.min(1, (1 - Math.hypot((q[0] - x - dx) / a, (q[2] - z - dz) / b)) * 4)) : 0); pad(0, -p[2] * .1, p[0] * .48, p[2] * .36); for (let i = -1; i <= 1; i++) pad(i * p[0] * .54, p[2] * (.72 - .12 * Math.abs(i)), p[0] * .2, p[2] * .2); } } }
 }
 function eye(S, sd, L, p, r, ry, o = {}) {
-  const b = 'eye' + L, d = [Math.sin(ry), o.up || 0, Math.cos(ry)], rot = [-(o.up || 0), ry, 0]; S.bone(b, 'head', p);
+  r *= 1.2; const b = 'eye' + L, d = [Math.sin(ry), o.up || 0, Math.cos(ry)], rot = [-(o.up || 0), ry, 0]; S.bone(b, 'head', p);
   if (o.white) S.ball(b, p, [r * 1.32, r * 1.38, r * .55], o.white, { rot, gloss: 1 });
   if (o.iris) S.ball(b, add(p, mul(d, r * .14)), [r * 1.08, r * 1.12, r * .55], o.iris, { rot, gloss: 1 });
   const q = o.iris || o.white ? .26 : 0, e = o.iris ? .78 : 1; S.ball(b, add(p, mul(d, r * q)), [r * e, r * 1.12 * e, r * .55], DK, { rot, gloss: 1 });
@@ -30,9 +32,9 @@ function quad(S, o) {
   // передние/задние лапы: плечо и бедро внутри тела
   S.sides((s, l) => {
     const fz = L * .95, bz = -L * 1.02, pr = o.paw && o.paw.slice();
-    leg(S, 'F' + l, 'chest', [s * fx, yb - R * .1, fz], [s * fx * 1.03, H * .52, fz - .015], [s * fx * 1.03, lw * .9, fz + .01], [lw * 1.5, lw * 1.12, lw], C, { low: o.sock, foot: o.foot, paw: pr, k: .07 });
+    leg(S, 'F' + l, 'chest', [s * fx, yb - R * .1, fz], [s * fx * 1.03, H * .52, fz - .015], [s * fx * 1.03, lw * .9, fz + .01], [lw * 1.5, lw * 1.12, lw], C, { low: o.sock, foot: o.foot, paw: pr, k: .07, toes: o.toes ?? 1 });
     S.ell('B' + l + '0x' in S.bi ? 'hips' : 'hips', [s * fx * .95, yb - R * .25, bz + .01], [lw * 1.45, R * .8, R * .78], C, { k: .07 });
-    leg(S, 'B' + l, 'hips', [s * fx, yb - R * .15, bz + .02], [s * fx * 1.08, H * .55, bz + .045], [s * fx * 1.08, lw * .9, bz - .01], [lw * 1.7, lw * 1.12, lw], C, { low: o.sock, foot: o.foot, paw: pr, k: .07 });
+    leg(S, 'B' + l, 'hips', [s * fx, yb - R * .15, bz + .02], [s * fx * 1.08, H * .55, bz + .045], [s * fx * 1.08, lw * .9, bz - .01], [lw * 1.7, lw * 1.12, lw], C, { low: o.sock, foot: o.foot, paw: pr, k: .07, toes: o.toes ?? 1 });
   });
   if (B !== C) S.pEll(B, [0, yb - R * .75, L * .3], [R * .62, R * .7, L * 1.5]).pEll(B, [0, yb + R * .1, L + R * .9], [R * .6, R * .95, R * .55]);
   return { yb, H, L, R, hy, hz, hr, lw, fx };
@@ -48,7 +50,7 @@ const triEar = (S, q, o) => S.sides((s, l) => { const { hy, hz, hr } = q, b = [s
   S.ell('ear' + l, mul(add(b, t), .5), [hr * (o.w ?? .3), hr * ((o.h ?? 1.45) - .35) * .55, hr * .13], o.c, { rot: [0, 0, -s * .28], k: .03 }).cap('ear' + l, mul(add(b, t), .5), t, hr * .2, hr * .05, o.c, { k: .04 });
   S.pEll(o.in ?? 0xf2a0ac, add(mul(add(b, t), .5), [0, -hr * .03, hr * .14]), [hr * (o.w ?? .3) * .55, hr * ((o.h ?? 1.45) - .6) * .4, hr * .12], { rot: [0, 0, -s * .25] }); if (o.tip) S.paint(o.tip, p => p[1] > t[1] - hr * .28 && Math.abs(p[0] - t[0]) < hr * .4 ? 1 : 0); });
 const roundEar = (S, q, o) => S.sides((s, l) => { const { hy, hz, hr } = q, c = [s * hr * (o.x ?? .78), hy + hr * (o.y ?? .78), hz - hr * .15], r = hr * (o.r ?? .32); S.bone('ear' + l, 'head', c); S.ell('ear' + l, c, [r, r, r * .5], o.c, { k: .03 }); if (o.in) S.pEll(o.in, add(c, [0, 0, r * .45]), [r * .6, r * .6, r * .5]); if (o.back) S.paint(o.back, (p, n) => V.len(sub(p, c)) < r * 1.15 && n[2] < .2 ? 1 : 0); });
-const tail = (S, pts, rs, col, o = {}) => { chain(S, 'tail', o.par || 'hips', pts); pts.forEach((p, i) => { if (i < pts.length - 1) S.cap('tail' + i, p, pts[i + 1], rs[i], rs[i + 1], o.cols ? o.cols[i] : col, { k: .03 }); }); };
+const tail = (S, pts, rs, col, o = {}) => { chain(S, 'tail', o.par || 'hips', pts); pts.forEach((p, i) => { if (i < pts.length - 1) S.cap('tail' + i, p, pts[i + 1], rs[i], rs[i + 1], o.cols ? o.cols[i] : col, { k: .008 }); }); };
 
 export const PETS = {
   cat(S) {
@@ -87,7 +89,7 @@ export const PETS = {
     S.sides(s => { S.ell('head', [s * .16, q.hy - .09, q.hz + .02], [.1, .11, .1], C, { k: .05 }); S.pEll(W, [s * .2, q.hy - .12, q.hz + .1], [.1, .1, .14]).pEll(W, [s * .085, q.hy + .105, q.hz + .17], [.055, .035, .1]); });
     muzzle(S, q, { c: W, w: .5, l: .4, h: .34, cheeks: 1, nose: 0xf07f8f, nw: .19 }); roundEar(S, q, { c: C, back: K, in: W, r: .3, x: .82, y: .8 });
     S.paint(K, p => p[2] < q.L * 1.15 && p[2] > -.45 && p[1] > .1 ? stripes(31, .52)(p) * (p[1] > q.yb - .12 || Math.abs(p[0]) > .09 ? 1 : 0) : 0);
-    S.paint(K, p => { const x = Math.abs(p[0]), y = p[1] - q.hy, z = p[2] - q.hz; if (z < -.12 || p[1] < q.hy - .16) return 0; if (y > .08 && x < .1) return (x < .013 || Math.abs(y - .135 - x * .35) < .011 || Math.abs(y - .175 - x * .2) < .01) ? 1 : 0; return x > .165 && z < .16 && Math.sin((y - x * .5) * 78) > .5 ? 1 : 0; });
+    S.paint(K, p => { const x = Math.abs(p[0]), y = p[1] - q.hy, z = p[2] - q.hz; if (z < -.12 || p[1] < q.hy - .16) return 0; if (y > .08 && x < .1) return (x < .013 || Math.abs(y - .135 - x * .35) < .011 || Math.abs(y - .175 - x * .2) < .01) ? 1 : 0; return x > .165 && z < .16 ? Math.max(0, Math.min(1, (Math.sin((y - x * .5) * 62) - .35) * 2.4)) : 0; });
     eyes(S, .092, q.hy + .025, q.hz + .172, .037, .38, { iris: 0xf2c230 });
     tail(S, [[0, q.yb + .07, -.43], [0, q.yb + .06, -.55], [0, q.yb + .1, -.66], [0, q.yb + .2, -.73], [0, q.yb + .31, -.74]], [.044, .042, .042, .041, .038], C); S.paint(K, p => p[2] < -.48 && (Math.sin((p[1] - p[2]) * 52) > .35 || p[1] > q.yb + .3) ? 1 : 0);
   },
@@ -99,17 +101,17 @@ export const PETS = {
   },
   panda(S) {
     const W = 0xf7f7f4, K = 0x25232b, q = quad(S, { c: W, leg: .22, len: .19, r: .185, lw: .068, hr: .23, hw: 1.14, hh: .94, hy: .66, hz: .34, sock: K, foot: K, paw: [.082, .05, .09] });
-    S.paint(K, p => p[1] < q.yb + .02 && p[2] < -.1 && p[1] < .2 ? 1 : 0).paint(K, p => { const t = p[2] - .17; return Math.abs(t) < .085 && p[1] < q.yb + .22 && p[2] < .27 ? 1 : 0; });
+    const e = v => Math.max(0, Math.min(1, .5 + v / .024)); S.paint(K, p => e(.19 + .03 * Math.sin(p[2] * 14 + 4) - p[1]) * e(-.1 - p[2])).paint(K, p => e(.085 - Math.abs(p[2] - .165 + .02 * Math.sin(p[1] * 9)) ));
     muzzle(S, q, { c: W, w: .4, l: .32, h: .28, nw: .15 }); roundEar(S, q, { c: K, r: .34, x: .78, y: .84 }); S.sides(s => S.pEll(K, [s * .1, q.hy + .005, q.hz + .19], [.062, .078, .1], { rot: [0, 0, -s * .5] }));
     eyes(S, .09, q.hy + .018, q.hz + .205, .032, .36); tail(S, [[0, q.yb + .03, -.36], [0, q.yb + .04, -.4]], [.05, .045], W); prop(S, 'bamboo', q);
   },
   elephant(S) {
     S.o.cell = .022;
-    const C = 0x5f8fd0, D = 0x4a74b4, P = 0xf5a3b5, q = quad(S, { c: C, leg: .27, len: .21, r: .215, lw: .08, hr: .22, hy: .74, hz: .37, hw: 1.02, mid: .98, nk: .7, paw: [.092, .045, .095] });
+    const C = 0x5f8fd0, D = 0x4a74b4, P = 0xf5a3b5, q = quad(S, { toes: 0, c: C, leg: .27, len: .21, r: .215, lw: .08, hr: .22, hy: .74, hz: .37, hw: 1.02, mid: .98, nk: .7, paw: [.092, .045, .095] });
     S.paint(0xf4ead6, p => p[1] < .045 && p[2] - Math.round((p[2] - .215) / .43) * .43 - .215 > .055 ? 1 : 0);
-    S.sides((s, l) => { const b = [s * .19, q.hy + .04, q.hz - .06], c = [s * .335, q.hy + .0, q.hz - .09]; S.bone('ear' + l, 'head', b).ell('ear' + l, c, [.17, .19, .028], C, { rot: [0, s * .45, 0], k: .03 }); S.pEll(P, add(c, [0, -.005, .035]), [.115, .135, .05], { rot: [0, s * .45, 0] }); });
+    S.sides((s, l) => { const b = [s * .19, q.hy + .04, q.hz - .06], c = [s * .335, q.hy + .0, q.hz - .09]; S.bone('ear' + l, 'head', b).ell('ear' + l, c, [.172, .192, .05], C, { rot: [0, s * .45, 0], k: .03 }); S.pEll(P, add(c, [0, -.005, .045]), [.118, .138, .055], { rot: [0, s * .45, 0] }); });
     chain(S, 'trunk', 'head', [[0, q.hy - .04, q.hz + .18], [0, q.hy - .13, q.hz + .27], [0, q.hy - .25, q.hz + .31], [0, q.hy - .36, q.hz + .33], [0, q.hy - .43, q.hz + .39]]);
-    const T = [[0, q.hy - .04, q.hz + .16], [0, q.hy - .13, q.hz + .27], [0, q.hy - .25, q.hz + .31], [0, q.hy - .36, q.hz + .33], [0, q.hy - .43, q.hz + .39], [0, q.hy - .42, q.hz + .45]], r = [.092, .073, .06, .052, .046, .044]; for (let i = 0; i < 5; i++) S.cap('trunk' + i, T[i], T[i + 1], r[i], r[i + 1], C, { k: .03 });
+    const T = [[0, q.hy - .04, q.hz + .16], [0, q.hy - .13, q.hz + .27], [0, q.hy - .25, q.hz + .31], [0, q.hy - .36, q.hz + .33], [0, q.hy - .43, q.hz + .39], [0, q.hy - .42, q.hz + .45]], r = [.092, .073, .06, .052, .046, .044]; for (let i = 0; i < 5; i++) S.cap('trunk' + i, T[i], T[i + 1], r[i], r[i + 1], C, { k: i ? .01 : .05 });
     S.paint(D, p => p[2] > q.hz + .23 && p[1] < q.hy - .09 && Math.sin(p[1] * 120) > .72 ? .6 : 0);
     S.sides(s => S.tube('head', [[s * .085, q.hy - .1, q.hz + .16], [s * .1, q.hy - .16, q.hz + .25], [s * .1, q.hy - .165, q.hz + .33]], [.026, .02, .006], 0xfff4dc)); eyes(S, .112, q.hy + .03, q.hz + .175, .034, .5);
     S.sides(s => S.pEll(P, [s * .15, q.hy - .055, q.hz + .15], [.035, .025, .06])); tail(S, [[0, q.yb + .08, -.42], [0, q.yb - .02, -.46], [0, q.yb - .13, -.46]], [.022, .017, .015], C); S.ell('tail1', [0, q.yb - .15, -.46], [.03, .045, .03], 0x3b4e78, { k: .01 });
@@ -129,7 +131,7 @@ export const PETS = {
     tail(S, [[0, yb + .05, -.27], [0, yb - .06, -.32], [0, yb - .18, -.33]], [.018, .014, .012], C); S.ell('tail1', [0, yb - .21, -.33], [.026, .05, .026], 0x5b3418, { k: .01 });
   },
   goat(S) {
-    const C = 0xfbf6ec, D = 0xd9c7a8, HN = 0x8b7158, RD = 0xd8232f, q = quad(S, { c: C, leg: .3, len: .19, r: .15, lw: .04, hr: .165, hw: .98, hy: .74, hz: .37, foot: 0x5a4a3e, paw: [.05, .042, .056] });
+    const C = 0xfbf6ec, D = 0xd9c7a8, HN = 0x8b7158, RD = 0xd8232f, q = quad(S, { toes: 0, c: C, leg: .3, len: .19, r: .15, lw: .04, hr: .165, hw: .98, hy: .74, hz: .37, foot: 0x5a4a3e, paw: [.05, .042, .056] });
     muzzle(S, q, { c: 0xfffdf8, w: .52, l: .66, h: .4, nose: 0xe99a98, nw: .18 });
     S.sides((s, l) => { const b = [s * .14, q.hy + .05, q.hz - .03]; S.bone('ear' + l, 'head', b).ell('ear' + l, add(b, [s * .085, -.035, 0]), [.1, .04, .024], C, { rot: [0, 0, -s * .4], k: .025 }); S.pEll(0xf3b3ae, add(b, [s * .09, -.035, .022]), [.065, .024, .022], { rot: [0, 0, -s * .4] });
       const h = [0, 1, 2, 3, 4, 5].map(i => { const a = i / 5 * 1.7; return [s * (.062 + i * .013), q.hy + .12 + Math.sin(a) * .17, q.hz - .02 - (1 - Math.cos(a)) * .16]; }); S.tube('head', h, [.034, .031, .027, .022, .015, .005], [HN, 0x9c8268, HN, 0x9c8268, HN, 0x6b543f]); });
@@ -144,7 +146,7 @@ export const PETS = {
     S.bone('root', null, [0, 0, 0]).bone('hips', 'root', [0, .19, -.13]).bone('spine', 'hips', [0, .22, -.04]).bone('chest', 'spine', [0, .27, .09]).bone('neck', 'chest', [0, .34, .14]).bone('head', 'neck', [0, .43, .19]);
     S.ell('hips', [0, .2, -.13], [.145, .155, .165], C, { k: .08 }).ell('spine', [0, .235, -.02], [.125, .135, .15], C, { k: .09 }).ell('chest', [0, .27, .09], [.108, .13, .11], C, { k: .08 }).cap('neck', [0, .32, .13], [0, .43, .19], .085, .09, C, { k: .06 });
     S.ell('head', [0, hy, hz], [hr, hr * .95, hr * 1.02], C, { k: .04 }).ell('head', [0, hy - .055, hz + .13], [.075, .055, .06], W, { k: .03 }); S.sides(s => S.ell('head', [s * .075, hy - .055, hz + .085], [.06, .055, .06], W, { k: .03 }));
-    S.sides((s, l) => { leg(S, 'F' + l, 'chest', [s * .065, .22, .13], [s * .07, .12, .125], [s * .07, .03, .15], [.045, .034, .03], C, { foot: W }); S.ell('hips', [s * .115, .16, -.13], [.062, .115, .125], C, { k: .05 }); leg(S, 'B' + l, 'hips', [s * .12, .17, -.14], [s * .13, .1, -.05], [s * .13, .035, -.13], [.07, .05, .036], C, { foot: W, paw: [.046, .034, .105] });
+    S.sides((s, l) => { leg(S, 'F' + l, 'chest', [s * .065, .22, .13], [s * .07, .12, .125], [s * .07, .03, .15], [.045, .034, .03], C, { toes: 1, foot: W }); S.ell('hips', [s * .115, .16, -.13], [.062, .115, .125], C, { k: .05 }); leg(S, 'B' + l, 'hips', [s * .12, .17, -.14], [s * .13, .1, -.05], [s * .13, .035, -.13], [.07, .05, .036], C, { toes: 1, foot: W, paw: [.046, .034, .105] });
       const a = [s * .058, hy + .12, hz - .03], b = [s * .085, hy + .27, hz - .07], c = [s * .115, hy + .43, hz - .09]; S.bone('ear' + l, 'head', a).bone('ear' + l + '1', 'ear' + l, b); S.ell('ear' + l, mul(add(a, b), .5), [.046, .1, .026], C, { rot: [-.2, 0, -s * .17], k: .04 }).ell('ear' + l + '1', mul(add(b, c), .5), [.048, .11, .024], C, { rot: [-.12, 0, -s * .18], k: .05 }); S.paint(P, (p, n) => p[1] > hy + .17 && p[1] < hy + .4 && n[2] > .35 && Math.abs(p[0] - s * (.06 + (p[1] - hy - .12) * .18)) < .024 ? 1 : 0); });
     S.pEll(W, [0, .19, .15], [.075, .13, .1]); S.ball('head', [0, hy - .025, hz + .188], [.022, .016, .014], 0xe8788a, { gloss: 1 }); smile(S, 'head', hy - .055, hz + .192, .036); S.tube('head', [[-.011, hy - .085, hz + .178], [-.011, hy - .113, hz + .172]], [.011, .011], WH).tube('head', [[.011, hy - .085, hz + .178], [.011, hy - .113, hz + .172]], [.011, .011], WH);
     eyes(S, .092, hy + .025, hz + .118, .036, .62); S.bone('tail0', 'hips', [0, .25, -.28]).ell('tail0', [0, .255, -.3], [.066, .066, .06], WH, { k: .02 }); prop(S, 'carrot', { hy, hz, hr });
@@ -160,7 +162,7 @@ export const PETS = {
   koala(S) {
     const C = 0x8f9bb0, W = 0xf3f3f6, K = 0x2a2830, hy = .57, hz = .05, hr = .205;
     up(S, { c: C, belly: W, H: .11, r: .16, top: .36, hy, hz, hr, hw: 1.14, hh: .93, lw: .06, arm: .19, aw: .05, foot: 0x7a869c, hand: 0x7a869c, footL: .075 });
-    S.sides((s, l) => { const c = [s * .245, hy + .11, hz - .03]; S.bone('ear' + l, 'head', [s * .17, hy + .08, hz - .03]).ell('ear' + l, c, [.115, .11, .05], C, { k: .03 }); for (let i = 0; i < 6; i++) { const a = -.6 + i * .5; S.ell('ear' + l, [c[0] + s * Math.cos(a) * .095, c[1] + Math.sin(a) * .09, c[2] + .012], [.036, .036, .03], W, { k: .02 }); } S.pEll(0xfbe9ec, add(c, [s * .01, -.005, .05]), [.075, .072, .035]); S.pEll(W, [s * .1, hy - .12, hz + .15], [.075, .05, .09]); });
+    S.sides((s, l) => { const c = [s * .245, hy + .11, hz - .03]; S.bone('ear' + l, 'head', [s * .17, hy + .08, hz - .03]).ell('ear' + l, c, [.115, .11, .056], C, { k: .03 }); for (let i = 0; i < 9; i++) { const a = -.75 + i * .33; S.ell('ear' + l, [c[0] + s * Math.cos(a) * .095, c[1] + Math.sin(a) * .09, c[2] + .012], [.034, .034, .036], W, { k: .03 }); } S.pEll(0xfbe9ec, add(c, [s * .01, -.005, .05]), [.075, .072, .035]); S.pEll(W, [s * .1, hy - .12, hz + .15], [.075, .05, .09]); });
     S.ell('head', [0, hy - .025, hz + .2], [.046, .072, .04], K, { k: .012 }); S.ball('head', [-.014, hy + .015, hz + .235], [.012, .017, .008], 0x8a8894, { gloss: 1, seg: 8, rings: 6 }); smile(S, 'head', hy - .11, hz + .185, .05); eyes(S, .1, hy + .02, hz + .165, .032, .42);
     S.bone('tail0', 'hips', [0, .16, -.15]).ell('tail0', [0, .16, -.15], [.04, .04, .035], C, { k: .03 }); prop(S, 'leaf', { hy, hz, hr });
   },

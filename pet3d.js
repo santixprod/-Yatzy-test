@@ -1,6 +1,7 @@
 /* ---------- Живые 3D-питомцы ----------
    Модели слеплены скриптом tools/pets (одна гладкая поверхность + скелет), движения — pet-anim.js. Рендер — three.js (MIT). */
-import { Rig, FLY, petSide } from './pet-anim.js';
+import { Rig, FLY, SIDE, petSide } from './pet-anim.js';
+const HUNT = new Set(['pounce', 'snowdive', 'ballhunt', 'flyhunt']);
 import { Props } from './pet-props.js';
 let M = null, mP = null;
 const BUF = new Map();
@@ -109,7 +110,7 @@ export class PetStage {
   }
   // возвращает название трюка (если это трюк). kind 'trick:имя' — конкретный трюк
   // колесо — лицом к зрителю, охота, кувырок и еда — боком: так видно движение
-  face(n) { const p = this.pet; if (n === 'cartwheel') p.tYaw = 0; else if (n === 'rollover' || n === 'pounce' || (n === 'eat' || n === 'munch' || n === 'peck') && petSide(p.model)) p.tYaw = p.dir * 1.2; else if (n === 'bellyup') p.tYaw = p.dir * .8; }
+  face(n) { const p = this.pet; if (n === 'cartwheel') p.tYaw = 0; else if (SIDE.has(n) || (n === 'eat' || n === 'munch' || n === 'peck') && petSide(p.model)) p.tYaw = p.dir * 1.2; else if (n === 'bellyup') p.tYaw = p.dir * .8; }
   reactRig(kind) {
     const p = this.pet, r = p.rig; let n = kind; p.tYaw = p.dir * r.c.view * (r.c.w > 1.1 ? 1 : .55);
     if (kind.startsWith('trick')) { n = kind.slice(6) || r.trick(this.lv); this.face(n); }
@@ -144,6 +145,9 @@ export class PetStage {
     const P = r.update(dt, { yr: (p.yaw - oy) / dt, dist, look: p.st !== 'walk' });
     const fly = FLY[r.name], lift = (fly ? r.bones[0].position.y : P.air) * p.k, low = lift > 0 ? lift * (Math.min(1, p.room / ((fly || .5) * p.k)) - 1) : 0; // не вылетать за верх сцены
     p.wrap.position.set(p.x, low, 0); p.wrap.rotation.y = p.yaw + (this.turn || 0);
+    // охота занимает больше места: камера сдвигается к добыче, а в узкой сцене чуть отъезжает
+    const hunt = HUNT.has(r.name), hw = this.halfW + c.w * p.k * .5, a0 = p.x - .62 * p.k * p.dir, fr = r.name === 'snowdive' ? 1.5 : 1.15, a1 = p.x + fr * p.k * p.dir, half = (.62 + fr) * p.k / 2, zm = hunt ? Math.max(.62, Math.min(1, hw / half)) : 1, W = hw / zm, mid = (a0 + a1) / 2, pan = hunt ? clamp(0, Math.max(a0, a1) - W, Math.min(a0, a1) + W) : 0;
+    const e = 1 - Math.exp(-dt * 4), cam = this.cam; cam.position.x += ((hunt && zm < 1 ? mid : pan) - cam.position.x) * e; if (Math.abs(zm - cam.zoom) > .001) { cam.zoom += (zm - cam.zoom) * e; cam.updateProjectionMatrix(); }
     // тень: меньше и бледнее, когда питомец в воздухе
     const y = Math.max(0, r.bones[0].position.y * p.k + low), side = Math.abs(Math.sin(p.yaw)), wd = c.w * p.k, nr = Math.min(wd, .5 * p.k + .1), f = 1 - Math.min(.5, y * .8); this.sh.position.set(p.x, .002, 0); this.sh.scale.set((nr + (wd - nr) * side) * 1.15 * f, (nr + (wd - nr) * (1 - side)) * .8 * f, 1); this.sh.material.opacity = .9 - Math.min(.55, y * 1.2);
     if (p.fur) { const h = P.hue; if (h > .001 || p.hue) { p.hue = h > .001; const m = p.fur; m.color.setScalar(1 - .75 * h); m.emissive.setHSL((p.t * .35) % 1, .9, .42); m.emissiveIntensity = h * .8; } }

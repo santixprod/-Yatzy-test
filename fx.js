@@ -85,7 +85,7 @@ function step(dt) {
   if (dark > 0 && T > (step.darkUntil || 0)) dark = Math.max(0, dark - dt * 1.4);
 }
 
-function bgLight() {
+export function bgLight() {
   const c = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g); if (!c) return false;
   return (+c[0] * .299 + +c[1] * .587 + +c[2] * .114) > 150;
 }

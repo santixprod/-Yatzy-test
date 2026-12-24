@@ -72,12 +72,25 @@ export class Sculpt {
       const a = D[idx(x, y, z)] < 0; for (let ax = 0; ax < 3; ax++) { const e = [0, 0, 0]; e[ax] = 1; const b = D[idx(x + e[0], y + e[1], z + e[2])] < 0; if (a === b) continue; const u = (ax + 1) % 3, w = (ax + 2) % 3, q = (i, j) => { const o = [x, y, z]; o[u] -= i; o[w] -= j; return vid[idx(...o)]; }; const A = q(1, 1), B = q(0, 1), C = q(0, 0), H = q(1, 0); if (Math.min(A, B, C, H) < 0) continue; a ? tri.push(A, B, C, A, C, H) : tri.push(A, C, B, A, H, C); }
     }
     const h = .003, grad = p => norm([F([p[0] + h, p[1], p[2]]) - F([p[0] - h, p[1], p[2]]), F([p[0], p[1] + h, p[2]]) - F([p[0], p[1] - h, p[2]]), F([p[0], p[1], p[2] + h]) - F([p[0], p[1], p[2] - h])]);
-    const N = [], C = [], J = [], W = [];
+    const N = [], C = [], J = [], W = [], FA = p => { let m = 9; for (const g of this.groups) { let d = 9; for (const q of g) d = d > 8 ? q.f(p) : smin(d, q.f(p), q.k); if (d < m) m = d; } return m; };
     pos.forEach((p, i) => { for (let k = 0; k < 2; k++) { const g = grad(p); p = add(p, mul(g, -Math.max(-cell * .5, Math.min(cell * .5, F(p))))); } pos[i] = p; const nn = grad(p); N.push(nn);
       const d = G.map(g => g.f(p)), m = Math.min(...d); let c = [0, 0, 0], cw = 0; const bw = {}; d.forEach((v, j) => { const a = Math.exp(-(v - m) / kc); if (a > .001) { c = add(c, mul(G[j].c, a)); cw += a; } const b = Math.exp(-(v - m) / ks); bw[G[j].b] = Math.max(bw[G[j].b] || 0, b); });
-      c = mul(c, 1 / cw); for (const q of P) { const t = q.fn(p, nn); if (t > 0) c = mix(c, q.c, Math.min(1, t)); } C.push(c);
+      c = mul(c, 1 / cw);
+      if (this.o.pet) { // край рисунка сглаживаем: среднее по пяти точкам вокруг вершины; складки притеняем
+        const u = norm(cross(nn, Math.abs(nn[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(nn, u), e = cell * .42, cs = [[0, 0], [e, 0], [-e, 0], [0, e], [0, -e]].map(([a, b]) => { const pp = add(p, add(mul(u, a), mul(v, b))); let cc = c; for (const q of P) { const t = q.fn(pp, nn); if (t > 0) cc = mix(cc, q.c, Math.min(1, t)); } return cc; }); c = mul(cs.reduce((a, b) => add(a, b)), .2);
+        let oc = 0; for (const [h, w] of [[.025, .3], [.06, .4], [.12, .45]]) { const q = add(p, mul(nn, h)); oc += w * Math.max(0, Math.min(1, (h - FA(q)) / h)); } const ao = 1 - .62 * Math.min(1, oc); c = [c[0] * ao, c[1] * (ao * .94 + .06 * ao * ao), c[2] * (ao * .94 + .06 * ao * ao)];
+      } else for (const q of P) { const t = q.fn(p, nn); if (t > 0) c = mix(c, q.c, Math.min(1, t)); }
+      C.push(c);
       const e = Object.entries(bw).sort((a, b) => b[1] - a[1]).slice(0, 4), s = e.reduce((a, b) => a + b[1], 0); J.push([0, 1, 2, 3].map(k => e[k] ? +e[k][0] : 0)); W.push([0, 1, 2, 3].map(k => e[k] ? e[k][1] / s : 0)); });
+    if (this.o.pet) this.soften(pos, tri, J, W, this.o.soft ?? .05, cell);
     return { pos, N, C, J, W, tri };
+  }
+  // веса костей растекаются по поверхности: плечи и бёдра тянутся мягко, а не рвутся на границе лапы
+  soften(pos, tri, J, W, rad, cell) {
+    const n = pos.length, B = this.bones.length, nb = Array.from({ length: n }, () => new Set()); for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+    let A = new Float32Array(n * B), T = new Float32Array(n * B); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) A[i * B + J[i][k]] += W[i][k]; const NB = nb.map(s => [...s]), it = Math.round((rad / cell) ** 2 * 1.6);
+    for (let t = 0; t < it; t++) { for (let i = 0; i < n; i++) { const q = NB[i], w = .5 / (q.length || 1), o = i * B; for (let b = 0; b < B; b++) { let s = 0; for (let k = 0; k < q.length; k++) s += A[q[k] * B + b]; T[o + b] = A[o + b] * .5 + s * w; } } [A, T] = [T, A]; }
+    for (let i = 0; i < n; i++) { const e = []; for (let b = 0; b < B; b++) if (A[i * B + b] > .004) e.push([b, A[i * B + b]]); e.sort((a, b) => b[1] - a[1]); if (e.length > 4) { const c = e[4][1] * .97; for (const x of e) x[1] -= c; } /* пятая кость уходит в ноль плавно — без скачка на границе */ e.length = Math.min(4, e.length); const s = e.reduce((a, b) => a + b[1], 0); J[i] = [0, 1, 2, 3].map(k => e[k] ? e[k][0] : 0); W[i] = [0, 1, 2, 3].map(k => e[k] ? e[k][1] / s : 0); }
   }
   build(file, name) {
     const mats = { matte: { P: [], N: [], C: [], J: [], W: [], I: [] }, gloss: { P: [], N: [], C: [], J: [], W: [], I: [] } };
