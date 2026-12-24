@@ -954,6 +954,7 @@ function finish() {
       if (finish.day.done.length) ch.dly = { add: finish.day.done.length };
       if (!cz.why && nySeason() && LS.get('nyDay', '') !== dayKey()) { LS.set('nyDay', dayKey()); ch.nyd = { add: 1 }; const n = (unl().nyd | 0) + 1; finish.nyd = n; if (n >= NY_DAYS && !petOwn(NY_PET)) { ch['pet_' + NY_PET] = { set: 1 }; finish.goat = 1; } }
       if (finish.day.streak) ch.strk = { set: finish.day.streak };
+      if (!cz.why && featOpen('daily')) { const da = !!finish.day.streak && LS.get('wkDay', '') !== dayKey(); if (da) LS.set('wkDay', dayKey()); finish.wk = weekGame({ v, sc, win: mi === w, bot: bot ? bot.bot : null, net: S.mode === 'net' }, da); }
     } else finish.day = null;
     finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
     if (finish.goat) setTimeout(() => { if (!cfg.pet) { cfg.pet = NY_PET; LS.set('cfg', cfg); } pubSoon(); ui('reward'); toast('🐐 Козлик 2027 теперь твой питомец! С Новым годом!'); renderPetGame(); renderPetHome(); }, 2600);
@@ -1475,8 +1476,27 @@ function lvProfHtml(u) {
   const L = u.lvl, a = lvlXp(L), b = lvlXp(L + 1);
   const nx = Object.entries(FEAT).filter(([f]) => !featOpen(f, u)).sort((x, y) => x[1][0] - y[1][0]).slice(0, 2).map(([, x]) => `<li><i>${x[1]}</i><span>${x[2]}</span><em>ур. ${x[0]}</em></li>`)
     .concat(Object.entries(LV_ITEM).filter(([l]) => +l > L).slice(0, 1).map(([l, it]) => `<li><i>${it[2].split(' ')[0]}</i><span>${it[2].replace(/^\S+ /, '')}</span><em>ур. ${l}</em></li>`)).join('');
-  return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Уровень ${L} · ${(u.xp | 0) - a} из ${b - a} опыта до ${L + 1}-го</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}`;
+  return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Уровень ${L} · ${(u.xp | 0) - a} из ${b - a} опыта до ${L + 1}-го</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}<button type="button" class="plvall" data-act="lvRoad">🗺 Все награды за уровни</button>`;
 }
+// Все награды за уровни — одной лентой: что уже получено, что дальше и сколько опыта нужно
+const LV_GIFT = { 2: '🎲 Кубики на выбор: Карамель, Чернила или Нефрит', 5: '🪵 Деревянный сундук', 6: '🎡 Бесплатный прокрут колеса', 7: '🥚 Яйцо питомца', 9: '🥈 Серебряный сундук' };
+const LV_MAX = 30;
+function lvRoadHtml(u = unl()) {
+  const L = u.lvl, xp = u.xp | 0, rows = [];
+  for (let l = 2; l <= LV_MAX; l++) {
+    const it = [];
+    Object.values(FEAT).filter(f => f[0] === l).forEach(f => it.push(`${f[1]} Открывается «${f[2]}»`));
+    if (LV_GIFT[l]) it.push(LV_GIFT[l]);
+    if (LV_ITEM[l]) it.push(LV_ITEM[l][2]);
+    const nm = LV_NAME.find(x => x[0] === l); if (nm) it.push(`🏷 Звание «${nm[1]}»`);
+    if (!it.length) continue;
+    const st = l <= L ? 'ok' : !rows.some(r => r.includes('lr next')) ? 'next' : 'lock';
+    rows.push(`<li class="lr ${st}"><b>${l}</b><span>${it.map(x => `<i>${esc(x)}</i>`).join('')}<small>${st === 'ok' ? '✓ Получено' : `нужно ${lvlXp(l)} опыта · осталось ${lvlXp(l) - xp}`}</small></span></li>`);
+  }
+  return `<div class="lrh">Ты на <b>${L}-м</b> уровне · ${xp} опыта</div><ul class="lroad">${rows.join('')}</ul>
+    <p class="note">Опыт: +${XP.game} за партию, за победу над ботом ещё +${XP.winBot.easy}…+${XP.winBot.master}, над человеком +${XP.winHum}, +${XP.yz} за ЕЦЦЫ, +${XP.bonus} за бонус верха, +${XP.daily} за каждое задание дня. После ${LV_MAX}-го уровни растут дальше.</p>`;
+}
+function openLvRoad() { $('#lvrBody').innerHTML = lvRoadHtml(); $('#lvrOv').classList.add('show'); const n = $('#lvrBody .lr.next'); if (n) setTimeout(() => n.scrollIntoView({ block: 'center' }), 60); }
 // полоска опыта в итогах партии (переживает перезагрузку: lastXp по id партии)
 function xpEnd() {
   const lx = LS.get('lastXp', null), x = finish.xp && finish.xp.gid === S.gid ? finish.xp : lx && lx.gid === S.gid ? lx : null; if (!x) return '';
@@ -2780,7 +2800,7 @@ function renderDailyCard() {
 function renderDaily() {
   const d = dayState(), t = dayTasks(d.day), sn = streakNow(), u = unl();
   const now = new Date(), left = Math.max(1, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now) / 6e4));
-  $('#dayLeft').textContent = `Новые задания через ${left >= 60 ? Math.floor(left / 60) + ' ч ' : ''}${left % 60} мин`;
+  $('#dayLeft').textContent = `Задания дня обновятся через ${left >= 60 ? Math.floor(left / 60) + ' ч ' : ''}${left % 60} мин`;
   $('#dayList').innerHTML = t.map((x, j) => { const [id, txt, n] = x, i = DAILY.hard.includes(x) ? 2 : DAILY.mid.includes(x) ? 1 : 0, v = Math.min(n, d.p[id] | 0), ok = v >= n;
     return `<div class="qst${ok ? ' done' : ''}"><i>${ok ? '✅' : ['🟢', '🟡', '🔴'][i]}</i><span><b>${esc(txt)}</b><small>${ok ? 'Выполнено' : n > 1 ? `${v} из ${n}` : ['Лёгкое', 'Среднее', 'Сложное'][i]}</small>${n > 1 && !ok ? `<em style="--w:${v / n * 100}%"></em>` : ''}</span></div>`; }).join('');
   { const bx = dayBonus(d.day), v = Math.min(bx[2], d.p['*' + bx[0]] | 0), ok = v >= bx[2], pr = INV.find(x => x[0] === BONUS_PRIZE[new Date().getDate() % BONUS_PRIZE.length]);
@@ -2793,9 +2813,49 @@ function renderDaily() {
   const vn = visitNow(); $('#dayVisit').innerHTML = `<div class="vh"><b>📅 Серия входов: ${vn} ${plural(vn, 'день', 'дня', 'дней')}</b><small>Заходи каждый день — призы падают в рюкзак 🎒</small></div>` + visitHtml();
   $('#dayStreak').innerHTML = `<b>🔥 ${sn}</b><span>${sn ? plural(sn, 'день', 'дня', 'дней') + ' подряд' : 'Серия ещё не начата'}<small>${all ? 'Сегодня всё выполнено — серия продлена!' : 'Выполни все 3 задания, чтобы ' + (sn ? 'продлить серию' : 'начать серию')}</small></span>`;
   const rw = REWARDS().filter(r => r.c[0] === 'strk' || r.c[0] === 'dly').sort((a, b) => (a.c[0] === b.c[0] ? 0 : a.c[0] === 'strk' ? -1 : 1) || a.c[1] - b.c[1]);
+  renderWeekly();
   $('#dayRw').innerHTML = rw.map(r => { const ok = (u[r.c[0]] | 0) >= r.c[1]; return `<s class="${ok ? 'ok' : ''}">${ok ? '✓' : r.c[0] === 'strk' ? '🔥' + r.c[1] : '📅' + r.c[1]} · ${esc(r.name)}</s>`; }).join('');
 }
 function openDaily() { if (!featGate('daily')) return; renderDaily(); $('#dayOv').classList.add('show'); }
+/* ---------- недельные задания: копятся всю неделю (пн–вс), одинаковые у всех; награда — сундук ---------- */
+const WEEKLY = {
+  easy: [['wplay', 'Сыграй 15 партий', 15, g => 1], ['wbot', 'Сыграй 10 партий с ботом', 10, g => g.bot ? 1 : 0], ['wfh', 'Собери Фулл-хаус 6 раз', 6, g => g.sc.fh > 0 ? 1 : 0],
+    ['wss', 'Собери Малый стрит 6 раз', 6, g => g.sc.ss > 0 ? 1 : 0], ['w200', 'Набери 200+ очков 4 раза', 4, g => g.v >= 200 ? 1 : 0]],
+  mid: [['wwin', 'Выиграй 7 партий', 7, g => g.win ? 1 : 0], ['wbon', 'Получи бонус за верх 4 раза', 4, g => bonus(g.sc) ? 1 : 0], ['wls', 'Собери Большой стрит 5 раз', 5, g => g.sc.ls > 0 ? 1 : 0],
+    ['wday', 'Выполни все задания дня 3 дня', 3, null], ['wnet', 'Сыграй 3 партии по сети', 3, g => g.net ? 1 : 0], ['w240', 'Набери 240+ очков 3 раза', 3, g => g.v >= 240 ? 1 : 0]],
+  hard: [['wyz', 'Выбей ЕЦЦЫ 2 раза', 2, g => g.sc.yz === 50 ? 1 : 0], ['whard', 'Победи сложного бота или Мастера 4 раза', 4, g => g.win && (g.bot === 'hard' || g.bot === 'master') ? 1 : 0],
+    ['wmast', 'Победи Мастера 2 раза', 2, g => g.win && g.bot === 'master' ? 1 : 0], ['wclean', 'Сыграй 3 партии без нулей', 3, g => CATS.every(k => (g.sc[k.id] | 0) > 0) ? 1 : 0],
+    ['w270', 'Набери 270+ очков', 1, g => g.v >= 270 ? 1 : 0], ['wdays', 'Выполни все задания дня 5 дней', 5, null]]
+};
+const WK_PRIZE = [['cw', '🪵', 'деревянный сундук'], ['cs', '🥈', 'серебряный сундук'], ['cg', '👑', 'золотой сундук']];
+const weekKey = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dayKey(x); }; // понедельник недели
+function weekTasks(k = weekKey()) {
+  let h = 11; for (const c of k) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return h / 4294967296; };
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  return [pick(WEEKLY.easy), pick(WEEKLY.mid), pick(WEEKLY.hard)];
+}
+function weekState() { const k = weekKey(), w = LS.get('weekly', null); return w && w.wk === k ? w : { wk: k, p: {}, got: {} }; }
+// партия засчитана: g — как для заданий дня; dayAll — в этой партии впервые за день закрыты все задания дня
+function weekGame(g, dayAll) {
+  const w = weekState(), done = [];
+  weekTasks(w.wk).forEach(([id, txt, n, f], i) => {
+    const was = w.p[id] | 0; if (was >= n) return;
+    w.p[id] = Math.min(n, was + (f ? f(g) : dayAll ? 1 : 0));
+    if (w.p[id] >= n && !w.got[id]) { w.got[id] = 1; gain(WK_PRIZE[i][0], { add: 1 }); done.push([txt, WK_PRIZE[i]]); }
+  });
+  LS.set('weekly', w);
+  done.forEach(([txt, pr], j) => setTimeout(() => { toast(`📆 Задание недели: ${txt} — ${pr[1]} ${pr[2]}!`); ui('reward'); renderChestBadge(); }, 3400 + j * 2600));
+  return done;
+}
+function renderWeekly() {
+  const el = $('#wkList'); if (!el) return;
+  const w = weekState(), t = weekTasks(w.wk), now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - (now.getDay() + 6) % 7);
+  const h = Math.max(1, Math.round((end - now) / 36e5)), ok = t.filter(([id, , n]) => (w.p[id] | 0) >= n).length;
+  $('#wkLeft').textContent = `${ok} из 3 · новые через ${h >= 24 ? Math.floor(h / 24) + ' ' + plural(Math.floor(h / 24), 'день', 'дня', 'дней') : h + ' ч'}`;
+  el.innerHTML = t.map(([id, txt, n], i) => { const v = Math.min(n, w.p[id] | 0), done = v >= n, pr = WK_PRIZE[i];
+    return `<div class="qst wk${done ? ' done' : ''}"><i>${done ? '✅' : ['🟢', '🟡', '🔴'][i]}</i><span><b>${esc(txt)}</b><small>${done ? `Выполнено · ${pr[1]} получен` : `${n > 1 ? v + ' из ' + n + ' · ' : ''}награда: ${pr[1]} ${pr[2]}`}</small>${n > 1 && !done ? `<em style="--w:${v / n * 100}%"></em>` : ''}</span></div>`; }).join('');
+}
 // Задания: по каждому счётчику — ступени наград и прогресс. Выполненной считается каждая ступень.
 function questInfo(u = unl()) {
   const by = {};
@@ -2914,6 +2974,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'avPick') $('#avFile').click();
   else if (d.act === 'avOpen') openAvOv('emoji');
   else if (d.act === 'profEdit') openEdit();
+  else if (d.act === 'lvRoad') openLvRoad();
   else if (d.act === 'edDone') { saveProfName(); $('#edOv').classList.remove('show'); renderProfile(); }
   else if (d.act === 'avClose') $('#avOv').classList.remove('show');
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
@@ -2971,6 +3032,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'spin') spinWheel();
   else if (d.act === 'closeWheel') $('#wheelOv').classList.remove('show');
   else if (d.act === 'closeDay') $('#dayOv').classList.remove('show');
+  else if (d.act === 'lvrX') $('#lvrOv').classList.remove('show');
   else if (d.act === 'decor') openColl('style');
   else if (d.act === 'titles') openColl('title');
   else if (d.act === 'closeFp') $('#fpOv').classList.remove('show');

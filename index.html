@@ -821,16 +821,24 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn ghost" type="button" data-act="closeFp" style="margin-top:12px">Готово</button>
   <button class="lnk" type="button" data-act="fpRm" style="display:block;margin:12px auto 0;color:var(--mute)">Удалить из друзей</button>
 </div></div>
+<div class="ov" id="lvrOv"><div class="sheet">
+  <h2>Награды за уровни</h2>
+  <div id="lvrBody"></div>
+  <button class="btn" type="button" data-act="lvrX" style="margin-top:12px">Готово</button>
+</div></div>
 <div class="ov" id="dayOv"><div class="sheet">
-  <h2>Задания дня</h2>
+  <h2>Задания</h2>
   <p class="note" id="dayLeft" style="margin:-6px 2px 12px;text-align:left"></p>
   <button type="button" class="dwheel big" id="dayWheel" data-act="wheel"></button>
   <div class="dvisit" id="dayVisit"></div>
   <div class="dstreak" id="dayStreak"></div>
+  <div class="wkh"><b>🎯 Задания дня</b></div>
   <div class="qlist" id="dayList"></div>
+  <div class="wkh"><b>📆 Задания недели</b><small id="wkLeft"></small></div>
+  <div class="qlist" id="wkList"></div>
   <div class="lbl">Награды за серию и задания</div>
   <div class="qrw" id="dayRw"></div>
-  <p class="note">Задания одинаковые у всех и меняются в полночь. Засчитываются твои партии в любом режиме.</p>
+  <p class="note">Задания одинаковые у всех. Задания дня меняются в полночь, задания недели — в понедельник; прогресс недели копится всю неделю. Засчитываются твои партии в любом режиме.</p>
   <button class="btn ghost" type="button" data-act="inv" style="margin-top:12px">🎒 Рюкзак <b class="invn" hidden></b></button>
   <button class="btn" data-act="closeDay" style="margin-top:8px">Готово</button>
 </div></div>
@@ -2110,6 +2118,21 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 #endTxt .gtile .gpv{display:grid;place-items:center;min-height:42px}
 #endTxt .gtile .ipv.dpick i{width:40px;height:40px;padding:5px;border-radius:11px}#endTxt .gtile .ipv.dpick i b{width:7px;height:7px}
 #endTxt .gtile .ipv.isk{border-radius:12px}#endTxt .gtile .ipv.phero{width:56px;height:40px;margin:0;padding:0;border-radius:10px}
+
+/* ---------- задания недели ---------- */
+.wkh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:16px 2px 8px}.wkh b{font-size:15px}.wkh small{font-size:12px;color:var(--mute);font-weight:700}
+.qst.wk>i{filter:none}
+
+/* ---------- карта наград за уровни ---------- */
+.plvall{display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:14px;border:0;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);color:var(--acc);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.lrh{margin:-4px 2px 10px;font-size:13px;color:var(--mute);font-weight:700}.lrh b{color:var(--ink)}
+.lroad{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lr{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:16px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.lr>b{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:900 16px Unbounded,var(--font,system-ui),sans-serif;background:var(--line);color:var(--mute)}
+.lr span{flex:1;display:grid;gap:3px;min-width:0}.lr i{font-style:normal;font-size:13px;font-weight:700;line-height:1.3}.lr small{font-size:11.5px;color:var(--mute);font-weight:700}
+.lr.ok>b{background:linear-gradient(160deg,#ffe08a,#ffb83d);color:#3a1d00}.lr.ok small{color:var(--good)}
+.lr.next{box-shadow:inset 0 0 0 2px var(--acc)}.lr.next>b{background:var(--acc);color:var(--on-acc,#fff)}
+.lr.lock i{opacity:.72}
 </style>
 <canvas id="confetti"></canvas>
 
