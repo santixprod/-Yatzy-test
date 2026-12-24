@@ -1577,7 +1577,7 @@ function again() {
   const g = LS.get('lastG', null); if (!g) return; ui('start');
   if (g.m === 'bot') { botCfg.lv = g.lv; LS.set('botCfg', botCfg); const me = g.me || ME().name || 'Игрок'; LS.set('botName', me);
     const [id] = resolveLocal([me], LS.get('botSlot', [])); LS.set('botSlot', [id]); LS.set('lastG', g);
-    S = fresh([{ name: me, id }, { name: BOTN[0], id: `bot_${g.lv}_0`, bot: g.lv }], 'local'); S.tour = newTour(); hist = []; start(); save(); }
+    parkCur(); S = fresh([{ name: me, id }, { name: BOTN[0], id: `bot_${g.lv}_0`, bot: g.lv }], 'local'); S.tour = newTour(); hist = []; start(); save(); }
   else if (g.m === 'local') { LS.set('names', g.names); startLocal(g.names); }
   else { setMode('net'); if (g.seats) netSeats = g.seats; host(); }
 }
@@ -1934,7 +1934,7 @@ function enterRoom(code, uid, raw) {
   enterRoom.fromInv = false;
   S = Object.assign(n || fresh([null, null], 'net', code), { mode: 'net', room: code });
   lastRollSeen = S.rollId; hist = []; start();
-  if (S.over) finish();
+  if (S.over) { pzDrop('n' + code); finish(); }
   NET.av = {};
   if (cfg.push && LS.get('pushSub', null)) net.roomPush(code, LS.get('pushSub', null)).catch(() => {});
   NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, av: a => { NET.av = a || {}; if (S && S.mode === 'net') renderPlayers(); }, rm: onRematch, conn: onConn, error: e => console.warn(e) });
@@ -1984,7 +1984,7 @@ async function rejoin(code, inv) {
     enterRoom(code, uid, state);
   } catch (e) {
     console.warn(e);
-    if (e && (e.code === 'notfound' || e.code === 'notmember')) LS.set('room', null);
+    if (e && (e.code === 'notfound' || e.code === 'notmember')) { LS.set('room', null); pzDrop('n' + code); }
     S = null; renderSetup(); setMode('net');
     if (e && e.code === 'notmember') { if (inv) setInvite(inv); }
     else if (e && e.code === 'offline') netErr('Нет связи', 'Не получилось вернуться в партию ' + code + '. Проверь интернет и обнови страницу.');
@@ -2187,7 +2187,7 @@ function renderBotForm() {
 
 function renderSetup() {
   $('#setup').style.display = 'flex'; $('#game').style.display = 'none'; hero();
-  const g = LS.get('game', null), rs = g && !g.over && valid(g); $('#resumeBtn').style.display = rs ? 'block' : 'none'; renderAgain(rs);
+  const g = LS.get('game', null), rs = g && !g.over && valid(g); $('#resumeBtn').style.display = 'none'; renderPaused(); renderAgain(rs || pzList().length > 0);
   const n = LS.get('names', []); renderPlist(n.length >= 2 ? n.slice(0, 4) : [n[0] || '', n[1] || '']);
   $('#nn').value = LS.get('name', '') || ME().name; $('#bn').value = LS.get('botName', '') || ME().name || n[0] || '';
   renderMeBtn();
@@ -2956,10 +2956,12 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
+  if (d.pz) { pzGo(d.pz); return; }
+  if (d.pzx) { pzDel(d.pzx); return; }
   if (d.act === 'again') { again(); return; }
   if (d.act === 'settings') { renderSettings(); if ($('#setDev')) $('#setDev').innerHTML = devPanel(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
@@ -3102,7 +3104,46 @@ $('#localForm').addEventListener('submit', e => { ui('start');
   LS.set('names', names);
   startLocal(names);
 });
+/* ---------- незаконченные партии: новая партия не стирает старую; до 5 штук на этом устройстве ---------- */
+const PZ_MAX = 5;
+const gProg = g => (g && Array.isArray(g.sc) ? Math.max(...g.sc.map(x => filled(x || {}))) : 0);
+const pzId = x => x.k === 'net' ? 'n' + x.room : 'l' + x.g.gid;
+function pzList() { return LS.get('paused', []).filter(x => x && (x.k === 'net' ? validCode(x.room || '') : x.g && valid(x.g) && !x.g.over)); }
+function pzAdd(x) { x.id = pzId(x); x.t = Date.now(); LS.set('paused', [x].concat(pzList().filter(y => y.id !== x.id)).slice(0, PZ_MAX)); }
+function pzDrop(id) { LS.set('paused', pzList().filter(y => y.id !== id)); }
+// текущую партию «на одном телефоне» — в список, если в ней уже есть ходы
+function parkCur() { const g = LS.get('game', null); if (g && !g.over && valid(g) && gProg(g) > 0) pzAdd({ k: 'local', g }); LS.set('game', null); }
+function pzRows() {
+  const cur = LS.get('game', null), rows = [];
+  if (cur && !cur.over && valid(cur)) rows.push({ id: 'cur', k: 'local', g: cur, t: 0 });
+  return rows.concat(pzList());
+}
+function pzName(x) {
+  if (x.k === 'net') return { t: (x.names || []).filter(n => n && n !== ME().name).join(', ') || 'Игра по сети', s: `🌐 По сети · комната ${x.room}` };
+  const ps = x.g.players.filter(Boolean), bot = ps.find(p => p.bot);
+  if (bot) return { t: `С ботом · ${(LEVELS.find(l => l[0] === bot.bot) || [, ''])[1]}`, s: '🤖 ' + ps.filter(p => !p.bot).map(p => p.name).join(', ') };
+  return { t: ps.map(p => p.name).join(', '), s: '📱 Один телефон' };
+}
+function renderPaused() {
+  const box = $('#pzBox'); if (!box) return; const rows = pzRows();
+  box.hidden = !rows.length; if (!rows.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="pzh">⏸ Незаконченные партии</div>` + rows.map(x => { const n = pzName(x), pr = x.k === 'net' ? x.prog | 0 : gProg(x.g);
+    return `<div class="pz"><button type="button" class="pzgo" data-pz="${x.id}"><i>${x.k === 'net' ? '🌐' : '🎲'}</i><span><b>${esc(n.t)}</b><small>${esc(n.s)} · ход ${Math.min(15, pr + 1)} из 15${x.t ? ' · ' + seenAgo(x.t) : ''}</small></span><em>▶</em></button><button type="button" class="pzx" data-pzx="${x.id}" aria-label="Удалить партию">✕</button></div>`; }).join('');
+}
+function pzGo(id) {
+  if (id === 'cur') { const g = LS.get('game', null); if (!g || !valid(g)) return renderSetup(); ui('start'); S = g; hist = []; start(); return; }
+  const x = pzList().find(y => y.id === id); if (!x) return renderSetup();
+  ui('start');
+  if (x.k === 'net') { parkCur(); setMode('net'); rejoin(x.room); return; } // из списка уберётся, только если комнаты больше нет
+  pzDrop(id); parkCur(); LS.set('game', x.g); S = x.g; hist = []; start();
+}
+function pzDel(id) {
+  if (!confirm('Удалить незаконченную партию? Её нельзя будет продолжить.')) return;
+  if (id === 'cur') LS.set('game', null); else pzDrop(id);
+  ui('toggle', false); renderSetup();
+}
 function startLocal(names) {
+  parkCur();
   const ids = resolveLocal(names, LS.get('slots', [])); LS.set('slots', ids); LS.set('lastG', { m: 'local', names });
   S = fresh(names.map((name, i) => ({ name, id: ids[i] })), 'local'); S.tour = newTour(); hist = []; start(); save();
 }
@@ -3113,7 +3154,7 @@ $('#botForm').addEventListener('submit', e => { ui('start');
   LS.set('botName', me);
   const [id] = resolveLocal([me], LS.get('botSlot', [])); LS.set('botSlot', [id]);
   const bots = [{ name: BOTN[0], id: `bot_${botCfg.lv}_0`, bot: botCfg.lv }]; LS.set('lastG', { m: 'bot', lv: botCfg.lv, me });
-  S = fresh([{ name: me, id }].concat(bots), 'local'); S.tour = newTour(); hist = []; start(); save();
+  parkCur(); S = fresh([{ name: me, id }].concat(bots), 'local'); S.tour = newTour(); hist = []; start(); save();
 });
 $('#nn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invite ? join(invite) : host(); } });
 $('#resumeBtn').addEventListener('click', () => { const g = LS.get('game', null); if (!g || !valid(g)) return; S = g; hist = []; start(); });
@@ -3167,7 +3208,7 @@ $('#quick').innerHTML = QUICK.map((q, i) => `<button type="button" data-quick="$
 const toMenu = () => {
   clearTimeout(botT); clearTimeout(animateRoll.t); animating = false;
   $('#setOv').classList.remove('show'); $('#endOv').classList.remove('show'); $('#reactBar').hidden = true;
-  if (S && S.mode === 'net') LS.set('room', null);
+  if (S && S.mode === 'net') { if (NET.code && S.started && !S.over) pzAdd({ k: 'net', room: NET.code, names: S.players.map(p => p && p.name), prog: gProg(S) }); else if (NET.code) pzDrop('n' + NET.code); LS.set('room', null); }
   stopNet(); S = null; renderSetup(); syncScrollLock(); scrollTo(0, 0);
 };
 $('#menuBtn').addEventListener('click', toMenu); $('#endMenu').addEventListener('click', toMenu);
