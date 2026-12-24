@@ -238,6 +238,16 @@ const PETS = [['1f431', '🐱', 'Котик', 'cat'], ['1f415', '🐶', 'Пёс�
 const NY_PET = '1f410', NY_DAYS = 7, eggPool = () => PETS.filter(x => x[0] !== NY_PET);
 const petOf = code => PETS.find(x => x[0] === code);
 const EGG_GAMES = 15, EGG_CHANCE = { w: .02, s: .05, g: .12 }; // шанс яйца: чем лучше сундук, тем выше
+// яйцо вылупляется по времени: 24 ч; каждая засчитанная партия −1 ч, грелка из рюкзака −6 ч
+const EGG_H = 36e5, EGG_HOURS = 24, EGG_GAME_H = 1, EGG_WARM_H = 6;
+function eggAt() {
+  if (!eggs()) { if (LS.get('eggT', 0)) LS.set('eggT', 0); return 0; }
+  let t = LS.get('eggT', 0);
+  if (!t) { const ep = LS.get('eggP', 0); t = Date.now() + Math.max(1, Math.round(EGG_HOURS * (1 - Math.min(ep, EGG_GAMES - 1) / EGG_GAMES))) * EGG_H; LS.set('eggT', t); if (ep) LS.set('eggP', 0); } // старый прогресс партиями — в часы
+  return t;
+}
+function eggShift(h) { const t = eggAt(); if (!t) return false; LS.set('eggT', t - h * EGG_H); eggCheck(); return true; }
+const eggLeftTxt = () => { const ms = Math.max(0, eggAt() - Date.now()), m = Math.ceil(ms / 6e4); return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${Math.max(1, m)} мин`; };
 const petOwn = (code, u = unl()) => (u['pet_' + code] | 0) > 0;
 const eggs = (u = unl()) => Math.max(0, (u.egg | 0) - (u.hat | 0));
 const avaOpen = (a, u) => condOpen(a[3], u), frameOpen = (f, u) => condOpen(f[2], u);
@@ -1300,10 +1310,10 @@ function avGrid(tab) {
   if (tab === 'emoji') return `<div class="avgrid emo">${EMAV.map(e => `<button type="button" data-avs="${e}" class="${me.av === EAV + e ? 'on' : ''}"><i>${e}</i></button>`).join('')}</div>`;
   if (tab === 'live') return `<div class="avgrid">${AVA.map(a => { const op = avaOpen(a, u); return `<button type="button" data-ava="${a[0]}" class="${me.av === AAV + a[0] ? 'on' : ''}${lk(op, a[3] ? rarOf('ava', a[0]) : '')}"><i>${a[1]}</i>${esc(a[2])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div>`;
   if (tab === 'frame') return `<div class="avgrid">${FRAMES.map(f => { const op = frameOpen(f, u), on = (myFrame() || 'none') === f[0]; return `<button type="button" data-pfr="${f[0]}" class="${on ? 'on' : ''}${lk(op, f[2] ? rarOf('frame', f[0]) : '')}"><i>${f[0] === 'none' ? '⭕' : `<span class="avfr" data-fr="${f[0]}"><span class="av noav">${esc((me.name || '?').charAt(0).toUpperCase())}</span></span>`}</i>${esc(f[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div><p class="avnote">Обводку видят друзья в твоём профиле. Закрытые — из сундуков и за достижения.</p>`;
-  if (tab === 'pet') { const ne = eggs(u), ep = LS.get('eggP', 0);
-    return (ne ? `<div class="egg"><i>🥚</i><span><b>Яйцо${ne > 1 ? ' ×' + ne : ''} греется</b><small>Ещё ${EGG_GAMES - ep} ${plural(EGG_GAMES - ep, 'засчитанная партия', 'засчитанные партии', 'засчитанных партий')} — и вылупится питомец</small><em style="--w:${ep / EGG_GAMES * 100}%"></em></span></div>` : '')
+  if (tab === 'pet') { const ne = eggs(u), et = ne ? eggAt() : 0, pc = et ? Math.min(100, Math.max(0, 100 - (et - Date.now()) / (EGG_HOURS * EGG_H) * 100)) : 0, wm = invGet().warm | 0;
+    return (ne ? `<div class="egg"><i>🥚</i><span><b>Яйцо${ne > 1 ? ' ×' + ne : ''} греется</b><small>Вылупится через ${eggLeftTxt()} · каждая партия −${EGG_GAME_H} ч</small><em style="--w:${pc}%"></em>${wm ? `<button type="button" class="btn go eggw" data-iuse="warm">🔥 Грелка −${EGG_WARM_H} ч <b>×${wm}</b></button>` : ''}</span></div>` : '')
       + `<div class="avgrid">${PETS.map(a => { const op = petOwn(a[0], u); return `<button type="button" data-pet="${a[0]}" class="rr-l${myPet() === a[0] ? ' on' : ''}${op ? '' : ' lock'}"><i>${op ? a[1] : '🥚'}</i>${op ? esc(a[2]) : '???'}</button>`; }).join('')}</div>
-      <p class="avnote">🐾 Питомцы только легендарные. Яйцо иногда лежит в золотом сундуке, а вылупляется за ${EGG_GAMES} засчитанных партий. Питомец живёт в профиле и сидит рядом в игре.${myPet() ? '' : ''}</p>${myPet() ? '<button type="button" class="btn ghost" data-pet="" style="margin-top:8px">Убрать питомца</button>' : ''}`; }
+      <p class="avnote">🐾 Питомцы только легендарные. Яйцо иногда лежит в сундуках, а вылупляется за ${EGG_HOURS} часа — каждая партия ускоряет на час, 🔥 грелка — на ${EGG_WARM_H}. Питомец живёт в профиле и сидит рядом в игре.${myPet() ? '' : ''}</p>${myPet() ? '<button type="button" class="btn ghost" data-pet="" style="margin-top:8px">Убрать питомца</button>' : ''}`; }
   return `<div class="avact"><button type="button" class="btn" data-act="avPick">📷 Загрузить фото</button>${me.av && !me.av.startsWith(EAV) && !me.av.startsWith(AAV) ? '<button type="button" class="btn ghost" data-act="avRm">Убрать фото</button>' : ''}${me.av ? '<button type="button" class="btn ghost" data-act="avRm">Без аватарки — буква имени</button>' : ''}</div><p class="avnote">Фото сжимается до маленького квадрата — его видят соперники и друзья.</p>`;
 }
 function renderAvOv() {
@@ -1517,7 +1527,7 @@ function lvClaim() {
       if (L === 5) { gain('cw', { add: 1 }); g.gift = '🪵 Деревянный сундук в подарок — открой сразу'; }
       else if (L === 6) { const w = wheelDay(); w.gift = (w.gift | 0) + 1; LS.set('wheel', w); g.gift = '🎡 Один бесплатный прокрут колеса'; }
       else if (L === 9) { gain('cs', { add: 1 }); g.gift = '🥈 Серебряный сундук в подарок — в нём шанс на редкое'; }
-      else if (L === 7) { gain('egg', { add: 1 }); g.gift = `🥚 Яйцо питомца: оно греется партиями — через ${EGG_GAMES} партий кто-то вылупится`; } }
+      else if (L === 7) { gain('egg', { add: 1 }); g.gift = `🥚 Яйцо питомца: вылупится через ${EGG_HOURS} часа, а каждая партия ускоряет на час`; } }
     q.push(g);
   }
   if (!q.length) return; LVQ.push(...q); pubSoon(); applyFeat(); renderChestBadge();
@@ -2230,13 +2240,15 @@ const CH_STEP = { w: 12, s: 40, g: 120 };
 const fromPts = (u, t) => Math.floor((u.chp | 0) / CH_STEP[t]);
 // Сколько очков и бонусных сундуков даёт партия. Нечестные партии не засчитываются (причина показывается в итогах).
 // яйцо греется засчитанными партиями; вылупляется случайный питомец, которого ещё нет
-function eggTick() {
-  if (!eggs()) return; const e = LS.get('eggP', 0) + 1;
-  if (e < EGG_GAMES) { LS.set('eggP', e); return; }
-  LS.set('eggP', 0); const left = eggPool().filter(x => !petOwn(x[0])); if (!left.length) return;
+function eggTick() { if (eggs()) eggShift(EGG_GAME_H); } // засчитанная партия ускоряет на час
+let eggBusy = false;
+function eggCheck(delay = 2600) {
+  const t = eggAt(); if (!t || Date.now() < t || eggBusy) return;
+  const left = eggPool().filter(x => !petOwn(x[0])); if (!left.length) return;
+  eggBusy = true; LS.set('eggT', 0);
   const pet = left[Math.floor(Math.random() * left.length)];
-  setTimeout(() => { gain('pet_' + pet[0], { set: 1 }); gain('hat', { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
-    pubSoon(); toast(`🐣 Из яйца вылупился ${pet[1]} ${pet[2]}! Он теперь живёт с тобой на главной`); ui('reward'); renderPetGame(); renderPetHome(); }, 2600);
+  setTimeout(() => { eggBusy = false; gain('pet_' + pet[0], { set: 1 }); gain('hat', { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
+    pubSoon(); toast(`🐣 Из яйца вылупился ${pet[1]} ${pet[2]}! Он теперь живёт с тобой на главной`); ui('reward'); renderPetGame(); renderPetHome(); eggAt(); }, delay);
 }
 function chestScore(mi, w, t, ids, bot, champ) {
   const v = t[mi], sc = S.sc[mi], win = mi === w, g = LS.get('gT', {}), dur = g.gid === S.gid ? (Date.now() - g.t) / 1000 : 0;
@@ -2284,10 +2296,10 @@ function chestOpen(t) {
   if (chestCnt()[t] <= 0) return null;
   const it = chestRoll(t), ch = { ['o' + t]: { add: 1 } };
   if (it) ch[it.c[0]] = { set: 1 };
-  if (EGG_CHANCE[t] && eggPool().some(x => !petOwn(x[0])) && eggs() + eggPool().filter(x => petOwn(x[0])).length < eggPool().length && Math.random() < EGG_CHANCE[t]) { ch.egg = { add: 1 }; setTimeout(() => toast('🥚 В сундуке было ещё и ЯЙЦО! Сыграй 15 партий — вылупится питомец'), 2600); }
+  if (EGG_CHANCE[t] && eggPool().some(x => !petOwn(x[0])) && eggs() + eggPool().filter(x => petOwn(x[0])).length < eggPool().length && Math.random() < EGG_CHANCE[t]) { ch.egg = { add: 1 }; setTimeout(() => toast('🥚 В сундуке было ещё и ЯЙЦО! Через ${EGG_HOURS} часа вылупится питомец — партии ускоряют'), 2600); }
   gainAll(ch); pubSoon();
   // бонус сверху: деревянный — иногда билет, серебряный — билет, золотой — два
-  const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)];
+  const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute', 'warm'][Math.floor(Math.random() * 5)];
   if (it && bn) { invAdd(bk, bn); it.bonus = INV.find(z => z[0] === bk)[1] + ' ' + INV.find(z => z[0] === bk)[2] + (bn > 1 ? ' ×' + bn : ''); }
   if (it) return it;
   const k = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)]; invAdd(k, 2);
@@ -2370,7 +2382,7 @@ function devAct(k) {
   if (k === 'cw' || k === 'cs' || k === 'cg') gain(k, { add: 1 });
   else if (k === 'chp') gain('chp', { add: 10 });
   else if (k === 'egg') gain('egg', { add: 1 });
-  else if (k === 'hatch') { if (!eggs()) gain('egg', { add: 1 }); LS.set('eggP', EGG_GAMES - 1); eggTick(); }
+  else if (k === 'hatch') { if (!eggs()) gain('egg', { add: 1 }); LS.set('eggT', Date.now() - 1); eggCheck(300); }
   else if (k === 'spin') { const w = wheelDay(); w.extra = (w.extra | 0) + 1; LS.set('wheel', w); }
   else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
   applyFeat(); lvClaim(); if ($('#setDev')) $('#setDev').innerHTML = devPanel();
@@ -2442,8 +2454,9 @@ function friendColl(p) {
 
 /* ---------- колесо удачи: раз в день ---------- */
 // [id, иконка, название, вес]
-const WHEEL = [['reroll', '🔄', 'Доп. бросок', 16], ['theme', '🎨', 'Билет на тему', 6], ['empty', '🥲', 'Пустышка', 28], ['dice', '🎲', 'Билет на кубики', 6],
-  ['freeze', '🧊', 'Заморозка серии', 8], ['chest', '🎁', 'Сундук', 6], ['jack', '🎰', 'Джекпот', 2], ['empty2', '🙈', 'Пустышка', 28]];
+const WHEEL = [['reroll', '🔄', 'Доп. бросок', 10], ['theme', '🎨', 'Билет на тему', 6], ['empty', '🥲', 'Пустышка', 28], ['dice', '🎲', 'Билет на кубики', 6],
+  ['freeze', '🧊', 'Заморозка серии', 8], ['chest', '🎁', 'Сундук', 6], ['jack', '🎰', 'Джекпот', 2], ['warm', '🔥', 'Грелка', 6], ['empty2', '🙈', 'Пустышка', 28]];
+const WSEG = 360 / WHEEL.length; // угол сектора
 const WJOKE = ['Кубики сказали «нет» 🎲', 'Повезёт в другой раз 🥲', 'Тут могла быть ваша реклама', 'Зато ты красивый 😎', 'Колесо в отпуске, приходи завтра', 'Мимо! Но было близко… нет, не было'];
 let wheelRot = 0, wheelBusy = false;
 // Колесо — награда за все 3 задания дня
@@ -2456,7 +2469,7 @@ function spinsInfo() { const w = wheelDay(), src = { win: Math.min(WIN_SPINS, w.
 function addWinSpin() { const w = wheelDay(); if (w.wins >= WIN_SPINS) return 0; w.wins++; LS.set('wheel', w); return 1; }
 function renderWheel() {
   const si = spinsInfo(), w = si.w, today = w.used > 0;
-  $('#wheel').innerHTML = WHEEL.map((x, i) => `<b style="--a:${i * 45 + 22.5}deg"><span>${x[1]}</span></b>`).join('');
+  $('#wheel').innerHTML = WHEEL.map((x, i) => `<b style="--a:${i * WSEG + WSEG / 2}deg"><span>${x[1]}</span></b>`).join('');
   const can = si.left > 0; $('#wheelBtn').disabled = wheelBusy || !can;
   $('#wheelBtn').textContent = can ? `Крутить!${si.left > 1 ? ' · ' + si.left : ''}` : w.used >= WIN_SPINS + 2 ? 'Завтра снова 🌙' : '🔒 Прокрутов нет';
   const m = (ok, n, t) => `<span class="${ok >= n ? 'ok' : ''}">${t} ${ok}/${n}</span>`;
@@ -2470,6 +2483,7 @@ function wheelPrize(id) {
   const bag = ' — лежит в <b>рюкзаке 🎒</b>, применяй когда захочешь';
   if (id === 'theme' && lockedSkins.length) { invAdd('theme'); return '🎨 <b>Билет на тему</b>' + bag; }
   if (id === 'dice' && lockedDice.length) { invAdd('dice'); return '🎲 <b>Билет на кубики</b>' + bag; }
+  if (id === 'warm') { invAdd('warm'); return `🔥 <b>Грелка для яйца</b>: −${EGG_WARM_H} ч до питомца` + bag; }
   if (id === 'reroll') { invAdd('reroll'); return '🔄 <b>Доп. бросок</b> для игры с ботом' + bag; }
   if (id === 'theme' || id === 'dice' || id === 'freeze') { const f = invAdd('freeze'); return `🧊 <b>Заморозка серии</b>: если пропустишь день, серия не сгорит (в запасе: ${f})`; }
   if (id === 'chest') { const t = Math.random() < .2 ? 's' : 'w'; gain(t === 's' ? 'cs' : 'cw', { add: 1 }); renderChestBadge(); return `🧰 <b>${CHEST[t][1]} сундук!</b> Внутри — кубики, тема, реакция или фон<button type="button" class="btn wchest" data-act="chests">Открыть сундук</button>`; }
@@ -2507,7 +2521,7 @@ function spinWheel() {
   cfg.sound && ctx();
   let r = Math.random() * WHEEL.reduce((a, x) => a + x[3], 0), i = 0; while ((r -= WHEEL[i][3]) > 0) i++;
   wheelBusy = true; { const w = wheelDay(); w.used++; w.id = WHEEL[i][0]; w.txt = ''; LS.set('wheel', w); }
-  const target = 360 - (i * 45 + 22.5) + (Math.random() * 24 - 12); // сегмент i — под стрелкой сверху
+  const target = 360 - (i * WSEG + WSEG / 2) + (Math.random() * (WSEG - 20) - (WSEG - 20) / 2); // сегмент i — под стрелкой сверху
   const wheelFrom = wheelRot; wheelRot += 360 * 5 + ((target - wheelRot) % 360 + 360) % 360;
   $('#wheel').style.transform = `rotate(${wheelRot}deg)`; $('#wheelBtn').disabled = true; $('#wheelRes').innerHTML = '<span class="note">Крутится…</span>';
   wheelSound(wheelRot - wheelFrom, wheelFrom);
@@ -2523,13 +2537,13 @@ function spinWheel() {
 /* ---------- рюкзак: призы колеса и серии входов — применяешь, когда хочешь ---------- */
 const INV = [['theme', '🎨', 'Билет на тему', 'Любая закрытая тема — твоя до полуночи'], ['dice', '🎲', 'Билет на кубики', 'Любые закрытые кубики — твои до полуночи'],
   ['reroll', '🔄', 'Доп. бросок', '4-й бросок в игре с ботом: кнопка появится, когда броски закончатся'], ['salute', '🎉', 'Салют', 'Запусти салют — в игре по сети его увидят все'],
-  ['freeze', '🧊', 'Заморозка серии', 'Сработает сама, если пропустишь день заданий (до 3 шт.)']];
-const invGet = () => Object.assign({ theme: 0, dice: 0, reroll: 0, salute: 0 }, LS.get('inv', {}), { freeze: LS.get('freeze', 0) });
+  ['freeze', '🧊', 'Заморозка серии', 'Сработает сама, если пропустишь день заданий (до 3 шт.)'], ['warm', '🔥', 'Грелка для яйца', `Яйцо питомца вылупится на ${EGG_WARM_H} часов раньше`]];
+const invGet = () => Object.assign({ theme: 0, dice: 0, reroll: 0, salute: 0, warm: 0 }, LS.get('inv', {}), { freeze: LS.get('freeze', 0) });
 function invAdd(k, n = 1) {
   if (k === 'freeze') { const f = Math.min(3, LS.get('freeze', 0) + n); LS.set('freeze', f); return f; }
   const v = LS.get('inv', {}); v[k] = Math.max(0, (v[k] | 0) + n); LS.set('inv', v); renderInvDot(); return v[k];
 }
-const invCount = () => { const v = invGet(); return v.theme + v.dice + v.reroll + v.salute; };
+const invCount = () => { const v = invGet(); return v.theme + v.dice + v.reroll + v.salute + v.warm; };
 function renderInvDot() { const n = invCount(); document.querySelectorAll('.invn').forEach(b => { b.textContent = n || ''; b.hidden = !n; }); }
 let invPick = null;
 function renderInv() {
@@ -2542,7 +2556,7 @@ function renderInv() {
   const inGame = S && $('#setup').style.display === 'none';
   box.innerHTML = INV.map(([k, ic, nm, ds]) => { const n = v[k] | 0, can = n > 0 && k !== 'freeze' && (k !== 'reroll');
     return `<div class="iitem${n ? '' : ' off'}"><i>${ic}</i><span><b>${nm}${n ? ` <em>×${n}</em>` : ''}</b><small>${ds}</small></span>${can ? `<button type="button" class="btn go" data-iuse="${k}">${k === 'salute' && inGame && S.mode === 'net' ? 'Всем!' : 'Применить'}</button>` : ''}</div>`; }).join('')
-    + '<p class="note" style="margin-top:10px">Призы падают с колеса удачи 🎡 и за серию входов 🔥</p>';
+    + '<p class="note" style="margin-top:10px">Призы падают с колеса удачи 🎡, из сундуков 🧰 и за серию входов 📅</p>';
 }
 function openInv() { invPick = null; renderInv(); $('#invOv').classList.add('show'); }
 function invUse(a) {
@@ -2552,6 +2566,7 @@ function invUse(a) {
   const day = dayKey(), tmp = LS.get('temp', {}).day === day ? LS.get('temp', {}) : { day };
   if (k === 'theme') { const x = SKINS.find(s => s[0] === id); if (!x) return; tmp.skin = id; LS.set('temp', tmp); cfg.skin = id; LS.set('cfg', cfg); applySkin(); toast(`🎨 Тема «${x[1]}» — твоя до полуночи!`); }
   else if (k === 'dice') { const x = DICE.find(s => s[0] === id); if (!x) return; tmp.dice = id; LS.set('temp', tmp); cfg.dice = id; LS.set('cfg', cfg); applyDice(); toast(`🎲 Кубики «${x[1]}» — твои до полуночи!`); }
+  else if (k === 'warm') { if (!eggs()) { toast('🥚 Сейчас нет яйца — грелка подождёт в рюкзаке'); return; } eggShift(EGG_WARM_H); toast(eggAt() ? `🔥 Яйцо согрелось! Вылупится через ${eggLeftTxt()}` : '🔥 Яйцо треснуло…'); if ($('#avOv') && $('#avOv').classList.contains('show')) renderAvOv(); }
   else if (k === 'salute') { $('#invOv').classList.remove('show'); if (S && S.mode === 'net' && NET.code && $('#setup').style.display === 'none') sendReact(0, 'a'); else playAnim(0); }
   invAdd(k, -1); invPick = null; renderInv(); ui('reward');
   if ($('#collOv').classList.contains('show')) renderColl();
@@ -2762,7 +2777,7 @@ function dayBonus(k = dayKey()) {
   const t = dayTasks(k); let h = 7; for (const c of k) h = (h * 37 + c.charCodeAt(0)) >>> 0;
   const pool = DAILY.hard.concat(DAILY.mid).filter(x => !t.includes(x)); return pool[h % pool.length];
 }
-const BONUS_PRIZE = ['reroll', 'salute', 'dice', 'theme', 'reroll'];
+const BONUS_PRIZE = ['reroll', 'salute', 'dice', 'theme', 'warm'];
 function dayState() {
   const k = dayKey(), d = LS.get('daily', null);
   return d && d.day === k ? d : { day: k, p: {} };
@@ -3314,6 +3329,8 @@ function lvHello() {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('in')); ui('reward');
   el.addEventListener('click', () => { el.classList.add('out'); setTimeout(() => el.remove(), 260); setTimeout(lvClaim, 400); });
 }
+// яйцо вылупляется по часам — проверяем при запуске, раз в минуту и при возврате в приложение
+setTimeout(() => eggCheck(600), 2500); setInterval(() => eggCheck(600), 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) eggCheck(900); });
 applySkin(); applyDice(); renderSetup(); applyNY(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
 {
   const fq = (new URLSearchParams(location.search).get('friend') || '').trim().toUpperCase();
