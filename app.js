@@ -6,6 +6,7 @@ import { IOS_HAP, hapLabel, installTapHaptics, setHapOn } from './hap.js';
 import { fxPlay, fxHas, fxTier, fxYatzy } from './fx.js';
 import { dragonLoad } from './dragon3d.js';
 import { PetStage, petPreload } from './pet3d.js';
+import { petTricks, trickName } from './pet-anim.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1019,7 +1020,7 @@ function finish() {
       if (!cz.why && featOpen('daily')) { const da = !!finish.day.streak && LS.get('wkDay', '') !== dayKey(); if (da) LS.set('wkDay', dayKey()); finish.wk = weekGame({ v, sc, win: mi === w, bot: bot ? bot.bot : null, net: S.mode === 'net' }, da); }
     } else finish.day = null;
     finish.gift = Object.keys(ch).length ? gainAll(ch) : [];
-    if (finish.plv && petLv(finish.plv[0]) > finish.plv[1]) { const x = petOf(finish.plv[0]), L = petLv(x[0]); setTimeout(() => { toast(`🐾 ${x[1]} ${x[2]} вырос до ур. ${L}: ${PLV_PERK[L - 1]}!`); ui('reward'); renderPetGame(); renderPetHome(); pubSoon(); }, 5200); }
+    if (finish.plv && petLv(finish.plv[0]) > finish.plv[1]) { const x = petOf(finish.plv[0]), L = petLv(x[0]); setTimeout(() => { toast(`🐾 ${x[1]} ${x[2]} вырос до ур. ${L}: ${petTricks(x[3])[L - 1] ? `новый трюк «${trickName(petTricks(x[3])[L - 1])}»` : PLV_PERK[L - 1]}!`); ui('reward'); renderPetGame(); renderPetHome(); pubSoon(); }, 5200); }
     if (finish.sz && finish.sz[1] <= SZ_DAYS) { const [z, n] = finish.sz, nx = SZ_AT.find(d => d > n); setTimeout(() => toast(`${z[1]} Сезон «${z[2]}»: день ${n} из ${SZ_DAYS}${SZ_AT.includes(n) ? ' — подарок открыт!' : nx ? `. Подарок — на ${nx}-й день` : ''}`), 3400); }
     if (finish.goat) setTimeout(() => { if (!cfg.pet) { cfg.pet = NY_PET; LS.set('cfg', cfg); } pubSoon(); ui('reward'); toast('🐐 Козлик 2027 теперь твой питомец! С Новым годом!'); renderPetGame(); renderPetHome(); }, 2600);
     else if (finish.nyd && finish.nyd < NY_DAYS) setTimeout(() => toast(`🎄 Новогодний календарь: день ${finish.nyd} из ${NY_DAYS}. На ${NY_DAYS}-й — козлик 2027`), 2600);
@@ -1376,10 +1377,10 @@ function avGrid(tab) {
   if (tab === 'pet') { const ne = eggs(u), et = ne ? eggAt() : 0, ek = ne ? eggCur(u) : '', E = EGG_T[ek], pc = et ? Math.min(100, Math.max(0, 100 - (et - Date.now()) / (E[4] * EGG_H) * 100)) : 0, wm = invGet().warm | 0;
     const q = ne > 1 ? ['l', 'r', 'w'].map(k => [k, eggsOf(k, u) - (k === ek ? 1 : 0)]).filter(x => x[1] > 0).map(([k, n]) => EGG_T[k][3].split(' ')[0].toLowerCase() + (n > 1 ? ' ×' + n : '')).join(', ') : '';
     const mp = myPet(), L = mp ? petLv(mp, u) : 0, px = mp ? petXp(mp, u) : 0, x = mp && petOf(mp);
-    const lvCard = mp ? `<div class="plvc"><i>${x[1]}</i><span><b>${esc(x[2])} · ур. ${L}${L >= 5 ? ' 👑' : ''}</b><small>${L < 5 ? `Ещё ${PLV[L] - px} ${plural(PLV[L] - px, 'партия', 'партии', 'партий')} вместе — ур. ${L + 1}: ${PLV_PERK[L]}` : 'Максимальный уровень — легенда!'}</small><em style="--w:${L < 5 ? Math.round((px - PLV[L - 1]) / (PLV[L] - PLV[L - 1]) * 100) : 100}%"></em>${L > 1 ? `<small class="plvp">${PLV_PERK.slice(1, L).join(' · ')}</small>` : ''}</span></div>` : '';
+    const lvCard = mp ? `<div class="plvc"><span class="pstage" id="plvPet"></span><span><b>${esc(x[2])} · ур. ${L}${L >= 5 ? ' 👑' : ''}</b><small>${L < 5 ? `Ещё ${PLV[L] - px} ${plural(PLV[L] - px, 'партия', 'партии', 'партий')} вместе — ур. ${L + 1}: ${PLV_PERK[L]}${petTricks(x[3])[L] ? ' и новый трюк' : ''}` : 'Максимальный уровень — легенда!'}</small><em style="--w:${L < 5 ? Math.round((px - PLV[L - 1]) / (PLV[L] - PLV[L - 1]) * 100) : 100}%"></em>${L > 1 ? `<small class="plvp">${PLV_PERK.slice(1, L).join(' · ')}</small>` : ''}</span>${petTricks(x[3]).length ? `<div class="ptrk">${petTricks(x[3]).map((t, i) => `<button type="button" data-ptrk="${t}" data-l="${i + 1}" class="${i < L ? '' : 'lock'}">${i < L ? trickName(t) : `🔒 ${trickName(t)} <small>ур. ${i + 1}</small>`}</button>`).join('')}</div>` : ''}</div>` : '';
     return lvCard + (ne ? `<div class="egg egg-${ek}"><i>🥚</i><span><b>${E[3]} греется</b><small>Вылупится через ${eggLeftTxt()} · ${RAR_NM[E[2]]} питомец · партия −${EGG_GAME_H} ч</small><em style="--w:${pc}%"></em>${q ? `<small>Ждут очереди: ${q}</small>` : ''}${wm ? `<button type="button" class="btn go eggw" data-iuse="warm">🔥 Грелка −${EGG_WARM_H} ч <b>×${wm}</b></button>` : ''}</span></div>` : '')
       + `<div class="avgrid">${PETS.map(a => { const op = petOwn(a[0], u), r = petRar(a[0]); return `<button type="button" data-pet="${a[0]}" class="rr-${r}${myPet() === a[0] ? ' on' : ''}${op ? '' : ' lock'}"><i>${op ? a[1] : '🥚'}</i>${op ? esc(a[2]) : '???'}<small class="prr">${op ? 'ур. ' + petLv(a[0], u) : RAR_NM[r]}</small></button>`; }).join('')}</div>
-      <p class="avnote">🐾 Яйца лежат в сундуках: в деревянном — обычное (${EGG_T.w[4]} ч), в серебряном — редкое (${EGG_T.r[4]} ч), в золотом — легендарное (${EGG_T.l[4]} ч). Каждая партия ускоряет на час, 🔥 грелка — на ${EGG_WARM_H}. Питомец растёт, когда играет с тобой: новые уровни — новые фишки.</p>${myPet() ? '<button type="button" class="btn ghost" data-pet="" style="margin-top:8px">Убрать питомца</button>' : ''}`; }
+      <p class="avnote">🐾 Яйца лежат в сундуках: в деревянном — обычное (${EGG_T.w[4]} ч), в серебряном — редкое (${EGG_T.r[4]} ч), в золотом — легендарное (${EGG_T.l[4]} ч). Каждая партия ускоряет на час, 🔥 грелка — на ${EGG_WARM_H}. Питомец растёт, когда играет с тобой: новые уровни — новые трюки. Погладь его 3 раза подряд — покажет трюк.</p>${myPet() ? '<button type="button" class="btn ghost" data-pet="" style="margin-top:8px">Убрать питомца</button>' : ''}`; }
   return `<div class="avact"><button type="button" class="btn" data-act="avPick">📷 Загрузить фото</button>${me.av && !me.av.startsWith(EAV) && !me.av.startsWith(AAV) ? '<button type="button" class="btn ghost" data-act="avRm">Убрать фото</button>' : ''}${me.av ? '<button type="button" class="btn ghost" data-act="avRm">Без аватарки — буква имени</button>' : ''}</div><p class="avnote">Фото сжимается до маленького квадрата — его видят соперники и друзья.</p>`;
 }
 function renderAvOv() {
@@ -1416,13 +1417,18 @@ const PET_HOME = ['ждёт новую партию', 'охраняет твои
 const PST = {}; // сцены: home — низ шапки, game — бортик лотка, prof — рядом с аватаркой, fp — профиль друга
 const petNight = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
 const PZONE = { home: () => $('#setup .hero'), game: () => $('#game .tray'), prof: () => $('#profOv .phero'), fp: () => $('#fpOv .phero') };
-const PCFG = { home: { roam: .9, size: .62, night: petNight }, game: { roam: .55, size: .78 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 } };
+const PCFG = { home: { roam: .9, size: .62, night: petNight }, game: { roam: .55, size: .78 }, card: { roam: 0, size: .66 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 } };
 function petStage(k, host, code, lv) {
   if (!host) return; const x = petOf(code); host.dataset.plv = x ? (k === 'fp' ? Math.max(1, Math.min(5, lv | 0)) : petLv(code)) : '';
   host.hidden = !x; host.dataset.emo = x ? x[1] : ''; host.setAttribute('aria-label', x ? 'Питомец: ' + x[2] : '');
   if (!x) { if (PST[k]) PST[k].set(null); return; }
   if (!PST[k] || PST[k].host !== host) { if (PST[k]) PST[k].dispose(); PST[k] = new PetStage(host, PCFG[k]); }
-  PST[k].set(x[3]);
+  PST[k].lv = +host.dataset.plv || 1; PST[k].set(x[3]);
+}
+// живой питомец в карточке уровня; при перерисовке коллекции сцену переносим, а не создаём заново
+function petCard() {
+  let h = $('#plvPet'); const st = PST.card; if (!h || collTab !== 'prof') { if (st) { st.dispose(); delete PST.card; } return; }
+  if (st && st.host !== h) { h.replaceWith(st.host); h = st.host; } petStage('card', h, myPet());
 }
 function renderPetHome() { const run = () => petStage('home', $('#homePet'), myPet()); myPet() ? setTimeout(run, 400) : run(); }
 function renderPetGame() { petStage('game', $('#gPet'), S ? myPet() : ''); }
@@ -1436,11 +1442,11 @@ function petBubble(st, txt) {
   const b = document.createElement('div'); b.className = 'pbub'; b.innerHTML = txt; b.style.left = Math.max(70, Math.min(innerWidth - 70, r.x)) + 'px'; b.style.top = r.top - 8 + 'px';
   document.body.appendChild(b); setTimeout(() => b.classList.add('out'), 2300); setTimeout(() => b.remove(), 2700);
 }
-// касание: гладим. 5 касаний подряд — трюк
+// касание: гладим. 3 касания подряд — трюк
 function petPat(k) {
   const st = PST[k]; if (!st || !st.pet) return; const x = petOf(k === 'fp' ? FPET.code : myPet()); if (!x) return;
   const was = st.sleeping, n = petPat.n = (Date.now() - (petPat.t || 0) < 900 ? (petPat.n || 0) + 1 : 1); petPat.t = Date.now();
-  if (n >= 5) { petPat.n = 0; st.react('trick'); petHearts(st, 6, ['⭐', '✨', '💫']); ui('reward'); vib([20, 40, 20]); }
+  if (n >= 3) { petPat.n = 0; const tn = trickName(st.react('trick')); if (tn) petBubble(st, `<b>${tn}!</b>`); petHearts(st, 6, ['⭐', '✨', '💫']); ui('reward'); vib([20, 40, 20]); }
   else { st.react('pat'); petHearts(st, 2 + (n > 2)); const now = Date.now(); if (now - (petPat.s || 0) > 700) { petPat.s = now; if (x[0] === '1f431' && n === 1) playFile('pet-meow', .6); else ui('select'); } vib(12); }
   if (n === 1 && k !== 'game') petBubble(st, `<b>${esc(x[2])}</b> ${was ? 'проснулся и рад тебе' : k === 'fp' ? 'машет тебе' : PET_HOME[(new Date().getDate() + (petPat.k = (petPat.k | 0) + 1)) % PET_HOME.length]}`);
 }
@@ -3038,6 +3044,7 @@ function renderColl(lite) {
   if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);
+  if ($('#collOv').classList.contains('show')) petCard();
   // карточка «как открыть» — только для выбранного закрытого предмета
   const x = collSel && tabOf(collSel[0]) === collTab && REWARDS().find(r => r.kind === collSel[0] && r.id === collSel[1]);
   const el = $('#collInfo');
@@ -3062,7 +3069,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-ptrk],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -3142,6 +3149,7 @@ document.addEventListener('click', e => {
   else if (d.avs) { setMe({ av: EAV + d.avs }); afterAv(); }
   else if (d.ava) { const a = AVA.find(x => x[0] === d.ava); if (a && avaOpen(a)) setAva(d.ava); else { ui('locked'); toast('🔒 Выпадает из сундука'); } }
   else if (d.pfr) { const f = FRAMES.find(x => x[0] === d.pfr); if (f && frameOpen(f)) setFrame(d.pfr); else { ui('locked'); toast('🔒 ' + (f && f[2] ? NEED[f[2][0]] + (f[2][1] > 1 ? ' — ' + f[2][1] + ' раз' : '') : '')); } }
+  else if (d.ptrk) { const st = PST.card; if (!ENV.test && t.classList.contains('lock')) toast(`🔒 Этот трюк откроется на ур. ${d.l}`); if (st && st.pet && (ENV.test || !t.classList.contains('lock'))) { st.react('trick:' + d.ptrk); ui('select'); } } // на тесте можно посмотреть и закрытые
   else if (t.dataset.pet !== undefined && t.matches('[data-pet]')) { if (!d.pet || petOwn(d.pet)) setPet(d.pet); else { ui('locked'); toast('🥚 Питомцы вылупляются из яиц — яйцо бывает в сундуках: чем лучше сундук, тем чаще'); } }
   else if (d.ttl) pickProf('title', d.ttl);
   else if (d.fp) openFriendProf(d.fp);
@@ -3444,7 +3452,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__t = { lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
+if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
 renderInvDot();
