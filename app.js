@@ -7,6 +7,7 @@ import { fxPlay, fxHas, fxTier, fxYatzy } from './fx.js';
 import { dragonLoad } from './dragon3d.js';
 import { PetStage, petPreload } from './pet3d.js';
 import { petTricks, trickName } from './pet-anim.js';
+import { PETS } from './pets-list.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -232,11 +233,6 @@ const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая'
   ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')], ['lv10', 'Десятка', ['lvl', 10]], ['nylights', 'Гирлянда', ['nyd', 2]]];
 RAR.frame = { nylights: 'r', lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
 // Питомцы: обычные, редкие, легендарные (PET_RAR). Вылупляются из яйца: вид яйца = сундук (EGG_T), время + партии + грелка
-const PETS = [['1f431', '🐱', 'Котик', 'cat'], ['1f415', '🐶', 'Пёсик', 'dog'], ['1f98a', '🦊', 'Лис', 'fox'], ['1f43c', '🐼', 'Панда', 'panda'], ['1f427', '🐧', 'Пингвин', 'penguin'],
-  ['1f989', '🦜', 'Попугай', 'parrot'], ['1f984', '🐰', 'Зайка', 'bunny'], ['1f409', '🐉', 'Дракон', 'dragon'], ['1f422', '🐨', 'Коала', 'koala'], ['1f985', '🦁', 'Лев', 'lion'],
-  ['1f42f', '🐯', 'Тигр', 'tiger'], ['1f435', '🐵', 'Обезьянка', 'monkey'], ['1f425', '🐥', 'Цыплёнок', 'chick'], ['1f418', '🐘', 'Слонёнок', 'elephant'], ['1f43b', '🐻‍❄️', 'Умка', 'polar'], ['1f410', '🐐', 'Козлик 2027', 'goat'],
-  ['1f43f', '🐿️', 'Белка', 'squirrel'], ['1f98e', '🦎', 'Ящерка', 'lizard'], ['1f989b', '🦉', 'Совушка', 'owl'], ['1f40d', '🐍', 'Змейка', 'snake'], ['1f577', '🕷️', 'Паучок', 'spider'],
-  ['1f992', '🦒', 'Жираф', 'giraffe'], ['1f40a', '🐊', 'Крокодил', 'crocodile']];
 // новогодний календарь: день праздников с партией = подарок; козлик — на 7-й день. Не из яйца.
 // редкость питомцев: обычные / редкие / легендарные (козлик — новогодний, легендарный)
 const PET_RAR = { '1f431': 'c', '1f415': 'c', '1f425': 'c', '1f984': 'c', '1f427': 'c', '1f98a': 'r', '1f43c': 'r', '1f422': 'r', '1f435': 'r', '1f989': 'r', '1f43f': 'c', '1f98e': 'c', '1f989b': 'r', '1f40d': 'r', '1f577': 'r' };
@@ -2459,7 +2455,7 @@ let chBusy = false, chLast = null;
 // 🧪 только тестовая версия: выдать себе сундуки, очки и прокруты
 function devPanel() {
   if (!ENV.test) return '';
-  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="all" class="dall">🔓 Открыть всё</button>${LS.get('devSnap', null) ? '<button type="button" data-dev="undo">↩ Вернуть как было</button>' : ''}<button type="button" data-dev="xp10">+10 опыта</button><button type="button" data-dev="lvup">+1 уровень</button><button type="button" data-dev="lvreset">Сбросить уровень</button><button type="button" data-dev="newbie">Как новичок</button><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button></div>`;
+  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="all" class="dall">🔓 Открыть всё</button>${LS.get('devSnap', null) ? '<button type="button" data-dev="undo">↩ Вернуть как было</button>' : ''}<button type="button" data-dev="xp10">+10 опыта</button><button type="button" data-dev="lvup">+1 уровень</button><button type="button" data-dev="lvreset">Сбросить уровень</button><button type="button" data-dev="newbie">Как новичок</button><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button><button type="button" data-dev="pets">🐾 Тестер животных</button></div>`;
 }
 // 🧪 тест: [атрибут кнопки, список, где условие, как найти]
 const DEV_MAP = [['dice', () => DICE, 2], ['skin', () => SKINS, 3], ['pst', () => STYLES, 2], ['ttl', () => TITLES, 2], ['pfr', () => FRAMES, 2], ['ava', () => AVA, 3], ['apv', () => ANIM, 3, 1], ['anim', () => ANIM, 3, 1]];
@@ -2496,6 +2492,7 @@ function devAct(k) {
   else if (k === 'egg') gain(['egg', 'egr', 'egl'][Math.floor(Math.random() * 3)], { add: 1 });
   else if (k === 'hatch') { if (!eggs()) gain('egg', { add: 1 }); LS.set('eggT', Date.now() - 1); eggCheck(300); }
   else if (k === 'spin') { const w = wheelDay(); w.extra = (w.extra | 0) + 1; LS.set('wheel', w); }
+  else if (k === 'pets') { location.href = 'pets/'; return; }
   else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
   applyFeat(); lvClaim(); if ($('#setDev')) $('#setDev').innerHTML = devPanel();
   renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); devRefresh(); if ($('#collDev')) $('#collDev').innerHTML = devPanel(); ui('tap');

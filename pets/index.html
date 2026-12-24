@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Тестер животных</title>
+<meta name="theme-color" content="#1b5e4c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Животные">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="pets/manifest.webmanifest">
+<link rel="icon" href="pets/icon-192.png">
+<link rel="apple-touch-icon" href="pets/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:dark;--bg:#111317;--panel:#1b1f27;--line:#2a303b;--ink:#eef1f6;--mute:#9aa3b3;--acc:#ff6b4a;--gold:#ffd36b;--felt:#1b5e4c;--felt2:#0c2c24;--ok:#3ddc84}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{font:600 14px/1.35 Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{max-width:560px;margin:0 auto}
+.top{position:sticky;top:0;z-index:5;overflow:hidden;box-shadow:0 8px 18px rgba(0,0,0,.35);background:radial-gradient(130% 90% at 50% 0,var(--felt),var(--felt2));border-radius:0 0 28px 28px;padding:max(12px,env(safe-area-inset-top)) 0 0}
+.hd{display:flex;align-items:center;gap:8px;padding:0 12px}
+.hd button{width:48px;height:48px;border-radius:15px;border:0;background:rgba(255,255,255,.12);font-size:24px;line-height:1}
+.hd div{flex:1;min-width:0;text-align:center}
+h1{font:800 21px/1.2 Unbounded,Manrope,sans-serif}
+.hd small{color:rgba(255,255,255,.75)}
+.view{position:relative;height:clamp(200px,34dvh,330px);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.view:active{cursor:grabbing}
+.stage{position:absolute;left:0;right:0;bottom:0;height:100%}
+.view[data-z=home] .stage{height:96px;bottom:12px}
+.view[data-z=game] .stage{height:64px;bottom:12px}
+.view[data-z=prof] .stage{width:96px;height:104px;left:50%;right:auto;margin-left:-48px;bottom:12px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.now{position:absolute;left:50%;top:8px;translate:-50% 0;padding:5px 12px;border-radius:20px;background:rgba(0,0,0,.35);white-space:nowrap;pointer-events:none}
+.p3fb::after{content:"Не удалось показать 3D";position:absolute;inset:auto 0 40%;text-align:center}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:12px;scrollbar-width:none;scroll-behavior:smooth}
+.strip::-webkit-scrollbar{display:none}
+.strip button{position:relative;flex:0 0 48px;height:48px;border-radius:15px;border:2px solid transparent;background:var(--panel);font-size:25px;line-height:1;padding:0}
+.strip button.on{border-color:var(--acc)}
+.strip u{position:absolute;right:-3px;top:-5px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;text-decoration:none;color:#111317;background:var(--ok)}
+.strip u.fix{background:var(--gold)}
+main{padding:0 12px calc(24px + env(safe-area-inset-bottom));display:grid;gap:14px}
+h2{font-size:13px;font-weight:700;color:var(--mute);margin:0 2px 7px}
+.row{display:flex;flex-wrap:wrap;gap:7px}
+.row button,.big{min-height:44px;padding:9px 13px;border-radius:13px;border:1px solid var(--line);background:var(--panel);font-weight:700}
+.row button.on{background:var(--ink);color:#12161d;border-color:var(--ink)}
+.trk button{border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.trk b{color:var(--acc);margin-right:6px}.trk .on b{color:#b8391c}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;padding:3px;border-radius:15px;background:var(--panel)}
+.seg button{border:0;background:none;min-height:42px;border-radius:12px;color:var(--mute);font-weight:700;padding:0 4px}
+.seg button.on{background:var(--ink);color:#12161d}
+textarea{width:100%;min-height:64px;resize:vertical;padding:11px 13px;border-radius:13px;border:1px solid var(--line);background:var(--panel);color:inherit;font:600 16px/1.35 Manrope,sans-serif}
+textarea::placeholder{color:var(--mute)}
+.big{width:100%;min-height:50px;background:var(--acc);border:0;color:#1d0b06;font-size:16px;font-weight:800}
+.row .ok.on{background:var(--ok);border-color:var(--ok)}.row .fix.on{background:var(--gold);border-color:var(--gold)}
+.note{color:var(--mute);margin-top:7px}
+@media(min-width:900px){.app{max-width:1080px;display:grid;grid-template-columns:1fr 1fr;gap:0 20px;padding:20px;align-items:start}.top{top:20px;border-radius:28px;grid-row:1/3}.view{height:520px}.strip{flex-wrap:wrap;padding-top:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="top">
+    <div class="hd"><button type="button" data-go="-1" aria-label="Предыдущий">‹</button><div><h1 id="name"></h1><small id="cnt"></small></div><button type="button" data-go="1" aria-label="Следующий">›</button></div>
+    <div class="view" id="view" data-z="big"><div class="stage" id="stage"></div><span class="now" id="now" aria-live="polite"></span></div>
+  </section>
+  <nav class="strip" id="strip" aria-label="Все животные"></nav>
+  <main>
+    <section><h2 id="trH">Трюки по уровням</h2><div class="row trk" id="tricks"></div></section>
+    <section><h2>Движения</h2><div class="row" id="moves"></div></section>
+    <section><h2>Размер, как в игре</h2><div class="seg" id="zoom"></div></section>
+    <section><h2>Скорость</h2><div class="seg" id="speed"></div></section>
+    <section><button type="button" class="big" id="show"></button></section>
+    <section><h2 id="noteH"></h2><div class="row" id="mark"><button type="button" class="ok" data-m="ok">👍 Нравится</button><button type="button" class="fix" data-m="fix">✏️ Поправить</button></div>
+      <textarea id="txt" style="margin-top:8px" placeholder="Что поправить? Например: хвост короче"></textarea>
+      <button type="button" class="big" id="copy" style="margin-top:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line)">Скопировать все заметки</button><p class="note">Заметки хранятся на этом телефоне. Скопируй и пришли в чат одним сообщением.</p></section>
+  </main>
+</div>
+<script type="module">
+import { PetStage, petPreload } from './pet3d.js';
+import { petTricks, trickName } from './pet-anim.js';
+import { PETS } from './pets-list.js';
+const $ = s => document.querySelector(s), KEY = 'eccy_pets_tester';
+const mem = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })(); mem.notes = mem.notes || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { } };
+const MOVES = [['auto', 'Сам по себе'], ['idle', 'Стоит'], ['walk', 'Идёт'], ['sit', 'Сидит'], ['eat', 'Ест'], ['sleep', 'Спит'], ['pat', 'Гладят'], ['joy', 'Радость'], ['yes', 'Кивает'], ['sad', 'Грустит']];
+const ZOOM = { big: ['Крупно', .66], home: ['Главная', .62], game: ['Партия', .78], prof: ['Профиль', .74] };
+let i = Math.max(0, PETS.findIndex(x => x[3] === mem.last)), mode = 'auto', zoom = 'big', speed = 1, show = false, showT = 0, st, side = 1;
+const P = () => PETS[i];
+
+/* сцена та же, что в игре; режиссуру берём на себя через script */
+function build() {
+  if (st) st.dispose(); $('#stage').className = 'stage'; $('#view').dataset.z = zoom;
+  st = new PetStage($('#stage'), { roam: .9, size: ZOOM[zoom][1] }); st.lv = 5; const tk = st.tick; st.tick = (dt, now) => tk.call(st, dt * speed, now); load();
+}
+async function load() { const s = st; s.turn = 0; s.script = mode === 'auto' ? null : script; await s.set(P()[3]); if (s === st) play(mode); petPreload(PETS[(i + 1) % PETS.length][3]); }
+function script() {
+  const p = st.pet, r = p.rig; p.sleep = false;
+  if (mode === 'walk') { const lim = Math.max(.12, st.halfW * .9); side = -side; p.st = 'walk'; p.tx = side * lim; p.dir = side; p.tYaw = side * 1.28; if (r.name !== 'walk') st.anim('walk'); return st.next(30); }
+  if (mode === 'idle') { p.st = 'idle'; p.tYaw = p.dir * r.c.view; st.anim('idle'); return st.next(999); }
+  if ((mode === 'sit' || mode === 'sleep')) { p.st = mode; p.tYaw = p.dir * r.c.view * .8; r.play(mode, .5); return st.next(999); }
+  if (mode === 'joy') { p.st = 'react'; r.play('joy'); } else st.react(mode); st.next(r.dur + .7); // повторяем, пока не выбрано другое
+}
+const label = m => m.startsWith('trick:') ? trickName(m.slice(6)) : (MOVES.find(x => x[0] === m) || ['', ''])[1];
+function play(m) {
+  mode = m; if (st) { st.script = m === 'auto' ? null : script; if (st.pet) { if (st.pet.rig && st.pet.st === 'walk') st.pet.st = 'idle'; st.pet.x = m === 'walk' || m === 'auto' ? st.pet.x : 0; if (m === 'auto') { st.pet.sleep = false; st.pet.st = 'idle'; st.anim('idle'); st.next(.3); } else script(); } }
+  $('#now').textContent = label(m); document.querySelectorAll('[data-play]').forEach(b => b.classList.toggle('on', b.dataset.play === m));
+}
+function pick(n, keep) {
+  i = (n + PETS.length) % PETS.length; mem.last = P()[3]; save(); if (!keep) stopShow(); if (mode.startsWith('trick:')) mode = 'auto'; render(); if (st) load();
+}
+function render() {
+  const x = P(), n = mem.notes[x[3]] || {}, tr = petTricks(x[3]);
+  $('#name').textContent = x[1] + ' ' + x[2]; $('#cnt').textContent = `${i + 1} из ${PETS.length}`;
+  $('#tricks').innerHTML = tr.map((t, k) => `<button type="button" data-play="trick:${t}"><b>${k + 1}</b>${trickName(t)}</button>`).join('');
+  $('#moves').innerHTML = MOVES.map(([k, t]) => `<button type="button" data-play="${k}">${t}</button>`).join('');
+  $('#zoom').innerHTML = Object.entries(ZOOM).map(([k, v]) => `<button type="button" data-zoom="${k}" class="${k === zoom ? 'on' : ''}">${v[0]}</button>`).join('');
+  $('#speed').innerHTML = [[1, 'Обычная'], [.5, 'Медленно'], [.2, 'Замедл. ×5']].map(([k, t]) => `<button type="button" data-speed="${k}" class="${k === speed ? 'on' : ''}">${t}</button>`).join('');
+  $('#show').textContent = show ? '⏹ Остановить показ' : '▶ Показать всех подряд'; $('#noteH').textContent = 'Заметка: ' + x[2]; $('#txt').value = n.t || '';
+  document.querySelectorAll('[data-play]').forEach(b => b.classList.toggle('on', b.dataset.play === mode)); $('#now').textContent = label(mode); marks();
+}
+function marks() {
+  const n = mem.notes[P()[3]] || {}; document.querySelectorAll('[data-m]').forEach(b => { b.classList.toggle('on', n.m === b.dataset.m); b.setAttribute('aria-pressed', n.m === b.dataset.m); });
+  const sl = $('#strip').scrollLeft; $('#strip').innerHTML = PETS.map((x, k) => { const q = mem.notes[x[3]] || {}; return `<button type="button" data-pet="${k}" class="${k === i ? 'on' : ''}" aria-label="${x[2]}">${x[1]}${q.m ? `<u class="${q.m}">${q.m === 'ok' ? '✓' : '!'}</u>` : ''}</button>`; }).join(''); $('#strip').scrollLeft = sl;
+  const b = $('#strip .on'), s = $('#strip'); s.scrollTo({ left: b.offsetLeft - s.offsetLeft - s.clientWidth / 2 + 24, behavior: 'smooth' });
+}
+function setNote(o) { const k = P()[3], n = Object.assign({}, mem.notes[k], o); if (!n.m && !(n.t || '').trim()) delete mem.notes[k]; else mem.notes[k] = n; save(); marks(); }
+
+/* показ: движения и трюки текущего, потом следующий */
+function stopShow() { show = false; clearTimeout(showT); $('#show').textContent = '▶ Показать всех подряд'; }
+function runShow() {
+  const L = MOVES.map(m => m[0]).filter(m => m !== 'auto').concat(petTricks(P()[3]).map(t => 'trick:' + t)); let k = 0;
+  const step = () => { if (!show) return; if (!st.pet || st.want !== st.pet.model) { showT = setTimeout(step, 200); return; } if (k >= L.length) { mode = 'idle'; pick(i + 1, true); showT = setTimeout(runShow, 300); return; } play(L[k++]); const r = st.pet.rig; showT = setTimeout(step, ((r && r.dur) || 2.8) * 1000 / speed + 250); }; step();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.go) pick(i + +d.go); else if (d.pet) pick(+d.pet); else if (d.play) { stopShow(); play(d.play); }
+  else if (d.zoom) { zoom = d.zoom; build(); render(); } else if (d.speed) { speed = +d.speed; render(); }
+  else if (d.m) { const on = (mem.notes[P()[3]] || {}).m === d.m; setNote({ m: on ? '' : d.m }); if (!on && d.m === 'fix') $('#txt').focus(); }
+  else if (b.id === 'show') { if (show) stopShow(); else { show = true; b.textContent = '⏹ Остановить показ'; runShow(); } }
+  else if (b.id === 'copy') copy(b);
+});
+$('#txt').addEventListener('input', e => { const t = e.target.value, n = mem.notes[P()[3]] || {}; setNote({ t, m: t.trim() ? 'fix' : n.m === 'fix' ? '' : n.m }); });
+async function copy(b) {
+  const L = PETS.filter(x => mem.notes[x[3]]).map(x => { const n = mem.notes[x[3]]; return `${x[1]} ${x[2]}: ${(n.t || '').trim() || (n.m === 'ok' ? 'нравится' : 'поправить')}`; }), old = 'Скопировать все заметки'; let ok = false;
+  if (L.length) { try { await navigator.clipboard.writeText('Животные:\n' + L.join('\n')); ok = true; } catch (e) { const a = document.createElement('textarea'); a.value = 'Животные:\n' + L.join('\n'); document.body.append(a); a.select(); try { ok = document.execCommand('copy'); } catch (x) { } a.remove(); } }
+  b.textContent = !L.length ? 'Заметок пока нет' : ok ? `Скопировано: ${L.length}` : 'Не удалось скопировать'; setTimeout(() => b.textContent = old, 1800);
+}
+/* палец: вбок — покрутить, коротко — погладить */
+let dr = null; const V = $('#view');
+V.addEventListener('pointerdown', e => { dr = { x: e.clientX, t: st.turn || 0, mv: false }; V.setPointerCapture(e.pointerId); });
+V.addEventListener('pointermove', e => { if (!dr) return; const dx = e.clientX - dr.x; if (Math.abs(dx) > 6) dr.mv = true; if (dr.mv) { st.turn = dr.t + dx * .012; st.dirty = true; } });
+V.addEventListener('pointerup', () => { if (dr && !dr.mv && st.pet) { stopShow(); play('pat'); } dr = null; }); V.addEventListener('pointercancel', () => dr = null);
+document.addEventListener('keydown', e => { if (e.target.matches('textarea')) return; if (e.key === 'ArrowRight') pick(i + 1); if (e.key === 'ArrowLeft') pick(i - 1); });
+render(); build(); if ('serviceWorker' in navigator) navigator.serviceWorker.register('pets/sw.js', { scope: 'pets/' }).catch(() => { });
+if (navigator.webdriver) window.__s = () => ({ mode, i, st: st.pet && st.pet.st, name: st.pet && st.pet.rig && st.pet.rig.name, x: st.pet && st.pet.x, model: st.pet && st.pet.model });
+</script>
+</body>
+</html>

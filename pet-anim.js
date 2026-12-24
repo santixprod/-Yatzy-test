@@ -30,23 +30,24 @@ const SP = {
   crocodile: { g: 'crawl', sp: .34, st: .13, view: .85, w: 1.2, jaw: 1, tr: ['snap', 'pushups', 'crocsong', 'chase', 'deathroll'] },
   snake: { z: 1.3, g: 'snake', sp: .38, st: .5, view: .5, w: 1.0, tr: ['cobra', 'tonguing', 'spring', 'hoop', 'eight'] },
   spider: { z: 1.25, g: 'spider', sp: .5, st: .1, view: .35, w: .6, tr: ['wave8', 'spiderDance', 'thread', 'spinjump', 'yoyo'] },
+  dragon: { g: 'quad', sp: .44, st: .19, view: .45, w: 1.15, tail: [.5, .28], sit: 1, wing: 1, tr: ['wingspan', 'fire', 'dsky', 'spinjump', 'inferno'] },
 };
-export const FLY = { dumbo: .45, fly: .47, loop: .85, thread: .7, yoyo: .75, spring: .42, heli: .22, earheli: .33, headspin3: .18 }; // высота полёта — сцена ужмёт её под себя
+export const FLY = { dsky: .42, inferno: .8, dumbo: .45, fly: .47, loop: .85, thread: .7, yoyo: .75, spring: .42, heli: .22, earheli: .33, headspin3: .18 }; // высота полёта — сцена ужмёт её под себя
 const GROUND = { rollover: 1, cartwheel: 1, deathroll: 1, belly: 1 };
-export const TRICK = { paw: 'Дай лапу', stretch: 'Потягушки', pounce: 'Охота', chase: 'Догони хвост', backflip: 'Сальто назад', frontflip: 'Сальто вперёд', rollover: 'Кувырок', beg: 'Стойка', roar: 'Рык', megaroar: 'Царский рык', shake: 'Отряхнись', bearDance: 'Медвежий танец',
+export const TRICK = { wingspan: 'Размах крыльев', fire: 'Огнемёт', dsky: 'Полёт', inferno: 'Огненная петля', paw: 'Дай лапу', stretch: 'Потягушки', pounce: 'Охота', chase: 'Догони хвост', backflip: 'Сальто назад', frontflip: 'Сальто вперёд', rollover: 'Кувырок', beg: 'Стойка', roar: 'Рык', megaroar: 'Царский рык', shake: 'Отряхнись', bearDance: 'Медвежий танец',
   munch: 'Перекус', kungfu: 'Кунг-фу', cartwheel: 'Колесо', trumpet: 'Трубач', earflap: 'Хлоп-уши', trunkspin: 'Лассо', dumbo: 'Полёт на ушах', neckwave: 'Привет сверху', graze2: 'Глубокий поклон', necksnake: 'Волна шеей', heli: 'Вертолёт', hops: 'Прыг-скок', butt: 'Бодалка', spinjump: 'Прыжок-винт',
   washup: 'Умывашки', binky: 'Прыжок счастья', earheli: 'Уши-пропеллер', drum: 'Кинг-Конг', monkeyDance: 'Танец', hug: 'Обнимашки', headroll: 'Сладкая дрёма', juggle: 'Жонглёр', tailwag: 'Хвост-веер', flap: 'Крылышки', penguinDance: 'Пингвин-пати', belly: 'Горка на пузе', penguinSpin: 'Волчок', peck: 'Зёрнышки',
   headspin: 'Голова на 360°', tilt: 'Чего-чего?', fly: 'Полёт', headspin3: 'Тройной поворот', headbang: 'Рок-н-ролл', parrotDance: 'Самба', loop: 'Мёртвая петля', pushups: 'Отжимания', tongueless: 'Прятки', rainbow: 'Радужная кожа', snap: 'Кусь', crocsong: 'Крокодилья песня', deathroll: 'Винт',
   cobra: 'Кобра', tonguing: 'Шшш', spring: 'Пружинка', hoop: 'Хула-хуп', eight: 'Танец змеи', wave8: 'Привет всеми лапками', spiderDance: 'Паучий танец', thread: 'Паутинка', yoyo: 'Йо-йо' };
-export const petTricks = m => m === 'dragon' ? [] : (SP[m] || {}).tr || [];
+export const petTricks = m => (SP[m] || {}).tr || [];
 export const trickName = t => TRICK[t] || '';
 export const petRigged = m => !!SP[m];
 
 /* ---------- поза ---------- */
 const N7 = 7, N5 = 5;
 class Pose {
-  constructor(rig) { this.g = rig; this.a = new Float32Array(rig.n * N7); this.l = new Float32Array(rig.legs.length * N5); this.sq = 0; this.th = 0; this.hue = 0; this.air = 0; }
-  zero() { this.a.fill(0); this.l.fill(0); this.sq = this.th = this.hue = this.air = 0; const g = this.g; g.legs.forEach((q, i) => { if (q.free) this.l[i * N5 + 3] = 1; }); return this; }
+  constructor(rig) { this.g = rig; this.a = new Float32Array(rig.n * N7); this.l = new Float32Array(rig.legs.length * N5); this.sq = 0; this.th = 0; this.hue = this.air = this.open = this.flp = this.fire = 0; }
+  zero() { this.a.fill(0); this.l.fill(0); this.sq = this.th = this.hue = this.air = this.open = this.flp = this.fire = 0; const g = this.g; g.legs.forEach((q, i) => { if (q.free) this.l[i * N5 + 3] = 1; }); return this; }
   r(b, x = 0, y = 0, z = 0) { const i = this.g.ix[b]; if (i == null) return this; const o = i * N7; this.a[o] += x; this.a[o + 1] += y; this.a[o + 2] += z; return this; }
   p(b, x = 0, y = 0, z = 0) { const i = this.g.ix[b]; if (i == null) return this; const o = i * N7 + 3; this.a[o] += x; this.a[o + 1] += y; this.a[o + 2] += z; return this; }
   s(b, v) { const i = this.g.ix[b]; if (i != null) this.a[i * N7 + 6] += v; return this; }
@@ -73,6 +74,7 @@ const blink = (P, v) => P.s('eyeL', -v).s('eyeR', -v);
 const happy = (P, v) => blink(P, v * .8);
 const arms = (P, x, y, z, e = 0) => P.lr('F*0', x, y, z).lr('F*1', e, 0, 0);
 const wings = (P, c, a, b = a * .6) => { P.lr('F*0', 0, 0, a).lr('F*1', 0, 0, b); };
+const drak = (P, c, open, fl) => { if (c.wing) { P.open = Math.max(P.open, open); P.flp += fl; } }; // крылья дракона: раскрытие и взмах
 const tailWave = (P, c, t, f, a, l = .5) => P.chain('tail', i => [0, a * sin(t * TAU * f - i * l) * (i ? .55 : 1), 0]);
 const nod = (P, x, y = 0, z = 0) => { P.r('neck', x * .35, y * .3, z * .3).r('neck0', x * .2, y * .2, z * .2).r('neck1', x * .1, y * .15, 0).r('neck2', x * .1, y * .15, 0).r('head', x * .65, y * .7, z * .7); };
 
@@ -86,7 +88,7 @@ const IDLE = {
   crawl(P, t, c) { const b = sin(t * 1.9); P.p('hips', 0, -.006 + b * .003, 0).r('head', -.06 + b * .02); P.r('hips', 0, .08 * sin(t * .5), 0).r('chest', 0, -.1 * sin(t * .5), 0); P.chain('tail', i => [0, .13 * sin(t * 1.2 - i * .75) + (c.m === 'lizard' ? .17 : .07), 0]); if (c.jaw) P.r('jaw', .05 + .04 * b); },
   // кольцо из хвоста, шея столбиком, голова покачивается
   snake(P, t, c) { coil(P, 1, t); const w = sin(t * 1.1); neckUp(P, 1); P.r('fr1', 0, 0, .1 * w).r('fr3', .03 * sin(t * 2), .1 * w, .06 * w).r('head', 0, .12 * w, -.12 * w); tongue(P, t); },
-  spider(P, t, c) { P.p('hips', 0, sin(t * 2.4) * .006, 0).r('hips', sin(t * 1.3) * .03, 0, sin(t * .9) * .03).r('tail0', .06 * sin(t * 2.4), .05 * sin(t * 1.1)); const k = Math.floor(t / 2.3), u = t / 2.3 - k; if (k % 2) P.foot('L0_', 0, bell(u, .1, .2, 0, .3) * .05, 0).foot('R0_', 0, bell(u, .25, .35, .15, .45) * .05, 0); },
+  spider(P, t, c) { P.p('hips', 0, sin(t * 2.4) * .006, 0).r('hips', sin(t * 1.3) * .015, 0, sin(t * .9) * .015).r('tail0', .05 * sin(t * 2.4), .04 * sin(t * 1.1)); const k = Math.floor(t / 2.6), u = t / 2.6 - k; if (k % 3 === 2) P.foot('L0_', 0, bell(u, .1, .2, 0, .3) * .05, 0).foot('R0_', 0, bell(u, .25, .35, .15, .45) * .05, 0); },
 };
 function coil(P, k, t = 0) { P.chain('tail', i => [0, -(i ? .62 + i * .075 : .5) * k, 0]).r('tail7', 0, .1 * sin(t * 2) * k).p('hips', .1 * k, 0, .04 * k); }
 function neckUp(P, k, lean = 0) { P.r('fr0', -.35 * k).r('fr1', -.62 * k).r('fr2', -.5 * k).r('fr3', .12 * k + lean * .3).r('fr4', .5 * k + lean * .3).r('fr5', .45 * k + lean * .2).r('fr6', .3 * k).r('head', .1 * k); }
@@ -156,9 +158,9 @@ const ACT = {
   eat: (P, t, c, u) => { if (c.g !== 'snake') IDLE[c.g](P, t, c); eat(P, t, c, u); },
   // погладили: жмурится, ластится
   pat: (P, t, c, u) => { IDLE[c.g](P, t, c); const k = bell(u, .15, .8); happy(P, k); nod(P, -.12 * k, 0, .28 * k * sin(t * 5)); P.sq -= .05 * k * abs(sin(t * 7)); tailWave(P, c, t, 3, .35 * k); P.lr('ear*', .3 * k, 0, 0); if (c.arms) arms(P, -.4 * k, 0, .2 * k, -.6 * k); if (c.g === 'bird') wings(P, c, .35 * k * (1 + sin(t * 18))); if (c.g === 'snake') P.r('fr2', 0, .2 * k * sin(t * 5)); },
-  yes: (P, t, c, u) => { IDLE[c.g](P, t, c); const v = fr(u * 2); jump(P, c, v, .25, .7, .13); nod(P, .22 * sin(u * TAU * 2)); if (c.arms) arms(P, 0, 0, 2.2 * bell(u, .15, .8)); if (c.g === 'bird') wings(P, c, .8 * bell(u, .1, .85) * abs(sin(t * 14))); tailWave(P, c, t, 3, .3); },
+  yes: (P, t, c, u) => { IDLE[c.g](P, t, c); const v = fr(u * 2); jump(P, c, v, .25, .7, .13); nod(P, .22 * sin(u * TAU * 2)); if (c.arms) arms(P, 0, 0, 2.2 * bell(u, .15, .8)); if (c.g === 'bird') wings(P, c, .8 * bell(u, .1, .85) * abs(sin(t * 14))); tailWave(P, c, t, 3, .3); drak(P, c, .8 * bell(u, .15, .8), .4 * sin(t * 14)); },
   sad: (P, t, c, u) => { IDLE[c.g](P, t, c); const k = bell(u, .18, .82); nod(P, .5 * k, .22 * k * sin(t * 4)); P.p('hips', 0, -c.H * .16 * k, 0).lr('ear*', .55 * k, 0, 0); P.sq -= .05 * k; P.s('eyeL', -.4 * k).s('eyeR', -.4 * k); P.r('tail0', -.4 * k); if (c.g === 'snake') P.r('fr2', .3 * k).r('fr3', .25 * k); if (c.jaw) P.r('jaw', 0); },
-  joy: (P, t, c, u) => { IDLE[c.g](P, t, c); jump(P, c, fr(u * 3), .22, .72, .22); if (u > .33 && u < .67) P.r('root', 0, TAU * ss(.38, .6, u), 0); tailWave(P, c, t, 3.4, .45); happy(P, .5); if (c.arms) arms(P, 0, 0, 2.3 + .3 * sin(t * 12)); if (c.g === 'bird') wings(P, c, 1.1 * abs(sin(t * 13))); if (c.jaw) P.r('jaw', .3); P.chain('trunk', i => [-.55, 0, 0]); },
+  joy: (P, t, c, u) => { IDLE[c.g](P, t, c); jump(P, c, fr(u * 3), .22, .72, .22); if (u > .33 && u < .67) P.r('root', 0, TAU * ss(.38, .6, u), 0); tailWave(P, c, t, 3.4, .45); happy(P, .5); if (c.arms) arms(P, 0, 0, 2.3 + .3 * sin(t * 12)); if (c.g === 'bird') wings(P, c, 1.1 * abs(sin(t * 13))); if (c.jaw) P.r('jaw', .3); P.chain('trunk', i => [-.55, 0, 0]); drak(P, c, 1, .55 * sin(t * 16)); },
 };
 
 /* ---------- трюки: [длительность, поза(P, t, c, u)] ---------- */
@@ -191,7 +193,7 @@ const TR = {
   heli: [3.4, (P, t, c, u) => { base(P, t, c); const k = bell(u, .22, .8), f = u * TAU * 5, l = bell(u, .4, .7, .26, .84); for (const b of ['neck0', 'neck1', 'neck2']) P.r(b, .26 * sin(f) * k, 0, .26 * cos(f) * k); P.r('head', -.5 * sin(f) * k, 0, -.5 * cos(f) * k); P.p('root', 0, .2 * l, 0).r('root', 0, 0, .05 * sin(f) * k); c.legs.forEach((q, i) => P.foot(q.n, 0, 0, .06 * sin(t * 9 + i * 1.6) * l)); }],
   hops: [2, (P, t, c, u) => { base(P, t, c); const n = Math.floor(u * 4), v = jump(P, c, fr(u * 4), .2, .74, .2 + .05 * (n % 2)); if (v > 0) P.r('root', 0, 0, (n % 2 ? .22 : -.22) * sin(v * PI)); if (c.g === 'bird') wings(P, c, .9 * abs(sin(t * 16))); }],
   butt: [2.4, (P, t, c, u) => { base(P, t, c); const a = bell(u, .22, .42, .02, .5), b = bell(u, .56, .62, .46, .9), f = t * 16; P.p('root', 0, 0, -.12 * a + .2 * b).p('hips', 0, -c.H * .12 * a, -.03 * a); nod(P, .75 * Math.max(a, b)); P.foot('FR', 0, .05 * a * (1 + sin(f)), .06 * a * sin(f)); P.sq -= .08 * bell(u, .58, .6, .54, .7); }],
-  spinjump: [1.6, (P, t, c, u) => { base(P, t, c); const v = jump(P, c, u, .24, .76, .42); if (v > 0) { P.r('root', 0, TAU * 2 * ss(.02, .98, v), 0); const k = sin(v * PI); if (c.arms) arms(P, 0, 0, 1.3 * k); if (c.g === 'bird') wings(P, c, .9 * k); } happy(P, .6); }],
+  spinjump: [1.6, (P, t, c, u) => { base(P, t, c); const v = jump(P, c, u, .24, .76, .42); if (v > 0) { P.r('root', 0, TAU * 2 * ss(.02, .98, v), 0); const k = sin(v * PI); drak(P, c, k, 0); if (c.arms) arms(P, 0, 0, 1.3 * k); if (c.g === 'bird') wings(P, c, .9 * k); } happy(P, .6); }],
   washup: [3, (P, t, c, u) => { base(P, t, c); const k = bell(u, .14, .88), f = t * 11; P.r('hips', -.5 * k).p('hips', 0, .02 * k, -.01 * k).r('head', (.35 + .1 * sin(f)) * k, .2 * sin(f / 3) * k); P.fk('FL', k).fk('FR', k); P.lr('F*0', -1.05 * k, 0, -.2 * k).r('FL1', (-.9 + .4 * sin(f)) * k).r('FR1', (-.9 - .4 * sin(f)) * k); happy(P, k); }],
   binky: [1.7, (P, t, c, u) => { base(P, t, c); const v = jump(P, c, u, .22, .74, .52); if (v > 0) { const k = sin(v * PI); P.r('root', 0, 0, .35 * sin(v * TAU)).r('hips', .5 * k, .7 * k, .3 * k).r('chest', 0, -.8 * k, -.3 * k).r('head', -.2 * k, -.4 * k); P.foot('BL', 0, .03, -.16 * k).foot('BR', 0, .08, -.16 * k); P.lr('ear*', .5 * k, 0, .5 * k); } }],
   earheli: [3.2, (P, t, c, u) => { base(P, t, c); const k = bell(u, .25, .8, .06, .95), f = t * 24, l = bell(u, .45, .7, .3, .86); P.r('earL', .55 * sin(f) * k, 0, -.55 * cos(f) * k - .3 * k).r('earR', .55 * sin(f + PI) * k, 0, -.55 * cos(f + PI) * k + .3 * k); P.lr('ear*1', .3 * k, 0, 0); P.p('root', 0, .3 * l + .02 * sin(t * 5) * l, 0); c.legs.forEach((q, i) => P.foot(q.n, 0, .02 * l * sin(t * 8 + i), .02 * l)); happy(P, l); }],
@@ -226,9 +228,14 @@ const TR = {
   eight: [4, (P, t, c, u) => { const k = bell(u, .15, .86), f = t * 5; coil(P, 1 - k, t); neckUp(P, 1 - .25 * k); slither(P, k, f, .75); P.r('fr2', -.2 * k).r('head', 0, 0, .2 * sin(f) * k); P.r('root', 0, .7 * sin(f / 3) * k, 0); tongue(P, t); }],
   wave8: [2.8, (P, t, c, u) => { base(P, t, c); const k = bell(u, .15, .85); P.r('hips', -.42 * k).p('hips', 0, .035 * k, -.02 * k); for (const s of ['L', 'R']) for (const i of [0, 1]) P.foot(s + i + '_', (s === 'L' ? 1 : -1) * .03 * k, (.15 + .05 * sin(t * 13 + i * 1.4 + (s === 'L' ? 0 : 1))) * k, .06 * k); happy(P, .3 * k); }],
   spiderDance: [3.8, (P, t, c, u) => { base(P, t, c); const k = bell(u, .1, .9), f = t * 9; P.p('hips', .05 * sin(f / 2) * k, .03 * abs(sin(f / 2)) * k, 0).r('hips', 0, .25 * sin(f / 4) * k, .2 * sin(f / 2) * k).r('tail0', -.35 * k + .2 * sin(f) * k); const d = sin(f / 2) > 0 ? 'L' : 'R', v = abs(sin(f / 2)); P.foot(d + '0_', (d === 'L' ? .04 : -.04) * v * k, .17 * v * k, .02 * k).foot(d + '1_', (d === 'L' ? .05 : -.05) * v * k, .13 * v * k, 0); }],
+  wingspan: [3, (P, t, c, u) => { base(P, t, c); const k = bell(u, .18, .84); drak(P, c, k, (.15 + .3 * sin(t * 9)) * k); P.r('hips', -.16 * k).r('chest', -.1 * k); nod(P, -.12 * k); P.p('root', 0, .03 * Math.max(0, sin(t * 9 + 2)) * k, 0); happy(P, .5 * k); }],
+  fire: [3, (P, t, c, u) => { base(P, t, c); const a = bell(u, .22, .3, .04, .4), k = bell(u, .42, .82, .34, .92); P.p('hips', 0, -c.H * (.1 * a + .16 * k), -.04 * a + .02 * k).r('chest', -.2 * a + .1 * k); nod(P, -.55 * a + .1 * k + .02 * sin(t * 45) * k, .32 * sin(u * 16) * k); drak(P, c, .45 * a + .8 * k, .1 * sin(t * 12) * k); P.fire = k; P.sq += .05 * a; tailWave(P, c, t, 1.5, .3 * k); }],
+  dsky: [4.4, (P, t, c, u) => { base(P, t, c); dfly(P, t, c, bell(u, .28, .76, .1, .93)); }],
+  inferno: [4.4, (P, t, c, u) => { base(P, t, c); dfly(P, t, c, bell(u, .2, .8, .06, .94), 0); const a = -TAU * ss(.32, .7, u), q = ss(.26, .36, u) * (1 - ss(.68, .78, u)); P.r('root', a).p('root', 0, .18 * (1 - cos(a)) * q + c.mid * (1 - cos(a)), .16 * sin(a) * q - c.mid * sin(a)); P.fire = bell(u, .34, .74, .28, .82); }],
   thread: [4.6, (P, t, c, u) => { base(P, t, c); const k = ss(.08, .36, u) * (1 - ss(.7, .94, u)); P.p('root', .05 * sin(t * 1.9) * k, (.62 + .05 * sin(t * 3)) * k, 0).r('root', 0, sin(t * 1.1) * .9 * k, .1 * sin(t * 1.9) * k); P.th = ss(.05, .1, u) * (1 - ss(.92, .97, u)); c.legs.forEach((l, i) => P.foot(l.n, 0, (-.02 + .025 * sin(t * 5 + i)) * k, 0)); }],
   yoyo: [4.4, (P, t, c, u) => { base(P, t, c); const k = bell(u, .14, .88, .05, .96), v = abs(sin(u * TAU * 1.5)); P.p('root', 0, (.18 + .55 * v) * k, 0).r('root', 0, u * TAU * 6, 0); P.th = ss(.04, .09, u) * (1 - ss(.92, .97, u)); c.legs.forEach((l, i) => P.foot(l.n, (l.n[0] === 'L' ? -.05 : .05) * k, .07 * k, 0)); }],
 };
+function dfly(P, t, c, k, w = 1) { const f = t * 12; drak(P, c, k, (.1 + .75 * sin(f)) * k); P.p('root', .16 * sin(t * 1.8) * k * w, (.36 + .035 * sin(f + 2.2)) * k, 0).r('root', .12 * k, .45 * sin(t * 1.8 + 1.2) * k * w, -.2 * sin(t * 1.8) * k * w); nod(P, -.12 * k); c.legs.forEach((l, i) => P.foot(l.n, 0, .035 * k + .01 * sin(t * 6 + i) * k, (l.n[0] === 'B' ? -.09 : -.03) * k, -.5 * k)); P.chain('tail', i => [.06 * k, .16 * sin(t * 4 - i * .7) * k, 0]); }
 function flight(P, t, c, k) { const f = t * 17; wings(P, c, (.95 + .85 * sin(f)) * k, .45 * sin(f - .9) * k); P.p('root', .2 * sin(t * 1.9) * k, (.42 + .035 * sin(f + 2)) * k, 0).r('root', .28 * k, .5 * sin(t * 1.9 + 1.2) * k, -.22 * sin(t * 1.9) * k).r('head', -.3 * k).r('tail0', -.2 * k + .1 * sin(f) * k); P.fk('BL', k).fk('BR', k).lr('B*0', .7 * k, 0, 0); }
 
 /* ---------- скелет ---------- */
@@ -258,6 +265,7 @@ export class Rig {
     this.bl -= dt; if (this.bl < 0) { this.bl = R(1.8, 5); this.bt = 0; } if (this.bt >= 0) { this.bt += dt; const b = bell(this.bt / .17, .4, .6); if (this.name !== 'sleep') blink(P, .92 * b); if (this.bt > .17) this.bt = -1; }
     const ay = P.a[this.ix.root * N7 + 4], vy = clamp((ay - (this.py || 0)) / Math.max(dt, .004), -3, 3); this.py = ay; const tg = [clamp(-yr * .16, -.6, .6), clamp(vy * .16, -.45, .45)]; for (let i = 0; i < 2; i++) { this.sp[i] += ((tg[i] - this.sw[i]) * 130 - this.sp[i] * 13) * Math.min(dt, .033); this.sw[i] += this.sp[i] * Math.min(dt, .033); }
     const [sy, sv] = this.sw; if (c.g !== 'snake') { P.chain('tail', i => [sv * .4, sy * .5, 0]); P.r('spine', 0, -sy * .25).r('chest', 0, -sy * .3); } P.lr('ear*', -sv * .9, 0, 0).lr('ear*1', -sv * .7, 0, 0).r('beard', -sv, 0, sy).r('crest0', -sv); P.chain('trunk', () => [-sv * .3, sy * .3, 0]);
+    if (c.wing) { const o = P.open, w = this.name === 'walk' ? .1 * sin(this.ph * TAU * 2) : .04 * sin(this.t * 2.1); P.lr('W*0', 0, 1.15 * (1 - o), P.flp + (w - .35) * (1 - o)).lr('W*1', 0, .35 * (1 - o), P.flp * .55 - .5 * (1 - o)); } // сложены вдоль спины, раскрываются в трюках
     if (this.fade < 1) { this.fade = Math.min(1, this.fade + dt / this.fadeT); P.mixFrom(this.from, ss(0, 1, this.fade)); } this.shown.copy(P); this.apply(P); if (GROUND[this.name] && this.fade >= .05) this.ground(P); return P;
   }
   // опустить/поднять тело так, чтобы нижняя точка касалась пола
