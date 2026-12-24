@@ -1,6 +1,7 @@
 /* ---------- Живые 3D-питомцы ----------
    Модели слеплены скриптом tools/pets (одна гладкая поверхность + скелет), движения — pet-anim.js. Рендер — three.js (MIT). */
-import { Rig, FLY } from './pet-anim.js';
+import { Rig, FLY, petSide } from './pet-anim.js';
+import { Props } from './pet-props.js';
 let M = null, mP = null;
 const BUF = new Map();
 const three = () => mP || (mP = import('./three-lite.js').then(m => (M = m)));
@@ -95,7 +96,7 @@ export class PetStage {
   }
   clearPet() {
     const p = this.pet; if (!p) return; this.pet = null;
-    this.sc.remove(p.wrap); if (this.thr) this.thr.visible = false; if (this.fl) this.fl.forEach(f => { f.m.visible = false; });
+    if (p.props) { p.props.dispose(); p.props = null; } this.sc.remove(p.wrap); if (this.thr) this.thr.visible = false; if (this.fl) this.fl.forEach(f => { f.m.visible = false; });
     p.wrap.traverse(o => { if (o.isMesh) { o.geometry && o.geometry.dispose(); const ms = [].concat(o.material || []); ms.forEach(m => { m.map && m.map.dispose(); m.dispose(); }); if (o.skeleton) o.skeleton.dispose(); } });
   }
   anim(name) { return this.pet ? this.pet.rig.play(name) : 0; }
@@ -107,12 +108,14 @@ export class PetStage {
     p.sleep = false; p.st = 'react'; return this.reactRig(kind);
   }
   // возвращает название трюка (если это трюк). kind 'trick:имя' — конкретный трюк
+  // колесо — лицом к зрителю, охота, кувырок и еда — боком: так видно движение
+  face(n) { const p = this.pet; if (n === 'cartwheel') p.tYaw = 0; else if (n === 'rollover' || n === 'pounce' || (n === 'eat' || n === 'munch' || n === 'peck') && petSide(p.model)) p.tYaw = p.dir * 1.2; else if (n === 'bellyup') p.tYaw = p.dir * .8; }
   reactRig(kind) {
     const p = this.pet, r = p.rig; let n = kind; p.tYaw = p.dir * r.c.view * (r.c.w > 1.1 ? 1 : .55);
-    if (kind.startsWith('trick')) { n = kind.slice(6) || r.trick(this.lv); if (n === 'rollover' || n === 'cartwheel') p.tYaw = 0; }
+    if (kind.startsWith('trick')) { n = kind.slice(6) || r.trick(this.lv); this.face(n); }
     else if (kind === 'joy' && Math.random() < .5) n = r.trick(this.lv);
     else if (kind === 'look') { this.anim('idle'); r.gl[2] = -p.yaw * .5; r.gl[3] = -.12; r.gt = 1.5; this.next(1.5); return ''; }
-    const d = r.play(n); this.next(d + .05); this.dirty = true; return n;
+    if (n === 'eat') this.face(n); const d = r.play(n); this.next(d + .05); this.dirty = true; return n;
   }
   // script — своя режиссура вместо «мозга», turn — доворот (тестер животных)
   decide() {
@@ -123,7 +126,7 @@ export class PetStage {
     p.sleep = false; const calm = reduced(), roam = calm ? 0 : this.o.roam, lim = this.halfW * roam; let q = Math.random();
     if (lim > .12) { const w = c.walk || .52; if (q < w && p.st !== 'walk') { let tx = R(-lim, lim); if (Math.abs(tx - p.x) < .5) tx = clamp(p.x + (p.x > 0 ? -1 : 1) * R(.6, 1.6), -lim, lim); p.st = 'walk'; p.tx = tx; p.dir = tx > p.x ? 1 : -1; p.tYaw = p.dir * 1.28; this.anim('walk'); return this.next(20); } q = Math.random(); }
     if (q < .22 && !calm) { p.st = 'react'; return void this.reactRig('trick'); }
-    if (q < .42) { p.st = 'eat'; p.tYaw = p.dir * c.view; return this.next(this.anim('eat')); }
+    if (q < .42) { p.st = 'eat'; p.tYaw = p.dir * c.view; this.face('eat'); return this.next(this.anim('eat')); }
     if (q < .62 && c.sit) { p.st = 'sit'; p.tYaw = p.dir * c.view * .7; r.play('sit', .5); return this.next(R(3, 6)); }
     if (q < .74) p.dir = -p.dir;
     p.st = 'idle'; p.tYaw = p.dir * c.view * R(.6, 1.1); if (r.name !== 'idle') this.anim('idle'); this.next(R(1.6, 3.6));
@@ -147,20 +150,22 @@ export class PetStage {
     if (P.th > .01 || this.thr && this.thr.visible) { // паутинка сверху
       if (!this.thr) { this.thr = new M.Mesh(new M.CylinderGeometry(.006, .006, 1, 5), new M.MeshBasicMaterial({ color: 0xffffff, transparent: true })); this.sc.add(this.thr); }
       const rb = r.bones[0].position, b = y + .27 * p.k, L = 2.2 - b; this.thr.visible = P.th > .01; this.thr.material.opacity = P.th * .75; this.thr.scale.y = L; this.thr.position.set(p.x + rb.x * p.k * Math.cos(p.yaw), b + L / 2, 0); }
-    if (P.fire > .02 || this.flN) this.flame(dt, P.fire);
+    if (P.items.length || p.props) { if (!p.props) p.props = new Props(M, p.root); p.props.sync(P.items); if (!P.items.length && r.name === 'idle') { p.props.dispose(); p.props = null; } }
+    if (P.fire > .02 || P.smoke > .02 || P.crumb > .02 || this.flN) this.flame(dt, P);
     this.R.render(this.sc, this.cam);
   }
-  // огонь изо рта: облачка летят по направлению головы, желтеют → краснеют → тают
-  flame(dt, pow) {
+  // частицы изо рта: огонь (желтеет → краснеет → тает), дымок и крошки
+  flame(dt, P) {
     if (!this.fl) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.45, 'rgba(255,255,255,.75)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); this.ft = new M.CanvasTexture(c); const geo = new M.PlaneGeometry(1, 1);
-      this.fl = Array.from({ length: 34 }, (_, i) => { const m = new M.Mesh(geo, new M.MeshBasicMaterial({ map: this.ft, transparent: true, depthWrite: false, toneMapped: false })); m.visible = false; m.renderOrder = 5 + i; this.sc.add(m); return { m, a: 9, T: 1, v: new M.Vector3(), s: 1 }; }); this.fv = new M.Vector3(); this.fq = new M.Quaternion(); this.fe = 0; }
-    const p = this.pet, r = p.rig, b = r.bones[r.ix.mouth]; let n = 0; if (pow > .02 && b) this.fe += dt * 46 * pow;
-    if (b) { p.wrap.updateMatrixWorld(true); b.getWorldPosition(this.fv); b.getWorldQuaternion(this.fq); }
-    for (const f of this.fl) {
-      if (f.a >= f.T && this.fe >= 1 && b) { this.fe--; f.a = 0; f.T = R(.38, .62); f.s = R(.8, 1.2) * p.k; f.v.set(R(-.12, .12), R(-.16, .02), 1).applyQuaternion(this.fq).multiplyScalar(R(.75, 1.05) * p.k); f.m.position.copy(this.fv); f.m.rotation.z = R(0, 6); }
-      f.a += dt; const u = f.a / f.T; if (u >= 1) { f.m.visible = false; continue; } n++; f.m.visible = true; f.m.position.addScaledVector(f.v, dt * (1 - u * .55)); f.m.position.y += u * dt * .25; f.m.scale.setScalar(f.s * (.055 + .2 * u)); f.m.material.color.setHSL(.14 - .125 * u, 1, .6 - .12 * u); f.m.material.opacity = u < .6 ? .95 : (1 - u) / .4 * .95;
-    }
-    this.flN = n; if (!n) this.fe = 0;
+      this.fl = Array.from({ length: 40 }, (_, i) => { const m = new M.Mesh(geo, new M.MeshBasicMaterial({ map: this.ft, transparent: true, depthWrite: false, toneMapped: false })); m.visible = false; m.renderOrder = 5 + i; this.sc.add(m); return { m, a: 9, T: 1, v: new M.Vector3(), s: 1, k: 0 }; }); this.fv = new M.Vector3(); this.fq = new M.Quaternion(); this.fe = [0, 0, 0]; }
+    const p = this.pet, r = p.rig, rate = [P.fire * 46, P.smoke * 9, P.crumb * 26]; let n = 0; r.bones[0].updateWorldMatrix(true, true); this.fv.copy(r.anchor('mouth')).applyMatrix4(r.bones[0].parent.matrixWorld); r.bones[r.ix.head].getWorldQuaternion(this.fq);
+    for (let k = 0; k < 3; k++) { this.fe[k] = rate[k] > .5 ? this.fe[k] + dt * rate[k] : 0; while (this.fe[k] >= 1) { this.fe[k]--; const f = this.fl.find(x => x.a >= x.T); if (!f) break; f.a = 0; f.k = k; f.T = k === 0 ? R(.38, .62) : k === 1 ? R(.8, 1.3) : R(.35, .55); f.s = R(.8, 1.2) * p.k; f.m.position.copy(this.fv); f.m.rotation.z = R(0, 6);
+      if (k === 0) f.v.set(R(-.12, .12), R(-.16, .02), 1).applyQuaternion(this.fq).multiplyScalar(R(.75, 1.05) * p.k); else if (k === 1) { f.v.set(R(-.05, .05), R(.1, .2), R(.04, .1)); f.m.position.y += .05 * p.k; } else { f.v.set(R(-.3, .3), R(.15, .5), R(.0, .25)).multiplyScalar(p.k); f.m.material.color.setHex(P.col || 0xffffff); } } }
+    for (const f of this.fl) { f.a += dt; const u = f.a / f.T, m = f.m, q = m.material; if (u >= 1) { m.visible = false; continue; } n++; m.visible = true;
+      if (f.k === 2) { f.v.y -= dt * 2.6 * p.k; m.position.addScaledVector(f.v, dt); m.position.y = Math.max(.008, m.position.y); m.scale.setScalar(.03 * f.s); q.opacity = 1 - u * u; continue; }
+      m.position.addScaledVector(f.v, dt * (1 - u * .55)); if (f.k) { m.scale.setScalar(f.s * (.035 + .11 * u)); q.color.setRGB(.8, .82, .88); q.opacity = .42 * (1 - u); continue; }
+      m.position.y += u * dt * .25; m.scale.setScalar(f.s * (.055 + .2 * u)); q.color.setHSL(.14 - .125 * u, 1, .6 - .12 * u); q.opacity = u < .6 ? .95 : (1 - u) / .4 * .95; }
+    this.flN = n;
   }
   // где питомец на экране (для касаний, сердечек и подписей)
   screen() {
