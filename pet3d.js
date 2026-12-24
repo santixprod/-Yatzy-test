@@ -11,25 +11,6 @@ function buf(model) {
   if (!BUF.has(model)) BUF.set(model, fetch(fileOf(model)).then(r => { if (!r.ok) throw new Error('pet ' + r.status); return r.arrayBuffer(); }).catch(e => { BUF.delete(model); throw e; }));
   return BUF.get(model);
 }
-// козлик 2027: модель коровы из Cube Pets (CC0) + бородка, шарф с бубенчиком и колпак (координаты модели)
-function goatify(root, M) {
-  const body = root.getObjectByName('body'); if (!body) return;
-  root.updateMatrixWorld(true);
-  const add = (geo, mat, x, y, z, rx = 0, rz = 0) => { const m = new M.Mesh(geo, mat); const p = body.worldToLocal(new M.Vector3(x, y, z)); m.position.copy(p); m.rotation.set(rx, 0, rz); body.add(m); return m; };
-  const beardM = new M.MeshStandardMaterial({ color: 0xd9d4cc, roughness: .9, flatShading: true });
-  const red = new M.MeshStandardMaterial({ color: 0xd8232f, roughness: .6, flatShading: true }), wht = new M.MeshStandardMaterial({ color: 0xffffff, roughness: .7, flatShading: true });
-  const gold = new M.MeshStandardMaterial({ color: 0xffc83d, roughness: .3, metalness: .6, emissive: 0x3a2400 });
-  add(new M.ConeGeometry(.1, .34, 4), beardM, 0, .45, .78, Math.PI, 0).rotation.y = Math.PI / 4; // бородка вниз
-  add(new M.BoxGeometry(1.5, .12, 1.42), red, 0, .4, .1);                                         // шарф кольцом
-  add(new M.BoxGeometry(1.51, .035, 1.43), wht, 0, .4, .1);                                        // белая полоска
-  const tail = add(new M.BoxGeometry(.17, .32, .06), red, .44, .27, .83, 0, .15);                   // хвостик шарфа
-  add(new M.BoxGeometry(.18, .04, .07), wht, .46, .13, .83, 0, .15);
-  add(new M.IcosahedronGeometry(.07, 0), gold, -.3, .4, .84);                                     // бубенчик
-  // новогодний колпачок между рожками
-  add(new M.CylinderGeometry(.2, .2, .08, 10), wht, 0, 1.47, .1);
-  add(new M.ConeGeometry(.18, .38, 10), red, .05, 1.68, .08, 0, -.35);
-  add(new M.IcosahedronGeometry(.065, 1), wht, .17, 1.84, .08);
-}
 export function petPreload(model) { if (model && pet3dOK()) { three().catch(() => {}); buf(model).catch(() => {}); } }
 let glOK = null;
 export function pet3dOK() {
@@ -114,8 +95,7 @@ export class PetStage {
     root.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false;
       if (dragon) { const nm = o.material && o.material.name; o.material && o.material.dispose(); o.material = new M.MeshStandardMaterial(Object.assign({ flatShading: true, side: 2 }, DM[nm] || DM.Main)); } });
     // нормируем рост до 1 и ставим на «пол»
-    const box = new M.Box3().setFromObject(root), hgt = Math.max(.01, box.max.y - box.min.y, (box.max.x - box.min.x) * (dragon ? .62 : .78)), k = (dragon ? 1.15 : 1) / hgt;
-    if (model === 'goat') goatify(root, M); // до масштаба: координаты аксессуаров — в единицах модели
+    const box = new M.Box3().setFromObject(root), hgt = Math.max(.01, box.max.y - box.min.y, (box.max.x - box.min.x) * (dragon ? .62 : .78)), k = (dragon ? 1.15 : model === 'giraffe' ? 1.25 : 1) / hgt;
     const wrap = new M.Object3D(), body = new M.Object3D(); root.scale.setScalar(k); root.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
     if (dragon) root.position.y -= .1;
     body.add(root); wrap.add(body); this.sc.add(wrap);
