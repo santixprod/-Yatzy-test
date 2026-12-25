@@ -5,6 +5,7 @@ from PIL import Image
 from scipy import ndimage as nd
 src = sys.argv[1]; root = os.path.dirname(os.path.abspath(__file__)) + '/../'; out = root + 'ae/kit/'; os.makedirs(out, exist_ok=True)
 W_ = dict(pn=420, bt=640, tr=720, **{'or': 780}); names = sys.argv[2:] or sorted({os.path.basename(f)[3:-7] for f in glob.glob(src + '/kt-*-pn.png')})
+MIR = dict(volcano=(0, .485))  # нарисован только кусок полосы: берём его и отражаем
 def cut(f, t):
     a = np.asarray(Image.open(f).convert('RGB'), float) / 255; edge = np.concatenate([a[:4].reshape(-1, 3), a[-4:].reshape(-1, 3)]) 
     # какой ключ: зелёный или малиновый — по краям картинки
@@ -17,12 +18,14 @@ def cut(f, t):
     c = a.copy(); lim = np.max(a[..., lo], -1) + .04
     for i in hi: c[..., i] = np.where(inside, c[..., i], np.minimum(c[..., i], lim))  # цветной отсвет фона по краям
     ys, xs = np.where(al > .5); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    if t == 'or': x0, x1 = 0, a.shape[1]; y0 = max(0, y0 - 2)
+    if t == 'or': cx = np.where((al > .5).sum(0) > 3)[0]; x0, x1 = cx[0], cx[-1] + 1; y0 = max(0, y0 - 2)
+    k = next((v for q, v in MIR.items() if f'kt-{q}-or.' in f), None) if t == 'or' else None
+    if k: p = np.dstack([c, al])[y0:y1, int(k[0] * a.shape[1]):int(k[1] * a.shape[1])]; return Image.fromarray((np.hstack([p, p[:, ::-1]]) * 255).round().astype('uint8'))
     return Image.fromarray((np.dstack([c, al])[y0:y1, x0:x1] * 255).round().astype('uint8'))
 for n in names:
     s = []
     for t, w in W_.items():
         f = f'{src}/kt-{n}-{t}.png'; im = cut(f, t) if os.path.exists(f) else None
         if im is None: continue
-        im = im.resize((w, round(w * im.height / im.width)), Image.LANCZOS); o = f'{out}{n}-{t}.webp'; im.save(o, quality=80, method=6, alpha_quality=80); s.append(f'{t} {im.width}x{im.height} {os.path.getsize(o) // 1024}К')
+        im = im.resize((w, {'pn': 420, 'tr': 400, 'bt': 88}.get(t) or round(w * im.height / im.width)), Image.LANCZOS); o = f'{out}{n}-{t}.webp'; im.save(o, quality=80, method=6, alpha_quality=80); s.append(f'{t} {im.width}x{im.height} {os.path.getsize(o) // 1024}К')
     print(n.ljust(9), ' '.join(s))
