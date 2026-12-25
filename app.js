@@ -373,7 +373,7 @@ function skinScene(s) {
   setKit(s);
   const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
   if (!SCENES[key]) { delete de.dataset.scn; return; } de.dataset.scn = s; de.style.setProperty('--scn', `url("${new URL(scUrl(key), document.baseURI)}")`);
-  let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; h.innerHTML = '<i class="kor"></i>'; document.body.prepend(h); }
+  let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); }
   SCN.bg = new Scene(h, key, scUrl, { busy: () => Date.now() - tapT < 450 || $('#game').style.display === 'block' || !!document.querySelector('.ov.show') });
 }
 addEventListener('scroll', () => document.documentElement.classList.toggle('sk', scrollY > 6), { passive: true });
@@ -866,7 +866,7 @@ function commitPick(k) {
   bump(); render();
   const td = document.querySelector(`td[data-done="${k}"][data-p="${who}"]`); if (td) td.classList.add('fresh');
   if (S.mode === 'net' && !S.over && NET.code) { const nx = S.players[S.cur]; if (nx && nx.id !== NET.uid && NET.pres && !NET.pres[nx.id]) pushSend('turn', nx.id, NET.code); }
-  save(); if (S.over) finish(); else if (S.mode === 'local' && !isBot(S.cur) && (S.players.length > 2 || !hasBots())) toast('Ход: ' + S.players[S.cur].name);
+  save(); if (S.over) finish();
   botKick();
 }
 
@@ -1673,7 +1673,8 @@ const featSeen = () => LS.get('fseen', {}) || {};
 function lvLeft(L, u = unl()) { const need = Math.max(1, lvlXp(L) - (u.xp | 0)), lo = Math.max(1, Math.ceil(need / 26)), hi = Math.max(lo, Math.ceil(need / 14)); return [lo === hi ? lo : lo + '–' + hi, hi]; }
 function lockToast(f) { const x = FEAT[f], [t, hi] = lvLeft(x[0]); toast(`🔒 ${x[2]} откроется на ${x[0]} уровне. Осталось примерно ${t} ${plural(hi, 'партия', 'партии', 'партий')}`); ui('tab'); }
 function featGate(f) { if (featOpen(f)) { featFirst(f); return true; } lockToast(f); return false; }
-function featFirst(f) { const s = featSeen(); if (s[f]) return; s[f] = 1; LS.set('fseen', s); renderNav(); if (featHave(f)) return; const x = FEAT[f]; setTimeout(() => toast(`${x[1]} ${x[2]}: ${x[3]}`), 450); }
+function featFirst(f) { const s = featSeen(); if (s[f]) return; s[f] = 1; LS.set('fseen', s); renderNav(); if (featHave(f)) return; const x = FEAT[f]; document.querySelectorAll('.ftip').forEach(e => e.remove()); setTimeout(() => { const o = [...document.querySelectorAll('.ov.show')].pop(), h = o && o.querySelector('.sheet h2'); if (!h) return toast(`${x[1]} ${x[2]}: ${x[3]}`);
+    const e = document.createElement('div'); e.className = 'ftip'; e.textContent = `${x[1]} ${x[3]}`; h.after(e); const t = setInterval(() => { if (!o.classList.contains('show')) { clearInterval(t); e.remove(); } }, 400); }, 80); }
 function applyFeat() {
   const u = unl(), R = document.documentElement; Object.keys(FEAT).forEach(f => R.classList.toggle('nf-' + f, !featOpen(f, u)));
   if (!featOpen('tour', u) && tourN) { tourN = 0; LS.set('tour', 0); try { renderTour(); } catch (e) { } }

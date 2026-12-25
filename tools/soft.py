@@ -16,14 +16,3 @@ for f in sorted(glob.glob(src + '/th-*.webp')):
     a = a + (m - a) * k                                                                                    # к общему тону места
     a += np.random.default_rng(1).normal(0, .006, a.shape[:2] + (1,))                                      # зерно от полос на градиентах
     Image.fromarray((a.clip(0, 1) * 255).astype(np.uint8)).save(out + 'th-' + n + '.webp', quality=80, method=6); print(n, os.path.getsize(out + 'th-' + n + '.webp') // 1024, 'КБ', end=' · ')
-
-# кнопки: середина под текстом гладкая, рисунок остаётся по краям. python tools/soft.py <фоны> <исходные кнопки *-bt.webp>
-B = {'volcano': (16, .5, .82), 'nebula': (14, .5, .85), 'aurora': (10, .4, .92), 'ocean': (9, .35, 1), 'arctic': (8, .3, 1), 'lux': (6, .3, 1)}
-if len(sys.argv) > 2:
-    for n, (r, k, d) in B.items():
-        im = Image.open(f'{sys.argv[2]}/{n}-bt.webp').convert('RGBA'); w, h = im.size; a = np.asarray(im).astype(np.float32)
-        c = np.asarray(im.convert('RGB').filter(ImageFilter.GaussianBlur(r))).astype(np.float32); mean = c[int(h * .35):int(h * .65), int(w * .2):int(w * .8)].mean((0, 1)); c = (c + (mean - c) * k) * d
-        x = np.abs(np.linspace(-1, 1, w))[None, :]; y = np.abs(np.linspace(-1, 1, h))[:, None]
-        t = np.clip((.86 - x) / .16, 0, 1) * np.clip((.56 - y) / .22, 0, 1); t = (t * t * (3 - 2 * t))[..., None]
-        a[..., :3] = a[..., :3] * (1 - t) + c * t
-        Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(f'{out}../kit/{n}-bt.webp', quality=86, method=6)
