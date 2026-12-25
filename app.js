@@ -1520,7 +1520,7 @@ const PET_HOME = ['ждёт новую партию', 'охраняет твои
 const PST = {}; // сцены: home — низ шапки, game — бортик лотка, prof — рядом с аватаркой, fp — профиль друга
 const petNight = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
 const PZONE = { home: () => $('#setup .hero'), game: () => $('#game .tray'), prof: () => $('#profOv .phero'), fp: () => $('#fpOv .phero') };
-const PCFG = { home: { roam: .9, size: .62, night: petNight }, game: { roam: .55, size: .78 }, card: { roam: 0, size: .66 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 } };
+const PCFG = { home: { roam: .9, size: .76, night: petNight }, game: { roam: .55, size: .84 }, card: { roam: 0, size: .66 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 } };
 function petStage(k, host, code, lv) {
   if (!host) return; const x = petOf(code); host.dataset.plv = x ? (k === 'fp' ? Math.max(1, Math.min(5, lv | 0)) : petLv(code)) : '';
   host.hidden = !x; host.dataset.emo = x ? x[1] : ''; host.setAttribute('aria-label', x ? 'Питомец: ' + x[2] : '');

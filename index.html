@@ -2419,7 +2419,7 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 /* снег идёт за карточками, а не поверх текста */
 :root[data-scn] canvas#snow{z-index:-1}:root:not([data-scn]) canvas#snow{opacity:.5}
 /* логотип: светлые буквы с плотной обводкой темы. Без filter — на iPhone он обрезал тени прямоугольником */
-.title .logo.logo.logo{text-shadow:none;gap:.035em;isolation:isolate;font-size:clamp(46px,14vw,66px)}
+.title .logo.logo.logo{text-shadow:none;gap:.035em;isolation:isolate;font-size:clamp(56px,17vw,84px)}
 .title .logo.logo.logo span[data-t]{position:relative;background:none!important;filter:none!important;color:transparent;line-height:1.16;margin:-.08em 0}
 .title .logo.logo.logo span[data-t]::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:var(--lgs);-webkit-text-stroke:.13em var(--lgs);stroke-linejoin:round;paint-order:stroke fill;text-shadow:0 .05em 0 var(--lgs),0 .08em 0 var(--lgs),0 .16em .2em rgba(0,0,0,.45)}
 .title .logo.logo.logo span[data-t]>b{display:block;font-weight:inherit;padding:.1em .06em .22em;margin:-.1em -.06em -.22em;background:var(--lgg);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
@@ -2495,7 +2495,7 @@ td.pot.tip.tip::after{top:50%;right:14%;transform:translateY(-50%)}
 .lbseg.lbseg{border-radius:999px;background:var(--m2)}.lbseg.lbseg button{border-radius:999px;font:800 14px Manrope,sans-serif;color:var(--ink)}.lbseg.lbseg button.on{background:var(--acc);color:var(--on);box-shadow:none}
 /* подсказка о разделе стоит под заголовком окна, а не плашкой поверх содержимого */
 .ftip{margin:-4px 0 12px;padding:10px 14px;border-radius:16px;background:var(--m2);color:var(--ink);font:700 13px/1.35 Manrope,sans-serif}
-@media (max-height:760px){.pzh{display:none}.pzgo{padding:7px 14px}.pzbox{margin-bottom:8px}.lbchip.lbchip{margin-bottom:8px}#setup .seg{margin-bottom:10px}.title .logo.logo.logo{font-size:clamp(42px,13vw,58px)}}
+@media (max-height:760px){.pzh{display:none}.pzgo{padding:7px 14px}.pzbox{margin-bottom:8px}.lbchip.lbchip{margin-bottom:8px}#setup .seg{margin-bottom:10px}.title .logo.logo.logo{font-size:clamp(50px,15.5vw,70px)}}
 /* компьютер с невысоким окном: «Играть» видно сразу */
 @media (min-width:760px) and (min-height:761px) and (max-height:900px){.pzh,.hero .tapme{display:none}.hero{padding-bottom:10px}.hero .stage{height:120px;padding-bottom:12px}.lbchip.lbchip,.pzbox{margin-bottom:8px}#setup .seg{margin-bottom:10px}}
 /* сундук: шансы в одну строку, кнопка снизу во всю ширину */
@@ -2542,13 +2542,24 @@ body.ny .lbl::after{content:none}
 @media (max-height:760px){.pzm.pzm{min-height:28px}.pzh.mr{margin-top:-4px}.hero .stage.stage{height:clamp(92px,14vh,112px)}}
 /* есть незаконченная партия: шапка компактнее, чтобы имя и «Играть» помещались целиком */
 @media (max-width:759px) and (min-height:761px) and (max-height:900px){:is(#setup,body):has(#pzBox:not([hidden])) .hero .stage.stage{height:116px;padding-bottom:10px;--s:clamp(44px,12.4vw,56px)}
-body:has(#pzBox:not([hidden])) :is(.hero .tapme,.lbchip small){display:none}body:has(#pzBox:not([hidden])) .lbchip.lbchip,body:has(#pzBox:not([hidden])) .pzbox{margin-bottom:8px}body:has(#pzBox:not([hidden])) .hero.hero{padding-bottom:6px}body:has(#pzBox:not([hidden])) .hero.hero:has(.hstage:not([hidden])){padding-bottom:58px}body:has(#pzBox:not([hidden])) .hero .hstage{height:68px}}
+body:has(#pzBox:not([hidden])) :is(.hero .tapme,.lbchip small){display:none}body:has(#pzBox:not([hidden])) .lbchip.lbchip,body:has(#pzBox:not([hidden])) .pzbox{margin-bottom:8px}body:has(#pzBox:not([hidden])) .hero.hero{padding-bottom:6px}body:has(#pzBox:not([hidden])) .hero.hero:has(.hstage:not([hidden])){padding-bottom:82px}}
 /* кубики влетают из-под подписи, а не через неё */
 @keyframes nydrop{from{transform:translateY(calc(var(--s)*-.5)) rotate(-14deg);opacity:0}45%{opacity:1}to{transform:none}}
 /* открыто окно — сообщение приходит сверху, над окном, а не поверх его кнопок */
 body:has(.ov.show) .toast{top:max(10px,calc(env(safe-area-inset-top)*1.36));bottom:auto;max-width:calc(100vw - 32px);padding:10px 16px;font-size:14px;transform:translate(-50%,-180px)}
 body:has(.ov.show) .toast.show{transform:translate(-50%,0)}
 .end #endTxt>*,.end .gift{border-color:transparent!important;box-shadow:none}
+/* питомец крупнее: и на главной, и в партии; место под него зарезервировано */
+.hero.hero .hstage.hstage{height:98px}.hero.hero:has(.hstage:not([hidden])){padding-bottom:84px}
+#game .tray .gstage.gstage{height:88px;bottom:2px}#game .tray.tray:has(.gstage:not([hidden])){padding-bottom:84px}
+@media (max-height:760px){.hero.hero .hstage.hstage{height:82px}.hero.hero:has(.hstage:not([hidden])){padding-bottom:70px}#game .tray .gstage.gstage{height:74px}#game .tray.tray:has(.gstage:not([hidden])){padding-bottom:70px}}
+/* шапка сидит на макушке «Е» и не закрывает буквы */
+body.ny .title .logo .hat.hat{width:.62em;left:-.03em;top:-.36em;transform:rotate(-12deg)}
+body.ny #setup .title{margin-top:8px}#setup .title :is(.by,.nypill){margin-top:10px}
+/* самые низкие экраны: при незаконченной партии рейтинг уступает место кнопке «Играть» */
+@media (max-height:700px){body:has(#pzBox:not([hidden])) .lbchip.lbchip{display:none}}
+/* светлые темы: поле с кубиками остаётся цветным, белые подсказки на нём видны */
+:root:root:is([data-skin=snow],[data-skin=day],[data-skin=alp],[data-skin=sakura],[data-skin=lavender],[data-skin=coffee],[data-skin=mono],[data-skin=peach],[data-skin=arctic]){--tr:color-mix(in srgb,var(--felt) 35%,var(--felt2))}
 </style>
 <canvas id="confetti"></canvas>
 
