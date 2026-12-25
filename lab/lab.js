@@ -62,6 +62,8 @@ export default function lab(A) {
   const size = () => { root.style.setProperty('--labh', el.offsetHeight + 'px'); }; new ResizeObserver(size).observe(el);
   function vis() { const off = hidden || peek > 0; el.classList.toggle('off', off); el.inert = off; root.classList.toggle('labp', !off); up.hidden = !hidden || peek > 0; }
   // пока играет реакция, панель уезжает и не закрывает сцену
+  // полоса под часами — цвета темы, а не отдельная чёрная
+  if (parent !== window) { const f = () => { try { parent.document.body.style.background = getComputedStyle(document.documentElement).getPropertyValue('--bg'); } catch (e) { } }; f(); new MutationObserver(f).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] }); }
   let hadA = false; new MutationObserver(() => { const on = !!document.querySelector('body>.anim'); if (on === hadA) return; hadA = on; peek = on ? 1 : 0; vis(); if (!on && auto) next(700); }).observe(document.body, { childList: true });
   const btn = (k, t, cls = '') => `<button type="button" data-lk="${k}" class="${cls}">${t}</button>`;
   function acts() {
