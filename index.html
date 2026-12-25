@@ -2219,7 +2219,7 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 /* меньше работы для телефона: под открытым окном главная замирает, панель без размытия, в коллекции переливается только выбранное */
 #confetti{display:none}
 .bnav{background:color-mix(in srgb,var(--panel) 97%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
-body[style*="fixed"] :is(#setup,.bnav) *{animation-play-state:paused!important}
+html.lock :is(#setup,.bnav) *{animation-play-state:paused!important}
 .dpick button:not(.on) i{animation-play-state:paused!important}
 /* кубики-картинки: 6 граней на одном листе 3×2 */
 :root[data-tex] .fc.fc.fc{background:var(--dtex) 0 0/300% 200% no-repeat!important;box-shadow:none!important;animation:none!important;padding:14.75%}
@@ -2560,6 +2560,7 @@ body.ny #setup .title{margin-top:8px}#setup .title :is(.by,.nypill){margin-top:1
 @media (max-height:700px){body:has(#pzBox:not([hidden])) .lbchip.lbchip{display:none}}
 /* светлые темы: поле с кубиками остаётся цветным, белые подсказки на нём видны */
 :root:root:is([data-skin=snow],[data-skin=day],[data-skin=alp],[data-skin=sakura],[data-skin=lavender],[data-skin=coffee],[data-skin=mono],[data-skin=peach],[data-skin=arctic]){--tr:color-mix(in srgb,var(--felt) 35%,var(--felt2))}
+html.lock.lock{overflow:hidden}
 </style>
 <canvas id="confetti"></canvas>
 

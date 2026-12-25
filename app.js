@@ -591,7 +591,7 @@ function startSnow() {
   const size = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; };
   size(); addEventListener('resize', size);
   const F = Array.from({ length: Math.min(70, Math.round(innerWidth / 6)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (Math.random() * 2.2 + .8) * dpr, s: (Math.random() * .6 + .3) * dpr, w: Math.random() * 6.28 }));
-  let odd = 0; (function f() { if (!document.getElementById('snow')) return; if ((odd ^= 1) && !document.hidden && document.body.style.position !== 'fixed') { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const p of F) { p.y += p.s * 2; p.w += .02; p.x += Math.sin(p.w) * .8 * dpr; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } } snowRaf = requestAnimationFrame(f); })();
+  let odd = 0; (function f() { if (!document.getElementById('snow')) return; if ((odd ^= 1) && !document.hidden && !document.documentElement.classList.contains('lock')) { x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.85)'; for (const p of F) { p.y += p.s * 2; p.w += .02; p.x += Math.sin(p.w) * .8 * dpr; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.28); x.fill(); } } snowRaf = requestAnimationFrame(f); })();
 }
 var nyReady = false; // var: applySkin может сработать раньше этой строки
 function applyNY() {
@@ -3516,13 +3516,12 @@ $('#againBtn').addEventListener('click', () => {
 /* ---------- пока открыта шторка, главный экран под ней не прокручивается ---------- */
 let lockY = null;
 function syncScrollLock() {
-  const open = !!document.querySelector('.ov.show');
+  // страницу не прибиваем position:fixed: на iPhone после этого нажатия попадали мимо кнопок (выше, чем палец)
+  const open = !!document.querySelector('.ov.show'), root = document.documentElement.classList;
   if (open && lockY === null) {
-    lockY = scrollY; const b = document.body.style;
-    b.position = 'fixed'; b.top = -lockY + 'px'; b.left = '0'; b.right = '0'; b.width = '100%'; fitGap(); setTimeout(fitGap, 60); setTimeout(fitGap, 400);
+    lockY = scrollY; root.add('lock'); fitGap();
   } else if (!open && lockY !== null) {
-    const b = document.body.style, y = lockY; lockY = null;
-    b.position = b.top = b.left = b.right = b.width = ''; scrollTo(0, y); setTimeout(fitGap, 60);
+    const y = lockY; lockY = null; root.remove('lock'); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); setTimeout(fitGap, 60);
   }
 }
 // Окно, открытое последним, всегда сверху (например, «Профиль» из «Аккаунта» или «Коллекция» из итогов партии)
@@ -3560,7 +3559,10 @@ addEventListener('popstate', () => {
 function closeOv(o) { if (!o || o.id === 'endOv' || !o.classList.contains('show')) return; if (OV_CLOSE[o.id]) OV_CLOSE[o.id](); o.classList.remove('show'); }
 document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeOv(o); }));
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; closeOv(topOv()); });
-document.addEventListener('touchmove', e => { if (e.target.classList && e.target.classList.contains('ov')) e.preventDefault(); }, { passive: false });
+const canScroll = el => { for (let x = el; x && x.nodeType === 1 && x !== document.body; x = x.parentElement) { if (x.matches('input,textarea')) return true; const c = getComputedStyle(x); if ((x.scrollHeight > x.clientHeight + 1 && /auto|scroll/.test(c.overflowY)) || (x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(c.overflowX))) return true; if (x.classList.contains('ov')) return false; } return false; };
+let tmOK = true;
+document.addEventListener('touchstart', e => { tmOK = lockY === null || canScroll(e.target); }, { passive: true });
+document.addEventListener('touchmove', e => { if (!tmOK && e.cancelable) e.preventDefault(); }, { passive: false });
 try { matchMedia('(prefers-color-scheme:light)').addEventListener('change', applySkin); } catch (e) {}
 
 /* ---------- PWA: service worker, обновления, установка ---------- */
