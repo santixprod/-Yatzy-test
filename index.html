@@ -2207,13 +2207,38 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .anim.r3 em.gold{-webkit-text-stroke:.03em #6b3200;filter:drop-shadow(0 .05em 0 #7a3b00) drop-shadow(0 .1em .16em rgba(60,25,0,.45));text-shadow:none}
 .ov{bottom:calc(-1*var(--vgap,0px))}
 @media (display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top))}}
-.rxwait{position:fixed;left:50%;top:44%;z-index:90;font:normal 64px/1 system-ui;margin:-32px 0 0 -32px;pointer-events:none;animation:rxw .7s ease-in-out infinite alternate}
-@keyframes rxw{from{transform:scale(.72)}to{transform:scale(1)}}
 /* меньше работы для телефона: под открытым окном главная замирает, панель без размытия, в коллекции переливается только выбранное */
 #confetti{display:none}
 .bnav{background:color-mix(in srgb,var(--panel) 97%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
 body[style*="fixed"] :is(#setup,.bnav) *{animation-play-state:paused!important}
 .dpick button:not(.on) i{animation-play-state:paused!important}
+/* кубики-картинки: 6 граней на одном листе 3×2 */
+:root[data-tex] .fc.fc.fc{background:var(--dtex) 0 0/300% 200% no-repeat!important;box-shadow:none!important;animation:none!important;padding:11.75%}
+:root[data-tex] .fc.fc.p2{background-position:50% 0!important}:root[data-tex] .fc.fc.p3{background-position:100% 0!important}:root[data-tex] .fc.fc.p4{background-position:0 100%!important}:root[data-tex] .fc.fc.p5{background-position:50% 100%!important}:root[data-tex] .fc.fc.p6{background-position:100% 100%!important}
+:root[data-tex] .fc.fc::after{display:none}
+:root[data-tex] .fc.fc.fc i{background:none;box-shadow:none;-webkit-mask:none;mask:none;border-radius:0;position:relative;width:calc(var(--s)*.24);height:calc(var(--s)*.24);clip-path:none}
+:root[data-tex] .fc.fc.p1 i{width:calc(var(--s)*.38);height:calc(var(--s)*.38)}
+/* жизнь на верхней грани: лампочки мигают, лава дышит, камни вспыхивают. Только прозрачность и масштаб — видеокарте легко */
+:root[data-dan] .cw.rest .fc.up i::after{content:"";position:absolute;inset:-12%;border-radius:50%;opacity:0;pointer-events:none}
+:root[data-dan=led] .cw.rest .fc.up i::after{background:radial-gradient(closest-side,rgba(255,255,255,.85),rgba(200,245,255,.35) 45%,transparent);animation:dled 2.4s steps(1) infinite}
+:root[data-did=matrix] .cw.rest .fc.up i::after{background:radial-gradient(closest-side,rgba(225,255,215,.7),rgba(60,255,80,.3) 55%,transparent)}
+:root[data-dan=glow] .cw.rest .fc.up i::after{inset:-35%;background:radial-gradient(closest-side,rgba(255,190,60,.55),rgba(255,90,0,.25) 55%,transparent);animation:dglow 2.2s ease-in-out infinite alternate}
+:root[data-did=toxic] .cw.rest .fc.up i::after{background:radial-gradient(closest-side,rgba(215,255,90,.5),rgba(120,255,0,.22) 55%,transparent)}
+:root[data-dan=gem] .cw.rest .fc.up i::after{inset:-22%;border-radius:0;background:#fff;clip-path:polygon(50% 0,54% 46%,100% 50%,54% 54%,50% 100%,46% 54%,0 50%,46% 46%);animation:dgem 4.8s linear infinite}
+:root[data-dan] .cw.rest .fc.up i:nth-of-type(2)::after{animation-delay:-.7s}:root[data-dan] .cw.rest .fc.up i:nth-of-type(3)::after{animation-delay:-1.9s}:root[data-dan] .cw.rest .fc.up i:nth-of-type(4)::after{animation-delay:-3.1s}:root[data-dan] .cw.rest .fc.up i:nth-of-type(5)::after{animation-delay:-1.2s}:root[data-dan] .cw.rest .fc.up i:nth-of-type(6)::after{animation-delay:-4s}
+@keyframes dled{0%{opacity:.9}12%{opacity:.15}18%{opacity:.8}46%{opacity:0}70%{opacity:.6}84%{opacity:.1}}
+@keyframes dglow{from{opacity:.15}to{opacity:1}}
+@keyframes dgem{0%,86%{opacity:0;transform:scale(.2) rotate(0)}91%{opacity:1;transform:scale(1.05) rotate(25deg)}96%,100%{opacity:0;transform:scale(.3) rotate(50deg)}}
+@media (prefers-reduced-motion:reduce){:root[data-dan] .cw .fc i::after{animation:none!important}}
+i.d3,.dpick i.d3,.fpd i.d3,.lvpick i.d3{display:block;background:var(--dall) 0 0/600% auto no-repeat;background-size:600% auto;border-radius:0!important;box-shadow:none!important;padding:0!important}
+#collOv .dpick i.d3{width:58px;height:58px;margin:-4px 0 -3px}#collOv #dicePick button>span{white-space:normal;line-height:1.12;min-height:2.24em;display:grid;place-items:center}
+#collOv .dpick button.lock i.d3{filter:saturate(.75)}
+.chitem .ipv.dpick i.d3{width:128px;height:128px;margin:-12px}.fci .ipv.dpick i.d3{width:38px;height:38px;margin:-4px}.fpd i.d3{width:34px;height:34px;margin:-4px 0}.ach .ai.dpick i.d3{width:42px;height:42px;margin:-1px}
+#endTxt .gtile .ipv.dpick i.d3{width:50px;height:50px;margin:-5px}
+/* пока идёт 3D-реакция, всё под ней замирает */
+.rxon :is(#setup,.bnav,.ov) *,.rxon #dice .fc i::after{animation-play-state:paused!important}
+/* до броска кубики приглушены, но не серые */
+:root[data-tex] .cw.dim .fc{filter:brightness(.8) saturate(.75)}
 </style>
 <canvas id="confetti"></canvas>
 

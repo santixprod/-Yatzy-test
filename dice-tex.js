@@ -1,0 +1,2 @@
+// Создано tools/dice/pack.py — порядок кубиков на листе ae/dice/all.webp (6 в ряд)
+export const DTEX = ["amber", "bone", "candy", "chrome", "classic", "cosmos", "cyber", "diamond", "ember", "galaxy", "gold", "ice", "ink", "jade", "lava", "legend", "lemon", "love", "lv15", "matrix", "mint", "neon", "nyball", "obsidian", "party", "pearl", "prism", "rosegold", "ruby", "sky", "szbloom", "szfrost", "szheart", "toxic"];

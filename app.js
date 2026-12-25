@@ -8,6 +8,8 @@ import { dragonLoad } from './dragon3d.js';
 import { rxHas, rxDur, rxLoad, rxPrep, rxWarm, rxTap, rxCancel } from './react3d.js';
 import { PetStage, petPreload, pet3dOK } from './pet3d.js';
 import { petTricks, trickName } from './pet-anim.js';
+import { DTEX } from './dice-tex.js';
+import { mv } from './media-ver.js';
 import { PETS } from './pets-list.js';
 
 const $ = s => document.querySelector(s);
@@ -56,7 +58,7 @@ const RAR_ORD = ['l', 'e', 'r', 'c'];
 const CHK = (k, id) => ['c_' + k + '_' + id, 1]; // условие «выпал из сундука» — счётчик в прогрессе, синхронизируется как всё остальное
 const RAR = {
   dice: { nyball: 'e', lv15: 'l', classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'e', ember: 'e',
-    candy: 'c', ink: 'c', jade: 'r', ice: 'r', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l' },
+    candy: 'c', ink: 'c', jade: 'r', ice: 'r', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l', bone: 'e', cyber: 'l' },
   skin: { lv20: 'l', sakura: 'r', royal: 'e', cyber: 'e', forest: 'c', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'c', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
   react: { nysanta: 'e', lv25: 'l', lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
   style: { nynight: 'r', lv30: 'l', ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'c', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
@@ -80,18 +82,18 @@ const DICE = [
   ['mint', 'Мята', ['easy', 1], '#c9f5e4', '#0f5c45', '#ff6b4a'],
   ['lemon', 'Лимон', ['easy', 3], '#fff1a1', '#5a4a00', '#e0302b'],
   ['sky', 'Небо', ['normal', 1], '#bfe0ff', '#0d3b73', '#ff7a00'],
-  ['ruby', 'Рубин', ['normal', 3], '#d7263d', '#ffffff', '#ffd36b'],
+  ['ruby', 'Рубин', ['normal', 3], '#b0122e', '#f5c542', '#f5c542'],
   ['gold', 'Золото', ['hard', 1], '#f5c542', '#4a3300', '#ffffff'],
-  ['obsidian', 'Обсидиан', ['hard', 3], '#3b3f4a', '#ffffff', '#ff6a5c'],
+  ['obsidian', 'Обсидиан', ['hard', 3], '#1c1826', '#e0142e', '#ffb400'],
   ['galaxy', 'Галактика', ['hard', 5], '#4a2a85', '#ffe27a', '#8ff3ff'],
   // за друзей и победы по сети — с эффектами (fx)
   ['love', 'Дружба', ['friend', 1], '#ffe1ee', '#d81b60', '#ff2d75', 'love'],
   ['party', 'Тусовка', ['friend', 3], '#ffffff', '#7c4dff', '#ff9100', 'party'],
   ['neon', 'Неон', ['net', 3], '#20243a', '#9dffb0', '#ff8ae8', 'neon'],
-  ['chrome', 'Хром', ['net', 5], '#d6dce4', '#1b1f27', '#2f63e0', 'chrome'],
-  ['legend', 'Легенда', ['net', 10], '#1a1033', '#ffd76a', '#ffffff', 'holo'],
+  ['chrome', 'Хром', ['net', 5], '#aab2bf', '#3a3f4a', '#2f63e0', 'chrome'],
+  ['legend', 'Легенда', ['net', 10], '#12142b', '#1fc46a', '#ffffff', 'holo'],
   // за задания дня
-  ['amber', 'Янтарь', ['dly', 20], '#ffb347', '#5a2d00', '#ffffff'],
+  ['amber', 'Янтарь', ['dly', 20], '#f09a1c', '#3a1200', '#1c0600'],
   ['ember', 'Угли', ['strk', 5], '#40201a', '#ffb070', '#ffe39a', 'neon'],
   // из сундуков
   ['candy', 'Карамель', CHK('dice', 'candy'), '#ffd6e8', '#c2185b', '#2196f3'],
@@ -102,11 +104,13 @@ const DICE = [
   ['lava', 'Лава', CHK('dice', 'lava'), '#2b0b05', '#ffb347', '#ffe08a', 'magma'],
   ['toxic', 'Токсик', CHK('dice', 'toxic'), '#16220f', '#b6ff3b', '#ff3bd4', 'neon'],
   ['cosmos', 'Космос', CHK('dice', 'cosmos'), '#0b0e2a', '#ffffff', '#ff7ae0', 'cosmos'],
-  ['diamond', 'Бриллиант', CHK('dice', 'diamond'), '#e8f7ff', '#1d3a5a', '#ff2d75', 'diamond'],
-  ['rosegold', 'Розовое золото', CHK('dice', 'rosegold'), '#f4c2b8', '#6e2f25', '#ffffff', 'rosegold'],
+  ['diamond', 'Бриллиант', CHK('dice', 'diamond'), '#12296b', '#f4fbff', '#ff2d55', 'diamond'],
+  ['rosegold', 'Розовое золото', CHK('dice', 'rosegold'), '#e8b8a6', '#e0508a', '#ffffff', 'rosegold'],
   ['matrix', 'Матрица', CHK('dice', 'matrix'), '#020b02', '#39ff14', '#c8ffbf', 'matrix'],
-  ['prism', 'Призма', CHK('dice', 'prism'), '#ffffff', '#15171f', '#ffffff', 'prism'],
-  ['lv15', 'Магистр', ['lvl', 15], '#16204a', '#ffd24a', '#ff5a7a', 'holo'],
+  ['prism', 'Призма', CHK('dice', 'prism'), '#e6e0f2', '#7a3fd0', '#ffffff', 'prism'],
+  ['bone', 'Скелет', CHK('dice', 'bone'), '#7d6544', '#fff6e0', '#ff5a3c'],
+  ['cyber', 'Кибер', CHK('dice', 'cyber'), '#141a26', '#3fe0ff', '#ff3040', 'cyber'],
+  ['lv15', 'Магистр', ['lvl', 15], '#d9a032', '#d3122e', '#1f5fe0', 'holo'],
   ['nyball', 'Ёлочный шар', ['nyd', 1], '#c8102e', '#ffd54a', '#ffffff', 'nyball'],
 ];
 const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', master: 'мастер', net: 'по сети', friend: 'друзья' };
@@ -322,9 +326,20 @@ function applyDice() {
   const st = document.documentElement.style;
   if (d[3]) { st.setProperty('--die', d[3]); st.setProperty('--pip', d[4]); st.setProperty('--pip1', d[5]); }
   else ['--die', '--pip', '--pip1'].forEach(k => st.removeProperty(k));
-  if (d[6]) document.documentElement.dataset.dfx = d[6]; else delete document.documentElement.dataset.dfx;
-  document.documentElement.dataset.did = d[0]; diceTone();
+  const ds = document.documentElement.dataset;
+  if (d[6]) ds.dfx = d[6]; else delete ds.dfx;
+  if (DANIM[d[0]]) ds.dan = DANIM[d[0]]; else delete ds.dan;
+  ds.did = d[0]; diceTone(); diceTex(d[0]);
 }
+// Кубики — готовые картинки (tools/dice: просчитаны трассировкой света). Пока файл едет, видны простые цветные
+const diceUrl = f => mv('ae/dice/' + f + '.webp'), DANIM = { cyber: 'led', matrix: 'led', neon: 'led', toxic: 'glow', lava: 'glow', ember: 'glow', cosmos: 'gem', diamond: 'gem', legend: 'gem', lv15: 'gem', prism: 'gem', rosegold: 'gem', szheart: 'gem', obsidian: 'gem', nyball: 'gem', ruby: 'gem', gold: 'gem' };
+function diceTex(id) {
+  const el = document.documentElement; if (!DTEX.includes(id)) { delete el.dataset.tex; return; } if (el.dataset.tex === id) return;
+  const im = new Image(), u = diceUrl(id); im.src = u; (im.decode ? im.decode() : new Promise((a, b) => { im.onload = a; im.onerror = b; })).then(() => { if (el.dataset.did !== id) return; diceTex.im = im; el.style.setProperty('--dtex', `url("${u}")`); el.dataset.tex = id; }, () => { if (el.dataset.did === id) delete el.dataset.tex; });
+}
+document.documentElement.style.setProperty('--dall', `url("${diceUrl('all')}")`);
+// объёмное превью кубика: мелкое — с общего листа, крупное (сундук) — своим файлом
+const dicePrev = (id, big) => { const n = DTEX.indexOf(id); return n < 0 ? '' : big ? `<i class="d3" style="background:url('${diceUrl(id + '-b')}') center/contain no-repeat"></i>` : `<i class="d3" style="background-position:${n % 6 * 20}% ${Math.floor(n / 6) * 100 / Math.max(1, Math.ceil(DTEX.length / 6) - 1)}%"></i>`; };
 // Тёмный кубик или светлый — от этого зависит блик и тень на гранях (классический берёт цвета темы)
 function diceTone() {
   const c = getComputedStyle(document.documentElement).getPropertyValue('--die').trim(), m = /^#?([0-9a-f]{6})$/i.exec(c);
@@ -753,7 +768,7 @@ function rollNow() {
   animateRoll(); save();
 }
 // Легендарные кубики при приземлении рассыпают свои искры: Легенда — золото, Космос — звёзды, Бриллиант — блики, Призма — радуга
-const LANDFX = { holo: ['#ffd76a', '#fff3b0', '#ffb800'], cosmos: ['#ffffff', '#ff7ae0', '#9fb6ff'], diamond: ['#ffffff', '#bfefff', '#ffd1f0'], prism: ['#ff6b8a', '#ffd34d', '#5be37d', '#4dc3ff', '#b06bff'] };
+const LANDFX = { holo: ['#ffd76a', '#fff3b0', '#ffb800'], cosmos: ['#ffffff', '#ff7ae0', '#9fb6ff'], diamond: ['#ffffff', '#bfefff', '#ffd1f0'], prism: ['#ff6b8a', '#ffd34d', '#5be37d', '#4dc3ff', '#b06bff'], cyber: ['#3fe0ff', '#ff3bd4', '#ffffff'] };
 function diceLandFx(cws) {
   const fx = document.documentElement.dataset.dfx, C = LANDFX[fx];
   if (!C || !cws.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1219,7 +1234,7 @@ function openFriendProf(id) {
     $('#fpTiL').hidden = !p.ti;
     $('#fpColl').innerHTML = friendColl(p);
     const d = DICE.find(x => x[0] === p.d);
-    $('#fpDice').innerHTML = d && d[3] ? `<span class="fpd"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="--d:${d[3]};--p:${d[4]};--p1:${d[5]}"><b></b><b class="c"></b><b></b></i>Кубики «${esc(d[1])}»</span>` : '';
+    $('#fpDice').innerHTML = d && d[3] ? `<span class="fpd">${dicePrev(d[0])}Кубики «${esc(d[1])}»</span>` : '';
   }
   // наши общие партии (по сети, вдвоём)
   const { a, b, d: dr } = h2h(id), lead = a > b ? '🔥 Ты ведёшь' : a < b ? `😤 ${esc(f.n || 'Друг')} ведёт — отыграйся!` : a ? '🤝 Поровну' : '';
@@ -1643,7 +1658,7 @@ function lvShow() {
   const g = LVQ.shift(); lvShow.cur = g || null; if (!g) { lvShow.on = false; return; } lvShow.on = true;
   const red = matchMedia('(prefers-reduced-motion: reduce)').matches, el = document.createElement('div'); el.className = 'lvup';
   const op = g.open.map(f => `<li><i>${FEAT[f][1]}</i><span><b>${FEAT[f][2]}</b><small>${FEAT[f][3]}</small></span></li>`).join('');
-  const pick = g.pick ? `<p class="lvg">🎁 Выбери цвет кубиков в подарок</p><div class="lvpick">${LV_DICE3.map(id => { const d = DICE.find(x => x[0] === id); return `<button type="button" data-lvd="${id}"><i style="--d:${d[3]};--p:${d[4]}"><b></b><b></b><b></b><b></b><b></b></i>${d[1]}</button>`; }).join('')}</div>` : '';
+  const pick = g.pick ? `<p class="lvg">🎁 Выбери цвет кубиков в подарок</p><div class="lvpick">${LV_DICE3.map(id => { const d = DICE.find(x => x[0] === id); return `<button type="button" data-lvd="${id}">${dicePrev(id)}${d[1]}</button>`; }).join('')}</div>` : '';
   el.innerHTML = `<div class="lvbox"><div class="lvcube${red ? ' still' : ''}"><span class="f1"><b></b><b></b><b></b><b></b><b></b><b></b></span><span class="f2">${g.L}</span></div>
     <div class="lvt">Новый уровень!</div><div class="lvn">«${lvName(g.L)}»</div>${op ? `<ul class="lvop">${op}</ul>` : ''}${g.gift ? `<p class="lvg">${g.gift}</p>` : ''}${g.item ? `<p class="lvg">${g.item}</p>` : ''}${pick}
     ${g.pick ? '' : `<div class="lvbtns">${op || g.gift || g.item ? '<button type="button" class="btn" data-lvgo>Посмотреть</button>' : ''}<button type="button" class="btn ghost" data-lvx>${LVQ.length ? 'Дальше' : 'Отлично!'}</button></div><small class="lvtap">Нажми в любом месте, чтобы закрыть</small>`}</div>`;
@@ -2199,13 +2214,12 @@ function playAnim(i, by) {
   let h = tier === 'l' ? '<span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>' : '';
   if (a[4].x && TXT_OK.has(id)) h += `<em${id === 'yatzy' ? ' class="gold"' : ''}>${a[4].x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by); if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`; box.innerHTML = h;
-  const wt = document.createElement('i'); wt.className = 'rxwait'; wt.textContent = a[2]; const wT = setTimeout(() => document.body.appendChild(wt), 180); // отклик на нажатие, пока сцена готовится
-  rxTap(1); let tapped = true; const ready = () => { clearTimeout(wT); wt.remove(); if (tapped) { tapped = false; rxTap(-1); } };
+  rxTap(1); let tapped = true; const ready = () => { if (tapped) { tapped = false; rxTap(-1); } };
   const flat = () => { if (!done) { done = true; ready(); playAnim2d(i, by); } };
   const go = async () => { if (done) return; done = true;
     const run = await Promise.race([rxPrep(id, kit, { ...rxOpt(id), fireT: FIRE_T, onStrike: () => diceFx('zap'), onShake: bigShake }), new Promise(r => setTimeout(r, 2500, 'late'))]); ready(); if (run === null) return; if (run === 'late') rxCancel(); if (!run || run === 'late') return playAnim2d(i, by);
     let clock = snd && buf ? playAt(buf) : null; if (!clock) { const p0 = performance.now(); clock = () => (performance.now() - p0) / 1000; }
-    const begin = () => { document.body.appendChild(box);
+    const begin = () => { document.body.appendChild(box); document.documentElement.classList.add('rxon'); clearTimeout(playAnim.t); playAnim.t = setTimeout(() => document.documentElement.classList.remove('rxon'), rxDur(id) * 1000);
       document.querySelectorAll('.anim.r3').forEach(e => e !== box && e.remove());
       run(clock);
       if (DICEFX[id]) diceFx(...DICEFX[id]); setTimeout(() => box.remove(), rxDur(id) * 1000);
@@ -2472,8 +2486,8 @@ function renderDayBadge() {
   b.closest('button').classList.toggle('glow', left > 0);
 }
 // превью предмета (для сундука и коллекции друга)
-function itemPrev(kind, id) {
-  if (kind === 'dice') { const d = DICE.find(x => x[0] === id); return d ? `<span class="dpick ipv"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i></span>` : ''; }
+function itemPrev(kind, id, big) {
+  if (kind === 'dice') { const d = DICE.find(x => x[0] === id); return d ? `<span class="dpick ipv">${dicePrev(id, big)}</span>` : ''; }
   if (kind === 'skin') { const k = SKINS.find(x => x[0] === id); return k ? `<i class="ipv isk" style="background:${k[2]}"></i>` : ''; }
   if (kind === 'react') { const a = ANIM.find(x => x[0] === id); return a ? `<i class="ipv iem">${a[2]}</i>` : ''; }
   if (kind === 'style') return `<i class="ipv phero" data-ps="${id}"></i>`;
@@ -2557,7 +2571,7 @@ function chestPlay(t) {
   setTimeout(() => {
     st.className = 'chstage open r-' + r;
     const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = chestCnt()[t];
-    st.innerHTML = `<div class="chrays"></div><div class="chitem">${itemPrev(it.kind, it.id)}</div>
+    st.innerHTML = `<div class="chrays"></div><div class="chitem">${itemPrev(it.kind, it.id, 1)}</div>
       <div class="chtxt"><em class="rch" style="--rc:${rc}">${it.kind === 'inv' ? 'Бонус' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${it.kind === 'inv' ? 'Из сундуков всё уже собрано — держи бонус в рюкзак' : KIND_N[it.kind]}</small>${it.bonus ? `<span class="chbonus">+ ${esc(it.bonus)} в рюкзак 🎒</span>` : ''}</div>
       <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">Надеть</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : ''}
       ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div>`;
@@ -3046,7 +3060,7 @@ function renderColl(lite) {
   const u = unl(), sortOpen = (arr, op) => arr.filter(op).concat(arr.filter(x => !op(x)));
   const dOn = d => cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
   if (!lite) $('#dicePick').innerHTML = sortOpen(DICE, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
-    return `<button type="button" data-dice="${d[0]}" class="rr-${rarOf('dice', d[0])}${on ? ' on' : ''}${op ? '' : ' lock'}"><i${d[6] ? ` data-fx="${d[6]}"` : ''} style="${d[3] ? `--d:${d[3]};--p:${d[4]};--p1:${d[5]}` : ''}"><b></b><b class="c"></b><b></b></i>${esc(d[1])}${op ? (tempOpen('dice', d[0]) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
+    return `<button type="button" data-dice="${d[0]}" class="rr-${rarOf('dice', d[0])}${on ? ' on' : ''}${op ? '' : ' lock'}">${dicePrev(d[0])}<span>${esc(d[1])}</span>${op ? (tempOpen('dice', d[0]) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
   if (!lite) $('#skins').innerHTML = sortOpen(SKINS, k => skinOpen(k, u)).map(k => { const [id, n, c] = k, op = skinOpen(k, u);
     return `<button data-skin="${id}" class="rr-${rarOf('skin', id)}${cfg.skin === id && op ? ' on' : ''}${op ? '' : ' lock'}"><i style="background:${c}"></i>${n}${op ? (tempOpen('skin', id) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
   if (!lite) $('#animPick').innerHTML = sortOpen(ANIM.map((a, i) => [a, i]), ([a]) => animOpen(a, u)).map(([a, i]) => { const op = animOpen(a, u);
@@ -3085,7 +3099,7 @@ function renderColl(lite) {
     el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}${rr ? ` <small class="rch" style="--rc:${RAR_N[rr][1]}">${RAR_N[rr][0]}</small>` : ''}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
   } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
-function openColl(tab) { if (!featGate('coll')) return; if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); }
+function openColl(tab) { if (!featGate('coll')) return; if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); setTimeout(rxReady, 600); }
 let reactTab = 'e';
 const renderReactBar = () => {
   if (reactTab === 't' && !stkOpen()) reactTab = 'e';

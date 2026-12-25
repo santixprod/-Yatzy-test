@@ -136,7 +136,7 @@ export class PetStage {
   tick(dt) {
     const p = this.pet; if (!p || !this.R || !this.vis || this.dead) return; if (document.body.style.position === 'fixed' && !this.dirty && (this.inOv ??= !!this.host.closest('.ov')) === false) return; /* поверх открыто окно — питомца под ним не рисуем */
     const r = p.rig, c = r.c; this.acc = (this.acc || 0) + dt; const busy = p.st !== 'sleep' && p.st !== 'idle' && p.st !== 'sit' || r.fade < 1 || Math.abs(p.tYaw - p.yaw) > .02 || this.dirty;
-    if (this.acc < (window.__rx ? 1 / 16 : ema > .027 ? 1 / 20 : busy ? 0 : 1 / 32)) return; /* идёт реакция — видеокарту отдаём ей */ dt = Math.min(.05, this.acc); this.acc = 0; this.dirty = false; p.t += dt; let dist = 0;
+    if (this.acc < (window.__rx ? 1 / 16 : ema > .042 ? 1 / 20 : busy ? 0 : 1 / 32)) return; /* идёт реакция — видеокарту отдаём ей */ dt = Math.min(.05, this.acc); this.acc = 0; this.dirty = false; p.t += dt; let dist = 0;
     if (p.st === 'walk') {
       const dx = p.tx - p.x, face = clamp(p.yaw * Math.sign(dx) / 1.1, 0, 1), want = c.sp * face * clamp(Math.abs(dx) / .12, .25, 1); p.v += (want - p.v) * (1 - Math.exp(-dt * 6)); dist = Math.min(Math.abs(dx), p.v * dt * p.k); p.x += Math.sign(dx) * dist; dist = Math.max(dist / p.k, face < .6 ? c.sp * .4 * dt : 0); // на развороте перебирает лапами
       if (Math.abs(dx) < .015) { p.st = 'idle'; p.v = 0; p.tYaw = p.dir * c.view; this.anim('idle'); this.next(R(.8, 2)); }
