@@ -8,7 +8,7 @@ export const SCENES = {
   'th-cyber': { g: 'glint', p: [['rain', 60, '150,220,255'], ['cars', 5]] }, 'th-midnight': { g: 'ripple', y: .71, p: [['stars', 50], ['comet', 2]] },
   'th-aurora': { g: 'aurora', p: [['stars', 34], ['comet', 1]] }, 'th-volcano': { g: 'lava', p: [['embers', 40], ['ash', 14]] },
   'th-sakura': { p: [['petals', 26]] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .42, p: [['snow', 26], ['frost', 16]] },
-  'th-retro': { g: 'glint', p: [['stars', 26], ['comet', 1]] }, 'th-snow': { p: [['snow', 46], ['frost', 14]] }, 'th-dusk': { g: 'ripple', y: .4, p: [['birds', 5], ['dust', 10, '#ffd9a0']] },
+  'th-retro': { p: [['stars', 26], ['comet', 1]] }, 'th-snow': { p: [['snow', 46], ['frost', 14]] }, 'th-dusk': { g: 'ripple', y: .49, p: [['birds', 5], ['dust', 10, '#ffd9a0']] },
   'th-ocean': { g: 'under', p: [['bubbles', 22], ['rays', 4, '170,240,255'], ['fish', 7]] }, 'th-xmas': { g: 'glint', p: [['snow', 40], ['dust', 16, '#ffd36b']] }, 'th-forest': { p: [['rays', 5, '255,240,190'], ['dust', 26, '#fff3c0']] },
   'st-fireflies': { g: 'glint', p: [['fly', 26]] }, 'st-cup': { p: [['petals', 18], ['fly', 5]] }, 'st-dragon': { g: 'lava', p: [['embers', 34], ['storm', 1]] }, 'st-goldrush': { g: 'glint', p: [['dust', 26, '#ffe27a']] },
   'st-lv30': { g: 'glint', p: [['embers', 16], ['rays', 4, '255,214,130'], ['dust', 14, '#ffe08a']] }, 'st-gold': { g: 'glint', p: [['dust', 24, '#fff3b0']] }, 'st-galaxy': { p: [['stars', 40], ['comet', 2], ['ufo', 1]] },
