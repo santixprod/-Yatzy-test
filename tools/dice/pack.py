@@ -9,7 +9,7 @@ def side(p, k): return int(round(math.sqrt(os.path.getsize(p) / 4 * k)))
 thumbs = []; C = 168
 for n in names:
     F = side(f'{src}/{n}.f.raw', 1.5) // 3; a = rd(f'{src}/{n}.f.raw', F * 3, F * 2)[..., :3]
-    y, x = np.mgrid[0:F, 0:F]; u = (x + .5) / F * 2 - 1; v = (y + .5) / F * 2 - 1; r = .335; m = 1 - (.062 if n in ('ember', 'lava', 'obsidian', 'szheart', 'bone', 'szfrost', 'legend', 'lv15', 'cyber', 'diamond', 'prism') else .034) - r  # за скруглением угла — цвет края: в полёте грань квадратная
+    y, x = np.mgrid[0:F, 0:F]; u = (x + .5) / F * 2 - 1; v = (y + .5) / F * 2 - 1; r = .335; m = 1 - (.062 if n in ('ember', 'lava', 'obsidian', 'bone', 'szfrost', 'legend', 'cyber', 'diamond', 'prism', 'party', 'toxic', 'ruby') else .034) - r  # за скруглением угла — цвет края: в полёте грань квадратная
     dx = np.abs(u) - m; dy = np.abs(v) - m; ox = np.maximum(dx, 0); oy = np.maximum(dy, 0); l = np.hypot(ox, oy); k = np.where(l > r, r / np.maximum(l, 1e-6), 1)
     sx = np.where(dx > 0, np.sign(u) * (m + ox * k), u); sy = np.where(dy > 0, np.sign(v) * (m + oy * k), v)
     ix = np.clip(((sx + 1) / 2 * F).astype(int), 0, F - 1); iy = np.clip(((sy + 1) / 2 * F).astype(int), 0, F - 1)

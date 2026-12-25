@@ -11,6 +11,7 @@ import { petTricks, trickName } from './pet-anim.js';
 import { DTEX } from './dice-tex.js';
 import { mv } from './media-ver.js';
 import { PETS } from './pets-list.js';
+import { Scene, SCENES } from './scene.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,9 +58,9 @@ const RAR_N = { c: ['Обычная', '#8b95a5'], r: ['Редкая', '#3b82f6']
 const RAR_ORD = ['l', 'e', 'r', 'c'];
 const CHK = (k, id) => ['c_' + k + '_' + id, 1]; // условие «выпал из сундука» — счётчик в прогрессе, синхронизируется как всё остальное
 const RAR = {
-  dice: { nyball: 'e', lv15: 'l', classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'e', ember: 'e',
-    candy: 'c', ink: 'c', jade: 'r', ice: 'r', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l', bone: 'e', cyber: 'l' },
-  skin: { lv20: 'l', sakura: 'r', royal: 'e', cyber: 'e', forest: 'c', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'c', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
+  dice: { nyball: 'e', lv15: 'l', classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'r', ember: 'e',
+    candy: 'c', ink: 'c', jade: 'r', ice: 'c', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l', bone: 'e', cyber: 'l' },
+  skin: { ocean: 'e', lv20: 'l', sakura: 'r', royal: 'e', cyber: 'e', forest: 'c', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'c', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
   react: { nysanta: 'e', lv25: 'l', lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
   style: { nynight: 'r', lv30: 'l', ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'c', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
     waves: 'c', candy: 'c', aurora: 'r', lava: 'r', stars: 'e', diamond: 'e', dragon: 'l', goldrush: 'l' },
@@ -173,7 +174,7 @@ const STYLES = [['base', 'Сукно', null], ['sunset', 'Закат', null], ['
   ['ice', 'Лёд', ['games', 25]], ['flame', 'Пламя', ['s200', 3]], ['gold', 'Золото', ['s250', 1]], ['royal', 'Королевский', ['s300', 1]],
   ['galaxy', 'Космос', ['yz', 10]], ['neon', 'Неон', ['net', 3]], ['hearts', 'Дружба', ['friend', 3]], ['grid', 'Тетрадь', ['bonus', 10]],
   ['matrix', 'Хакер', ['games', 100]], ['robot', 'Робот', ['hard', 5]], ['potato', 'Картошка', ['low', 1]], ['rainbow', 'Радуга', ['clean', 3]],
-  ['sunrise', 'Рассвет', ['dly', 10]], ['fireflies', 'Светлячки', ['strk', 7]], ['cup', 'Кубок', ['tour', 3]],
+  ['sunrise', 'Рассвет', ['dly', 10]], ['fireflies', 'Светлячки', ['strk', 7]], ['cup', 'Японский сад', ['tour', 3]],
   ['waves', 'Волны', CHK('style', 'waves')], ['candy', 'Конфеты', CHK('style', 'candy')], ['aurora', 'Сияние', CHK('style', 'aurora')], ['lava', 'Лава', CHK('style', 'lava')],
   ['stars', 'Звездопад', CHK('style', 'stars')], ['diamond', 'Бриллиант', CHK('style', 'diamond')], ['dragon', 'Дракон', CHK('style', 'dragon')], ['goldrush', 'Золотая лихорадка', CHK('style', 'goldrush')], ['lv30', 'Тронный зал', ['lvl', 30]], ['nynight', 'Зимняя ночь', ['nyd', 5]]];
 // Титулы под именем: [id, текст, условие|null]
@@ -192,7 +193,7 @@ const skinOpen = (k, u = unl()) => !k[3] || (u[k[3][0]] | 0) >= k[3][1] || tempO
 // Анимированные реакции: [id, название, иконка, условие|null, эффект]
 // эффект: t — тип (rain падают, rise всплывают, burst разлетаются, fire салют, drop — одна большая), p — частицы, x — крупная надпись
 // реакции, где надпись — часть шутки; у сцен (радуга, гроза, ракета) и легендарок (кубок, алмаз, дракон) её нет
-const TXT_OK = new Set(['love', 'yatzy', 'king', 'lol', 'boom', 'clap', 'party', 'sad', 'clown', 'ghost', 'newyear', 'salute', 'fire', 'cash']);
+const TXT_OK = new Set(['love', 'yatzy', 'king', 'lol', 'clap', 'party', 'sad', 'ghost', 'newyear', 'fire', 'cup']);
 const ANIM = [
   ['salute', 'Салют', '🎆', null, { t: 'fire', x: 'УРА!' }],
   ['snow', 'Снегопад', '❄️', null, { t: 'rain', p: ['❄️', '❄️', '❄️', '⛄', '☃️'], n: 34 }],
@@ -334,7 +335,7 @@ function applyDice() {
   ds.did = d[0]; diceTone(); diceTex(d[0]);
 }
 // Кубики — готовые картинки (tools/dice: просчитаны трассировкой света). Пока файл едет, видны простые цветные
-const diceUrl = f => mv('ae/dice/' + f + '.webp'), DANIM = { cyber: 'led', matrix: 'led', toxic: 'glow', lava: 'glow', ember: 'glow', cosmos: 'gem', diamond: 'gem', legend: 'gem', lv15: 'gem', prism: 'gem', rosegold: 'gem', szheart: 'gem', obsidian: 'gem', nyball: 'gem' };
+const diceUrl = f => mv('ae/dice/' + f + '.webp'), DANIM = { cyber: 'led', matrix: 'led', toxic: 'glow', lava: 'glow', ember: 'glow', cosmos: 'hole', galaxy: 'hole', szfrost: 'cold', party: 'led', diamond: 'gem', legend: 'gem', lv15: 'gem', prism: 'gem', rosegold: 'gem', szheart: 'gem', obsidian: 'glow', ruby: 'gem', nyball: 'gem' };
 function diceTex(id) {
   const el = document.documentElement; if (!DTEX.includes(id)) { delete el.dataset.tex; return; } if (el.dataset.tex === id) return;
   const im = new Image(), u = diceUrl(id); im.src = u; (im.decode ? im.decode() : new Promise((a, b) => { im.onload = a; im.onerror = b; })).then(() => { if (el.dataset.did !== id) return; diceTex.im = im; el.style.setProperty('--dtex', `url("${u}")`); el.dataset.tex = id; }, () => { if (el.dataset.did === id) delete el.dataset.tex; });
@@ -353,10 +354,25 @@ function pickDice(id) {
   if (!isOpen(d)) { collSel = ['dice', id]; if ($('#collOv').classList.contains('show')) { renderColl(); ui('locked'); } else toast(needTxt(d[2])); return; }
   collSel = null; cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); ui('select');
 }
+// Сцены: рисованный живой фон темы (за всем экраном) и шапки профиля. Маленькие превью — ae/bg/*-s.webp (в CSS)
+const scUrl = f => mv('ae/bg/' + f + '.webp'), SCN = {};
+SKINS.forEach(k => { if (SCENES['th-' + k[0]]) k[2] = `url(${mv('ae/bg/th-' + k[0] + '-s.webp')}) center/cover`; });
+document.head.append(Object.assign(document.createElement('style'), { textContent: STYLES.concat([['szwinter'], ['szgarden']]).filter(x => SCENES['st-' + x[0]]).map(x => `.phero.phero[data-ps=${x[0]}]{background:url("${mv('ae/bg/st-' + x[0] + '-s.webp')}") center/cover;animation:none;box-shadow:none}`).join('') }));
+function heroScene(k, host, id) {
+  const key = 'st-' + id, o = SCN[k]; if (o && o.id === key && o.el.isConnected) return; if (o) { o.dispose(); delete SCN[k]; }
+  host.classList.toggle('scene', !!SCENES[key]); if (SCENES[key]) SCN[k] = new Scene(host, key, scUrl);
+}
+function skinScene(s) {
+  const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
+  if (!SCENES[key]) { delete de.dataset.scn; return; } de.dataset.scn = s;
+  let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); }
+  SCN.bg = new Scene(h, key, scUrl, { busy: () => !!document.querySelector('.ov.show') });
+}
 function applySkin() {
   let s = cfg.skin; const k = SKINS.find(x => x[0] === s); if (!k || !skinOpen(k)) s = 'auto';
-  if (s === 'auto') s = matchMedia('(prefers-color-scheme:light)').matches ? 'snow' : 'graphite';
+  if (s === 'auto') s = matchMedia('(prefers-color-scheme:light)').matches ? 'day' : 'graphite';
   if (s === 'graphite') delete document.documentElement.dataset.skin; else document.documentElement.dataset.skin = s;
+  skinScene(s);
   const m = document.querySelector('meta[name=theme-color]');
   if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111317';
   if (nyReady) applyNY(); // тема «Новый год» включает гирлянду и снег
@@ -1199,7 +1215,7 @@ function openFriendProf(id) {
   const f = FR.list[id]; if (!f) return;
   fpId = id; const p = pubOf(f), tt = p && TITLES.find(x => x[0] === p.tt && x[0] !== 'none');
   const st = p && STYLES.find(x => x[0] === p.st) ? p.st : 'base';
-  $('#fpHero').dataset.ps = st;
+  $('#fpHero').dataset.ps = st; heroScene('fp', $('#fpHero'), st);
   $('#fpAv').innerHTML = avFrame(avHtml(f.av, f.n, 'bav'), p && FRAMES.some(x => x[0] === p.fr && x[0] !== 'none') ? p.fr : ''); aeHydrate($('#fpAv'));
   FPET.code = (p && petOf(p.pe)) ? p.pe : ''; petStage('fp', $('#fpPet'), FPET.code, p && p.pl);
   $('#fpName').textContent = crown(f.n) + (f.n || 'Игрок');
@@ -1342,7 +1358,7 @@ function renderProfile() {
   $('#profMode').innerHTML = PM.map(([k, n]) => `<button type="button" data-pm="${k}" class="${pm === k ? 'on' : ''}">${n}</button>`).join('');
   $('#profAv').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#profAv'));
   petStage('prof', $('#profPet'), myPet());
-  document.querySelector('#profOv .phero').dataset.ps = myStyle();
+  { const h = document.querySelector('#profOv .phero'); h.dataset.ps = myStyle(); heroScene('prof', h, myStyle()); }
   $('#profLv').innerHTML = lvProfHtml(u);
   const tt = myTitle(); $('#profTtl').textContent = tt || '＋ Выбрать титул'; $('#profTtl').classList.toggle('empty', !tt);
 
@@ -2173,7 +2189,7 @@ const SIG = {
 const HERO = { snow: '2744', fire: '1f525', lol: '1f602', love: '1f496', boom: '1f4a5', cash: '1f4b8', king: '1f451', yatzy: '1f3b2', party: '1f389', clown: '1f921',
   skull: '1f480', newyear: '26c4', sad: '1f622', ghost: '1f47b', clap: '1f44f', thunder: '26a1' }; // радуга — сама дуга на весь экран, эмодзи-герой не нужен
 // Кубики на столе отвечают на реакцию: [класс, задержка с]
-const DICEFX = { fire: ['scorch', .2], dragon: ['scorch', 1], snow: ['frost', .8], newyear: ['frost', .8], diamond: ['frost', .4], boom: ['kick', .55], love: ['pulse', .3],
+const DICEFX = { fire: ['scorch', .2], dragon: ['burn', 5.05], snow: ['frost', .8], newyear: ['frost', .8], diamond: ['frost', .4], boom: ['kick', .55], love: ['pulse', .3],
   cash: ['gold', .6], king: ['gold', .5], cup: ['gold', .6], party: ['dance', .2], yatzy: ['dance', .7], lol: ['dance', .2], clown: ['wobble2', .4], skull: ['dead', .3],
   sad: ['wet', .3], ghost: ['ghost', .2], clap: ['hop2', 0], rocket: ['lift', .4], rainbow: ['hue', .2], salute: ['hop2', .5] };
 // момент «удара» легендарной сцены (по звуку) — к нему выезжает надпись
@@ -2214,7 +2230,7 @@ function playAnim(i, by) {
   const id = a[0], tier = rxTier(id), snd = cfg.sound && (!by || cfg.sndReact); let buf = null, done = false, kit = null;
   const box = document.createElement('div'); box.className = 'anim r3' + (tier === 'l' ? ' cine' : '') + ' r-' + rarOf('react', id); box.setAttribute('aria-hidden', 'true'); box.style.setProperty('--tin', '.35s'); box.style.setProperty('--tint', ANIM_TINT[id] || '#ff6b4a');
   let h = tier === 'l' ? '<span class="ltag">★ ЛЕГЕНДАРНАЯ РЕАКЦИЯ</span>' : '';
-  if (a[4].x && TXT_OK.has(id)) h += `<em${id === 'yatzy' ? ' class="gold"' : ''}>${a[4].x}</em>`;
+  if (a[4].x && TXT_OK.has(id)) h += `<em${id === 'yatzy' || id === 'cup' ? ` class="gold${id === 'cup' ? ' champ' : ''}"` : ''}>${a[4].x}</em>`;
   const p = by && S && S.players.find(z => z && z.id === by); if (p) h += `<small>${a[2]} ${esc(p.name)}</small>`; box.innerHTML = h;
   rxTap(1); let tapped = true; const ready = () => { if (tapped) { tapped = false; rxTap(-1); } };
   const flat = () => { if (!done) { done = true; ready(); playAnim2d(i, by); } };

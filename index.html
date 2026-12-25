@@ -21,7 +21,7 @@
    COLOUR/TYPE: сменные скины; Unbounded для имени, Manrope для текста
    LAYOUT: телефон: липкий верх (игроки и лоток), бланк, кнопка внизу */
 :root{color-scheme:dark;--bg:#111317;--panel:#1b1f27;--line:#2a303b;--ink:#eef1f6;--mute:#8b94a5;--acc:#ff6b4a;--acc2:#ffd36b;--felt:#1b5e4c;--felt2:#0c2c24;--die:#fbfaf6;--pip:#1b1d22;--good:#3ddc97}
-:root[data-skin=snow]{color-scheme:light;--bg:#eef2f6;--panel:#fff;--line:#dbe2ea;--ink:#121a24;--mute:#64707f;--acc:#2457ff;--acc2:#ff9d00;--felt:#2f63e0;--felt2:#16348c;--die:#fff;--pip:#121a24;--good:#0f9d63}
+:root:is([data-skin=snow],[data-skin=day]){color-scheme:light;--bg:#eef2f6;--panel:#fff;--line:#dbe2ea;--ink:#121a24;--mute:#64707f;--acc:#2457ff;--acc2:#ff9d00;--felt:#2f63e0;--felt2:#16348c;--die:#fff;--pip:#121a24;--good:#0f9d63}
 :root[data-skin=dusk]{color-scheme:dark;--bg:#1f1529;--panel:#2e2040;--line:#45325a;--ink:#fbefff;--mute:#b59fc6;--acc:#ffb36b;--acc2:#ff6fa5;--felt:#6b2d5c;--felt2:#2e1230;--die:#fff6ea;--pip:#2a1830;--good:#7cf0c0}
 :root[data-skin=alp]{color-scheme:light;--bg:#f4efe6;--panel:#fffdf8;--line:#e4dccd;--ink:#1d2421;--mute:#6d746f;--acc:#d9481f;--acc2:#e9a23b;--felt:#2a7a64;--felt2:#123f33;--die:#fffdf8;--pip:#1d2421;--good:#1f6f5c}
 :root[data-skin=sakura]{color-scheme:light;--bg:#fff0f5;--panel:#fff;--line:#f6d3e1;--ink:#3a1027;--mute:#9a6a80;--acc:#e8467f;--acc2:#ff9eb8;--felt:#f37aa6;--felt2:#b8326a;--die:#fff;--pip:#3a1027;--good:#2e9d6a}
@@ -1769,7 +1769,7 @@ body:not(.ny) .title .logo{position:relative}
 body:not(.ny) .title .logo::after{content:"";position:absolute;inset:-6% -4%;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%) -150% 0/60% 100% no-repeat;
   -webkit-mask:linear-gradient(#000,#000);mix-blend-mode:overlay;pointer-events:none;animation:lshine 2.6s 1s ease-in-out 1 both}
 @keyframes lshine{to{background-position:250% 0}}
-[data-skin=snow] body:not(.ny) .title .logo span,body[data-skin=snow]:not(.ny) .title .logo span{filter:drop-shadow(0 2px 0 color-mix(in srgb,var(--acc) 80%,#000)) drop-shadow(0 4px 0 color-mix(in srgb,var(--acc) 55%,#000)) drop-shadow(0 8px 10px rgba(0,0,0,.25))}
+[data-skin=day] body:not(.ny) .title .logo span,[data-skin=snow] body:not(.ny) .title .logo span{filter:drop-shadow(0 2px 0 color-mix(in srgb,var(--acc) 80%,#000)) drop-shadow(0 4px 0 color-mix(in srgb,var(--acc) 55%,#000)) drop-shadow(0 8px 10px rgba(0,0,0,.25))}
 
 /* питомец: спокойно сидит (стоп-кадр + лёгкое дыхание), живая анимация — только когда погладили */
 @keyframes pbreath{0%,100%{transform:scale(1)}50%{transform:scale(1.035,.975)}}
@@ -2213,7 +2213,7 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 body[style*="fixed"] :is(#setup,.bnav) *{animation-play-state:paused!important}
 .dpick button:not(.on) i{animation-play-state:paused!important}
 /* кубики-картинки: 6 граней на одном листе 3×2 */
-:root[data-tex] .fc.fc.fc{background:var(--dtex) 0 0/300% 200% no-repeat!important;box-shadow:none!important;animation:none!important;padding:11.75%}
+:root[data-tex] .fc.fc.fc{background:var(--dtex) 0 0/300% 200% no-repeat!important;box-shadow:none!important;animation:none!important;padding:14.75%}
 :root[data-tex] .fc.fc.p2{background-position:50% 0!important}:root[data-tex] .fc.fc.p3{background-position:100% 0!important}:root[data-tex] .fc.fc.p4{background-position:0 100%!important}:root[data-tex] .fc.fc.p5{background-position:50% 100%!important}:root[data-tex] .fc.fc.p6{background-position:100% 100%!important}
 :root[data-tex] .fc.fc::after{display:none}
 :root[data-tex] .fc.fc.fc i{background:none;box-shadow:none;-webkit-mask:none;mask:none;border-radius:0;position:relative;width:calc(var(--s)*.24);height:calc(var(--s)*.24);clip-path:none}
@@ -2246,6 +2246,43 @@ i.d3,.dpick i.d3,.fpd i.d3,.lvpick i.d3{display:block;background:var(--dall) 0 0
 .rxon :is(#setup,.bnav,.ov) *,.rxon #dice .fc i::after{animation-play-state:paused!important}
 /* до броска кубики приглушены, но не серые */
 :root[data-tex] .cw.dim .fc{filter:brightness(.8) saturate(.75)}
+
+/* ===== живые сцены: темы и фоны профиля ===== */
+.scn,.scn>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.scn{overflow:hidden;opacity:0;transition:opacity .5s;z-index:0;border-radius:inherit}.scn.on{opacity:1}.scn>img{object-fit:cover;object-position:50% 50%}.scn>img.two{opacity:0}
+#scnBg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#scnBg .scn>img{object-position:50% 0}
+#scnBg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12) 0,transparent 16%,transparent 30%,color-mix(in srgb,var(--bg) 72%,transparent) 56%,color-mix(in srgb,var(--bg) 90%,transparent) 78%)}
+:root[data-scn] .hero{background:none;box-shadow:none}:root[data-scn] .hero::before,:root[data-scn] .hero::after{content:none!important}
+:root[data-scn] .tray{background:linear-gradient(180deg,color-mix(in srgb,var(--felt2) 34%,transparent),color-mix(in srgb,var(--felt2) 72%,transparent));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2),inset 0 0 0 5px color-mix(in srgb,var(--felt2) 40%,transparent),0 8px 22px rgba(0,0,0,.25)}:root[data-scn] .tray::before{content:none}
+:root[data-scn] .hero :is(.by,.tapme){text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 12px rgba(0,0,0,.5)}
+:root[data-scn] .tray .status{text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.phero.scene::before{content:none!important}.phero.phero.scene::after{content:"";inset:0;opacity:1;animation:none;background:radial-gradient(70% 62% at 50% 56%,rgba(0,0,0,.42),transparent 76%),linear-gradient(0deg,rgba(0,0,0,.42),transparent 46%)}.phero.scene>.scn{position:absolute;z-index:0}
+.phero.scene :is(.pname,.fpn,.pacc){text-shadow:0 2px 6px rgba(0,0,0,.75)}
+i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
+/* живые кубики: диски чёрных дыр крутятся, звёзды мерцают, лава и кислота пускают пузырьки, от инея идёт холод */
+:root[data-dan=hole] .cw.rest .fc.up i::after{inset:-6%;opacity:1;background:conic-gradient(from 0deg,transparent 0 45%,rgba(255,255,255,.95) 72%,transparent 80%);-webkit-mask:radial-gradient(closest-side,transparent 52%,#000 62% 84%,transparent 98%);mask:radial-gradient(closest-side,transparent 52%,#000 62% 84%,transparent 98%);animation:dhole 2.6s linear infinite}
+:root[data-did=galaxy] .cw.rest .fc.up i::after{animation-duration:7s;-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 96%);mask:radial-gradient(closest-side,#000 10%,transparent 96%);background:conic-gradient(transparent 0 18%,rgba(255,235,255,.65) 26%,transparent 34% 68%,rgba(255,235,255,.65) 76%,transparent 84%)}
+@keyframes dhole{to{transform:rotate(360deg)}}
+:root[data-dan=hole] .cw.rest .fc.up::before{content:"";display:block;position:absolute;inset:4%;pointer-events:none;background:radial-gradient(circle 1.3px at 22% 48%,#fff,transparent),radial-gradient(circle 1px at 47% 14%,#bfe4ff,transparent),radial-gradient(circle 1.5px at 80% 53%,#ffd6ff,transparent),radial-gradient(circle 1px at 52% 85%,#fff,transparent),radial-gradient(circle 1px at 10% 77%,#cfe0ff,transparent);animation:dstar 2.8s ease-in-out infinite alternate}
+@keyframes dstar{from{opacity:.1;transform:scale(.96)}to{opacity:1;transform:scale(1.03)}}
+:root:is([data-did=lava],[data-did=ember],[data-did=toxic]) .cw.rest .fc.up i::before{content:"";position:absolute;left:38%;top:20%;width:22%;height:22%;border-radius:50%;pointer-events:none;opacity:0;background:#ffd36b;box-shadow:0 0 4px #ff7a10;animation:dspark 2.3s ease-out infinite}
+:root[data-did=toxic] .cw.rest .fc.up i::before{background:none;border:1px solid #efffa8;box-shadow:inset 0 0 2px #d8ff60}
+:root[data-dan] .cw.rest .fc.up i:nth-of-type(2n)::before{animation-delay:-.9s;left:58%}:root[data-dan] .cw.rest .fc.up i:nth-of-type(3n)::before{animation-delay:-1.6s;left:24%}
+@keyframes dspark{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(35%,-330%) scale(.4)}}
+:root[data-did=obsidian] .cw.rest .fc.up i::after{border-radius:0;background:radial-gradient(closest-side,rgba(225,140,255,.6),rgba(140,60,255,.25) 55%,transparent)}
+:root[data-dan=cold] .cw.rest .fc.up::before{content:"";display:block;position:absolute;inset:0;pointer-events:none;border-radius:18%;background:radial-gradient(60% 30% at 25% 96%,rgba(235,248,255,.75),transparent),radial-gradient(55% 26% at 76% 98%,rgba(215,238,255,.7),transparent);animation:dcold 3.4s ease-in-out infinite alternate}
+@keyframes dcold{from{opacity:.15;transform:translateX(-5%)}to{opacity:.9;transform:translateX(5%) translateY(-4%)}}
+:root[data-tex][data-drar=l][data-did=prism] .cw.rest .fc.fc.up::after{background:linear-gradient(90deg,transparent,rgba(255,60,90,.4) 22%,rgba(255,220,60,.4) 40%,rgba(70,255,150,.4) 58%,rgba(90,130,255,.45) 76%,transparent);mix-blend-mode:screen}
+.rxon #dice .fc::before,.rxon #dice .fc i::before{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){:root[data-dan] .cw .fc::before,:root[data-dan] .cw .fc i::before{animation:none!important;opacity:0}}
+/* после дракона кубики ещё немного горят */
+#dice.dfx-burn .cw.cw:not(.jump)::before{content:"";position:absolute;left:-14%;right:-14%;top:auto;bottom:-6%;height:150%;width:auto;border-radius:0;box-shadow:none;transform:none;pointer-events:none;z-index:6;transform-origin:50% 100%;mix-blend-mode:screen;background:radial-gradient(30% 60% at 50% 88%,rgba(255,240,170,.95),rgba(255,180,40,.75) 45%,transparent 75%),radial-gradient(24% 78% at 28% 84%,rgba(255,150,30,.95),rgba(255,70,0,.6) 55%,transparent 80%),radial-gradient(24% 70% at 74% 86%,rgba(255,150,30,.95),rgba(255,70,0,.6) 55%,transparent 80%),radial-gradient(46% 92% at 50% 80%,rgba(255,90,0,.75),rgba(200,20,0,.35) 60%,transparent 82%);animation:dburn .34s ease-in-out infinite alternate,dburnf 2.6s linear both}
+#dice.dfx-burn .cw:nth-child(2n)::before{animation-delay:-.13s,0s!important}#dice.dfx-burn .cw:nth-child(3n)::before{animation-delay:-.22s,0s!important}
+#dice.dfx-burn .cw:not(.jump){animation:dburnd 2.6s linear both}
+@keyframes dburn{from{transform:scale(1,.86) skewX(-5deg)}50%{transform:scale(.93,1.06) skewX(3deg)}to{transform:scale(1.05,.95) skewX(6deg)}}
+@keyframes dburnf{0%{opacity:0}8%,60%{opacity:1}100%{opacity:0}}
+@keyframes dburnd{0%,60%{filter:brightness(.82) sepia(.45) saturate(1.5)}100%{filter:none}}
+/* «ЧЕМПИОН!» — под фанфары и до конца сцены */
+.anim.cine.cine.cine em.champ{-webkit-text-stroke:0;bottom:16vh;font-size:clamp(34px,11.5vw,72px);opacity:0;animation:lgSlam 3.9s 2.62s cubic-bezier(.2,1.4,.4,1) both}
 </style>
 <canvas id="confetti"></canvas>
 

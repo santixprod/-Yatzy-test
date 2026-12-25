@@ -1,7 +1,7 @@
 // Мини-трассировщик лучей для кубиков: форма задана функцией расстояния, свет — студийные софтбоксы.
 export const COMMON = `#version 300 es
 precision highp float; precision highp int; out vec4 O;
-uniform float seed; uniform vec2 res; uniform int thumb;
+uniform float seed; uniform vec2 res; uniform int thumb; uniform sampler2D tx;
 const float PI=3.14159265;
 uint S0; float rnd(){ S0^=S0<<13; S0^=S0>>17; S0^=S0<<5; return float(S0&0xffffffu)/16777216.; }
 mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
@@ -38,12 +38,15 @@ vec3 bump(vec3 p){ return vec3(ns(p),ns(p+9.),ns(p+20.))-.5; }
 float cut(vec3 p,float k,float c){ vec3 a=abs(p); return max((max(a.x+a.y,max(a.y+a.z,a.x+a.z))-k)*.707,(a.x+a.y+a.z-c)*.577); }
 int N;               // число на видимой грани
 struct Mt{ vec3 c; float m; float r; float s; vec3 e; float t; vec3 a; float ds; };
-vec2 PP(int n,int k){ float g=.51; if(n==1) return vec2(0); if(n==2) return k==0?vec2(g,g):vec2(-g); if(n==3) return k==0?vec2(g,g):k==1?vec2(0):vec2(-g);
+vec2 PP(int n,int k){ float g=.47; if(n==1) return vec2(0); if(n==2) return k==0?vec2(g,g):vec2(-g); if(n==3) return k==0?vec2(g,g):k==1?vec2(0):vec2(-g);
  if(n==4) return vec2((k&1)==0?-g:g,k<2?g:-g); if(n==5) return k==4?vec2(0):vec2((k&1)==0?-g:g,k<2?g:-g); return vec2((k&1)==0?-g:g,k<2?g:k<4?0.:-g); }
 void face(vec3 p,out vec2 u,out float h,out int n){ vec3 a=abs(p); n=N; if(thumb==0||(a.z>=a.x&&a.z>=a.y)){ u=p.xy; h=a.z-1.; if(thumb==1) n=5; } else if(a.y>=a.x){ u=vec2(p.x,-p.z); h=a.y-1.; n=3; } else { u=vec2(-p.z,p.y); h=a.x-1.; n=1; } }
 void near(vec2 u,int n,out vec2 q,out int k){ float b=1e9; k=0; q=u; for(int i=0;i<n;i++){ vec2 e=u-PP(n,i); float l=dot(e,e); if(l<b){ b=l; q=e; k=i; } } }
 float rbox(vec3 p,float r,float c){ if(thumb==1){ vec3 d=abs(p)-1.+r*1.25; return length(max(d,0.))+min(max(d.x,max(d.y,d.z)),0.)-r*1.25; }
  vec2 e=abs(p.xy)-1.+c; float d=length(max(e,0.))+min(max(e.x,e.y),0.)-c; vec2 w=vec2(d,abs(p.z)-1.)+r; return min(max(w.x,w.y),0.)+length(max(w,0.))-r; }
+// фактура материала (tex в dice.mjs): на каждой грани свой кусок картинки
+vec3 TF(vec2 u,int n){ return pow(texture(tx,u*TS*vec2(1,-1)+vec2(.5+float(n)*TO*.37,.5+float(n)*TO*.23)).rgb,vec3(2.2)); }
+float TH(vec2 u,int n){ return dot(texture(tx,u*TS*vec2(1,-1)+vec2(.5+float(n)*TO*.37,.5+float(n)*TO*.23)).rgb,vec3(.33)); }
 #define U(d,i) { float _d=(d); if(_d<D){ D=_d; I=i; } }
 #define S(d,i) { float _d=-(d); if(_d>D){ D=_d; I=i; } }
 // камень в тонкой оправе; рамка вокруг чистого поля (w — полуширина поля, t — высота)

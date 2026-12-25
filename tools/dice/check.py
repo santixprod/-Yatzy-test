@@ -3,7 +3,7 @@ import sys, os, math
 import numpy as np
 from PIL import Image
 root = os.path.dirname(os.path.abspath(__file__)) + '/../../'; src = sys.argv[1] if len(sys.argv) > 1 else None
-G = .51; P = {1: [(0, 0)], 2: [(G, G), (-G, -G)], 3: [(G, G), (0, 0), (-G, -G)], 4: [(x, y) for x in (-G, G) for y in (-G, G)]}
+G = .47; P = {1: [(0, 0)], 2: [(G, G), (-G, -G)], 3: [(G, G), (0, 0), (-G, -G)], 4: [(x, y) for x in (-G, G) for y in (-G, G)]}
 P[5] = P[4] + [(0, 0)]; P[6] = P[4] + [(-G, 0), (G, 0)]; ALL = P[6] + [(0, 0)]
 if src: names = sorted(f[:-6] for f in os.listdir(src) if f.endswith('.f.raw'))
 else: names = sorted(f[:-5] for f in os.listdir(root + 'ae/dice') if f.endswith('.webp') and not f.endswith('-b.webp') and f != 'all.webp')
@@ -22,5 +22,5 @@ for n in names:
         d = np.min([np.hypot(u - px, v - py) for px, py in P[k]], 0); fld = (d > (.5 if k == 1 else .3)) & (np.maximum(abs(u), abs(v)) < .68); bg = np.median(a[fld], 0); ns.append(a[fld][:, 0].std())
         dist = lambda c, r: np.median(a[np.hypot(u - c[0], v - c[1]) < r], 0); pts = [dist(c, .3 if k == 1 else .15) for c in P[k]]; dl.append(min(abs(p[0] - bg[0]) for p in pts))
         on = tuple(np.linalg.norm(dist(c, .3 if k == 1 and c == (0, 0) else .15) - bg) > 28 for c in ALL); okc += on == tuple(any(np.hypot(c[0] - q[0], c[1] - q[1]) < .01 for q in P[k]) for c in ALL)
-    f = '' if min(dl) >= 28 and max(ns) <= 9 and okc == 6 else '  ← плохо'; print(f'{n:12s} {min(dl):5.0f} {max(ns):8.1f} {okc:6d}/6{f}'); f and bad.append(n)
+    f = '' if min(dl) >= 28 and max(ns) <= 13 and okc == 6 else '  ← плохо'; print(f'{n:12s} {min(dl):5.0f} {max(ns):8.1f} {okc:6d}/6{f}'); f and bad.append(n)
 print('плохо:', bad or 'нет'); sys.exit(bool(bad))
