@@ -1,6 +1,6 @@
 // Service worker: кэширует оболочку игры, чтобы «Один телефон» работал без интернета.
 // Запросы к Firebase не трогаем. При каждом деплое VERSION меняется (deploy.sh).
-const VERSION = 'test-20261225-064052';
+const VERSION = 'test-20261225-071759';
 const CACHE = 'eccy-test-' + VERSION;
 const FONTS = 'eccy-test-fonts';
 const MEDIA = 'eccy-test-media'; // модели, звуки, стикеры: обновление игры их не стирает
@@ -31,7 +31,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    if (/\/pets\//.test(url.pathname)) return; // тестер животных — отдельное приложение, своим SW
+    if (/\/(pets|lab)\//.test(url.pathname)) return; // тестеры животных и косметики — отдельные приложения, своим SW
     if (/\/(haptic|sounds)\.html$/.test(url.pathname)) return; // страница-тестер отдачи — всегда из сети
     if (req.mode === 'navigate') {
       e.respondWith(caches.match('index.html').then(r => r || fetch(req)));

@@ -621,7 +621,7 @@ let S = null, hist = [], sel = null, animating = false, lastRollSeen = 0;
 // Сетевое состояние: код комнаты, мой uid, отписка, соперник в сети, есть ли связь
 const NET = { code: null, uid: null, off: null, peerOn: false, presLoaded: false, online: true, first: true, reactSeen: false, lastReact: 0 };
 let net = null; // модуль net.js (грузится по требованию)
-const loadNet = async () => { if (net) return net; const { firebaseConfig } = await import('./firebase-config.js'); if (!firebaseConfig) throw Object.assign(new Error('nodb'), { code: 'nodb' }); return (net = await import('./net.js')); };
+const loadNet = async () => { if (net) return net; if (ENV.lab) throw Object.assign(new Error('lab'), { code: 'nodb' }); const { firebaseConfig } = await import('./firebase-config.js'); if (!firebaseConfig) throw Object.assign(new Error('nodb'), { code: 'nodb' }); return (net = await import('./net.js')); };
 
 const fresh = (players, mode, room) => ({ mode, room, v: 1, started: mode !== 'net' || players.every(Boolean), players, sc: players.map(() => ({})), dice: [1, 2, 3, 4, 5], held: [0, 0, 0, 0, 0], rolls: 0, cur: 0, rollId: 0, over: false, gid: Date.now(), first: 0, tour: null });
 const ready = () => S && (S.mode !== 'net' || !!S.started) && S.players.length >= 2 && S.players.every(Boolean);
@@ -2201,7 +2201,7 @@ function fxFloors() {
 const rxOK = id => rxHas(id) && pet3dOK() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rxTier = id => rarOf('react', id);
 // iPhone: когда страница закреплена под шторкой, у приложения с экрана «Домой» окно становится короче экрана на высоту статус-бара — снизу чёрная полоса
-const scrGap = () => { const d = navigator.standalone === true && innerHeight > innerWidth ? screen.height - innerHeight : 0; return d > 0 && d < 80 ? d : 0; };
+const scrGap = () => { const d = !ENV.lab && navigator.standalone === true && innerHeight > innerWidth ? screen.height - innerHeight : 0; return d > 0 && d < 80 ? d : 0; };
 const scrH = () => innerHeight + scrGap();
 const fitGap = () => document.documentElement.style.setProperty('--vgap', scrGap() + 'px');
 const rxOpt = id => ({ tier: rxTier(id), light: bgLight(), H: scrH, low: !/iPhone|iPad/.test(navigator.userAgent) && (navigator.hardwareConcurrency || 4) <= 4 });
@@ -2505,7 +2505,7 @@ let chBusy = false, chLast = null;
 // 🧪 только тестовая версия: выдать себе сундуки, очки и прокруты
 function devPanel() {
   if (!ENV.test) return '';
-  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="all" class="dall">🔓 Открыть всё</button>${LS.get('devSnap', null) ? '<button type="button" data-dev="undo">↩ Вернуть как было</button>' : ''}<button type="button" data-dev="xp10">+10 опыта</button><button type="button" data-dev="lvup">+1 уровень</button><button type="button" data-dev="lvreset">Сбросить уровень</button><button type="button" data-dev="newbie">Как новичок</button><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button><button type="button" data-dev="pets">🐾 Тестер животных</button></div>`;
+  return `<div class="devp"><b>🧪 Тест</b><button type="button" data-dev="all" class="dall">🔓 Открыть всё</button>${LS.get('devSnap', null) ? '<button type="button" data-dev="undo">↩ Вернуть как было</button>' : ''}<button type="button" data-dev="xp10">+10 опыта</button><button type="button" data-dev="lvup">+1 уровень</button><button type="button" data-dev="lvreset">Сбросить уровень</button><button type="button" data-dev="newbie">Как новичок</button><button type="button" data-dev="cw">+🪵</button><button type="button" data-dev="cs">+🥈</button><button type="button" data-dev="cg">+👑</button><button type="button" data-dev="chp">+10 очков</button><button type="button" data-dev="spin">+🎡</button><button type="button" data-dev="egg">+🥚</button><button type="button" data-dev="hatch">🐣 почти</button><button type="button" data-dev="spin0">🎡 сброс дня</button><button type="button" data-dev="pets">🐾 Тестер животных</button><button type="button" data-dev="lab">🎨 Тестер косметики</button></div>`;
 }
 // 🧪 тест: [атрибут кнопки, список, где условие, как найти]
 const DEV_MAP = [['dice', () => DICE, 2], ['skin', () => SKINS, 3], ['pst', () => STYLES, 2], ['ttl', () => TITLES, 2], ['pfr', () => FRAMES, 2], ['ava', () => AVA, 3], ['apv', () => ANIM, 3, 1], ['anim', () => ANIM, 3, 1]];
@@ -2542,7 +2542,7 @@ function devAct(k) {
   else if (k === 'egg') gain(['egg', 'egr', 'egl'][Math.floor(Math.random() * 3)], { add: 1 });
   else if (k === 'hatch') { if (!eggs()) gain('egg', { add: 1 }); LS.set('eggT', Date.now() - 1); eggCheck(300); }
   else if (k === 'spin') { const w = wheelDay(); w.extra = (w.extra | 0) + 1; LS.set('wheel', w); }
-  else if (k === 'pets') { location.href = 'pets/'; return; }
+  else if (k === 'pets' || k === 'lab') { location.href = k + '/'; return; }
   else if (k === 'spin0') LS.set('wheel', { day: dayKey(), used: 0, wins: 0 });
   applyFeat(); lvClaim(); if ($('#setDev')) $('#setDev').innerHTML = devPanel();
   renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); devRefresh(); if ($('#collDev')) $('#collDev').innerHTML = devPanel(); ui('tap');
@@ -3460,7 +3460,7 @@ try { matchMedia('(prefers-color-scheme:light)').addEventListener('change', appl
 /* ---------- PWA: service worker, обновления, установка ---------- */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').then(reg => {
-    const ask = w => { if (!w) return; $('#updBar').hidden = false; $('#updBtn').onclick = () => { $('#updBtn').textContent = 'Обновляю…'; w.postMessage('skip'); }; };
+    const ask = w => { if (!w) return; if (ENV.lab) return w.postMessage('skip'); $('#updBar').hidden = false; $('#updBtn').onclick = () => { $('#updBtn').textContent = 'Обновляю…'; w.postMessage('skip'); }; };
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
@@ -3502,6 +3502,8 @@ $('#installX').addEventListener('click', () => { $('#installBox').hidden = true;
 if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
+if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,
+  get S() { return S; }, get busy() { return animating; } })).catch(e => console.error('lab', e)); // тестер косметики
 renderInvDot();
 if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
 renderDailyCard(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { visitShow(visitTick()); renderDailyCard(); } });

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Тестер косметики</title>
+<meta name="theme-color" content="#111317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Косметика">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>html,body{margin:0;height:100%;background:#111317;overflow:hidden}body{padding-top:env(safe-area-inset-top);box-sizing:border-box}iframe{display:block;width:100%;height:100%;border:0}i{position:fixed;height:env(safe-area-inset-bottom);width:0}</style>
+</head>
+<body><i></i>
+<script>
+// внутри — настоящая игра в режиме ?lab=1; панель с предметами рисует lab/lab.js
+const f = document.createElement('iframe'); f.title = 'Тестер косметики'; f.allow = 'autoplay; clipboard-write'; f.src = '../?lab=1&sb=' + Math.round(document.querySelector('i').getBoundingClientRect().height); document.body.append(f);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+</script>
+</body>
+</html>
