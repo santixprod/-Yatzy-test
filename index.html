@@ -13,12 +13,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ЕЦЦЫ ТЕСТ">
+<link rel="preload" href="fonts/logo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE: игровой стол, азарт без шума
    IDEA: объёмные кубики на сукне, рядом бланк очков
    PICTURE: 3D-кубики, которые катаются и подпрыгивают
-   COLOUR/TYPE: сменные скины; Unbounded для имени, Manrope для текста
+   COLOUR/TYPE: сменные скины; Eccy (Nunito Black, только буквы логотипа) для имени, Manrope для текста
    LAYOUT: телефон: липкий верх (игроки и лоток), бланк, кнопка внизу */
 :root{color-scheme:dark;--bg:#111317;--panel:#1b1f27;--line:#2a303b;--ink:#eef1f6;--mute:#8b94a5;--acc:#ff6b4a;--acc2:#ffd36b;--felt:#1b5e4c;--felt2:#0c2c24;--die:#fbfaf6;--pip:#1b1d22;--good:#3ddc97}
 :root:is([data-skin=snow],[data-skin=day]){color-scheme:light;--bg:#eef2f6;--panel:#fff;--line:#dbe2ea;--ink:#121a24;--mute:#64707f;--acc:#2457ff;--acc2:#ff9d00;--felt:#2f63e0;--felt2:#16348c;--die:#fff;--pip:#121a24;--good:#0f9d63}
@@ -39,7 +40,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 input{-webkit-user-select:text;user-select:text}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
-.logo{font-family:Unbounded,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1}
+.logo{font-family:Eccy,Manrope,sans-serif;font-weight:1000;letter-spacing:0;line-height:1}
 .btn{min-height:56px;padding:0 20px;border-radius:18px;background:var(--acc);color:#fff;font-weight:800;font-size:17px;width:100%;box-shadow:0 5px 0 color-mix(in srgb,var(--acc) 55%,#000);transition:transform .08s,box-shadow .08s,opacity .2s}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--acc) 55%,#000)}
 .btn:disabled{opacity:.4;pointer-events:none}
@@ -767,7 +768,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov wel" id="welOv"><div class="welc">
   <div class="wlogo"><span class="wd">⚂</span><span class="wd w2">⚄</span></div>
-  <h1>ЕЦЦЫ</h1><p class="wsub">by <b>Santix</b></p>
+  <h1 class="title" aria-label="ЕЦЦЫ"><span class="logo" aria-hidden="true"><span data-t="Е"><b>Е</b></span><span data-t="Ц"><b>Ц</b></span><span data-t="Ц"><b>Ц</b></span><span data-t="Ы"><b>Ы</b></span></span></h1><p class="wsub">by <b>Santix</b></p>
   <p class="wtag">Кости, где каждая партия — маленькая история. Собирай комбинации, обыгрывай друзей и бота.</p>
   <ul class="wfeat wchips">
     <li><i>🤖</i><b>Бот</b><small>4 уровня</small></li>
@@ -2451,7 +2452,8 @@ html,body{overscroll-behavior-y:none}
 /* окна */
 .ov .sheet{background:var(--bg);border:0;border-radius:30px 30px 0 0;--line:var(--hl)}.sheet :is(h2,h3){font-family:Manrope,sans-serif;font-weight:800;letter-spacing:-.02em}
 /* главная: фон один на весь экран, без отдельного поля; низ плавно уходит в цвет темы, меню — его продолжение */
-:root:not([data-scn]) body{background:linear-gradient(var(--felt),color-mix(in srgb,var(--felt2) 70%,var(--bg)) 34svh,var(--bg) 62svh) no-repeat var(--bg)}
+/* отдельным слоем: при открытом окне body закреплён, и фон на нём пропадал */
+:root:not([data-scn]) body:not(:has(#game[style*="block"]))::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(var(--felt),color-mix(in srgb,var(--felt2) 70%,var(--bg)) 34svh,var(--bg) 62svh) no-repeat var(--bg)}
 .hero .tapme{background:rgba(0,0,0,.36);border-radius:99px;padding:3px 12px;width:max-content;max-width:100%;margin-left:auto;margin-right:auto;opacity:1;color:#fff}
 :root:not([data-scn]) .hero{background:none;box-shadow:none}:root:not([data-scn]) .hero:is(*,*)::before,:root:not([data-scn]) .hero:is(*,*)::after{content:none!important}
 .bnav.bnav{background:var(--bg);border:0;box-shadow:none}.bnav::before{content:"";position:absolute;left:-50vw;right:-50vw;bottom:0;top:0;background:var(--bg);z-index:-1}
@@ -2499,6 +2501,9 @@ td.pot.tip.tip::after{top:50%;right:14%;transform:translateY(-50%)}
 .chrow.chrow{grid-template-columns:52px minmax(0,1fr)}.chrow.chrow>.chgo{grid-column:1/-1;width:100%;max-width:none;min-height:44px}
 :root[data-skin=xmas]{--tr:color-mix(in srgb,var(--ink) 7%,var(--bg))}
 .nypill.nypill{background:rgba(0,0,0,.36);color:#fff;opacity:1}
+.yslam b{font-family:Eccy,Manrope,sans-serif!important;font-weight:1000!important}
+.welc h1.title{font:inherit;text-shadow:none;letter-spacing:0;margin:4px 0 2px}
+.welc .btn.btn.btn.ghost{background:rgba(255,255,255,.16);color:#fff}
 </style>
 <canvas id="confetti"></canvas>
 

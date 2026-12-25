@@ -1,3 +1,10 @@
+/* логотип «ЕЦЦЫ»: Nunito 1000 (OFL), только нужные буквы */
+@font-face {
+  font-family: 'Eccy';
+  font-weight: 1000;
+  font-display: block;
+  src: url(logo.woff2) format('woff2');
+}
 /* cyrillic-ext */
 @font-face {
   font-family: 'Manrope';
