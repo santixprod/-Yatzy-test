@@ -1,12 +1,15 @@
 # детали интерфейса тем: python tools/kit.py <папка kt-*.png> [темы] → ae/kit/<тема>-{pn,bt,tr,or}.webp
 # фон одноцветный (зелёный или малиновый) — вырезаем по цвету, у плашек оставляем только сам предмет
 import sys, os, glob, numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 from scipy import ndimage as nd
 src = sys.argv[1]; root = os.path.dirname(os.path.abspath(__file__)) + '/../'; out = root + 'ae/kit/'; os.makedirs(out, exist_ok=True)
 W_ = dict(pn=420, bt=640, tr=720, **{'or': 780}); names = sys.argv[2:] or sorted({os.path.basename(f)[3:-7] for f in glob.glob(src + '/kt-*-pn.png')})
 CROP = dict(cyber=(.272, .742), midnight=(.276, .732))  # поле для кубиков: только средний отсек
 MIR = dict(volcano=(0, .485), coffee=(.39, 1))  # нарисован только кусок полосы: берём его и отражаем
+CALM = {'nebula', 'retro', 'cyber', 'dusk', 'aurora'}  # самые яркие темы: гасим в самой картинке, а не фильтром в браузере
+def quiet(im, t):
+    a = im.getchannel('A'); r = ImageEnhance.Color(im.convert('RGB')).enhance(.8); r = ImageEnhance.Brightness(r).enhance(.88 if t in ('bt', 'or') else 1); r.putalpha(a); return r
 def cut(f, t):
     a = np.asarray(Image.open(f).convert('RGB'), float) / 255; cr = next((v for q, v in CROP.items() if f'kt-{q}-tr.' in f), None); edge = np.concatenate([a[:4].reshape(-1, 3), a[-4:].reshape(-1, 3)]) 
     # какой ключ: зелёный или малиновый — по краям картинки
@@ -31,5 +34,5 @@ for n in names:
     for t, w in W_.items():
         f = f'{src}/kt-{n}-{t}.png'; im = cut(f, t) if os.path.exists(f) else None
         if im is None: continue
-        im = im.resize((w, {'pn': 420, 'tr': 400, 'bt': 88}.get(t) or round(w * im.height / im.width)), Image.LANCZOS); o = f'{out}{n}-{t}.webp'; im.save(o, quality=80, method=6, alpha_quality=80); s.append(f'{t} {im.width}x{im.height} {os.path.getsize(o) // 1024}К')
+        im = im.resize((w, {'pn': 420, 'tr': 400, 'bt': 88}.get(t) or round(w * im.height / im.width)), Image.LANCZOS); im = quiet(im, t) if n in CALM else im; o = f'{out}{n}-{t}.webp'; im.save(o, quality=80, method=6, alpha_quality=80); s.append(f'{t} {im.width}x{im.height} {os.path.getsize(o) // 1024}К')
     print(n.ljust(9), ' '.join(s))

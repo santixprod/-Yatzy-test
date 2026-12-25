@@ -367,12 +367,14 @@ function heroScene(k, host, id) {
 }
 // записал очки — из клетки летят кусочки материала темы
 function inkBurst(k, pts) { const td = document.querySelector(`td[data-k="${k}"]`); if (!td) return; const r = td.getBoundingClientRect(); if (r.width && r.top > 0 && r.bottom < innerHeight) kitBurst(r.left + r.width / 2, r.top + r.height / 2, pts >= 25 ? 22 : pts ? 13 : 5, pts >= 25 ? 1.5 : 1); }
+// живой фон рисуем только на главной; в партии, под окнами и сразу после касания он замирает — кнопки отвечают без задержки
+let tapT = 0; addEventListener('pointerdown', () => { tapT = Date.now(); }, { passive: true, capture: true });
 function skinScene(s) {
   setKit(s);
   const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
   if (!SCENES[key]) { delete de.dataset.scn; return; } de.dataset.scn = s; de.style.setProperty('--scn', `url("${new URL(scUrl(key), document.baseURI)}")`);
   let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; h.innerHTML = '<i class="kor"></i>'; document.body.prepend(h); }
-  SCN.bg = new Scene(h, key, scUrl, { busy: () => !!document.querySelector('.ov.show') });
+  SCN.bg = new Scene(h, key, scUrl, { busy: () => Date.now() - tapT < 450 || $('#game').style.display === 'block' || !!document.querySelector('.ov.show') });
 }
 addEventListener('scroll', () => document.documentElement.classList.toggle('sk', scrollY > 6), { passive: true });
 function applySkin() {
@@ -846,10 +848,11 @@ function toggleHold(i) {
   if (!S || i < 0 || i > 4 || !myTurn() || S.rolls === 0 || S.rolls >= 3) return;
   S.held[i] = S.held[i] ? 0 : 1; bump(); sfx.hold(!!S.held[i]); renderDice(); save(); 
 }
+let selSeen = false;
 function pick(k) {
   if (!myTurn() || S.rolls === 0 || animating || S.sc[S.cur][k] != null) return;
-  if (sel !== k) { sel = k; sfx.pick(); renderSheet(); return; }
-  commitPick(k);
+  if (sel !== k) { sel = k; selSeen = false; sfx.pick(); renderSheet(); requestAnimationFrame(() => setTimeout(() => { selSeen = true; }, 60)); return; }
+  if (selSeen) commitPick(k); // второй тап записывает, только когда выбор уже виден на экране: иначе при заминке очки пишутся случайно
 }
 function commitPick(k) {
   const pts = CATS.find(c => c.id === k).f(S.dice, cnt(S.dice));

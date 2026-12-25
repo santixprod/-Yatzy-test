@@ -2335,39 +2335,36 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 /* шрифт темы: заголовки, кнопки, таблица, цифры */
 :root[data-kit] :is(.btn,.seg button,.sheet h2,.sheet h3,.card th,.lb,.pl .nm,.pl .sc,td.c,.lbchip b,.tray .status,.lbl){font-family:var(--kf);letter-spacing:0;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum","tnum"}
 /* кнопка */
-:root[data-kit] .btn:not(.ghost):not(.gbtn){background:none;border:1px solid transparent;border-image:var(--kbt) 30 64 fill/19px 40px stretch;box-shadow:none!important;filter:drop-shadow(0 4px 5px rgba(0,0,0,.42));color:var(--ktx)!important;text-shadow:var(--kts)!important;font-size:calc(19px*var(--kfs));position:relative;transition:transform .09s,filter .15s}
-:root[data-kit] .btn:not(.ghost):not(.gbtn):active{transform:translateY(3px) scale(.985);filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)) brightness(1.16)}
+:root[data-kit] .btn:not(.ghost):not(.gbtn){background:none;border:1px solid transparent;border-image:var(--kbt) 30 64 fill/19px 40px stretch;box-shadow:none!important;color:var(--ktx)!important;text-shadow:var(--kts)!important;font-size:calc(19px*var(--kfs));position:relative;transition:transform .09s,filter .15s}
+:root[data-kit] .btn:not(.ghost):not(.gbtn):active{transform:translateY(3px) scale(.985)}
 :root[data-kit] :is(.row2,.row3,.wait,.fcode,.invbar,.cform) .btn:not(.ghost):not(.gbtn){font-size:calc(15px*var(--kfs));border-image-width:15px 22px}
-:root[data-kit] .btn.ghost{border:1px solid transparent;background:none;border-image:var(--kpn) 143 fill/28px stretch;box-shadow:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+:root[data-kit] .btn.ghost{border:1px solid transparent;background:none;border-image:var(--kpn) 143 fill/28px stretch;box-shadow:none}
 /* таблица счёта — цельная доска */
-:root[data-kit] #game .card,:root[data-kit].sk #game .card{background:none!important;border:12px solid transparent;border-image:var(--kpn) 143 fill/92px stretch;border-radius:0;margin:6px 6px 0;overflow:visible;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4));position:relative}
+:root[data-kit] #game .card,:root[data-kit].sk #game .card{background:none!important;border:12px solid transparent;border-image:var(--kpn) 143 fill/92px stretch;border-radius:0;margin:6px 6px 0;overflow:visible;position:relative}
 :root[data-kit] #game .card td{border-top:1px solid color-mix(in srgb,var(--ink) 13%,transparent);box-shadow:inset 0 1px 0 rgba(0,0,0,.1)}
 :root[data-kit] #game .card .lb{font-size:calc(15.5px*var(--kfs))}:root[data-kit] #game[data-n="4"] .card .lb{font-size:calc(13px*var(--kfs))}
 :root[data-kit] #game .card tr.total td{background:none;color:var(--kdg);border-top:2px solid color-mix(in srgb,var(--kdg) 55%,transparent);font-size:calc(21px*var(--kfs))}
 /* поле для кубиков */
-:root[data-kit] .tray{background:none;box-shadow:none;border:1px solid transparent;border-image:var(--ktr) 96 144 fill/34px 40px stretch;filter:drop-shadow(0 7px 10px rgba(0,0,0,.4))}:root[data-kit] .tray::before{content:none}
+:root[data-kit] .tray{background:none;box-shadow:none;border:1px solid transparent;border-image:var(--ktr) 96 144 fill/34px 40px stretch}:root[data-kit] .tray::before{content:none}
 :root[data-kit] .tray .status{text-shadow:var(--ksts);color:var(--kst)}
 /* игроки, меню, вкладки, поля */
 :root[data-kit] :is(.pl,.hbar .icon:not(.me),.gtop .icon,.foot .icon,.tsw,.seg,#setup input:not([type=checkbox]):not([type=range]),.lbchip){background:none;border:1px solid transparent;border-image:var(--kpn) 143 fill/28px stretch;box-shadow:none;border-radius:14px}
 :root[data-kit] .pl .sc{color:var(--kdg);text-shadow:0 0 10px color-mix(in srgb,var(--kgl) 80%,transparent);font-size:calc(22px*var(--kfs))}
-:root[data-kit] .pl{opacity:.86}:root[data-kit] .pl.on{opacity:1;filter:drop-shadow(0 0 7px var(--kgl))}:root[data-kit] .pl.on .nm{color:var(--kdg)}
+:root[data-kit] .pl{opacity:.86}:root[data-kit] .pl.on{opacity:1}:root[data-kit] .pl.on .nm{color:var(--kdg)}
 :root[data-kit] .seg{padding:5px}:root[data-kit] .seg button{font-size:calc(14px*var(--kfs));padding:0 4px;white-space:nowrap}:root:is([data-kf=dela],[data-kf=russo],[data-kf=yeseva],[data-kf=pacif]) .seg button{font-family:Manrope,sans-serif!important;font-size:14px!important}
 :root[data-kit] .seg button.on{background:none;border:1px solid transparent;border-image:var(--kbt) 30 64 fill/15px 24px stretch;color:var(--ktx);text-shadow:var(--kts)}
 :root[data-kit] .lbchip{color:var(--ink)}:root[data-kit] .lbchip b{color:var(--kdg);font-size:calc(16px*var(--kfs))}:root[data-kit] .lbchip small{color:var(--mute);opacity:1}:root[data-kit] .lbchip em{background:color-mix(in srgb,var(--kgl) 24%,transparent);color:var(--kdg)}
 /* нижнее меню и наросты */
-:root[data-kit] .bnav{background:none;border:0;isolation:isolate}:root[data-kit] .bnav::before{content:"";position:absolute;inset:-6px -14px -20px;z-index:-1;border:1px solid transparent;border-image:var(--kpn) 143 fill/40px stretch;filter:drop-shadow(0 -4px 8px rgba(0,0,0,.35));pointer-events:none}
+:root[data-kit] .bnav{background:none;border:0;isolation:isolate}:root[data-kit] .bnav::before{content:"";position:absolute;inset:-6px -14px -20px;z-index:-1;border:1px solid transparent;border-image:var(--kpn) 143 fill/40px stretch;pointer-events:none}
 :root[data-kor=g] .bnav::after,:root[data-kor=g] .foot::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 4px);height:30px;background:var(--kor) 50% 100%/auto 100% repeat-x;pointer-events:none;z-index:-1}
-:root[data-kit] .foot{background:none;isolation:isolate}:root[data-kit] .foot::after{content:"";position:absolute;inset:0 -14px -24px;z-index:-1;border:1px solid transparent;border-image:var(--kpn) 143 fill/40px stretch;filter:drop-shadow(0 -4px 8px rgba(0,0,0,.35));pointer-events:none}
-.kor{display:none}:root[data-kor=h] #scnBg .kor{display:block;position:absolute;left:0;right:0;top:0;height:112px;background:var(--kor) 50% 0/auto 100% repeat-x;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4));z-index:2}
+:root[data-kit] .foot{background:none;isolation:isolate}:root[data-kit] .foot::after{content:"";position:absolute;inset:0 -14px -24px;z-index:-1;border:1px solid transparent;border-image:var(--kpn) 143 fill/40px stretch;pointer-events:none}
+.kor{display:none}:root[data-kor=h] #scnBg .kor{display:block;position:absolute;left:0;right:0;top:0;height:112px;background:var(--kor) 50% 0/auto 100% repeat-x;z-index:2}
 /* окна: тот же материал */
 :root[data-kit] .ov .sheet{background:none;border:1px solid transparent;border-image:var(--kpn) 143 fill/92px stretch;--panel:color-mix(in srgb,var(--kgl) 10%,color-mix(in srgb,var(--bg) 45%,transparent));--line:color-mix(in srgb,var(--ink) 16%,transparent)}
 /* логотип из материала */
 :root[data-kit] body .title .logo{font-family:var(--kf)}
 :root[data-kit] body .title .logo span{background:var(--klg);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(255,255,255,.4)) drop-shadow(0 3px 0 var(--kls)) drop-shadow(0 2px 0 var(--kls)) drop-shadow(0 6px 8px rgba(0,0,0,.45))}
 :root[data-kit] body .title .logo span:nth-child(1){background-position:22% 50%}:root[data-kit] body .title .logo span:nth-child(2){background-position:40% 50%}:root[data-kit] body .title .logo span:nth-child(3){background-position:60% 50%}:root[data-kit] body .title .logo span:nth-child(4){background-position:78% 50%}
-/* «живая» главная кнопка: дышащее свечение материала */
-:root[data-kit] :is(#rollBtn,#localGo,#botForm [type=submit])::before{content:"";position:absolute;inset:9px 14px;border-radius:99px;background:radial-gradient(60% 120% at 50% 100%,color-mix(in srgb,var(--kgl) 70%,#fff),transparent 75%);mix-blend-mode:screen;opacity:.12;animation:kglow 3.2s ease-in-out infinite;pointer-events:none}
-@keyframes kglow{50%{opacity:.5}}@media (prefers-reduced-motion:reduce){:root[data-kit] .btn::before{animation:none!important}}
 :root[data-kit] .hbar .icon:not(.me){color:var(--ink)}
 :root[data-kit] .tray .dots b{box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 :root[data-kit] .ov .sheet{padding:20px 25px max(34px,env(safe-area-inset-bottom))}
@@ -2376,7 +2373,7 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-kit] :is(.btn.btn.chgo.chgo,.dwheel em){border:0;border-image:none;background:var(--kbt) 50% 50%/320% 135%;color:var(--ktx);text-shadow:var(--kts);border-radius:13px;box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.4)!important}
 :root[data-kit] #game:is([data-n="3"],[data-n="4"]) .pl{padding:5px 9px}:root[data-kit] #game[data-n="4"] .pl .nm{font-family:Manrope,sans-serif;font-size:12px}:root[data-kit] #game:is([data-n="3"],[data-n="4"]) .pl .sc{font-size:calc(17px*var(--kfs))}
 @media (min-width:760px){:root[data-kit] #game .card{max-width:720px;margin-left:auto;margin-right:auto}:root[data-kit] #game .gtop{padding-left:max(12px,calc(50vw - 360px));padding-right:max(12px,calc(50vw - 360px))}}
-:root[data-kit] .toast{background:none;border:1px solid transparent;border-image:var(--kpn) 143 fill/28px stretch;color:var(--ink);box-shadow:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+:root[data-kit] .toast{background:none;border:1px solid transparent;border-image:var(--kpn) 143 fill/28px stretch;color:var(--ink);box-shadow:none}
 :root[data-kit] #game .card th{color:color-mix(in srgb,var(--ink) 72%,var(--mute));text-shadow:0 0 3px var(--panel),0 0 6px var(--panel),0 0 6px var(--panel)}
 :root[data-kit] .btn:not(.ghost):not(.gbtn){padding-top:var(--ktp)}:root[data-kit] .seg button.on{padding-top:calc(var(--ktp)*.6)}
 :root[data-kor=g] :is(#localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn){bottom:calc(var(--navh,68px) + 24px)}
@@ -2413,15 +2410,20 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 /* наросты у нижней кромки в партии закрывали строку бланка */
 :root[data-kor=g] .foot::before{display:none}
 /* самые яркие темы — тише */
-:root:is([data-kit=nebula],[data-kit=retro],[data-kit=cyber],[data-kit=dusk],[data-kit=aurora]){--kq:saturate(.78) brightness(.88)}
-:root:is([data-kit=nebula],[data-kit=retro],[data-kit=cyber],[data-kit=dusk],[data-kit=aurora]) .btn:not(.ghost):not(.gbtn){filter:drop-shadow(0 4px 5px rgba(0,0,0,.42)) var(--kq)}
-:root:is([data-kit=nebula],[data-kit=retro],[data-kit=cyber],[data-kit=dusk],[data-kit=aurora]) #game .tray{filter:drop-shadow(0 7px 10px rgba(0,0,0,.4)) saturate(.82)}
-:root:is([data-kit=nebula],[data-kit=retro],[data-kit=cyber],[data-kit=dusk],[data-kit=aurora]) #scnBg .kor{filter:saturate(.7) brightness(.8)}
-@keyframes kglow{50%{opacity:.28}}
 :root[data-kit] #game:not([data-n="3"]):not([data-n="4"]) .card th:first-child{width:50%}
 #game .card .lb div{gap:7px}:root[data-kit] #game .card .lb em{font-family:Manrope,sans-serif;font-size:11px;-webkit-text-stroke:0}
 :root[data-kf=comf] #game:not([data-n="4"]) .card .lb{font-size:13.5px}
 @media (max-width:374px){:root[data-kit] #game:not([data-n="4"]) .card .lb{font-size:14px}:root[data-kf=comf] #game:not([data-n="4"]) .card .lb{font-size:12.5px}#game .card .lb div{gap:5px}}
+/* отклик: никаких фильтров на крупных рамках — на телефоне они перерисовываются при каждом касании */
+:root[data-kit] #game .pl{opacity:.72}:root[data-kit] #game .pl.on{opacity:1;outline:2px solid var(--kdg);outline-offset:-2px}
+:root[data-kit] .btn:not(.ghost):not(.gbtn):active{opacity:.85}
+.toast{width:max-content;pointer-events:none}
+.hbar{z-index:3}
+:root[data-kit] #game[data-n="3"][data-n="3"] .card .lb{font-size:13px;letter-spacing:-.2px}:root[data-kf=comf] #game[data-n="3"][data-n="3"] .card .lb{font-size:12px}:root[data-kit] #game[data-n="3"] .card th:first-child{width:39%}
+#game:is([data-n="3"],[data-n="4"]) .card .lb em{display:none}
+#game[data-n="3"] .card .lb{font-size:14px}#game[data-n="4"] .card .lb{font-size:12.5px;padding-left:8px!important}:root[data-kit] #game[data-n="4"][data-n="4"] .card .lb{font-size:12px;letter-spacing:-.2px;padding-left:5px!important}:root[data-kf=comf] #game[data-n="4"][data-n="4"] .card .lb{font-size:11px}
+/* нажатие ловит сам кубик, а не его объёмные грани: повёрнутая на ребро грань перехватывала касания соседних кубиков */
+.cw *{pointer-events:none!important}
 </style>
 <canvas id="confetti"></canvas>
 

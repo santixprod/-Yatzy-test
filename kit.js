@@ -14,7 +14,7 @@ export const KITS = {
   royal: { f: 'yeseva', tx: '#2a1c04', ts: '0 1px 0 #fff3c099', dg: '#ffdf8a', gl: '#b98416', o: 'h', b: 'gold' },
   lv20: { f: 'yeseva', tx: '#2c0a06', ts: '0 1px 0 #fff3c099', dg: '#ffd27a', gl: '#c2262e', o: 'h', b: 'gold' },
   cyber: { f: 'tektur', lg: 'linear-gradient(180deg,#fff 15%,#7ff6ff 42%,#00c8ff 56%,#ff4fe0)', ls: '#1a0a4a', tx: '#eaffff', ts: '0 0 8px #00e5ff', dg: '#5ff3ff', gl: '#00b8ff', o: 'h', b: 'spark' },
-  retro: { f: 'russo', tx: '#fff', ts: '0 1px 4px #7a0a4acc', dg: '#ff8fd0', gl: '#ff2e97', o: 'g', b: 'neon' },
+  retro: { f: 'russo', lg: 'linear-gradient(180deg,#fff 15%,#ffd0ec 42%,#ff4fa8 58%,#ffb13d)', ls: '#3a0a4a', tx: '#fff', ts: '0 1px 4px #7a0a4acc', dg: '#ff8fd0', gl: '#ff2e97', o: 'g', b: 'neon' },
   midnight: { f: 'comf', tx: '#141b3c', ts: '0 1px 0 #ffffff88', dg: '#c9d8ff', gl: '#5e8bff', o: 'h', b: 'star' },
   aurora: { f: 'exo', tx: '#fff', ts: '0 1px 3px #02261d,0 0 8px #02261d', dg: '#7dffd8', gl: '#18e0b0', o: 'h', b: 'star' },
   lux: { f: 'play', tx: '#1c1403', ts: '0 1px 0 #fff3c099', dg: '#f6d98a', gl: '#a87a1c', o: 'h', b: 'gold' },
@@ -42,11 +42,12 @@ export function setKit(id) {
 const B = { ember: [['#ffd36b', '#ff8a2a', '#ff4d12'], 'o', -90, 7, 1], bubble: [['#d9fffa', '#8ff3ea'], 'ring', -120, 12], ice: [['#fff', '#bfeaff', '#7cc9f5'], 'shard', 110, 10], petal: [['#ffc4db', '#ff9ec4', '#fff0f6'], 'petal', 80, 13], snow: [['#fff', '#eaf4ff'], 'o', 90, 9], gold: [['#fff3c0', '#ffd45a', '#d99a22'], 'star', 70, 10, 1], leaf: [['#a6d85a', '#6fae35', '#d9b23c'], 'petal', 90, 12], bean: [['#5a3218', '#7a4a26', '#c98a4c'], 'bean', 110, 10], spark: [['#5ff3ff', '#ff4fe0', '#fff'], 'bar', 30, 11, 1], neon: [['#ff4fa8', '#ffb13d', '#fff0fb'], 'bar', 30, 11, 1], star: [['#fff', '#c9d8ff', '#ffc2f0'], 'star', 20, 11, 1] };
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 export function burst(x, y, n = 9, pow = 1) {
-  const k = KITS[de.dataset.kit]; if (!k || calm.matches || document.hidden) return; const [cs, sh, fall, sz, add] = B[k.b]; let h = document.getElementById('kfx'); if (!h) { h = document.createElement('div'); h.id = 'kfx'; document.body.append(h); } if (h.childElementCount > 70) return;
+  const k = KITS[de.dataset.kit]; if (!k || calm.matches || document.hidden) return; const [cs, sh, fall, sz] = B[k.b]; let h = document.getElementById('kfx'); if (!h) { h = document.createElement('div'); h.id = 'kfx'; document.body.append(h); } if (h.childElementCount > 36) return;
   for (let i = 0; i < n; i++) {
-    const e = document.createElement('i'), a = Math.random() * 6.28, r = (26 + Math.random() * 46) * pow, s = sz * (.55 + Math.random() * .7), dx = Math.cos(a) * r, dy = Math.sin(a) * r * .7, c = cs[Math.random() * cs.length | 0]; e.className = 'k' + sh; e.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px;--c:${c}${add ? `;filter:drop-shadow(0 0 4px ${c})` : ''}`; h.append(e);
+    const e = document.createElement('i'), a = Math.random() * 6.28, r = (26 + Math.random() * 46) * pow, s = sz * (.55 + Math.random() * .7), dx = Math.cos(a) * r, dy = Math.sin(a) * r * .7, c = cs[Math.random() * cs.length | 0]; e.className = 'k' + sh; e.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px;--c:${c}`; h.append(e);
     e.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 }, { transform: `translate(${dx * .8}px,${dy}px) rotate(${Math.random() * 200 - 100}deg) scale(1)`, opacity: 1, offset: .35, easing: 'ease-in' }, { transform: `translate(${dx * 1.15}px,${dy + fall * pow}px) rotate(${Math.random() * 500 - 250}deg) scale(.6)`, opacity: 0 }], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.8,.4,1)' }).onfinish = () => e.remove();
   }
 }
 // любая «материальная» кнопка отзывается на касание
-addEventListener('pointerdown', e => { if (!de.dataset.kit || !e.target.closest) return; const b = e.target.closest('.btn:not(.ghost):not(:disabled),.seg button,.bnav button,td.pot'); if (b) burst(e.clientX, e.clientY, b.classList.contains('btn') ? 10 : 6, b.classList.contains('btn') ? 1.1 : .75); }, { passive: true });
+addEventListener('pointerdown', e => { if (!de.dataset.kit || !e.target.closest) return; const b = e.target.closest('.btn:not(.ghost):not(:disabled),.seg button,.bnav button,td.pot'); if (b) { const x = e.clientX, y = e.clientY, g = b.classList.contains('btn'); setTimeout(() => burst(x, y, g ? 7 : 4, g ? 1.1 : .75), 60); } // сначала отклик самой кнопки, потом искры
+  }, { passive: true });
