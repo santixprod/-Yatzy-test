@@ -6,14 +6,14 @@ from scipy import ndimage as nd
 src = sys.argv[1]; root = os.path.dirname(os.path.abspath(__file__)) + '/../'; out = root + 'ae/kit/'; os.makedirs(out, exist_ok=True)
 W_ = dict(pn=420, bt=640, tr=720, **{'or': 780}); names = sys.argv[2:] or sorted({os.path.basename(f)[3:-7] for f in glob.glob(src + '/kt-*-pn.png')})
 def cut(f, t):
-    a = np.asarray(Image.open(f).convert('RGB'), float) / 255; edge = np.concatenate([a[:4].reshape(-1, 3), a[-4:].reshape(-1, 3)]) if t != 'or' else a[:5].reshape(-1, 3)
+    a = np.asarray(Image.open(f).convert('RGB'), float) / 255; edge = np.concatenate([a[:4].reshape(-1, 3), a[-4:].reshape(-1, 3)]) 
     # какой ключ: зелёный или малиновый — по краям картинки
     gr = np.mean(edge[:, 1] - np.maximum(edge[:, 0], edge[:, 2]) > .25); mg = np.mean(np.minimum(edge[:, 0], edge[:, 2]) - edge[:, 1] > .25); hi, lo = ([1], [0, 2]) if gr >= mg else ([0, 2], [1])
     if max(gr, mg) < .15: print('  фон не одноцветный', f); return None
     sp = np.min(a[..., hi], -1) - np.max(a[..., lo], -1); es = np.min(edge[:, hi], -1) - np.max(edge[:, lo], -1); ks = np.median(es[es > .25]); al = 1 - np.clip((sp / ks - .14) / .5, 0, 1)
     if t != 'or':  # сплошной предмет: берём самый большой кусок и заливаем дырки
         lab, n = nd.label(al > .5); k = 1 + np.argmax(nd.sum(al > .5, lab, range(1, n + 1))); m = nd.binary_fill_holes(lab == k); m = nd.binary_opening(m, iterations=5); al = np.clip(nd.gaussian_filter(nd.binary_erosion(m, iterations=2).astype(float), .8) * 1.15 - .07, 0, 1); inside = nd.binary_erosion(m, iterations=9)
-    else: lab, n = nd.label(al > .4); sz = nd.sum(al > .4, lab, range(1, n + 1)); al = al * (np.isin(lab, 1 + np.where(sz > 60)[0]) | (al < .4)); inside = al > 2
+    else: lab, n = nd.label(al > .4); sz = nd.sum(al > .4, lab, range(1, n + 1)); al = al * (np.isin(lab, 1 + np.where(sz > 60)[0]) | (al < .4)); inside = nd.binary_erosion(al > .97, iterations=2)
     c = a.copy(); lim = np.max(a[..., lo], -1) + .04
     for i in hi: c[..., i] = np.where(inside, c[..., i], np.minimum(c[..., i], lim))  # цветной отсвет фона по краям
     ys, xs = np.where(al > .5); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1

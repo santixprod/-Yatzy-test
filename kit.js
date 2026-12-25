@@ -3,10 +3,10 @@
 import { mv } from './media-ver.js';
 // f — шрифт; tx — текст на кнопке; ts — тень текста на кнопке; dg — цифры; gl — свечение цифр; ink/mute — текст на панели (если панель не в тон палитре); o — нарост: g растёт снизу, h свисает; b — искры
 export const KITS = {
-  volcano: { f: 'dela', tx: '#2a0a02', ts: '0 1px 0 #ffd98a88', dg: '#ffb545', gl: '#ff5a1f', o: 'h', b: 'ember' },
-  ocean: { f: 'comf', tx: '#03343b', ts: '0 1px 0 #d9fffa99', dg: '#7ff5e6', gl: '#12b8c9', o: 'g', b: 'bubble' },
-  arctic: { f: 'exo', tx: '#fff', ts: '0 1px 3px #0b3d6ecc', dg: '#0f6fc4', gl: '#9fe2ff', o: 'h', b: 'ice' },
-  sakura: { f: 'kurale', tx: '#fff', ts: '0 1px 3px #7a1240cc', dg: '#c4285f', gl: '#ffc2d8', o: 'h', b: 'petal' },
+  volcano: { f: 'dela', tx: '#fff6e0', ts: '0 1px 2px #1a0400,0 0 6px #1a0400,0 0 12px #1a0400', dg: '#ffb545', gl: '#ff5a1f', o: 'h', b: 'ember' },
+  ocean: { f: 'balsa', st: '#3d2a08', sts: '0 1px 0 #fff,0 0 6px #fff', lg: 'linear-gradient(180deg,#fff 20%,#a8fff2 48%,#19b9c4 52%,#8df7ea)', ls: '#5b4113', tx: '#fff', ts: '0 1px 2px #003940,0 0 7px #003940', dg: '#7ff5e6', gl: '#12b8c9', o: 'g', b: 'bubble' },
+  arctic: { f: 'exo', lg: 'linear-gradient(180deg,#fff 25%,#cdefff 50%,#58b4ee 56%,#dff5ff)', ls: '#0d4a86', tx: '#fff', ts: '0 1px 3px #0b3d6ecc', dg: '#0f6fc4', gl: '#9fe2ff', o: 'h', b: 'ice' },
+  sakura: { f: 'kurale', lg: 'linear-gradient(180deg,#fff 30%,#ffe3ee 55%,#ff9cc3)', ls: '#7d1038', tx: '#fff', ts: '0 1px 3px #7a1240cc', dg: '#c4285f', gl: '#ffc2d8', o: 'h', b: 'petal' },
   snow: { f: 'balsa', tx: '#fff', ts: '0 1px 3px #0a2566cc', dg: '#1f4fd6', gl: '#fff', o: 'g', b: 'snow' },
   xmas: { f: 'lobster', tx: '#fff6dc', ts: '0 1px 3px #5a0610cc', dg: '#ffd76e', gl: '#ff7a3c', o: 'g', b: 'gold' },
   forest: { f: 'philo', tx: '#f7ffe6', ts: '0 1px 3px #142206', dg: '#c9f27e', gl: '#5fa82c', o: 'h', b: 'leaf' },
@@ -31,7 +31,7 @@ export function setKit(id) {
   const im = P.filter(t => u(id, t).indexOf('?') > 0).map(t => { const i = new Image(); i.src = u(id, t); return i.decode().then(() => t); });
   Promise.all([Promise.all(im), font(k.f)]).then(([ts]) => {
     if (want !== id) return; const s = de.style; P.forEach(t => ts.includes(t) ? s.setProperty('--k' + t, abs(u(id, t))) : s.removeProperty('--k' + t));
-    for (const [a, b] of [['tx', k.tx], ['ts', k.ts], ['dg', k.dg], ['gl', k.gl]]) s.setProperty('--k' + a, b); s.setProperty('--kf', `"kit-${k.f}",Unbounded,sans-serif`);
+    for (const [a, b] of [['tx', k.tx], ['ts', k.ts], ['dg', k.dg], ['gl', k.gl]]) s.setProperty('--k' + a, b); s.setProperty('--kst', k.st || '#fff'); s.setProperty('--ksts', k.sts || '0 1px 3px #000,0 0 8px #000b'); s.setProperty('--klg', k.lg || 'var(--kbt) 50% 50%/420% 150%'); s.setProperty('--kls', k.ls || '#0009'); s.setProperty('--kf', `"kit-${k.f}",Unbounded,sans-serif`);
     de.dataset.kor = ts.includes('or') ? k.o : ''; de.dataset.kf = k.f; de.dataset.kit = id;
   }).catch(() => { if (want === id) { want = ''; delete de.dataset.kit; } });
 }
