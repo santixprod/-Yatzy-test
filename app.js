@@ -65,6 +65,7 @@ const RAR = {
     waves: 'c', candy: 'c', aurora: 'r', lava: 'r', stars: 'e', diamond: 'e', dragon: 'l', goldrush: 'l' },
 };
 RAR.title = { ny27: 'e', hunter: 'c', jewel: 'r', luck: 'r', tamer: 'e', cosmo: 'e', emp: 'l', vet: 'r', champ: 'e', king: 'e', yzl: 'l', iron: 'l', tchamp: 'r', glad: 'e', mast: 'e', soul: 'r', botk: 'r' };
+const RAR_PL = { l: 'Легендарные', e: 'Эпические', r: 'Редкие', c: 'Обычные' };
 const rarOf = (kind, id) => (RAR[kind] && RAR[kind][id]) || 'c';
 // Темы: [id, имя, образец, условие открытия | нет]
 const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 50%)'], ['graphite', 'Графит', '#1b5e4c'], ['snow', 'Снег', '#2f63e0'], ['dusk', 'Закат', '#6b2d5c'], ['alp', 'Альпы', '#2a7a64'],
@@ -79,38 +80,38 @@ const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 
 // Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
 const DICE = [
   ['classic', 'Классика', null, '', '', ''],
-  ['mint', 'Мята', ['easy', 1], '#c9f5e4', '#0f5c45', '#ff6b4a'],
-  ['lemon', 'Лимон', ['easy', 3], '#fff1a1', '#5a4a00', '#e0302b'],
-  ['sky', 'Небо', ['normal', 1], '#bfe0ff', '#0d3b73', '#ff7a00'],
-  ['ruby', 'Рубин', ['normal', 3], '#b0122e', '#f5c542', '#f5c542'],
+  ['mint', 'Мята', ['easy', 1], '#9fe8cb', '#0b5a3e', '#0b5a3e'],
+  ['lemon', 'Лимон', ['easy', 3], '#ffd52a', '#4a2c00', '#1a5208'],
+  ['sky', 'Небо', ['normal', 1], '#1766c4', '#ffffff', '#ffffff'],
+  ['ruby', 'Рубин', ['normal', 3], '#8a0a20', '#f5c542', '#f5c542'],
   ['gold', 'Золото', ['hard', 1], '#f5c542', '#4a3300', '#ffffff'],
-  ['obsidian', 'Обсидиан', ['hard', 3], '#1c1826', '#e0142e', '#ffb400'],
-  ['galaxy', 'Галактика', ['hard', 5], '#4a2a85', '#ffe27a', '#8ff3ff'],
+  ['obsidian', 'Обсидиан', ['hard', 3], '#14101e', '#ff3a48', '#ffc940'],
+  ['galaxy', 'Галактика', ['hard', 5], '#1a0c38', '#ffe2b0', '#ffe2b0'],
   // за друзей и победы по сети — с эффектами (fx)
   ['love', 'Дружба', ['friend', 1], '#ffe1ee', '#d81b60', '#ff2d75', 'love'],
   ['party', 'Тусовка', ['friend', 3], '#ffffff', '#7c4dff', '#ff9100', 'party'],
   ['neon', 'Неон', ['net', 3], '#20243a', '#9dffb0', '#ff8ae8', 'neon'],
-  ['chrome', 'Хром', ['net', 5], '#aab2bf', '#3a3f4a', '#2f63e0', 'chrome'],
+  ['chrome', 'Хром', ['net', 5], '#d5dae2', '#10131b', '#0a48c8', 'chrome'],
   ['legend', 'Легенда', ['net', 10], '#12142b', '#1fc46a', '#ffffff', 'holo'],
   // за задания дня
   ['amber', 'Янтарь', ['dly', 20], '#f09a1c', '#3a1200', '#1c0600'],
   ['ember', 'Угли', ['strk', 5], '#40201a', '#ffb070', '#ffe39a', 'neon'],
   // из сундуков
-  ['candy', 'Карамель', CHK('dice', 'candy'), '#ffd6e8', '#c2185b', '#2196f3'],
+  ['candy', 'Карамель', CHK('dice', 'candy'), '#d62560', '#ffffff', '#ffffff'],
   ['ink', 'Чернила', CHK('dice', 'ink'), '#14161c', '#eef1f5', '#ff3b47'],
-  ['jade', 'Нефрит', CHK('dice', 'jade'), '#2e8b57', '#eafff2', '#ffd36b'],
+  ['jade', 'Нефрит', CHK('dice', 'jade'), '#116844', '#ffd36b', '#ffd36b'],
   ['ice', 'Лёд', CHK('dice', 'ice'), '#e3f6ff', '#1565c0', '#00bcd4', 'frost'],
-  ['pearl', 'Жемчуг', CHK('dice', 'pearl'), '#f7f3ec', '#6b5b4a', '#d4a537', 'pearl'],
+  ['pearl', 'Жемчуг', CHK('dice', 'pearl'), '#f7f3ec', '#1a2030', '#8a2a5c', 'pearl'],
   ['lava', 'Лава', CHK('dice', 'lava'), '#2b0b05', '#ffb347', '#ffe08a', 'magma'],
   ['toxic', 'Токсик', CHK('dice', 'toxic'), '#16220f', '#b6ff3b', '#ff3bd4', 'neon'],
-  ['cosmos', 'Космос', CHK('dice', 'cosmos'), '#0b0e2a', '#ffffff', '#ff7ae0', 'cosmos'],
+  ['cosmos', 'Космос', CHK('dice', 'cosmos'), '#0b0e2a', '#ffffff', '#ffd080', 'cosmos'],
   ['diamond', 'Бриллиант', CHK('dice', 'diamond'), '#12296b', '#f4fbff', '#ff2d55', 'diamond'],
-  ['rosegold', 'Розовое золото', CHK('dice', 'rosegold'), '#e8b8a6', '#e0508a', '#ffffff', 'rosegold'],
+  ['rosegold', 'Розовое золото', CHK('dice', 'rosegold'), '#f4ecea', '#d81b80', '#d8203c', 'rosegold'],
   ['matrix', 'Матрица', CHK('dice', 'matrix'), '#020b02', '#39ff14', '#c8ffbf', 'matrix'],
-  ['prism', 'Призма', CHK('dice', 'prism'), '#e6e0f2', '#7a3fd0', '#ffffff', 'prism'],
-  ['bone', 'Скелет', CHK('dice', 'bone'), '#7d6544', '#fff6e0', '#ff5a3c'],
+  ['prism', 'Призма', CHK('dice', 'prism'), '#0a0a12', '#ffffff', '#ffffff', 'prism'],
+  ['bone', 'Скелет', CHK('dice', 'bone'), '#1a0c0a', '#fff6e0', '#fff6e0'],
   ['cyber', 'Кибер', CHK('dice', 'cyber'), '#141a26', '#3fe0ff', '#ff3040', 'cyber'],
-  ['lv15', 'Магистр', ['lvl', 15], '#d9a032', '#d3122e', '#1f5fe0', 'holo'],
+  ['lv15', 'Магистр', ['lvl', 15], '#f0ebdd', '#1f5fe0', '#d3122e', 'holo'],
   ['nyball', 'Ёлочный шар', ['nyd', 1], '#c8102e', '#ffd54a', '#ffffff', 'nyball'],
 ];
 const LVS = { easy: 'лёг.', normal: 'сред.', hard: 'слож.', master: 'мастер', net: 'по сети', friend: 'друзья' };
@@ -257,7 +258,7 @@ const SZ_DAYS = 7, SZ_AT = [2, 4, 6, 7], SZ_KIND = ['dice', 'frame', 'style', 't
 const seasonNow = (d = new Date()) => { const v = d.getMonth() * 100 + d.getDate(); return SEASONS.find(s => v >= s[3][0] * 100 + s[3][1] && v <= s[4][0] * 100 + s[4][1]) || null; };
 const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const szDates = z => `${z[3][1]} ${MON[z[3][0]]} — ${z[4][1]} ${MON[z[4][0]]}`;
-DICE.push(['szfrost', 'Иней', ['sz_win', 2], '#e6f4ff', '#1f4f7a', '#5fb4ff', 'frost'], ['szheart', 'Валентинка', ['sz_val', 2], '#ff5c8a', '#ffffff', '#ffd1df', 'szheart'], ['szbloom', 'Цветение', ['sz_spr', 2], '#f3fff0', '#2f7a3a', '#ff7ab3', 'szbloom']);
+DICE.push(['szfrost', 'Иней', ['sz_win', 2], '#1766c4', '#ffffff', '#ffffff', 'frost'], ['szheart', 'Валентинка', ['sz_val', 2], '#8a0a34', '#ffe0ea', '#ffffff', 'szheart'], ['szbloom', 'Цветение', ['sz_spr', 2], '#f3fff0', '#2f7a3a', '#ff7ab3', 'szbloom']);
 FRAMES.push(['szsnow', 'Снежинки', ['sz_win', 4]], ['szlove', 'Сердечки', ['sz_val', 4]], ['szflow', 'Цветы', ['sz_spr', 4]]);
 STYLES.push(['szwinter', 'Зимний лес', ['sz_win', 6]], ['szlove', 'Розовые облака', ['sz_val', 6]], ['szgarden', 'Цветущий сад', ['sz_spr', 6]]);
 TITLES.push(['szwin', '❄️ Снежный король', ['sz_win', 7]], ['szval', '💘 Сердцеед', ['sz_val', 7]], ['szspr', '🌷 Весенний', ['sz_spr', 7]]);
@@ -329,10 +330,11 @@ function applyDice() {
   const ds = document.documentElement.dataset;
   if (d[6]) ds.dfx = d[6]; else delete ds.dfx;
   if (DANIM[d[0]]) ds.dan = DANIM[d[0]]; else delete ds.dan;
+  ds.drar = rarOf('dice', d[0]);
   ds.did = d[0]; diceTone(); diceTex(d[0]);
 }
 // Кубики — готовые картинки (tools/dice: просчитаны трассировкой света). Пока файл едет, видны простые цветные
-const diceUrl = f => mv('ae/dice/' + f + '.webp'), DANIM = { cyber: 'led', matrix: 'led', neon: 'led', toxic: 'glow', lava: 'glow', ember: 'glow', cosmos: 'gem', diamond: 'gem', legend: 'gem', lv15: 'gem', prism: 'gem', rosegold: 'gem', szheart: 'gem', obsidian: 'gem', nyball: 'gem', ruby: 'gem', gold: 'gem' };
+const diceUrl = f => mv('ae/dice/' + f + '.webp'), DANIM = { cyber: 'led', matrix: 'led', toxic: 'glow', lava: 'glow', ember: 'glow', cosmos: 'gem', diamond: 'gem', legend: 'gem', lv15: 'gem', prism: 'gem', rosegold: 'gem', szheart: 'gem', obsidian: 'gem', nyball: 'gem' };
 function diceTex(id) {
   const el = document.documentElement; if (!DTEX.includes(id)) { delete el.dataset.tex; return; } if (el.dataset.tex === id) return;
   const im = new Image(), u = diceUrl(id); im.src = u; (im.decode ? im.decode() : new Promise((a, b) => { im.onload = a; im.onerror = b; })).then(() => { if (el.dataset.did !== id) return; diceTex.im = im; el.style.setProperty('--dtex', `url("${u}")`); el.dataset.tex = id; }, () => { if (el.dataset.did === id) delete el.dataset.tex; });
@@ -3059,8 +3061,8 @@ function renderColl(lite) {
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
   const u = unl(), sortOpen = (arr, op) => arr.filter(op).concat(arr.filter(x => !op(x)));
   const dOn = d => cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
-  if (!lite) $('#dicePick').innerHTML = sortOpen(DICE, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
-    return `<button type="button" data-dice="${d[0]}" class="rr-${rarOf('dice', d[0])}${on ? ' on' : ''}${op ? '' : ' lock'}">${dicePrev(d[0])}<span>${esc(d[1])}</span>${op ? (tempOpen('dice', d[0]) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
+  if (!lite) $('#dicePick').innerHTML = ['l', 'e', 'r', 'c'].map(q => { const L = DICE.filter(d => rarOf('dice', d[0]) === q); return `<h4 class="dqh rr-${q}">${RAR_PL[q]}<em>${L.filter(d => isOpen(d, u)).length} из ${L.length}</em></h4>` + sortOpen(L, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
+    return `<button type="button" data-dice="${d[0]}" class="rr-${rarOf('dice', d[0])}${on ? ' on' : ''}${op ? '' : ' lock'}">${dicePrev(d[0], q === 'l')}<span>${esc(d[1])}</span>${op ? (tempOpen('dice', d[0]) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join(''); }).join('');
   if (!lite) $('#skins').innerHTML = sortOpen(SKINS, k => skinOpen(k, u)).map(k => { const [id, n, c] = k, op = skinOpen(k, u);
     return `<button data-skin="${id}" class="rr-${rarOf('skin', id)}${cfg.skin === id && op ? ' on' : ''}${op ? '' : ' lock'}"><i style="background:${c}"></i>${n}${op ? (tempOpen('skin', id) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
   if (!lite) $('#animPick').innerHTML = sortOpen(ANIM.map((a, i) => [a, i]), ([a]) => animOpen(a, u)).map(([a, i]) => { const op = animOpen(a, u);

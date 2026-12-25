@@ -2231,7 +2231,14 @@ body[style*="fixed"] :is(#setup,.bnav) *{animation-play-state:paused!important}
 @keyframes dgem{0%,86%{opacity:0;transform:scale(.2) rotate(0)}91%{opacity:1;transform:scale(1.05) rotate(25deg)}96%,100%{opacity:0;transform:scale(.3) rotate(50deg)}}
 @media (prefers-reduced-motion:reduce){:root[data-dan] .cw .fc i::after{animation:none!important}}
 i.d3,.dpick i.d3,.fpd i.d3,.lvpick i.d3{display:block;background:var(--dall) 0 0/600% auto no-repeat;background-size:600% auto;border-radius:0!important;box-shadow:none!important;padding:0!important}
-#collOv .dpick i.d3{width:58px;height:58px;margin:-4px 0 -3px}#collOv #dicePick button>span{white-space:normal;line-height:1.12;min-height:2.24em;display:grid;place-items:center}
+#collOv .dpick i.d3{width:58px;height:58px;margin:-4px 0 -3px}
+/* кубики по редкости: легендарные крупно, дальше мельче */
+#collOv #dicePick{grid-template-columns:repeat(12,minmax(0,1fr))}#dicePick .dqh{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:10px 2px 0;font-size:15px;font-weight:800;color:var(--ink)}#dicePick .dqh::after{display:none}#dicePick .dqh:first-child{margin-top:0}#dicePick .dqh.dqh{box-shadow:none}#dicePick .dqh::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--rc);rotate:45deg}#dicePick .dqh em{margin-left:auto;font-weight:700;font-size:12px;font-style:normal;color:var(--mute)}
+#dicePick button{grid-column:span 3}#dicePick button.rr-e{grid-column:span 4}#dicePick button.rr-l{grid-column:span 6}
+#collOv #dicePick .rr-e i.d3{width:76px;height:76px}#collOv #dicePick .rr-l i.d3{width:112px;height:112px;margin:-8px 0 -4px}
+#collOv #dicePick button.rr-l{font-size:15px;background:radial-gradient(75% 62% at 50% 40%,color-mix(in srgb,var(--rc) 30%,var(--panel)),var(--panel))}#collOv #dicePick button.rr-e{font-size:13px;background:radial-gradient(75% 62% at 50% 40%,color-mix(in srgb,var(--rc) 16%,var(--panel)),var(--panel))}#collOv #dicePick button.rr-l>span,#collOv #dicePick button.rr-e>span{min-height:0}
+/* легендарные на столе: блик пробегает по граням */
+:root[data-tex][data-drar=l] .cw.rest .fc.up{overflow:hidden}:root[data-tex][data-drar=l] .cw.rest .fc.fc.up::after{content:"";display:block;position:absolute;inset:-20% 35%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-400%) rotate(20deg);animation:dswp 5.5s ease-in-out infinite}@keyframes dswp{0%,72%{transform:translateX(-400%) rotate(20deg)}100%{transform:translateX(400%) rotate(20deg)}}@media (prefers-reduced-motion:reduce){:root[data-tex][data-drar=l] .cw .fc::after{display:none!important}}#collOv #dicePick button>span{white-space:normal;line-height:1.12;min-height:2.24em;display:grid;place-items:center}
 #collOv .dpick button.lock i.d3{filter:saturate(.75)}
 .chitem .ipv.dpick i.d3{width:128px;height:128px;margin:-12px}.fci .ipv.dpick i.d3{width:38px;height:38px;margin:-4px}.fpd i.d3{width:34px;height:34px;margin:-4px 0}.ach .ai.dpick i.d3{width:42px;height:42px;margin:-1px}
 #endTxt .gtile .ipv.dpick i.d3{width:50px;height:50px;margin:-5px}

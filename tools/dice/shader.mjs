@@ -28,7 +28,14 @@ float sm(float a,float b,float k){ float h=clamp(.5+.5*(b-a)/k,0.,1.); return mi
 float gear(vec2 q,float r,float n,float t){ float a=atan(q.y,q.x),l=length(q); float w=r+t*clamp(sin(a*n)*2.,-1.,1.); return (l-w)*.75; }
 // камни: круглая и ступенчатая огранка
 float gem(vec2 q,float h,float R){ float a=mod(atan(q.y,q.x)+PI/8.,PI/4.)-PI/8.,l=length(q)/R,x=l*cos(a),y=l*abs(sin(a)),z=h/R,x2=x*.9808+y*.1951,x3=x*.9239+y*.3827; float d=z-.3; d=max(d,(x-1.)*.56+(z-.04)*.83); d=max(d,(x2-1.)*.7+(z-.04)*.71); d=max(d,(x3-.62)*.37+(z-.3)*.93); d=max(d,x2-1.); d=max(d,(x-1.)*.656-(z+.04)*.755); d=max(d,(x2-1.)*.72-(z+.04)*.69); return d*R; }
+// яркость граней бриллианта сверху (0..1): площадка, звёздчатый пояс, корона
+float fac(vec2 q,float R,float k){ float a=atan(q.y,q.x),l=length(q)/R; float b=mod(a+PI/8.,PI/4.)-PI/8.,x=l*cos(b); float j=x<.5?0.:x<.76?1.:2.; float st=j==1.?PI/8.:0.,i=floor((a+st+PI)/(PI/8.)); float r=fract(sin(i*12.99+j*78.2+k*3.7)*4375.5); float lit=.5+.5*cos(a-2.2);
+ float v=j==0.?mix(.35,.95,mod(i,2.))*.8+.2*r:mix(.15,1.,r*.6+lit*.4); float e=min(abs(x-.5),abs(x-.76)); return mix(v,1.,smoothstep(.035,.0,e)*.6); }
 float gemE(vec2 q,float h,float R){ vec2 a=abs(q)/R; float z=h/R,o=max(max(a.x-.8,a.y-1.),(a.x+a.y-1.42)*.707); float d=max(o,z-.3); d=max(d,(o)*.8+(z-.05)*.6); d=max(d,(o+.17)*.5+(z-.24)*.866); d=max(d,o*.6-(z+.05)*.8); d=max(d,(o+.3)*.86-(z+.32)*.5); return d*R; }
+float ed(vec2 u){ return max(abs(u.x),abs(u.y)); }
+vec3 bump(vec3 p){ return vec3(ns(p),ns(p+9.),ns(p+20.))-.5; }
+// срезанные рёбра (k) и углы (c)
+float cut(vec3 p,float k,float c){ vec3 a=abs(p); return max((max(a.x+a.y,max(a.y+a.z,a.x+a.z))-k)*.707,(a.x+a.y+a.z-c)*.577); }
 int N;               // число на видимой грани
 struct Mt{ vec3 c; float m; float r; float s; vec3 e; float t; vec3 a; float ds; };
 vec2 PP(int n,int k){ float g=.51; if(n==1) return vec2(0); if(n==2) return k==0?vec2(g,g):vec2(-g); if(n==3) return k==0?vec2(g,g):k==1?vec2(0):vec2(-g);
@@ -39,6 +46,9 @@ float rbox(vec3 p,float r,float c){ if(thumb==1){ vec3 d=abs(p)-1.+r*1.25; retur
  vec2 e=abs(p.xy)-1.+c; float d=length(max(e,0.))+min(max(e.x,e.y),0.)-c; vec2 w=vec2(d,abs(p.z)-1.)+r; return min(max(w.x,w.y),0.)+length(max(w,0.))-r; }
 #define U(d,i) { float _d=(d); if(_d<D){ D=_d; I=i; } }
 #define S(d,i) { float _d=-(d); if(_d>D){ D=_d; I=i; } }
+// камень в тонкой оправе; рамка вокруг чистого поля (w — полуширина поля, t — высота)
+#define SET2(i,j) { S(ex(length(q)-R*1.04,h,R*.95),i); U(ring(q,h-.012,R*1.11,R*.1),i); U(gem(q,h-.05*R,R),j); }
+#define FRAME(w,t,i) { float _f=max(-(bx(u,vec2((w)-.1))-.1),D-(t)); U(_f,i) }
 #define SET(i,j) { S(ex(length(q)-R*1.06,h,R*.95),i); U(ring(q,h-.004,R*1.16,R*.15),i); U(gem(q,h-.03*R,R),j); }
 `;
 export const TAIL = `
