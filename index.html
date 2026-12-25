@@ -2414,15 +2414,38 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-kf=comf] #game:not([data-n="4"]) .card .lb{font-size:13.5px}
 @media (max-width:374px){:root[data-kit] #game:not([data-n="4"]) .card .lb{font-size:14px}:root[data-kf=comf] #game:not([data-n="4"]) .card .lb{font-size:12.5px}#game .card .lb div{gap:5px}}
 /* отклик: никаких фильтров на крупных рамках — на телефоне они перерисовываются при каждом касании */
-:root[data-kit] #game .pl{opacity:.72}:root[data-kit] #game .pl.on{opacity:1;outline:2px solid var(--kdg);outline-offset:-2px}
+:root[data-kit] #game .pl{opacity:.86}:root[data-kit] #game .pl.on{opacity:1;outline:2px solid var(--kdg);outline-offset:-2px}
 :root[data-kit] .btn:not(.ghost):not(.gbtn):active{opacity:.85}
 .toast{width:max-content;pointer-events:none}
 .hbar{z-index:3}
 :root[data-kit] #game[data-n="3"][data-n="3"] .card .lb{font-size:13px;letter-spacing:-.2px}:root[data-kf=comf] #game[data-n="3"][data-n="3"] .card .lb{font-size:12px}:root[data-kit] #game[data-n="3"] .card th:first-child{width:39%}
 #game:is([data-n="3"],[data-n="4"]) .card .lb em{display:none}
-#game[data-n="3"] .card .lb{font-size:14px}#game[data-n="4"] .card .lb{font-size:12.5px;padding-left:8px!important}:root[data-kit] #game[data-n="4"][data-n="4"] .card .lb{font-size:12px;letter-spacing:-.2px;padding-left:5px!important}:root[data-kf=comf] #game[data-n="4"][data-n="4"] .card .lb{font-size:11px}
+#game[data-n="3"] .card .lb{font-size:14px}#game[data-n="4"] .card .lb{font-size:12.5px;padding-left:8px!important}:root[data-kit] #game[data-n="4"][data-n="4"] .card .lb{font-size:12px;letter-spacing:-.2px;padding-left:9px!important}:root[data-kf=comf] #game[data-n="4"][data-n="4"] .card .lb{font-size:11px}
 /* нажатие ловит сам кубик, а не его объёмные грани: повёрнутая на ребро грань перехватывала касания соседних кубиков */
 .cw *{pointer-events:none!important}
+:root[data-kit] .btn.go.go.go,:root[data-kit] .btn.wchest.wchest.wchest,:root[data-kit] :is(.onr,.fr,.fpbtns,.row2,.row3,.invbar,.wait,.cform,.fcode) .btn.btn:not(.ghost):not(.gbtn){border:0;border-image:none;background:var(--kbt) 50% 50%/320% 135%;border-radius:13px;box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.4)!important;font:800 15px/1.15 Manrope,sans-serif!important;-webkit-text-stroke:0;padding:0 12px;letter-spacing:0}
+:root[data-kit] .btn.go.go.go{font-size:14px!important}
+:root[data-kit] :is(.fpbtns,.row2,.row3,.invbar) .btn.ghost.ghost{font:800 15px/1.15 Manrope,sans-serif;-webkit-text-stroke:0;padding:0 12px}
+/* крестик поверх рамки и её украшений */
+.ov .sheet>.shx{background:rgba(22,24,34,.9);color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.4);z-index:9}
+/* «держу» читается на любом поле */
+.dice .cw.held::before{color:#fff;background:rgba(10,12,20,.72);padding:1px 7px 2px;border-radius:99px;line-height:1.25;bottom:calc(var(--s)*-.56)}
+.ring b{font-size:16px;letter-spacing:-.5px}
+/* шапка партии сплошная: прозрачную iPhone размывает вместе с именами игроков */
+:root[data-scn] #game .gtop.gtop,:root[data-scn].sk #game .gtop.gtop{background:var(--bg);box-shadow:0 3px 10px rgba(0,0,0,.28)}
+/* 3–4 игрока: имя не вылезает из плашки, счёт у всех справа */
+#game:is([data-n="3"],[data-n="4"]) .pl{align-items:stretch;overflow:hidden;min-width:0}
+#game:is([data-n="3"],[data-n="4"]) .pl .nm{width:100%;min-width:0}
+#game:is([data-n="3"],[data-n="4"]) .pl .nm small{overflow:hidden;text-overflow:ellipsis}
+#game:is([data-n="3"],[data-n="4"]) .pl .sc{margin:0;text-align:right;line-height:1.1}
+#game[data-n="4"] .prow{gap:5px}
+:root[data-kit] #game:is([data-n="3"],[data-n="4"]) .pl .sc{font-size:17px}:root[data-kit] #game[data-n="4"] .pl .nm small{font-size:11px}
+:root[data-kit] #onBox{background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 22px) calc(100% - 22px) no-repeat border-box;border:1px solid transparent;border-image:var(--kpn) 143 fill/28px stretch;box-shadow:none;padding:14px 16px}
+:root[data-kit]{--mute:color-mix(in srgb,var(--ink) 74%,var(--kpc,var(--panel)))}
+:root[data-kit] .lbl{font-family:Manrope,sans-serif!important;font-weight:800;-webkit-text-stroke:0}
+:root[data-kit] #game .pl:not(.on){opacity:1}:root[data-kit] #game .pl:not(.on) .nm{color:color-mix(in srgb,var(--ink) 80%,transparent)}:root[data-kit] #game .pl:not(.on) .sc{opacity:.85}
+/* подпись на поле — та же тёмная плашка, что и «держу» */
+:root[data-kit] #game .tray .status:not(:empty){width:fit-content;max-width:100%;margin-left:auto;margin-right:auto;padding:2px 12px;border-radius:99px;background:rgba(10,12,20,.6);color:#fff;text-shadow:none}
 </style>
 <canvas id="confetti"></canvas>
 

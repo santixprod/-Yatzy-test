@@ -1266,7 +1266,7 @@ function openFriendProf(id) {
   }
   // наши общие партии (по сети, вдвоём)
   const { a, b, d: dr } = h2h(id), lead = a > b ? '🔥 Ты ведёшь' : a < b ? `😤 ${esc(f.n || 'Друг')} ведёт — отыграйся!` : a ? '🤝 Поровну' : '';
-  $('#fpInvB').textContent = a + b + dr ? `🎲 Ещё одну с ${f.n || 'другом'}` : '🎲 Позвать в игру';
+  $('#fpInvB').textContent = a + b + dr ? '🎲 Ещё партию' : '🎲 Позвать в игру';
   $('#fpH').innerHTML = a + b + dr ? `<div class="fph"><span>Ты</span><b>${a} : ${b}</b><span>${esc(f.n || 'Друг')}</span><small>${lead}${dr ? ` · ничьих: ${dr}` : ''}</small></div>` : '<p class="note" style="text-align:center;margin:4px 0">Вы ещё не играли друг с другом по сети. Позови — сыграйте!</p>';
   $('#fpOv').classList.add('show'); sfx.tick();
 }
