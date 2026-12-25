@@ -134,7 +134,7 @@ export class PetStage {
     p.st = 'idle'; p.tYaw = p.dir * c.view * R(.6, 1.1); if (r.name !== 'idle') this.anim('idle'); this.next(R(1.6, 3.6));
   }
   tick(dt) {
-    const p = this.pet; if (!p || !this.R || !this.vis || this.dead) return; if (document.body.style.position === 'fixed' && !this.dirty && (this.inOv ??= !!this.host.closest('.ov')) === false) return; /* поверх открыто окно — питомца под ним не рисуем */
+    const p = this.pet; if (!p || !this.R || !this.vis || this.dead) return; if (document.documentElement.classList.contains('lock') && !this.dirty && (this.inOv ??= !!this.host.closest('.ov')) === false) return; /* поверх открыто окно — питомца под ним не рисуем */
     const r = p.rig, c = r.c; this.acc = (this.acc || 0) + dt; const busy = p.st !== 'sleep' && p.st !== 'idle' && p.st !== 'sit' || r.fade < 1 || Math.abs(p.tYaw - p.yaw) > .02 || this.dirty;
     if (this.acc < (window.__rx ? 1 / 16 : ema > .042 ? 1 / 20 : busy ? 0 : 1 / 32)) return; /* идёт реакция — видеокарту отдаём ей */ dt = Math.min(.05, this.acc); this.acc = 0; this.dirty = false; p.t += dt; let dist = 0;
     if (p.st === 'walk') {
