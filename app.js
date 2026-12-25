@@ -555,6 +555,9 @@ document.addEventListener('click', e => {
   playAnim(ANIM.findIndex(a => a[0] === 'yatzy')); setTimeout(() => secret('egg', true), 3000);
   setTimeout(() => l.classList.remove('boom'), 2600);
 });
+// подсказка «Нажми на кубики» уходит, когда её поняли
+if (LS.get('tapd', 0)) document.body.classList.add('tapd');
+document.addEventListener('click', e => { if (e.isTrusted && e.target.closest('.hero .bob') && !LS.get('tapd', 0)) { LS.set('tapd', 1); document.body.classList.add('tapd'); } });
 // Новогодняя пасхалка: тап по шапке на логотипе или по отсчёту — над экраном пролетает Санта на санях, «Хо-хо-хо!» и бубенцы
 function santa() {
   if (document.querySelector('.santa')) return;
@@ -708,7 +711,7 @@ function renderPlayers() {
   $('#players').innerHTML = S.players.map((p, i) => {
     const me = S.mode === 'net' && p && p.id === NET.uid;
     const av = !p || p.bot ? null : S.mode === 'net' ? (me ? ME().av : (NET.av || {})[p.id]) : avOf(p.id);
-    return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}${av ? ' hasav' : ''}" data-pi="${i}">${av ? (av.startsWith(EAV) || av.startsWith(AAV) ? avHtml(av, '', 'pav') : `<img class="pav" src="${av}" alt="">`) : ''}<div class="nm">${p ? (p.bot ? '🤖 ' : crown(p.name)) + esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
+    return `<div class="pl${S.cur === i && !S.over && ready() ? ' on' : ''}${av ? ' hasav' : ''}" data-pi="${i}">${av ? (av.startsWith(EAV) || av.startsWith(AAV) ? avHtml(av, '', 'pav').replace('data-ae=', 'data-pose data-ae=') : `<img class="pav" src="${av}" alt="">`) : ''}<div class="nm">${p ? (p.bot ? '🤖 ' : crown(p.name)) + esc(p.name) : 'Ждём…'}<small>${me ? 'ты · ' : ''}${filled(S.sc[i])}/15</small></div><div class="sc">${total(S.sc[i])}</div></div>`;
   }).join('');
 }
 // совет для первых 3 партий: какие кубики оставить / какую клетку взять
@@ -2642,7 +2645,7 @@ function renderChests() {
   $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${cp}</b></div>`
     + Object.entries(CHEST).map(([t, [ic, n, w, col]]) => `<div class="chrow${c[t] ? ' has' : ''}" style="--cc:${col}"><i>${chestSvg(t)}</i><span><b>${n} сундук</b>
       <div class="chbar"><em style="--w:${cp % CH_STEP[t] / CH_STEP[t] * 100}%"></em><s>${cp % CH_STEP[t]} / ${CH_STEP[t]}</s></div>
-      <p class="chx"><b>Сразу сундук:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0].slice(0, 5)}. ${w[r]}%</em>`).join('')}</small></span>
+      <p class="chx"><b>Сразу сундук:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${{ l: 'Легенда', e: 'Эпик', r: 'Редкое', c: 'Обычное' }[r]} ${w[r]}%</em>`).join('')}</small></span>
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : chLeft(CH_STEP[t] - cp % CH_STEP[t])}</button></div>`).join('')
     + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
@@ -3304,6 +3307,7 @@ document.addEventListener('click', e => {
   else if (d.iuse) invUse(d.iuse);
   else if (t.hasAttribute('data-iback')) { invPick = null; renderInv(); }
   else if (d.act === 'quests') openColl('quest');
+  else if (d.act === 'pzAll') { pzAll = !pzAll; renderPaused(); ui('tab'); }
   else if (d.act === 'daily') openDaily();
   else if (d.act === 'pushTg') { pushState() === 'on' ? pushOff() : pushOn(); }
   else if (d.act === 'wheel') openWheel();
@@ -3388,10 +3392,11 @@ function pzName(x) {
   if (bot) return { t: `С ботом · ${(LEVELS.find(l => l[0] === bot.bot) || [, ''])[1]}`, s: '🤖 ' + ps.filter(p => !p.bot).map(p => p.name).join(', ') };
   return { t: ps.map(p => p.name).join(', '), s: '📱 Один телефон' };
 }
+let pzAll = false; // на главной видна последняя партия, остальные — по кнопке: «Играть» не уезжает за экран
 function renderPaused() {
   const box = $('#pzBox'); if (!box) return; const rows = pzRows();
   box.hidden = !rows.length; if (!rows.length) { box.innerHTML = ''; return; }
-  box.innerHTML = `<div class="pzh">⏸ Незаконченные партии</div>` + rows.map(x => { const n = pzName(x), pr = x.k === 'net' ? x.prog | 0 : gProg(x.g);
+  box.innerHTML = `<div class="pzh${rows.length > 1 ? ' mr' : ''}"><span>Незаконченные партии</span>${rows.length > 1 ? `<button type="button" class="pzm" data-act="pzAll">${pzAll ? 'Свернуть' : 'Ещё ' + (rows.length - 1)}</button>` : ''}</div>` + (pzAll ? rows : rows.slice(0, 1)).map(x => { const n = pzName(x), pr = x.k === 'net' ? x.prog | 0 : gProg(x.g);
     return `<div class="pz"><button type="button" class="pzgo" data-pz="${x.id}"><i>${x.k === 'net' ? '🌐' : '🎲'}</i><span><b>${esc(n.t)}</b><small>${esc(n.s)} · ход ${Math.min(15, pr + 1)} из 15${x.t ? ' · ' + seenAgo(x.t) : ''}</small></span><em>▶</em></button><button type="button" class="pzx" data-pzx="${x.id}" aria-label="Удалить партию">✕</button></div>`; }).join('');
 }
 function pzGo(id) {
@@ -3536,7 +3541,7 @@ new MutationObserver(ms => {
 // Любое окно закрывается тапом по фону или Esc (кроме итогов партии — там свои кнопки)
 const OV_CLOSE = { setOv: () => botKick(), profOv: () => saveProfName(), welOv: () => { welName(); LS.set('welcomed', true); }, dmOv: () => { if (DM.off) DM.off(); DM.off = null; DM.id = null; } };
 // ✕ в углу каждого окна — всегда понятно, как выйти
-document.querySelectorAll('.ov:not(#endOv)').forEach(o => { const sh = o.querySelector('.sheet,.welc'); if (!sh || sh.querySelector('.shx')) return; const x = document.createElement('button'); x.type = 'button'; x.className = 'shx'; x.setAttribute('aria-label', 'Закрыть'); x.textContent = '✕'; x.addEventListener('click', () => closeOv(o)); sh.prepend(x); });
+document.querySelectorAll('.ov:not(#endOv)').forEach(o => { const sh = o.querySelector('.sheet,.welc'); if (!sh || sh.querySelector('.shx')) return; const x = document.createElement('button'); x.type = 'button'; x.className = 'shx'; x.setAttribute('aria-label', 'Закрыть'); x.textContent = '✕'; x.addEventListener('click', () => closeOv(o)); sh.prepend(x); sh.addEventListener('scroll', () => sh.classList.toggle('sc', sh.scrollTop > 14), { passive: true }); });
 // Кнопка «назад» телефона (и жест назад) закрывает верхнее окно, а не выкидывает из игры
 const topOv = () => [...document.querySelectorAll('.ov.show')].sort((a, b) => (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0))[0];
 // одна запись в истории, пока открыто хоть одно окно: «назад» закрывает верхнее

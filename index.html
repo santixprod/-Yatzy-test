@@ -424,7 +424,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <div class="pstage hstage" id="homePet" hidden></div>
   </section>
   <section class="panel">
-    <button type="button" class="lbchip" id="lbChip" data-act="lb"><i>🏆</i><span><b>Рейтинг недели</b><small>Топ-3 получают сундуки и титулы</small></span><em id="lbMe"></em></button>
+    <button type="button" class="lbchip" id="lbChip" data-act="lb"><i>🏆</i><span><b>Рейтинг недели</b><small>Сундуки и титулы лучшим</small></span><em id="lbMe"></em></button>
     <div class="onbox" id="onBox" hidden></div>
     <div class="pzbox" id="pzBox" hidden></div>
     <button type="button" class="again" id="quickBtn" data-act="again" hidden><i>🔁</i><span><b>Ещё раз</b><small id="quickSub"></small></span><em>▶</em></button>
@@ -616,7 +616,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="opt" data-act="bug" style="margin:0 0 10px;width:100%"><span>🐞 Сообщить об ошибке<small>Опиши, что сломалось — можно со скриншотом</small></span><span class="go">›</span></button>
   <button class="opt" data-act="bugAdm" id="bugAdmB" style="margin:0 0 10px;width:100%" hidden><span>📥 Отчёты об ошибках<small>Видно только админу</small></span><span class="go">›</span></button>
   <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
-  <button class="btn" data-act="close" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" data-act="close" style="margin-top:12px">Готово</button>
   <div id="setDev"></div>
   <p class="credits">Анимированные эмодзи — <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Noto Emoji Animation</a> © Google, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Проигрыватель — lottie-web (MIT). 3D-дракон — Animated Monsters by Quaternius (CC0), движок three.js (MIT). 3D-питомцы — собственные модели.</p>
 </div></div>
@@ -643,7 +643,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="avprev"><span id="avPrevA"></span></div>
   <div class="seg avtabs" id="avTabs"></div>
   <div id="avBody"></div>
-  <button class="btn" type="button" data-act="avClose" style="margin-top:14px">Готово</button>
+  <button class="btn ghost" type="button" data-act="avClose" style="margin-top:14px">Готово</button>
 </div></div>
 <div class="ov" id="profOv"><div class="sheet">
   <div class="phero">
@@ -676,7 +676,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <button type="button" class="lnk" data-act="account">Войти по почте</button>
   </div>
   <p class="note" id="profNote" hidden></p>
-  <button class="btn" type="button" data-act="closeProf" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" type="button" data-act="closeProf" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="gameOv"><div class="sheet">
   <h2 id="gameH">Партия</h2>
@@ -717,7 +717,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div data-cp="quest" hidden><div class="qlist" id="questList"></div></div>
   <div data-cp="prof" hidden><div id="collProf"></div></div>
   <div class="cinfo" id="collInfo"></div>
-  <button class="btn" data-act="closeColl" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" data-act="closeColl" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="accOv"><div class="sheet">
   <h2>Аккаунт</h2>
@@ -742,7 +742,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <button class="btn ghost" type="button" id="accOutBtn" style="margin-top:8px;color:var(--bad,#e5484d)">Выйти из аккаунта</button>
   </div>
   <button class="btn ghost" type="button" data-act="fromMain" id="fromMainBtn" style="margin-top:8px" hidden>⬇️ Прогресс с основы</button>
-  <button class="btn" type="button" data-act="closeAcc" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" type="button" data-act="closeAcc" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="mainOv"><div class="sheet">
   <h2>Прогресс с основы</h2>
@@ -805,7 +805,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button type="button" class="mnyb" id="frMany" data-act="many" hidden>👥 Позвать сразу нескольких</button>
   <div class="flist" id="frList"></div>
   <p class="note" id="frNote">Друзья видят, когда ты в сети, и могут позвать тебя в игру одной кнопкой — без кода комнаты. За друзей открываются цвета кубиков и темы.</p>
-  <button class="btn" data-act="closeFr" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" data-act="closeFr" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="manyOv"><div class="sheet">
   <h2>Кого зовём?</h2>
@@ -833,12 +833,12 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="szOv"><div class="sheet">
   <div id="szBody"></div>
-  <button class="btn" type="button" data-act="szX" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" type="button" data-act="szX" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="lvrOv"><div class="sheet">
   <h2>Награды за уровни</h2>
   <div id="lvrBody"></div>
-  <button class="btn" type="button" data-act="lvrX" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" type="button" data-act="lvrX" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="dayOv"><div class="sheet">
   <h2>Задания</h2>
@@ -854,7 +854,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="qrw" id="dayRw"></div>
   <p class="note">Задания одинаковые у всех. Задания дня меняются в полночь, задания недели — в понедельник; прогресс недели копится всю неделю. Засчитываются твои партии в любом режиме.</p>
   <button class="btn ghost" type="button" data-act="inv" style="margin-top:12px">🎒 Рюкзак <b class="invn" hidden></b></button>
-  <button class="btn" data-act="closeDay" style="margin-top:8px">Готово</button>
+  <button class="btn ghost" data-act="closeDay" style="margin-top:8px">Готово</button>
 </div></div>
 <div class="ov" id="wheelOv"><div class="sheet">
   <h2>Колесо удачи</h2>
@@ -868,7 +868,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="ov" id="invOv"><div class="sheet">
   <h2>🎒 Рюкзак</h2>
   <div id="invList"></div>
-  <button class="btn" data-act="closeInv" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" data-act="closeInv" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="dmOv"><div class="sheet chat">
   <div class="dmh" id="dmName"></div>
@@ -901,7 +901,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="ov" id="recOv"><div class="sheet">
   <h2>Рекорды</h2>
   <div id="recBody"></div>
-  <button class="btn" data-act="closeRec" style="margin-top:12px">Готово</button>
+  <button class="btn ghost" data-act="closeRec" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="endOv"><div class="sheet end">
   <div id="endTxt"></div>
@@ -2419,8 +2419,8 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 /* снег идёт за карточками, а не поверх текста */
 :root[data-scn] canvas#snow{z-index:-1}:root:not([data-scn]) canvas#snow{opacity:.5}
 /* логотип: светлые буквы с плотной обводкой темы. Без filter — на iPhone он обрезал тени прямоугольником */
-.title .logo.logo.logo{text-shadow:none;gap:.035em}
-.title .logo.logo.logo span[data-t]{position:relative;background:none!important;filter:none!important;color:transparent;isolation:isolate;line-height:1.16;margin:-.08em 0}
+.title .logo.logo.logo{text-shadow:none;gap:.035em;isolation:isolate;font-size:clamp(46px,14vw,66px)}
+.title .logo.logo.logo span[data-t]{position:relative;background:none!important;filter:none!important;color:transparent;line-height:1.16;margin:-.08em 0}
 .title .logo.logo.logo span[data-t]::before{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:var(--lgs);-webkit-text-stroke:.13em var(--lgs);stroke-linejoin:round;paint-order:stroke fill;text-shadow:0 .05em 0 var(--lgs),0 .08em 0 var(--lgs),0 .16em .2em rgba(0,0,0,.45)}
 .title .logo.logo.logo span[data-t]>b{display:block;font-weight:inherit;padding:.1em .06em .22em;margin:-.1em -.06em -.22em;background:var(--lgg);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 :root{--lgg:linear-gradient(180deg,#fff 30%,color-mix(in srgb,var(--acc2) 45%,#fff) 62%,var(--acc2));--lgs:color-mix(in srgb,var(--felt2,var(--acc)) 50%,#000)}
@@ -2432,7 +2432,8 @@ html,body{overscroll-behavior-y:none}
 /* ==================== один материал на всю игру ====================
    Ни рамок, ни узоров, ни картинок на деталях: поверхность — полупрозрачный слой цвета темы над мягким фоном.
    Одни и те же скругления (22 / 16 / 999), один шрифт, одна тонкая линия. Тема меняет только цвета и фон. */
-:root{--m:color-mix(in srgb,var(--panel) 72%,transparent);--m2:color-mix(in srgb,var(--ink) 9%,transparent);--hl:color-mix(in srgb,var(--ink) 11%,transparent);--mute:color-mix(in srgb,var(--ink) 70%,var(--panel));--on:var(--on-acc,#fff)}
+:root{--m:color-mix(in srgb,var(--panel) 72%,transparent);--m2:color-mix(in srgb,var(--ink) 9%,transparent);--hl:color-mix(in srgb,var(--ink) 11%,transparent);--on:var(--on-acc,#fff);--tr:color-mix(in srgb,var(--ink) 6%,var(--bg))}
+:root:root{--mute:color-mix(in srgb,var(--ink) 72%,var(--panel))}
 :root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow]){--m:color-mix(in srgb,var(--panel) 80%,transparent)}
 /* кнопки */
 .btn.btn.btn:not(.ghost):not(.gbtn):not(.start){border:0;border-radius:999px;background:var(--acc);color:var(--on);box-shadow:none;text-shadow:none;font:800 17px/1.15 Manrope,sans-serif;letter-spacing:0}
@@ -2465,7 +2466,7 @@ html,body{overscroll-behavior-y:none}
 #game .pl{border:0!important;outline:0!important;border-radius:16px;background:var(--m2)}#game .pl.on{background:color-mix(in srgb,var(--acc) 26%,transparent)}
 #game .pl .nm{color:var(--mute)}#game .pl.on .nm{color:var(--ink)}#game .pl .sc{font-family:Manrope,sans-serif;font-weight:900;color:var(--ink)}
 #game .gtop .icon{border-radius:16px;background:var(--m2)}
-#game .tray{background:var(--tr,color-mix(in srgb,var(--felt2) 55%,#0b0d14));border:0;box-shadow:none;border-radius:22px;padding:10px 10px 14px}#game .tray::before{content:none}
+#game .tray{background:var(--tr,color-mix(in srgb,var(--felt2) 55%,#0b0d14));border:0;box-shadow:none;border-radius:22px;padding:10px 10px 14px}#game .tray:has(.gstage:not([hidden])){padding-bottom:60px}#game .tray::before{content:none}
 #game .tray .status{width:auto;min-height:24px;margin:0 0 4px;padding:0 8px;background:none;border-radius:0;color:rgba(255,255,255,.86);text-shadow:none;font:700 14px/1.3 Manrope,sans-serif}
 #game .tray .gstage{bottom:2px}
 #game .dots b{box-shadow:none;background:rgba(255,255,255,.24)}#game .dots b.on{background:#fff}
@@ -2494,7 +2495,7 @@ td.pot.tip.tip::after{top:50%;right:14%;transform:translateY(-50%)}
 .lbseg.lbseg{border-radius:999px;background:var(--m2)}.lbseg.lbseg button{border-radius:999px;font:800 14px Manrope,sans-serif;color:var(--ink)}.lbseg.lbseg button.on{background:var(--acc);color:var(--on);box-shadow:none}
 /* подсказка о разделе стоит под заголовком окна, а не плашкой поверх содержимого */
 .ftip{margin:-4px 0 12px;padding:10px 14px;border-radius:16px;background:var(--m2);color:var(--ink);font:700 13px/1.35 Manrope,sans-serif}
-@media (max-height:760px){.pzh{display:none}.pzgo{padding:7px 14px}.pzbox{margin-bottom:8px}.lbchip.lbchip{margin-bottom:8px}#setup .seg{margin-bottom:10px}.title .logo.logo.logo{font-size:clamp(50px,16vw,76px)}}
+@media (max-height:760px){.pzh{display:none}.pzgo{padding:7px 14px}.pzbox{margin-bottom:8px}.lbchip.lbchip{margin-bottom:8px}#setup .seg{margin-bottom:10px}.title .logo.logo.logo{font-size:clamp(42px,13vw,58px)}}
 /* компьютер с невысоким окном: «Играть» видно сразу */
 @media (min-width:760px) and (min-height:761px) and (max-height:900px){.pzh,.hero .tapme{display:none}.hero{padding-bottom:10px}.hero .stage{height:120px;padding-bottom:12px}.lbchip.lbchip,.pzbox{margin-bottom:8px}#setup .seg{margin-bottom:10px}}
 /* сундук: шансы в одну строку, кнопка снизу во всю ширину */
@@ -2504,6 +2505,50 @@ td.pot.tip.tip::after{top:50%;right:14%;transform:translateY(-50%)}
 .yslam b{font-family:Eccy,Manrope,sans-serif!important;font-weight:1000!important}
 .welc h1.title{font:inherit;text-shadow:none;letter-spacing:0;margin:4px 0 2px}
 .welc .btn.btn.btn.ghost{background:rgba(255,255,255,.16);color:#fff}
+/* главная: подпись и отсчёт одной строкой, кубики до них не долетают; верх ниже полосы, которую размывает iPhone */
+.hero.hero{padding-top:max(14px,calc(env(safe-area-inset-top)*1.36))}
+#setup .title{margin-top:-8px}#setup .title :is(.by,.nypill){display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin:6px 4px 0;min-height:30px}
+@keyframes jump{0%{transform:none}30%{transform:translateY(calc(var(--s)*-.55))}62%{transform:translateY(0)}76%{transform:translateY(calc(var(--s)*-.1))}90%,100%{transform:none}}
+.pzh.pzh{display:flex;align-items:center;justify-content:space-between}.pzh.mr.mr{display:flex}.pzm{min-height:34px;padding:0 10px;margin-right:-6px;border:0;background:none;color:var(--mute);font:800 13px Manrope,sans-serif;cursor:pointer}
+.bar{background:var(--m2)}#game .gtop.gtop{padding-bottom:6px}
+body.tapd .hero .tapme{display:none}
+/* ---------- ревизия: один порядок во всех окнах ---------- */
+/* тёмная надпись там, где белая на яркой кнопке читалась плохо */
+:root:not([data-skin]){--on-acc:#2a0e06}:root:root[data-skin=xmas]{--on-acc:#2b0508}:root:root[data-skin=midnight]{--on-acc:#0a1433}:root:root[data-skin=peach]{--on-acc:#331006}:root:root[data-skin=volcano]{--on-acc:#2b0b02}:root:root[data-skin=nebula]{--on-acc:#2a0620}
+/* крестик всегда под рукой: остаётся вверху при прокрутке окна */
+.ov .sheet>.shx{position:sticky;top:2px;right:auto;float:right;margin:0 -6px -38px 0;width:38px;height:38px;background:none;color:var(--ink);box-shadow:none}
+.ov .sheet>.shx::after{content:'';position:absolute;inset:0;border-radius:50%;z-index:-1;background:color-mix(in srgb,var(--ink) 14%,var(--bg))}
+/* при прокрутке под крестиком мягкая полоса: он не ложится на кнопки и текст */
+.ov .sheet>.shx::before{content:'';position:absolute;left:-100vw;right:-12px;top:-14px;height:66px;z-index:-2;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(var(--bg) 76%,transparent)}
+.ov .sheet.sc>.shx::before{opacity:1}
+#collOv:has(.cbar.on) .shx{visibility:hidden}
+/* карточки внутри окон: без рамок и теней, одно скругление */
+.sheet :is(.opt,.dstreak,.dwheel,.chrow,.sdet,.ptiles button,.lr,.dgo){border-color:transparent;box-shadow:none}
+.dstreak{background:var(--panel);color:var(--ink);border-radius:20px}.dstreak small{color:var(--mute);opacity:1}
+.dwheel.big,.dwheel.big.ready{background:var(--panel);border-color:transparent;box-shadow:none}.dwheel.big>i,.dwheel.big.ready>i{animation:none}.dwheel.big em{border-radius:999px}
+.sdet>summary{padding:12px 16px;min-height:52px}details.sdet{padding:0}
+.ptiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.ptiles button{padding:12px 2px}.ptiles b:not(.invn){font-size:12px}
+body.ny .lbl::after{content:none}
+.fadd button{color:var(--on);font:900 24px/1 Manrope,sans-serif}
+.rch{color:#fff}.rch[style*="f59"],.rch[style*="ff9"],.rch[style*="ffa"],.rch.rl{color:#2a1500}
+.sheet .btn:not(.gbtn):disabled{opacity:1!important;background:color-mix(in srgb,var(--ink) 10%,var(--panel))!important;color:var(--mute)!important;box-shadow:none!important;font-size:14px!important}
+.phero .pttl{min-height:38px;display:inline-flex;align-items:center}#accReset{min-height:42px}#setup .title .nypill{min-height:34px}
+.sheet :is(.acard,.pwin,.pst,.gempty,.pcta,.dvisit,.qst,.pushcta,.fmy,.fadd,.pedit,.pttl){border-color:transparent;box-shadow:none}
+.sheet .gempty{background:var(--panel)}.sheet .pushcta{background:color-mix(in srgb,var(--acc) 16%,var(--panel))}.sheet .pttl.empty{background:rgba(0,0,0,.28)}
+.plvall{box-shadow:none;min-height:44px}
+/* подписи прямо на картинке темы: цвет текста + ореол фона */
+#setup :is(.pzh,.pzm,.lbl,.field>label,.field>span,.note){color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 6px var(--bg),0 0 12px var(--bg),0 0 18px var(--bg)}
+#setup .pzbox{gap:6px}
+@media (max-height:760px){.pzm.pzm{min-height:28px}.pzh.mr{margin-top:-4px}.hero .stage.stage{height:clamp(92px,14vh,112px)}}
+/* есть незаконченная партия: шапка компактнее, чтобы имя и «Играть» помещались целиком */
+@media (max-width:759px) and (min-height:761px) and (max-height:900px){:is(#setup,body):has(#pzBox:not([hidden])) .hero .stage.stage{height:116px;padding-bottom:10px;--s:clamp(44px,12.4vw,56px)}
+body:has(#pzBox:not([hidden])) :is(.hero .tapme,.lbchip small){display:none}body:has(#pzBox:not([hidden])) .lbchip.lbchip,body:has(#pzBox:not([hidden])) .pzbox{margin-bottom:8px}body:has(#pzBox:not([hidden])) .hero.hero{padding-bottom:6px}body:has(#pzBox:not([hidden])) .hero.hero:has(.hstage:not([hidden])){padding-bottom:58px}body:has(#pzBox:not([hidden])) .hero .hstage{height:68px}}
+/* кубики влетают из-под подписи, а не через неё */
+@keyframes nydrop{from{transform:translateY(calc(var(--s)*-.5)) rotate(-14deg);opacity:0}45%{opacity:1}to{transform:none}}
+/* открыто окно — сообщение приходит сверху, над окном, а не поверх его кнопок */
+body:has(.ov.show) .toast{top:max(10px,calc(env(safe-area-inset-top)*1.36));bottom:auto;max-width:calc(100vw - 32px);padding:10px 16px;font-size:14px;transform:translate(-50%,-180px)}
+body:has(.ov.show) .toast.show{transform:translate(-50%,0)}
+.end #endTxt>*,.end .gift{border-color:transparent!important;box-shadow:none}
 </style>
 <canvas id="confetti"></canvas>
 
