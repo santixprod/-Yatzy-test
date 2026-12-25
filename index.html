@@ -454,7 +454,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <button class="btn" type="button" id="inviteBtn" hidden>Войти в игру</button>
       <button type="button" class="tsw" data-act="tourCycle"><span>🏆 Турнир</span><em></em></button>
       <button class="btn" type="button" id="hostBtn">Создать игру</button>
-      <button class="btn ghost" type="button" data-act="friends" style="margin-top:10px">👥 Позвать друга</button>
+      <button class="btn ghost" type="button" data-act="manyForm" style="margin-top:10px">👥 Позвать друзей</button>
       <div class="row" id="codeRow" style="margin-top:16px">
         <label class="field" style="flex:1;margin:0"><span>Или введи код партнёра</span><input id="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.25em"></label>
         <button class="btn ghost" type="submit" id="joinBtn" style="width:auto;min-height:54px">Войти</button>
@@ -502,7 +502,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <div class="dice" id="dice"></div><div class="pstage gstage" id="gPet" hidden></div>
       <div class="dots" id="dots"></div>
       <div class="peer" id="peerBox" hidden></div>
-      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="friends" style="margin-bottom:10px">👥 Позвать друга</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
+      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="many" style="margin-bottom:10px">👥 Позвать друзей</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
     </div>
   </div>
 
@@ -700,11 +700,10 @@ details ul{padding-left:18px;margin:10px 0 0}
 </div></div>
 <div class="ov" id="collOv"><div class="sheet">
   <h2>Коллекция <em class="hcnt" id="collCnt"></em></h2>
-  <button type="button" class="chcard" id="chCard" data-act="chests"></button>
-  <div id="collDev"></div>
-  <div class="rleg"><span style="--rc:#8b95a5">Обычная</span><span style="--rc:#3b82f6">Редкая</span><span style="--rc:#a855f7">Эпическая</span><span style="--rc:#f59e0b">Легендарная</span></div>
-  <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice" class="on">Кубики</button><button type="button" data-ctab="skin">Темы</button><button type="button" data-ctab="react">Анимации</button><button type="button" data-ctab="style">Стили</button><button type="button" data-ctab="title">Титулы</button><button type="button" data-ctab="quest">Задания</button><button type="button" data-ctab="prof">Профиль</button></div>
-  <div class="cinfo" id="collInfo"></div>
+  <div class="cbar" id="collBar" aria-hidden="true"><div><button type="button" data-ctab="dice" tabindex="-1"></button><button type="button" data-ctab="skin" tabindex="-1"></button><button type="button" data-ctab="react" tabindex="-1"></button><button type="button" data-ctab="style" tabindex="-1"></button><button type="button" data-ctab="title" tabindex="-1"></button><button type="button" data-ctab="quest" tabindex="-1"></button><button type="button" data-ctab="prof" tabindex="-1"></button><button type="button" class="cbx" data-act="closeColl" tabindex="-1">✕</button></div></div>
+  <div class="ctabs" id="collTabs"><button type="button" data-ctab="dice"></button><button type="button" data-ctab="skin"></button><button type="button" data-ctab="react"></button><button type="button" data-ctab="style"></button><button type="button" data-ctab="title"></button><button type="button" data-ctab="quest"></button><button type="button" data-ctab="prof"></button><button type="button" id="chCard" data-act="chests"></button></div>
+  <details class="devd" id="collDevW" hidden><summary>🧪 Панель теста</summary><div id="collDev"></div></details>
+  <div class="cqf" id="collQ"><button type="button" data-cq="">Все</button><button type="button" data-cq="c" style="--rc:#8b95a5">Обычные</button><button type="button" data-cq="r" style="--rc:#3b82f6">Редкие</button><button type="button" data-cq="e" style="--rc:#a855f7">Эпик</button><button type="button" data-cq="l" style="--rc:#f59e0b">Легенды</button></div>
   <div data-cp="dice"><div class="dpick" id="dicePick"></div></div>
   <div data-cp="skin" hidden><div class="skins" id="skins"></div></div>
   <div data-cp="react" hidden>
@@ -716,6 +715,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div data-cp="title" hidden><div class="tpick" id="titlePick"></div></div>
   <div data-cp="quest" hidden><div class="qlist" id="questList"></div></div>
   <div data-cp="prof" hidden><div id="collProf"></div></div>
+  <div class="cinfo" id="collInfo"></div>
   <button class="btn" data-act="closeColl" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="accOv"><div class="sheet">
@@ -801,9 +801,17 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button type="button" class="pushcta" id="frPush" data-act="pushTg" hidden><i>🔔</i><span><b>Включи уведомления</b><small>Узнаешь, когда друг зовёт в игру, даже если игра закрыта</small></span></button>
   <div id="frReq"></div>
   <div class="lbl">Мои друзья <em id="frCnt"></em></div>
+  <button type="button" class="mnyb" id="frMany" data-act="many" hidden>👥 Позвать сразу нескольких</button>
   <div class="flist" id="frList"></div>
   <p class="note" id="frNote">Друзья видят, когда ты в сети, и могут позвать тебя в игру одной кнопкой — без кода комнаты. За друзей открываются цвета кубиков и темы.</p>
   <button class="btn" data-act="closeFr" style="margin-top:12px">Готово</button>
+</div></div>
+<div class="ov" id="manyOv"><div class="sheet">
+  <h2>Кого зовём?</h2>
+  <p class="note" id="manySub" style="text-align:center;margin:-4px 0 12px"></p>
+  <div class="flist" id="manyList"></div>
+  <button class="btn" type="button" id="manyGo" data-act="manyGo" style="margin-top:14px" disabled>Выбери друзей</button>
+  <button class="btn ghost" type="button" data-act="closeMany" style="margin-top:8px">Отмена</button>
 </div></div>
 <div class="ov" id="fpOv"><div class="sheet">
   <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="pstage astage" id="fpPet" hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
@@ -2232,11 +2240,9 @@ body[style*="fixed"] :is(#setup,.bnav) *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){:root[data-dan] .cw .fc i::after{animation:none!important}}
 i.d3,.dpick i.d3,.fpd i.d3,.lvpick i.d3{display:block;background:var(--dall) 0 0/600% auto no-repeat;background-size:600% auto;border-radius:0!important;box-shadow:none!important;padding:0!important}
 #collOv .dpick i.d3{width:58px;height:58px;margin:-4px 0 -3px}
-/* кубики по редкости: легендарные крупно, дальше мельче */
-#collOv #dicePick{grid-template-columns:repeat(12,minmax(0,1fr))}#dicePick .dqh{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:10px 2px 0;font-size:15px;font-weight:800;color:var(--ink)}#dicePick .dqh::after{display:none}#dicePick .dqh:first-child{margin-top:0}#dicePick .dqh.dqh{box-shadow:none}#dicePick .dqh::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--rc);rotate:45deg}#dicePick .dqh em{margin-left:auto;font-weight:700;font-size:12px;font-style:normal;color:var(--mute)}
-#dicePick button{grid-column:span 3}#dicePick button.rr-e{grid-column:span 4}#dicePick button.rr-l{grid-column:span 6}
-#collOv #dicePick .rr-e i.d3{width:76px;height:76px}#collOv #dicePick .rr-l i.d3{width:112px;height:112px;margin:-8px 0 -4px}
-#collOv #dicePick button.rr-l{font-size:15px;background:radial-gradient(75% 62% at 50% 40%,color-mix(in srgb,var(--rc) 30%,var(--panel)),var(--panel))}#collOv #dicePick button.rr-e{font-size:13px;background:radial-gradient(75% 62% at 50% 40%,color-mix(in srgb,var(--rc) 16%,var(--panel)),var(--panel))}#collOv #dicePick button.rr-l>span,#collOv #dicePick button.rr-e>span{min-height:0}
+/* кубики по редкости: все плитки одного размера */
+#dicePick .dqh{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:10px 2px 0;font-size:15px;font-weight:800;color:var(--ink)}#dicePick .dqh::after{display:none}#dicePick .dqh:first-child{margin-top:0}#dicePick .dqh.dqh{box-shadow:none}#dicePick .dqh::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--rc);rotate:45deg}#dicePick .dqh em{margin-left:auto;font-weight:700;font-size:12px;font-style:normal;color:var(--mute)}
+#collOv #dicePick button.rr-l{background:radial-gradient(75% 62% at 50% 40%,color-mix(in srgb,var(--rc) 30%,var(--panel)),var(--panel))}#collOv #dicePick button.rr-e{background:radial-gradient(75% 62% at 50% 40%,color-mix(in srgb,var(--rc) 16%,var(--panel)),var(--panel))}
 /* легендарные на столе: блик пробегает по граням */
 :root[data-tex][data-drar=l] .cw.rest .fc.up{overflow:hidden}:root[data-tex][data-drar=l] .cw.rest .fc.fc.up::after{content:"";display:block;position:absolute;inset:-20% 35%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-400%) rotate(20deg);animation:dswp 5.5s ease-in-out infinite}@keyframes dswp{0%,72%{transform:translateX(-400%) rotate(20deg)}100%{transform:translateX(400%) rotate(20deg)}}@media (prefers-reduced-motion:reduce){:root[data-tex][data-drar=l] .cw .fc::after{display:none!important}}#collOv #dicePick button>span{white-space:normal;line-height:1.12;min-height:2.24em;display:grid;place-items:center}
 #collOv .dpick button.lock i.d3{filter:saturate(.75)}
@@ -2446,6 +2452,49 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-kit] #game .pl:not(.on){opacity:1}:root[data-kit] #game .pl:not(.on) .nm{color:color-mix(in srgb,var(--ink) 80%,transparent)}:root[data-kit] #game .pl:not(.on) .sc{opacity:.85}
 /* подпись на поле — та же тёмная плашка, что и «держу» */
 :root[data-kit] #game .tray .status:not(:empty){width:fit-content;max-width:100%;margin-left:auto;margin-right:auto;padding:2px 12px;border-radius:99px;background:rgba(10,12,20,.6);color:#fff;text-shadow:none}
+/* пригласить сразу нескольких */
+.mny{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 14px 8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mny .avw{position:relative;width:44px;height:44px;flex:none}.mny .frn{flex:1;min-width:0;display:grid}.mny .frn b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mny .frn small{font-size:12px;font-weight:700;color:var(--mute)}
+.mny .av{width:44px;height:44px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--line);font-weight:900}
+.mny .avw.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:var(--good);border:2px solid var(--panel)}
+.mny .mck{flex:none;width:28px;height:28px;border-radius:9px;border:2px solid var(--mute);display:grid;place-items:center;font:900 16px/1 Manrope,sans-serif;color:transparent}
+.mny.on{border-color:var(--good)}.mny.on .mck{background:var(--good);border-color:var(--good);color:#0b1f14}
+.mny.dim{opacity:.55}.mny:disabled{opacity:.6;cursor:default}.mny:disabled .mck{visibility:hidden}
+.mnyb{display:block;width:100%;min-height:44px;margin:4px 0 10px;border:1px dashed var(--mute);border-radius:13px;background:transparent;color:var(--ink);font:800 14px Manrope,sans-serif;cursor:pointer}.mnyb[hidden]{display:none}
+.onbox .mnyb{margin:4px 0 2px}
+/* строка друга в одну линию: коллекция и удаление — в профиле друга */
+#frList .fr{grid-template-columns:44px minmax(0,1fr) auto auto}#frList .fr>:is([data-fcol],[data-frm]){display:none}
+/* коллекция: крупные разделы плиткой 4×2, при прокрутке — липкая строка разделов */
+#collOv .ctabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;background:none;border:0;border-image:none;margin:0 0 12px}
+#collOv .ctabs button{position:relative;min-height:74px;padding:8px 2px 7px;gap:2px;align-content:center;border-radius:15px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:800 13px/1.15 Manrope,sans-serif;-webkit-text-stroke:0;box-shadow:none}
+#collOv .ctabs button i{font-size:26px;line-height:1.1}#collOv .ctabs button em{font-size:11.5px;font-weight:700;opacity:1;color:var(--mute)}
+#collOv .ctabs button.on{border:2px solid var(--acc);border-image:none;border-radius:15px;background:color-mix(in srgb,var(--acc) 24%,var(--panel));color:var(--ink)}
+#collOv .ctabs button svg{width:30px;height:28px;display:block}
+#chCard .chb{position:absolute;top:-5px;right:-3px}
+.cbar{position:sticky;top:-12px;height:0;z-index:8;visibility:hidden;opacity:0;transition:opacity .15s}
+.cbar.on{visibility:visible;opacity:1}
+.cbar>div{position:absolute;left:-7px;right:-7px;top:4px;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:5px;border-radius:16px;background:color-mix(in srgb,var(--bg) 94%,#000);box-shadow:0 4px 14px rgba(0,0,0,.4),0 0 0 1px var(--line)}
+.cbar button{min-width:0;height:42px;border-radius:12px;display:grid;place-items:center;font-size:23px;line-height:1;color:var(--ink)}
+.cbar button i{font-style:normal}.cbar button :is(span,em){display:none}
+.cbar button.on{background:color-mix(in srgb,var(--acc) 34%,transparent);box-shadow:0 0 0 2px var(--acc) inset}
+.cbar .cbx{font-size:16px;font-weight:900;color:var(--mute)}
+.cqf{display:flex;gap:4px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}.cqf::-webkit-scrollbar{display:none}.cqf[hidden]{display:none}
+.cqf button{flex:1 0 auto;min-height:38px;padding:0 6px;border-radius:99px;border:1.5px solid var(--line);color:var(--ink);font:800 11.5px Manrope,sans-serif;white-space:nowrap}
+.cqf button[style]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rc);margin-right:3px}
+.cqf button.on{border-color:var(--rc,var(--acc));background:color-mix(in srgb,var(--rc,var(--acc)) 26%,transparent)}
+#collOv[data-cq=c] [data-cp] :is(.rr-r,.rr-e,.rr-l),#collOv[data-cq=r] [data-cp] :is(.rr-c,.rr-e,.rr-l),#collOv[data-cq=e] [data-cp] :is(.rr-c,.rr-r,.rr-l),#collOv[data-cq=l] [data-cp] :is(.rr-c,.rr-r,.rr-e){display:none}
+#collOv .sheet{min-height:90svh}
+#collOv .cinfo:not(.show){display:none}
+#collOv .cinfo.show{position:sticky;bottom:6px;z-index:7;margin:12px 0 0;background:color-mix(in srgb,var(--bg) 95%,#000);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.devd{margin:0 0 12px;border:1px dashed var(--line);border-radius:14px;padding:0 10px}.devd summary{min-height:40px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:var(--mute);cursor:pointer}.devd[hidden]{display:none}
+#collOv .dpick i.d3{width:62px;height:62px}
+/* код комнаты читается на любом поле */
+.wait .wcode{width:fit-content;margin-left:auto;margin-right:auto;padding:4px 14px 4px 20px;border-radius:16px;background:rgba(10,12,20,.6);color:#fff;text-shadow:none}
+.lobby span:not(.in){background:rgba(10,12,20,.5);color:rgba(255,255,255,.85)}.wait .lnote{width:fit-content;margin-left:auto;margin-right:auto;padding:3px 12px;border-radius:12px;background:rgba(10,12,20,.55);color:#fff}.wait .lnote:empty{display:none}
+/* украшение сверху мельче и тише — не спорит с логотипом */
+:root[data-kor=h] #scnBg .kor{height:84px;opacity:.8}
+/* снег идёт за карточками, а не поверх текста */
+:root[data-scn] canvas#snow{z-index:-1}:root:not([data-scn]) canvas#snow{opacity:.5}
 </style>
 <canvas id="confetti"></canvas>
 

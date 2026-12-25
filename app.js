@@ -743,7 +743,7 @@ function renderDice() {
     $('#lobby').innerHTML = S.players.map((p, i) => `<span class="${p ? 'in' : ''}${p && NET.presLoaded && !NET.pres[p.id] ? ' off' : ''}">${p ? esc(p.name) + (p.id === NET.uid ? ' (ты)' : '') : 'место ' + (i + 1)}</span>`).join('');
     const sb = $('#startBtn'); sb.hidden = !(S.players.length > 2 && host);
     sb.disabled = joined.length < 2; sb.textContent = joined.length < 2 ? 'Нужно хотя бы двое' : `Начать: ${joined.length} из ${S.players.length}`;
-    $('#lobbyNote').textContent = S.players.length > 2 && !host ? 'Игру начнёт создатель комнаты' : '';
+    $('#lobbyNote').textContent = S.players.length > 2 ? host ? 'Не ждём всех? Начинай, когда вас хотя бы двое' : 'Игру начнёт создатель комнаты' : '';
   }
   let peer = '';
   if (isNet && NET.code && !NET.online) peer = 'Нет связи, переподключаемся…';
@@ -1173,6 +1173,7 @@ function onFriends() {
   if (g.length) setTimeout(() => toast('🎁 Открыто: ' + g.map(x => `${x.label.toLowerCase()} «${x.name}»`).join(', ')), 400);
   dmSync(); dmBadges(); renderOnline();
   if ($('#frOv').classList.contains('show')) renderFriends();
+  if ($('#manyOv').classList.contains('show')) renderMany();
 }
 const seenAgo = t => { if (!t) return 'давно'; const m = Math.round((Date.now() - t) / 6e4); return m < 2 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; };
 // Главный экран: кто из друзей сейчас в сети — с кнопкой «Позвать»
@@ -1181,13 +1182,13 @@ function renderOnline() {
   const on = Object.keys(FR.list).filter(id => FR.list[id].on).slice(0, 3);
   box.hidden = !on.length || !!(S && $('#setup').style.display === 'none');
   box.innerHTML = on.length ? `<div class="onh"><i></i>${on.length > 1 ? 'Друзья в сети' : 'Друг в сети'}</div>` + on.map(id => { const f = FR.list[id], pb = pubOf(f), tt = pb && TITLES.find(x => x[0] === pb.tt && x[0] !== 'none');
-    return `<div class="onr"><span class="avw on" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) : 'готов(а) играть'}</small></span><button type="button" class="btn go" data-finv="${esc(id)}">🎲 Позвать</button></div>`; }).join('') : '';
+    return `<div class="onr"><span class="avw on" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) : 'готов(а) играть'}</small></span><button type="button" class="btn go" data-finv="${esc(id)}">🎲 Позвать</button></div>`; }).join('') + (on.length > 1 ? '<button type="button" class="mnyb" data-act="manyOn">👥 Позвать сразу нескольких</button>' : '') : '';
 }
 function renderFriends() {
   renderPush();
   $('#frCode').textContent = LS.get('fcode', '') || '······';
   const ids = Object.keys(FR.list).sort((a, b) => (FR.list[b].on ? 1 : 0) - (FR.list[a].on ? 1 : 0) || String(FR.list[a].n).localeCompare(String(FR.list[b].n)));
-  $('#frCnt').textContent = ids.length ? ids.length : '';
+  $('#frCnt').textContent = ids.length ? ids.length : ''; $('#frMany').hidden = ids.length < 2;
   const rq = Object.keys(FR.req), out = Object.entries(frOut()).filter(([id]) => !FR.list[id]);
   $('#frReq').innerHTML = (rq.length ? `<div class="lbl">Заявки в друзья <em>${rq.length}</em></div>` + rq.map(id => { const f = FR.req[id];
       return `<div class="fr freq"><span class="avw">${avHtml(f.av, f.n)}</span><span class="frn"><b>${esc(f.n || 'Игрок')}</b><small>хочет дружить</small></span><button type="button" class="frok" data-fra="${esc(id)}">Принять</button><button type="button" class="frno frx2" data-frd="${esc(id)}" aria-label="Отклонить" title="Отклонить">✕</button></div>`; }).join('') : '')
@@ -1293,21 +1294,80 @@ async function addFriendCode(code) {
     toast(e && e.code === 'nofriend' ? 'Нет игрока с таким кодом' : e && e.code === 'self' ? 'Это твой код 🙂' : 'Не получилось — проверь интернет');
   }
 }
-async function inviteFriend(fid) {
-  const f = FR.list[fid] || {};
+/* ---------- пригласить сразу нескольких ---------- */
+// Стол до 4 человек. Если комната уже ждёт игроков, мест в ней становится больше — столько, сколько человек позвали.
+const MNY = { sel: new Set(), form: false, busy: false }, INVP = { code: null, ids: new Set() };
+const inLobby = () => !!(S && S.mode === 'net' && NET.code && !S.over && !S.started && !ready());
+const netBusy = () => !!(S && S.mode === 'net' && NET.code && !S.over && !inLobby());
+const lobbyIds = () => inLobby() ? S.players.filter(Boolean).map(p => p.id) : [];
+const manyMax = () => 4 - (inLobby() ? lobbyIds().length : 1);
+const inviteFriend = fid => inviteMany([fid]);
+async function openMany(pre, form) {
+  if (netBusy()) { toast('Партия уже идёт — позови друзей после неё'); return; }
+  MNY.form = !!form; MNY.sel = new Set();
+  if (FR.on && !Object.keys(FR.list).length) return openFriends();
+  const here = lobbyIds();
+  if (pre) Object.keys(FR.list).filter(id => FR.list[id].on && !here.includes(id)).slice(0, manyMax()).forEach(id => MNY.sel.add(id));
+  document.querySelectorAll('#frOv.show').forEach(o => o.classList.remove('show'));
+  renderMany(); $('#manyOv').classList.add('show'); ui('tab');
+  if (!FR.on) try { await startFriends(); renderMany(); } catch (e) { console.warn(e); $('#manyList').innerHTML = '<p class="note" style="text-align:center">Нет связи. Проверь интернет и открой ещё раз.</p>'; FR.starting = null; }
+}
+function renderMany() {
+  const here = lobbyIds(), max = manyMax(), sent = INVP.code && INVP.code === NET.code ? INVP.ids : new Set();
+  [...MNY.sel].forEach(id => { if (!FR.list[id] || here.includes(id)) MNY.sel.delete(id); });
+  const ids = Object.keys(FR.list).sort((x, y) => (FR.list[y].on ? 1 : 0) - (FR.list[x].on ? 1 : 0) || String(FR.list[x].n).localeCompare(String(FR.list[y].n))), n = MNY.sel.size;
+  $('#manySub').textContent = max < 1 ? 'За столом уже четверо' : max === 1 ? 'Осталось одно место' : `Отметь до ${max} друзей — позовём всех сразу`;
+  $('#manyList').innerHTML = !FR.on ? '<p class="note" style="text-align:center">Подключаемся…</p>' : ids.length ? ids.map(id => {
+    const f = FR.list[id], on = MNY.sel.has(id), h = here.includes(id);
+    return `<button type="button" class="mny${on ? ' on' : ''}${!on && !h && n >= max ? ' dim' : ''}" data-mny="${esc(id)}" role="checkbox" aria-checked="${on}"${h ? ' disabled' : ''}><span class="avw${f.on ? ' on' : ''}">${avHtml(f.av, f.n)}</span><span class="frn"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${h ? 'уже за столом' : sent.has(id) ? 'приглашение отправлено' : f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}</small></span><i class="mck">✓</i></button>`;
+  }).join('') : '<p class="note" style="text-align:center">Пока нет друзей. Добавь их по коду в разделе «Друзья».</p>';
+  const b = $('#manyGo'); b.disabled = !n || MNY.busy; b.textContent = MNY.busy ? 'Зовём…' : !n ? 'Выбери друзей' : n === 1 ? 'Позвать одного друга' : `Позвать ${['', '', 'двоих', 'троих'][n]}`;
+}
+function manyTap(id) {
+  if (MNY.busy) return;
+  if (MNY.sel.has(id)) MNY.sel.delete(id);
+  else if (MNY.sel.size >= manyMax()) { toast('За столом максимум 4 игрока'); return; }
+  else MNY.sel.add(id);
+  ui('select'); renderMany();
+}
+// добавить места в ждущую комнату
+async function growLobby(want) {
+  for (let i = 0; i < 3 && inLobby() && S.players.length < want; i++) {
+    const base = S.v | 0, next = toDb(S);
+    next.players = next.players.slice(); next.sc = S.sc.map(x => Object.assign({}, x));
+    while (next.players.length < want) { next.players.push(null); next.sc.push({}); }
+    next.n = next.players.length; next.v = base + 1;
+    const code = NET.code, ok = await net.commit(code, base, next);
+    if (NET.code !== code) return;
+    if (ok) { if (inLobby() && S.players.length < want && (S.v | 0) <= base) onState(next); return; }
+    const st = await net.getState(code); if (st) onState(st); // пока звали, кто-то вошёл — берём свежее и пробуем ещё раз
+  }
+}
+async function inviteMany(ids) {
+  ids = ids.slice(0, 3); if (!ids.length || MNY.busy) return;
+  if (netBusy()) { toast('Партия уже идёт — позови друзей после неё'); return; }
+  const nm = id => (FR.list[id] || {}).n || 'друг';
+  if (S && S.mode === 'local' && !S.over && !confirm(ids.length > 1 ? 'Начать игру по сети и позвать друзей? Текущая партия сохранится.' : 'Начать игру по сети и позвать ' + nm(ids[0]) + '? Текущая партия сохранится.')) return;
+  MNY.busy = true; if ($('#manyOv').classList.contains('show')) renderMany();
   try {
-    if (!(S && S.mode === 'net' && NET.code && !S.over)) {
-      if (S && S.mode === 'local' && !S.over && !confirm('Начать игру по сети и позвать ' + (f.n || 'друга') + '? Текущая партия сохранится.')) return;
-      $('#frOv').classList.remove('show');
+    if (!inLobby()) {
       if (S) toMenu();
-      setMode('net'); netSeats = Math.max(2, netSeats); await host();
+      const keep = netSeats; setMode('net'); netSeats = Math.min(4, Math.max(ids.length + 1, MNY.form ? keep : 2));
+      try { await host(); } finally { netSeats = keep; }
       if (!NET.code) return;
     }
-    await net.invite(fid, NET.code, ME().name);
-    if (!(FR.list[fid] || {}).on) pushSend('invite', fid, NET.code);
-    $('#frOv').classList.remove('show');
-    toast(`Приглашение отправлено: ${f.n || 'друг'}`);
+    if (INVP.code !== NET.code) { INVP.code = NET.code; INVP.ids = new Set(); }
+    const here = lobbyIds(), wait = new Set([...INVP.ids, ...ids].filter(id => !here.includes(id)));
+    await growLobby(Math.min(4, here.length + wait.size));
+    if (!inLobby()) { toast('Партия уже началась — позови друзей после неё'); return; }
+    const code = NET.code, res = await Promise.allSettled(ids.map(id => net.invite(id, code, ME().name)));
+    const ok = ids.filter((_, i) => res[i].status === 'fulfilled'), bad = ids.filter((_, i) => res[i].status !== 'fulfilled');
+    ok.forEach(id => { INVP.ids.add(id); if (!(FR.list[id] || {}).on) pushSend('invite', id, code); });
+    if (!ok.length) throw res[0].reason;
+    toast((ok.length > 1 ? 'Приглашения отправлены: ' : 'Приглашение отправлено: ') + ok.map(nm).join(', ') + (bad.length ? `. Не получилось: ${bad.map(nm).join(', ')}` : ''));
+    MNY.sel.clear();
   } catch (e) { console.warn(e); toast('Не получилось позвать — проверь интернет'); }
+  finally { MNY.busy = false; MNY.form = false; if (NET.code) ['#frOv', '#manyOv'].forEach(s => $(s).classList.remove('show')); else if ($('#manyOv').classList.contains('show')) renderMany(); }
 }
 // Входящее приглашение — плашка сверху на любом экране
 function renderInvite() {
@@ -2391,7 +2451,7 @@ function renderSettings() {
   $('#menuBtn').style.display = $('#game').style.display === 'block' ? 'block' : 'none';
 }
 /* ---------- коллекция: кубики, темы, анимации ---------- */
-let collTab = 'dice';
+let collTab = 'dice', collQ = ''; // раздел и фильтр по редкости
 let collSel = null; // [вид, id] закрытого предмета — показываем, как открыть
 /* ---------- секретные мем-ачивки ---------- */
 const secQ = [];
@@ -3081,7 +3141,7 @@ const myStyle = () => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2])) || S
 const myTitle = () => { const t = TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2])); return t && t[0] !== 'none' ? t[1] : ''; };
 function renderColl(lite) {
   renderChestBadge();
-  { const n = chestTotal(), u0 = unl(); $('#chCard').innerHTML = `<i>${chestSvg(n ? (chestCnt(u0).g ? 'g' : chestCnt(u0).s ? 's' : 'w') : 'w')}</i><span><b>Сундуки${n ? ` <em>${n}</em>` : ''}</b><small>${n ? 'Открой — внутри кубики, темы, реакции и фоны' : `До деревянного: ${(u0.chp | 0) % CH_STEP.w} из ${CH_STEP.w} · играй и выигрывай`}</small></span><u>›</u>`; $('#chCard').classList.toggle('has', !!n); }
+  { const n = chestTotal(), u0 = unl(), ch = chestCnt(u0); $('#chCard').innerHTML = `<i>${chestSvg(n ? (ch.g ? 'g' : ch.s ? 's' : 'w') : 'w')}</i><span>Сундуки</span><em>${n ? 'открой' : `${(u0.chp | 0) % CH_STEP.w} из ${CH_STEP.w}`}</em>${n ? `<b class="chb">${n}</b>` : ''}`; }
   if (!$('#collOv').classList.contains('show')) lite = true; // закрыта — строим только счётчики, сетки соберём при открытии
   if (!lite) $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
@@ -3113,7 +3173,9 @@ function renderColl(lite) {
   { const nF = FRAMES.filter(f => f[2] && frameOpen(f, u)).length, nV = AVA.filter(a => a[3] && avaOpen(a, u)).length, nX = PETS.filter(x => petOwn(x[0], u)).length;
     tabN.prof = tb('🐾', 'Профиль', nF + nV + nX, FRAMES.length - 1 + AVA.filter(a => a[3]).length + PETS.length);
     if (!lite) $('#collProf').innerHTML = `<p class="note">Нажми, чтобы надеть. Всё это видят друзья в твоём профиле.</p><div class="lbl">🐾 Питомцы <em>${nX}/${PETS.length}</em></div>${avGrid('pet')}<div class="lbl">⭕ Обводки <em>${nF}/${FRAMES.length - 1}</em></div>${avGrid('frame')}<div class="lbl">✨ Живые аватарки <em>${nV}/${AVA.filter(a => a[3]).length}</em></div>${avGrid('live')}`; }
-  if ($('#collDev') && !lite) $('#collDev').innerHTML = devPanel();
+  if ($('#collDev') && !lite) { $('#collDev').innerHTML = devPanel(); $('#collDevW').hidden = !ENV.test; }
+  $('#collOv').dataset.cq = collTab === 'quest' ? '' : collQ; $('#collQ').hidden = collTab === 'quest';
+  document.querySelectorAll('[data-cq]').forEach(b => b.tagName === 'BUTTON' && b.classList.toggle('on', b.dataset.cq === collQ));
   if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
   document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
   document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);
@@ -3127,6 +3189,11 @@ function renderColl(lite) {
     el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}${rr ? ` <small class="rch" style="--rc:${RAR_N[rr][1]}">${RAR_N[rr][0]}</small>` : ''}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
   } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
+// прокрутили ниже плиток разделов — сверху остаётся строка разделов
+const collSheet = () => $('#collOv .sheet');
+const collStuck = () => { const s = collSheet(), t = $('#collTabs'); return t.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 30; };
+function collTop() { const s = collSheet(), c = $('#collQ').hidden ? document.querySelector('#collOv [data-cp]:not([hidden])') : $('#collQ'); s.scrollTop += c.getBoundingClientRect().top - s.getBoundingClientRect().top - 66; }
+$('#collOv .sheet').addEventListener('scroll', () => $('#collBar').classList.toggle('on', collStuck()), { passive: true });
 function openColl(tab) { if (!featGate('coll')) return; if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); setTimeout(rxReady, 600); }
 let reactTab = 'e';
 const renderReactBar = () => {
@@ -3142,7 +3209,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-ptrk],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
+  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-ptrk],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-mny],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],button[data-cq],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -3172,6 +3239,11 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeMain') $('#mainOv').classList.remove('show');
   else if (d.act === 'closeColl') $('#collOv').classList.remove('show');
   else if (d.act === 'friends') openFriends();
+  else if (d.act === 'many') openMany();
+  else if (d.act === 'manyOn') openMany(true);
+  else if (d.act === 'manyForm') openMany(false, true);
+  else if (d.act === 'manyGo') inviteMany([...MNY.sel]);
+  else if (d.act === 'closeMany') $('#manyOv').classList.remove('show');
   else if (d.act === 'closeFr') $('#frOv').classList.remove('show');
   else if (d.act === 'closeProf') { saveProfName(); $('#profOv').classList.remove('show'); }
   else if (d.act === 'avPick') $('#avFile').click();
@@ -3208,6 +3280,7 @@ document.addEventListener('click', e => {
   else if (d.anim != null) { const a = ANIM[+d.anim]; if (a && !animOpen(a)) toast('🔒 ' + a[1] + ': ' + needTxt(a[3]).replace(/^🔒\s*/, '')); else sendReact(+d.anim, 'a'); }
   else if (d.dice) pickDice(d.dice);
   else if (d.finv) inviteFriend(d.finv);
+  else if (d.mny) manyTap(d.mny);
   else if (d.fra || d.frd || d.frc) { const id = d.fra || d.frd || d.frc, nm = ((FR.req[id] || frOut()[id]) || {}).n || 'Игрок'; t.disabled = true;
     const p = d.fra ? net.acceptFriend(id) : d.frd ? net.declineFriend(id) : net.cancelFriendReq(id);
     p.then(() => { if (d.frc) { const o = frOut(); delete o[id]; LS.set('frOut', o); } toast(d.fra ? `🤝 ${nm} теперь в друзьях` : d.frd ? 'Заявка отклонена' : 'Заявка отменена'); ui(d.fra ? 'reward' : 'tap'); renderFriends(); })
@@ -3270,7 +3343,8 @@ document.addEventListener('click', e => {
   else if (d.act === 'fpRm') { const id = fpId; $('#fpOv').classList.remove('show'); const b = document.querySelector(`[data-frm="${CSS.escape(id)}"]`); if (b) b.click(); }
   else if (d.pm) { profMode = d.pm; renderProfile(); ui('tab'); }
   else if (d.fm) { fpMode = d.fm; openFriendProf(fpId); }
-  else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(true); ui('tab'); }
+  else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(true); ui('tab'); if (collStuck()) collTop(); }
+  else if (t.dataset.cq != null && t.tagName === 'BUTTON') { collQ = d.cq; collSel = null; renderColl(true); ui('tab'); }
   else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { collSel = ['react', a[0]]; renderColl(); ui('locked'); } else { collSel = null; renderColl(); playAnim(+d.apv); } }
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
   else if (d.act === 'tourCycle') { if (!featGate('tour')) return; tourN = tourN === 0 ? 3 : tourN === 3 ? 5 : 0; LS.set('tour', tourN); renderTour(); ui('tab'); if (tourN) toast(`🏆 Турнир из ${tourN} партий`); }
