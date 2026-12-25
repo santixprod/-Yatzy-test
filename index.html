@@ -524,7 +524,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
 .c.sel{background:var(--acc);color:#fff;opacity:1;border-radius:10px;animation:pulse 1s infinite}
 .c.fresh{animation:pop .55s}
 @keyframes pulse{50%{filter:brightness(1.18)}}
-@keyframes pop{40%{transform:scale(1.4);color:var(--good)}}
+@keyframes pop{40%{transform:scale(1.4)}}
 tr.sum td{background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:14px;height:40px}
 tr.total td{background:var(--ink);color:var(--bg);font-weight:800;font-size:18px;height:52px}
 .bar{display:block;height:4px;border-radius:2px;background:var(--line);margin:3px auto 0;width:70%;overflow:hidden}
@@ -2384,21 +2384,20 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-kit] .ov .sheet{background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 64px) calc(100% - 64px) no-repeat border-box}
 :root[data-kit] :is(.pl,.tsw,.seg,.lbchip,.toast,#setup input:not([type=checkbox]):not([type=range])){background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 22px) calc(100% - 22px) no-repeat border-box}
 /* бланк: числа одинаковые во всех темах (шрифт, размер, цвета состояний); тема красит только доску вокруг.
-   записано — просто число с галочкой, можно записать — зелёная клетка, ноль — серый пунктир, выбрано — жёлтая */
+   записано — чёрное (на тёмной доске белое), можно записать — красное, ноль — серый, выбрано — красная клетка */
 #game .card td.c.c.c{font-family:Manrope,sans-serif;font-size:19px;font-weight:800;font-variant-numeric:lining-nums tabular-nums;letter-spacing:0;color:var(--ink);text-shadow:none;-webkit-text-stroke:0;padding:0 2px;opacity:1;box-shadow:none;animation:none}
 #game .card td.c.c.cur{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 #game .card td.c.c.fresh{animation:pop .55s}
 #game .card td.c .v{position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 4px);max-width:104px;height:36px;margin:0 auto;border-radius:11px}
 #game .card td.c.c.done{font-weight:900}
-#game .card td.done .v::after{content:"";position:absolute;left:calc(50% + 17px);top:50%;width:4px;height:8px;margin-top:-6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg);opacity:.75}
-#game .card td.c.pot .v{background:#1b7f4a;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28),0 1px 3px rgba(0,0,0,.3)}
-#game .card td.c.pot.zero .v{background:none;box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ink) 42%,transparent);color:color-mix(in srgb,var(--ink) 62%,transparent);font-weight:700}
-#game .card td.c.pot.tip .v{box-shadow:inset 0 0 0 2px #ffcf45,0 1px 3px rgba(0,0,0,.3)}
-#game .card td.c.pot.sel .v{background:#ffcf45;border:0;color:#1a1405;font-weight:900;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.35)}
+#game .card{--rd:color-mix(in srgb,#ff1f12 76%,var(--ink))}
+#game .card td.c.pot .v{color:var(--rd)}
+#game .card td.c.pot.zero .v{color:color-mix(in srgb,var(--ink) 50%,transparent);font-weight:700}
+#game .card td.c.pot.tip .v{box-shadow:inset 0 0 0 1.5px var(--rd)}
+#game .card td.c.pot.sel .v{background:#d92b1f;color:#fff;font-weight:900}
 #game .card tr.sum td.c.c.c{font-size:17px}#game .card tr.total td.c.c.c{font-size:21px;font-weight:900}
 #game .card tr.total td.c.c.c,#game .card tr.total td{color:var(--bg)}:root[data-kit] #game .card tr.total td.c.c.c,:root[data-kit] #game .card tr.total td{color:var(--ink)}
 #game:is([data-n="3"],[data-n="4"]) .card td.c.c.c{font-size:17px}
-#game:is([data-n="3"],[data-n="4"]) .card td.done .v::after{left:auto;right:3px;width:3px;height:6px;margin-top:-5px}
 /* в партии мир темы спокойнее: приглушаем картинку, чтобы глаза держались на кубиках и бланке */
 :root[data-scn] body:has(#game[style*="block"]) #scnBg::after{background:color-mix(in srgb,var(--bg) 46%,transparent)}
 :root[data-kit] #game .pl.on{filter:none}:root[data-kit] #game .pl .sc{text-shadow:none}
