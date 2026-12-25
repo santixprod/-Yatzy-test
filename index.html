@@ -2378,14 +2378,20 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-kit] .tray .dots b{box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 :root[data-kit] .ov .sheet{padding:20px 25px max(34px,env(safe-area-inset-bottom))}
 @media (max-width:360px){:root[data-kit] .ov .sheet{padding-left:20px;padding-right:20px}}
-:root[data-kit] .btn.chgo{font-size:14px!important;font-family:Manrope,sans-serif;padding:0 14px;border-image-width:14px 26px}
-:root[data-kit] #dayWheel em{background:none;border:1px solid transparent;border-image:var(--kbt) 30 64 fill/14px 26px stretch;color:var(--ktx);text-shadow:var(--kts);padding:10px 16px}
+:root[data-kit] .btn.btn.chgo.chgo{font:800 14px Manrope,sans-serif!important;padding:0 14px}
+:root[data-kit] :is(.btn.btn.chgo.chgo,.dwheel em){border:0;border-image:none;background:var(--kbt) 50% 50%/320% 135%;color:var(--ktx);text-shadow:var(--kts);border-radius:13px;box-shadow:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.4)!important}
 :root[data-kit] #game:is([data-n="3"],[data-n="4"]) .pl{padding:5px 9px}:root[data-kit] #game[data-n="4"] .pl .nm{font-family:Manrope,sans-serif;font-size:12px}:root[data-kit] #game:is([data-n="3"],[data-n="4"]) .pl .sc{font-size:calc(17px*var(--kfs))}
 @media (min-width:760px){:root[data-kit] #game .card{max-width:720px;margin-left:auto;margin-right:auto}:root[data-kit] #game .gtop{padding-left:max(12px,calc(50vw - 360px));padding-right:max(12px,calc(50vw - 360px))}}
-:root[data-kit] .toast{background:none;border:1px solid transparent;border-image:var(--kpn) 143 fill/28px stretch;color:var(--ink);box-shadow:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));font-family:var(--kf)}
+:root[data-kit] .toast{background:none;border:1px solid transparent;border-image:var(--kpn) 143 fill/28px stretch;color:var(--ink);box-shadow:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
 :root[data-kit] #game .card th{color:color-mix(in srgb,var(--ink) 72%,var(--mute));text-shadow:0 0 3px var(--panel),0 0 6px var(--panel),0 0 6px var(--panel)}
 :root[data-kit] .btn:not(.ghost):not(.gbtn){padding-top:var(--ktp)}:root[data-kit] .seg button.on{padding-top:calc(var(--ktp)*.6)}
 :root[data-kor=g] :is(#localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn){bottom:calc(var(--navh,68px) + 24px)}
+:root:is([data-kit=royal],[data-kit=lv20],[data-kit=lux],[data-kit=midnight],[data-kit=xmas]) .seg button.on{border-image:none;background:var(--kbt) 50% 50%/300% 135%;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4)}
+:root[data-kf=comf] .seg button{font-family:Manrope,sans-serif!important}
+:root[data-kf=comf] :is(.lb,td.c,.btn,.pl .nm,.pl .sc,.card th,.seg button,.lbchip b,.tray .status){-webkit-text-stroke:.45px currentColor}
+:root[data-kit] #game .card,:root[data-kit].sk #game .card{background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 64px) calc(100% - 64px) no-repeat border-box!important}
+:root[data-kit] .ov .sheet{background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 64px) calc(100% - 64px) no-repeat border-box}
+:root[data-kit] :is(.pl,.tsw,.seg,.lbchip,.toast,#setup input:not([type=checkbox]):not([type=range])){background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 22px) calc(100% - 22px) no-repeat border-box}
 </style>
 <canvas id="confetti"></canvas>
 
