@@ -7,7 +7,7 @@ export const SCENES = {
   'th-lv20': { p: [['rays', 4, '255,206,110'], ['dust', 26, '#ffd98a']] }, 'th-royal': { p: [['dust', 20, '#ffe5a0'], ['stars', 14]] },
   'th-cyber': { g: 'glint', p: [['rain', 60, '150,220,255'], ['cars', 5]] }, 'th-midnight': { g: 'ripple', y: .71, p: [['stars', 50], ['comet', 2]] },
   'th-aurora': { g: 'aurora', p: [['stars', 34], ['comet', 1]] }, 'th-volcano': { g: 'lava', p: [['embers', 40], ['ash', 14]] },
-  'th-sakura': { p: [['petals', 26]] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .42, p: [['snow', 26], ['frost', 16]] },
+  'th-sakura': { p: [['petals', 26]] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .55, p: [['snow', 26], ['frost', 16]] },
   'th-retro': { p: [['stars', 26], ['comet', 1]] }, 'th-snow': { p: [['snow', 46], ['frost', 14]] }, 'th-dusk': { g: 'ripple', y: .49, p: [['birds', 5], ['dust', 10, '#ffd9a0']] },
   'th-ocean': { g: 'under', p: [['bubbles', 22], ['rays', 4, '170,240,255'], ['fish', 7]] }, 'th-xmas': { g: 'glint', p: [['snow', 40], ['dust', 16, '#ffd36b']] }, 'th-forest': { p: [['rays', 5, '255,240,190'], ['dust', 26, '#fff3c0']] },
   'st-fireflies': { g: 'glint', p: [['fly', 26]] }, 'st-cup': { p: [['petals', 18], ['fly', 5]] }, 'st-dragon': { g: 'lava', p: [['embers', 34], ['storm', 1]] }, 'st-goldrush': { g: 'glint', p: [['dust', 26, '#ffe27a']] },
@@ -82,10 +82,17 @@ const PT = {
 };
 const rot = (x, im, X, Y, s, a) => { x.save(); x.translate(X, Y); x.rotate(a); x.drawImage(im, -s / 2, -s / 2, s, s); x.restore(); };
 /* ---------- сцена ---------- */
-const live = new Set(); let raf = 0, last = 0;
+// Защита слабых телефонов: много кадров длиннее 40 мс две проверки подряд — фон проще. 0 — всё, 1 — ниже чёткость и частота, 2 — без «течения» и меньше частиц, 3 — просто картинка.
+// Режим энергосбережения iPhone (ровные 30 кадров, по 33 мс) просадкой не считается.
+const live = new Set(); let raf = 0, last = 0, lvl = +(sessionStorage.scnLvl || 0), pr = 0, nF = 0, nS = 0, t0 = 0, bad = 0;
+export const sceneLevel = () => lvl;
+function guard(n) {
+  const g = n - pr; pr = n; if (g > 400 || !t0) { t0 = n; nF = nS = 0; return; } nF++; if (g > 40) nS++;
+  if (n - t0 < 1600) return; const slow = nS > nF * .25; t0 = n; nF = nS = 0; bad = slow ? bad + 1 : 0; if (bad < 2 || lvl > 2) return;
+  bad = 0; lvl++; try { sessionStorage.scnLvl = lvl; } catch (e) { } live.forEach(s => s.ease());
+}
 function tick(n) {
-  raf = 0; if (!live.size) return; raf = requestAnimationFrame(tick); if (n - last < 30) return; const d = Math.min(.08, (n - last) / 1000); last = n;
-  if (document.hidden || document.documentElement.classList.contains('rxon')) return;
+  raf = 0; if (!live.size) return; raf = requestAnimationFrame(tick); const off = document.hidden || document.documentElement.classList.contains('rxon'); if (off) { t0 = 0; return; } guard(n); if (n - last < (lvl ? 48 : 30)) return; const d = Math.min(.08, (n - last) / 1000); last = n;
   live.forEach(s => s.frame(d));
 }
 export class Scene {
@@ -103,12 +110,16 @@ export class Scene {
     this.io = new IntersectionObserver(e => { this.vis = e[e.length - 1].isIntersecting; }); this.io.observe(el);
   }
   size() {
-    if (!this.cv) return; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; const D = Math.min(2, devicePixelRatio || 1), fresh = !this.W || Math.abs(W - this.W) > 60 || Math.abs(H - this.H) > 160;
+    if (!this.cv) return; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; const D = Math.min(lvl ? 1.25 : 2, devicePixelRatio || 1), fresh = !this.W || Math.abs(W - this.W) > 60 || Math.abs(H - this.H) > 160;
     this.W = W; this.H = H; this.cv.width = W * D; this.cv.height = H * D; this.D = D; if (fresh) this.P.forEach(o => { delete o.g; delete o.r; o.f[0](o, W, H); });
     const iw = this.im.naturalWidth, ih = this.im.naturalHeight; if (!this.gc || !iw) return; if (!this.gl) { try { this.gl = flow(this.gc, this.im, this.c.g, this.c.y); } catch (e) { } if (!this.gl) { this.gc.remove(); this.gc = null; return; } }
-    const k = Math.max(W / iw, H / ih), s = [W / (iw * k), H / (ih * k)], py = parseFloat(getComputedStyle(this.im).objectPosition.split(' ')[1]) / 100 || 0, q = Math.min(1.25, D); this.gc.width = W * q; this.gc.height = H * q; this.gl.size(W * q | 0, H * q | 0, s, [(1 - s[0]) / 2, (1 - s[1]) * py]);
+    const k = Math.max(W / iw, H / ih), s = [W / (iw * k), H / (ih * k)], py = parseFloat(getComputedStyle(this.im).objectPosition.split(' ')[1]) / 100 || 0, q = lvl ? .6 : Math.min(1.25, D); this.gc.width = W * q; this.gc.height = H * q; this.gl.size(W * q | 0, H * q | 0, s, [(1 - s[0]) / 2, (1 - s[1]) * py]);
   }
-  start() { if (!this.cv) return; live.add(this); if (!raf) raf = requestAnimationFrame(tick); }
+  ease() { // упростить на ходу
+    if (!this.cv) return; if (lvl > 1 && this.gc) { if (this.gl) this.gl.end(); this.gl = null; this.gc.remove(); this.gc = null; }
+    if (lvl > 1) this.P = this.P.filter((o, i) => i % 2 === 0); if (lvl > 2) { live.delete(this); this.cv.remove(); this.cv = null; return; } this.size();
+  }
+  start() { if (!this.cv) return; if (lvl) this.ease(); if (!this.cv) return; live.add(this); if (!raf) raf = requestAnimationFrame(tick); }
   frame(d) {
     if (!this.vis || !this.W || this.busy && this.busy()) return; this.t += d; const x = this.x, t = this.t; if (this.gl) this.gl.draw(t % 600);
     if (this.b2) this.b2.style.opacity = (.5 - .5 * Math.cos(t * .28)).toFixed(3);
