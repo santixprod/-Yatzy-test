@@ -238,7 +238,7 @@ const EAV = 'data:image/x-emoji,', AAV = 'data:image/x-ae,'; // так ават�
 const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая', ['games', 5]], ['gold', 'Золото', ['wins', 25]], ['neon', 'Неон', CHK('frame', 'neon')],
   ['sakura', 'Сакура', CHK('frame', 'sakura')], ['ice', 'Лёд', CHK('frame', 'ice')], ['fire', 'Пламя', CHK('frame', 'fire')], ['rainbow', 'Радуга', CHK('frame', 'rainbow')],
   ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')], ['lv10', 'Десятка', ['lvl', 10]], ['nylights', 'Гирлянда', ['nyd', 2]]];
-RAR.frame = { nylights: 'r', lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
+RAR.frame = { nylights: 'e', lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
 // Питомцы: обычные, редкие, легендарные (PET_RAR). Вылупляются из яйца: вид яйца = сундук (EGG_T), время + партии + грелка
 // новогодний календарь: день праздников с партией = подарок; козлик — на 7-й день. Не из яйца.
 // редкость питомцев: обычные / редкие / легендарные (козлик — новогодний, легендарный)
@@ -356,7 +356,9 @@ function pickDice(id) {
 }
 // Сцены: рисованный живой фон темы (за всем экраном) и шапки профиля. Маленькие превью — ae/bg/*-s.webp (в CSS)
 const scUrl = f => mv('ae/bg/' + f + '.webp'), SCN = {};
+for (const k in SCENES) if (mv('ae/bg/' + k + '.webp').indexOf('?') < 0) delete SCENES[k]; // нет картинки — остаётся обычный фон
 SKINS.forEach(k => { if (SCENES['th-' + k[0]]) k[2] = `url(${mv('ae/bg/th-' + k[0] + '-s.webp')}) center/cover`; });
+document.head.append(Object.assign(document.createElement('style'), { textContent: ['cosmic', 'crown', 'dragonf', 'ice', 'fire', 'laurel', 'nylights', 'szlove', 'szflow', 'szsnow'].map(f => `.avfr[data-fr=${f}]{--fi:url("${mv('ae/fr/' + f + '.webp')}")}`).join('') }));
 document.head.append(Object.assign(document.createElement('style'), { textContent: STYLES.concat([['szwinter'], ['szgarden']]).filter(x => SCENES['st-' + x[0]]).map(x => `.phero.phero[data-ps=${x[0]}]{background:url("${mv('ae/bg/st-' + x[0] + '-s.webp')}") center/cover;animation:none;box-shadow:none}`).join('') }));
 function heroScene(k, host, id) {
   const key = 'st-' + id, o = SCN[k]; if (o && o.id === key && o.el.isConnected) return; if (o) { o.dispose(); delete SCN[k]; }
@@ -364,10 +366,11 @@ function heroScene(k, host, id) {
 }
 function skinScene(s) {
   const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
-  if (!SCENES[key]) { delete de.dataset.scn; return; } de.dataset.scn = s;
+  if (!SCENES[key]) { delete de.dataset.scn; return; } de.dataset.scn = s; de.style.setProperty('--scn', `url("${new URL(scUrl(key), document.baseURI)}")`);
   let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); }
   SCN.bg = new Scene(h, key, scUrl, { busy: () => !!document.querySelector('.ov.show') });
 }
+addEventListener('scroll', () => document.documentElement.classList.toggle('sk', scrollY > 6), { passive: true });
 function applySkin() {
   let s = cfg.skin; const k = SKINS.find(x => x[0] === s); if (!k || !skinOpen(k)) s = 'auto';
   if (s === 'auto') s = matchMedia('(prefers-color-scheme:light)').matches ? 'day' : 'graphite';

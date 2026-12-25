@@ -84,14 +84,22 @@ export const PETS = {
     eyes(S, .074, q.hy + .03, q.hz + .17, .033, .34);
     tail(S, [[0, q.yb + .06, -.35], [0, q.yb + .03, -.46], [0, q.yb + .07, -.56], [0, q.yb + .17, -.61], [0, q.yb + .25, -.6]], [.026, .022, .021, .021, .02], C, { par: 'hips' }); S.ell('tail3', [0, q.yb + .28, -.6], [.05, .075, .05], Mn, { k: .02 });
   },
-  tiger(S) { // крупный, широкая морда, белые щёки и «брови», полосатые лапы и толстый хвост кольцами
-    const C = 0xf58a1f, W = 0xfffaf0, K = 0x241a1c, q = quad(S, { c: C, belly: W, leg: .27, len: .27, r: .17, lw: .062, hr: .215, hw: 1.14, hh: .92, hy: .7, hz: .43, paw: [.08, .05, .095] });
-    S.sides(s => { S.ell('head', [s * .16, q.hy - .09, q.hz + .02], [.1, .11, .1], C, { k: .05 }); S.pEll(W, [s * .2, q.hy - .12, q.hz + .1], [.1, .1, .14]).pEll(W, [s * .085, q.hy + .105, q.hz + .17], [.055, .035, .1]); });
-    muzzle(S, q, { c: W, w: .5, l: .4, h: .34, cheeks: 1, nose: 0xf07f8f, nw: .19 }); roundEar(S, q, { c: C, back: K, in: W, r: .3, x: .82, y: .8 });
-    S.paint(K, p => p[2] < q.L * 1.15 && p[2] > -.45 && p[1] > .1 ? stripes(31, .52)(p) * (p[1] > q.yb - .12 || Math.abs(p[0]) > .09 ? 1 : 0) : 0);
-    S.paint(K, p => { const x = Math.abs(p[0]), y = p[1] - q.hy, z = p[2] - q.hz; if (z < -.12 || p[1] < q.hy - .16) return 0; if (y > .08 && x < .1) return (x < .013 || Math.abs(y - .135 - x * .35) < .011 || Math.abs(y - .175 - x * .2) < .01) ? 1 : 0; return x > .165 && z < .16 ? Math.max(0, Math.min(1, (Math.sin((y - x * .5) * 62) - .35) * 2.4)) : 0; });
-    eyes(S, .092, q.hy + .025, q.hz + .172, .037, .38, { iris: 0xf2c230 });
-    tail(S, [[0, q.yb + .07, -.43], [0, q.yb + .06, -.55], [0, q.yb + .1, -.66], [0, q.yb + .2, -.73], [0, q.yb + .31, -.74]], [.044, .042, .042, .041, .038], C); S.paint(K, p => p[2] < -.48 && (Math.sin((p[1] - p[2]) * 52) > .35 || p[1] > q.yb + .3) ? 1 : 0);
+  tiger(S) { // крупный и мягкий: клиновидные полосы от хребта, браслеты на лапах, бакенбарды, подведённые глаза, толстый хвост кольцами
+    S.o.cell = .0195;
+    const C = 0xf2801c, W = 0xfffaf0, K = 0x231719, q = quad(S, { c: C, belly: W, leg: .27, len: .27, r: .17, lw: .064, hr: .21, hw: 1.1, hh: .95, hy: .69, hz: .42, paw: [.082, .052, .1] }), cl = x => Math.max(0, Math.min(1, x)), st = (d, w) => cl((w - Math.abs(d)) * 7 + .5);
+    S.sides(s => { S.cap('head', [s * .15, q.hy - .06, q.hz + .02], [s * .255, q.hy - .155, q.hz - .015], .085, .022, C, { k: .05 }).cap('head', [s * .15, q.hy - .11, q.hz + .03], [s * .205, q.hy - .215, q.hz + .01], .075, .02, W, { k: .05 }); S.pEll(W, [s * .17, q.hy - .14, q.hz + .1], [.11, .085, .15]).pEll(W, [s * .082, q.hy + .112, q.hz + .17], [.05, .036, .1]); });
+    muzzle(S, q, { c: W, w: .52, l: .42, h: .36, cheeks: 1, nose: 0xe8788a, nw: .2 }); roundEar(S, q, { c: C, back: K, in: W, r: .33, x: .74, y: .93 });
+    S.paint(W, p => p[1] < .036 ? 1 : 0);
+    S.paint(0xd9630c, (p, n) => p[2] < .3 && n[1] > .5 ? .35 : 0); // спина чуть темнее
+    S.paint(K, p => { // тело: широкие у хребта и сходятся в остриё к животу, между ними — встречные короткие
+      if (p[2] > q.L * 1.1 || p[1] > q.hy + .02 && p[2] > .2 || p[2] < -.46 || p[1] < .2) return 0; const t = cl((p[1] - (q.yb - .13)) / .28), u = (p[2] + .03 * Math.sin(p[1] * 15) + Math.max(0, p[1] - q.yb - .1) * 1.15) * 7.4, d = u - Math.round(u), e = u - .5 - Math.round(u - .5);
+      return Math.max(t > .16 ? st(d, .27 * Math.pow(t, .8)) : 0, st(e, .2 * cl(1 - Math.abs(t - .34) * 3.4)) * (t > .05 ? 1 : 0)); });
+    S.paint(K, p => p[1] < .24 && p[1] > .07 && Math.abs(p[0]) > .085 && Math.abs(p[2]) < .5 ? cl((Math.sin(p[1] * 88) - .45) * 3) * cl((Math.abs(p[0]) - .085) * 40) : 0); // браслеты на лапах
+    S.paint(K, p => { const x = Math.abs(p[0]), y = p[1] - q.hy, z = p[2] - q.hz; if (z < -.14 || p[1] < q.hy - .2) return 0; // лоб: вертикаль и три дуги; щёки: по три клина
+      if (y > .06 && x < .13 && z > -.1) { const c = [[.105, .05], [.15, .075], [.19, .095]].map(([h, w]) => x < w ? st((y - h - x * x * 5) * 18, .32 * (1 - x / w) + .08) : 0); return Math.max(x < .012 && y > .1 ? 1 : 0, ...c); }
+      if (x > .13 && z < .15) { const k = cl((x - .13) / .09) * cl((.15 - z) / .06), v = (y - x * .55 + .1) * 13, d = v - Math.round(v); return y > -.17 ? st(d, .24 * k) * (k > .1 ? 1 : 0) : 0; } return 0; });
+    eyes(S, .086, q.hy + .02, q.hz + .176, .036, .32, { iris: 0xf5b81e, white: K });
+    tail(S, [[0, q.yb + .07, -.41], [0, q.yb + .05, -.53], [0, q.yb + .09, -.65], [0, q.yb + .19, -.72], [0, q.yb + .31, -.72]], [.047, .045, .045, .044, .042], C); S.paint(K, p => p[2] < -.47 ? (p[1] > q.yb + .31 ? 1 : cl((Math.sin((p[1] - p[2]) * 50) - .3) * 3)) : 0);
   },
   polar(S) {
     const C = 0xeef3fb, q = quad(S, { c: C, leg: .24, len: .25, r: .2, lw: .072, hr: .19, hy: .66, hz: .46, nk: .75, foot: 0xdde6f4, paw: [.088, .05, .1] });
