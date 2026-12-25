@@ -5,7 +5,7 @@ const R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() 
 export const SCENES = {
   'th-lux': { p: [['dust', 26, '#ffe08a'], ['rays', 3, '255,214,120']] }, 'th-nebula': { g: 'swirl', p: [['stars', 46], ['comet', 1]] },
   'th-lv20': { p: [['rays', 4, '255,206,110'], ['dust', 26, '#ffd98a']] }, 'th-royal': { p: [['dust', 20, '#ffe5a0'], ['stars', 14]] },
-  'th-cyber': { g: 'glint', p: [['rain', 60, '150,220,255'], ['cars', 5]] }, 'th-midnight': { g: 'ripple', y: .46, p: [['stars', 50], ['comet', 2]] },
+  'th-cyber': { g: 'glint', p: [['rain', 60, '150,220,255'], ['cars', 5]] }, 'th-midnight': { g: 'ripple', y: .71, p: [['stars', 50], ['comet', 2]] },
   'th-aurora': { g: 'aurora', p: [['stars', 34], ['comet', 1]] }, 'th-volcano': { g: 'lava', p: [['embers', 40], ['ash', 14]] },
   'th-sakura': { p: [['petals', 26]] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .42, p: [['snow', 26], ['frost', 16]] },
   'th-retro': { g: 'glint', p: [['stars', 26], ['comet', 1]] }, 'th-snow': { p: [['snow', 46], ['frost', 14]] }, 'th-dusk': { g: 'ripple', y: .4, p: [['birds', 5], ['dust', 10, '#ffd9a0']] },
