@@ -2343,12 +2343,6 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-kit] #game .card,:root[data-kit].sk #game .card{background:none!important;border:12px solid transparent;border-image:var(--kpn) 143 fill/92px stretch;border-radius:0;margin:6px 6px 0;overflow:visible;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4));position:relative}
 :root[data-kit] #game .card td{border-top:1px solid color-mix(in srgb,var(--ink) 13%,transparent);box-shadow:inset 0 1px 0 rgba(0,0,0,.1)}
 :root[data-kit] #game .card .lb{font-size:calc(15.5px*var(--kfs))}:root[data-kit] #game[data-n="4"] .card .lb{font-size:calc(13px*var(--kfs))}
-:root[data-kit] #game .card td.c{font-size:calc(20px*var(--kfs))}
-:root[data-kit] #game .card td.c:not(.pot){color:var(--kdg);text-shadow:0 0 10px color-mix(in srgb,var(--kgl) 75%,transparent)}
-:root[data-kit] #game .card td.c.cur{background:color-mix(in srgb,var(--kgl) 13%,transparent)}
-:root[data-kit] #game .card td.pot{color:color-mix(in srgb,var(--kdg) 72%,transparent)}
-:root[data-kit] #game .card td.pot.sel{background:var(--kbt) center/170% 130%;color:var(--ktx);text-shadow:var(--kts);border-radius:10px}
-:root[data-kit] #game .card tr.sum td{background:color-mix(in srgb,var(--kgl) 7%,transparent)}
 :root[data-kit] #game .card tr.total td{background:none;color:var(--kdg);border-top:2px solid color-mix(in srgb,var(--kdg) 55%,transparent);font-size:calc(21px*var(--kfs))}
 /* поле для кубиков */
 :root[data-kit] .tray{background:none;box-shadow:none;border:1px solid transparent;border-image:var(--ktr) 96 144 fill/34px 40px stretch;filter:drop-shadow(0 7px 10px rgba(0,0,0,.4))}:root[data-kit] .tray::before{content:none}
@@ -2388,10 +2382,46 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-kor=g] :is(#localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn){bottom:calc(var(--navh,68px) + 24px)}
 :root:is([data-kit=royal],[data-kit=lv20],[data-kit=lux],[data-kit=midnight],[data-kit=xmas]) .seg button.on{border-image:none;background:var(--kbt) 50% 50%/300% 135%;border-radius:12px;box-shadow:0 2px 5px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4)}
 :root[data-kf=comf] .seg button{font-family:Manrope,sans-serif!important}
-:root[data-kf=comf] :is(.lb,td.c,.btn,.pl .nm,.pl .sc,.card th,.seg button,.lbchip b,.tray .status){-webkit-text-stroke:.45px currentColor}
+:root[data-kf=comf] :is(.lb,.btn,.pl .nm,.pl .sc,.card th,.seg button,.lbchip b,.tray .status){-webkit-text-stroke:.45px currentColor}
 :root[data-kit] #game .card,:root[data-kit].sk #game .card{background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 64px) calc(100% - 64px) no-repeat border-box!important}
 :root[data-kit] .ov .sheet{background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 64px) calc(100% - 64px) no-repeat border-box}
 :root[data-kit] :is(.pl,.tsw,.seg,.lbchip,.toast,#setup input:not([type=checkbox]):not([type=range])){background:linear-gradient(var(--kpc),var(--kpc)) 50% 50%/calc(100% - 22px) calc(100% - 22px) no-repeat border-box}
+/* бланк: числа одинаковые во всех темах (шрифт, размер, цвета состояний); тема красит только доску вокруг.
+   записано — просто число с галочкой, можно записать — зелёная клетка, ноль — серый пунктир, выбрано — жёлтая */
+#game .card td.c.c.c{font-family:Manrope,sans-serif;font-size:19px;font-weight:800;font-variant-numeric:lining-nums tabular-nums;letter-spacing:0;color:var(--ink);text-shadow:none;-webkit-text-stroke:0;padding:0 2px;opacity:1;box-shadow:none;animation:none}
+#game .card td.c.c.cur{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+#game .card td.c.c.fresh{animation:pop .55s}
+#game .card td.c .v{position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 4px);max-width:104px;height:36px;margin:0 auto;border-radius:11px}
+#game .card td.c.c.done{font-weight:900}
+#game .card td.done .v::after{content:"";position:absolute;left:calc(50% + 17px);top:50%;width:4px;height:8px;margin-top:-6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(42deg);opacity:.75}
+#game .card td.c.pot .v{background:#1b7f4a;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28),0 1px 3px rgba(0,0,0,.3)}
+#game .card td.c.pot.zero .v{background:none;box-shadow:none;border:1.5px dashed color-mix(in srgb,var(--ink) 42%,transparent);color:color-mix(in srgb,var(--ink) 62%,transparent);font-weight:700}
+#game .card td.c.pot.tip .v{box-shadow:inset 0 0 0 2px #ffcf45,0 1px 3px rgba(0,0,0,.3)}
+#game .card td.c.pot.sel .v{background:#ffcf45;border:0;color:#1a1405;font-weight:900;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.35)}
+#game .card tr.sum td.c.c.c{font-size:17px}#game .card tr.total td.c.c.c{font-size:21px;font-weight:900}
+#game .card tr.total td.c.c.c,#game .card tr.total td{color:var(--bg)}:root[data-kit] #game .card tr.total td.c.c.c,:root[data-kit] #game .card tr.total td{color:var(--ink)}
+#game:is([data-n="3"],[data-n="4"]) .card td.c.c.c{font-size:17px}
+#game:is([data-n="3"],[data-n="4"]) .card td.done .v::after{left:auto;right:3px;width:3px;height:6px;margin-top:-5px}
+/* в партии мир темы спокойнее: приглушаем картинку, чтобы глаза держались на кубиках и бланке */
+:root[data-scn] body:has(#game[style*="block"]) #scnBg::after{background:color-mix(in srgb,var(--bg) 46%,transparent)}
+:root[data-kit] #game .pl.on{filter:none}:root[data-kit] #game .pl .sc{text-shadow:none}
+:root[data-kit] #game .card tr.sum td{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+:root[data-kit] #game .pl .sc{font-family:Manrope,sans-serif;font-weight:900;color:var(--ink);-webkit-text-stroke:0}
+/* рукописные и тяжёлые шрифты оставляем заголовкам и кнопкам: длинный список читается обычным */
+:root:is([data-kf=pacif],[data-kf=lobster],[data-kf=dela]) :is(#game .card .lb,#game .card th,#game .pl .nm,.tray .status,.lbchip b){font-family:Manrope,sans-serif!important;font-weight:800}
+:root:is([data-kf=pacif],[data-kf=lobster],[data-kf=dela]) #game .card .lb{font-size:15px}
+/* наросты у нижней кромки в партии закрывали строку бланка */
+:root[data-kor=g] .foot::before{display:none}
+/* самые яркие темы — тише */
+:root:is([data-kit=nebula],[data-kit=retro],[data-kit=cyber],[data-kit=dusk],[data-kit=aurora]){--kq:saturate(.78) brightness(.88)}
+:root:is([data-kit=nebula],[data-kit=retro],[data-kit=cyber],[data-kit=dusk],[data-kit=aurora]) .btn:not(.ghost):not(.gbtn){filter:drop-shadow(0 4px 5px rgba(0,0,0,.42)) var(--kq)}
+:root:is([data-kit=nebula],[data-kit=retro],[data-kit=cyber],[data-kit=dusk],[data-kit=aurora]) #game .tray{filter:drop-shadow(0 7px 10px rgba(0,0,0,.4)) saturate(.82)}
+:root:is([data-kit=nebula],[data-kit=retro],[data-kit=cyber],[data-kit=dusk],[data-kit=aurora]) #scnBg .kor{filter:saturate(.7) brightness(.8)}
+@keyframes kglow{50%{opacity:.28}}
+:root[data-kit] #game:not([data-n="3"]):not([data-n="4"]) .card th:first-child{width:50%}
+#game .card .lb div{gap:7px}:root[data-kit] #game .card .lb em{font-family:Manrope,sans-serif;font-size:11px;-webkit-text-stroke:0}
+:root[data-kf=comf] #game:not([data-n="4"]) .card .lb{font-size:13.5px}
+@media (max-width:374px){:root[data-kit] #game:not([data-n="4"]) .card .lb{font-size:14px}:root[data-kf=comf] #game:not([data-n="4"]) .card .lb{font-size:12.5px}#game .card .lb div{gap:5px}}
 </style>
 <canvas id="confetti"></canvas>
 

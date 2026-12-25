@@ -764,8 +764,8 @@ function renderSheet() {
   let h = `<thead><tr><th>Комбинация</th>${ix.map(i => `<th>${nm(i)}</th>`).join('')}</tr></thead><tbody>`;
   const cell = (i, k) => {
     const v = S.sc[i][k.id]; const cur = i === S.cur && !S.over && ready();
-    if (v != null) return `<td class="c${cur ? ' cur' : ''}" data-done="${k.id}" data-p="${i}">${v}</td>`;
-    if (cur && pot) { const p = k.f(S.dice, c), show = cfg.hints || sel === k.id; return `<td class="c cur pot${p || !show ? '' : ' zero'}${sel === k.id ? ' sel' : ''}${tip === k.id ? ' tip' : ''}" data-k="${k.id}" role="button" tabindex="0" aria-label="${k.name}">${show ? p : ''}</td>`; }
+    if (v != null) return `<td class="c done${v ? '' : ' nil'}${cur ? ' cur' : ''}" data-done="${k.id}" data-p="${i}"><span class="v">${v}</span></td>`;
+    if (cur && pot) { const p = k.f(S.dice, c), show = cfg.hints || sel === k.id; return `<td class="c cur pot${p || !show ? '' : ' zero'}${sel === k.id ? ' sel' : ''}${tip === k.id ? ' tip' : ''}" data-k="${k.id}" role="button" tabindex="0" aria-label="${k.name}${show ? `, можно записать ${p}` : ', можно записать'}"><span class="v">${show ? p : ''}</span></td>`; }
     return `<td class="c${cur ? ' cur' : ''}"></td>`;
   };
   CATS.forEach((k, idx) => {

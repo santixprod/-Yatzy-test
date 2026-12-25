@@ -16,7 +16,7 @@ export const KITS = {
   cyber: { f: 'tektur', lg: 'linear-gradient(180deg,#fff 15%,#7ff6ff 42%,#00c8ff 56%,#ff4fe0)', ls: '#1a0a4a', tx: '#eaffff', ts: '0 0 8px #00e5ff', dg: '#5ff3ff', gl: '#00b8ff', o: 'h', b: 'spark' },
   retro: { f: 'russo', tx: '#fff', ts: '0 1px 4px #7a0a4acc', dg: '#ff8fd0', gl: '#ff2e97', o: 'g', b: 'neon' },
   midnight: { f: 'comf', tx: '#141b3c', ts: '0 1px 0 #ffffff88', dg: '#c9d8ff', gl: '#5e8bff', o: 'h', b: 'star' },
-  aurora: { f: 'exo', tx: '#02261d', ts: '0 1px 0 #d6fff199', dg: '#7dffd8', gl: '#18e0b0', o: 'h', b: 'star' },
+  aurora: { f: 'exo', tx: '#fff', ts: '0 1px 3px #02261d,0 0 8px #02261d', dg: '#7dffd8', gl: '#18e0b0', o: 'h', b: 'star' },
   lux: { f: 'play', tx: '#1c1403', ts: '0 1px 0 #fff3c099', dg: '#f6d98a', gl: '#a87a1c', o: 'h', b: 'gold' },
   nebula: { f: 'tektur', lg: 'linear-gradient(180deg,#fff 15%,#ffb8ec 42%,#c05cff 58%,#6fd0ff)', ls: '#2a0a52', tx: '#fff', ts: '0 0 8px #ff4fd0', dg: '#ffa5dc', gl: '#8a4bff', o: 'h', b: 'star' },
   dusk: { f: 'philo', lg: 'linear-gradient(180deg,#fffbe8 20%,#ffd98a 46%,#ff8a5c 60%,#ffe3b0)', ls: '#5a1440', tx: '#3a1408', ts: '0 1px 0 #ffe6b899', dg: '#ffc48a', gl: '#ff6f5c', o: 'h', b: 'ember' },
