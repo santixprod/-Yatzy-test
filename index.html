@@ -2324,6 +2324,54 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-scn] .hero .by b{color:#fff}
 :root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow]) .title .logo span{filter:drop-shadow(0 3px 0 rgba(24,38,70,.62)) drop-shadow(0 5px 9px rgba(0,0,0,.38))}
 .phero.phero.scene :is(.pttl,.pacc,.pedit){background:rgba(0,0,0,.42)}
+/* ==================== материалы тем: интерфейс сделан из мира темы (детали и цвета ставит kit.js) ==================== */
+#kfx{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden;contain:strict}#kfx i{position:absolute;display:block}
+#kfx .ko{border-radius:50%;background:var(--c)}#kfx .kring{border-radius:50%;border:1.5px solid var(--c);background:radial-gradient(circle at 32% 30%,#fff 0 12%,transparent 20%)}
+#kfx .kshard{background:linear-gradient(135deg,#fff,var(--c));clip-path:polygon(50% 0,100% 40%,64% 100%,10% 72%)}#kfx .kpetal{background:var(--c);border-radius:90% 10% 90% 10%}
+#kfx .kbean{background:linear-gradient(105deg,var(--c) 44%,rgba(0,0,0,.5) 46% 54%,var(--c) 56%);border-radius:50%;scale:.8 1}#kfx .kbar{background:var(--c);height:2px!important;border-radius:2px}
+#kfx .kstar{background:var(--c);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%)}
+:root[data-kit]{--kfs:1}
+:root[data-kf=pacif]{--kfs:.94}:root[data-kf=dela]{--kfs:.9}:root[data-kf=russo]{--kfs:.97}:root[data-kf=lobster]{--kfs:1.1}:root[data-kf=kurale],:root[data-kf=philo]{--kfs:1.08}
+/* шрифт темы: заголовки, кнопки, таблица, цифры */
+:root[data-kit] :is(.btn,.seg button,.sheet h2,.sheet h3,.card th,.lb,.pl .nm,.pl .sc,td.c,.lbchip b,.tray .status,.lbl){font-family:var(--kf);letter-spacing:0;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum","tnum"}
+/* кнопка */
+:root[data-kit] .btn:not(.ghost):not(.gbtn){background:none;border:1px solid transparent;border-image:var(--kbt) 34% 10% fill/19px 34px stretch;box-shadow:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.42));color:var(--ktx)!important;text-shadow:var(--kts)!important;font-size:calc(19px*var(--kfs));position:relative;transition:transform .09s,filter .15s}
+:root[data-kit] .btn:not(.ghost):not(.gbtn):active{transform:translateY(3px) scale(.985);filter:drop-shadow(0 1px 2px rgba(0,0,0,.5)) brightness(1.16)}
+:root[data-kit] :is(.row2,.row3,.wait,.fcode,.invbar,.cform) .btn:not(.ghost):not(.gbtn){font-size:calc(15px*var(--kfs));border-image-width:15px 22px}
+:root[data-kit] .btn.ghost{border:1px solid transparent;background:none;border-image:var(--kpn) 14% fill/14px stretch;box-shadow:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+/* таблица счёта — цельная доска */
+:root[data-kit] #game .card,:root[data-kit].sk #game .card{background:none!important;border:12px solid transparent;border-image:var(--kpn) 13% fill/20px stretch;border-radius:0;margin:6px 6px 0;overflow:visible;filter:drop-shadow(0 8px 14px rgba(0,0,0,.4));position:relative}
+:root[data-kit] #game .card td{border-top:1px solid color-mix(in srgb,var(--ink) 13%,transparent);box-shadow:inset 0 1px 0 rgba(0,0,0,.1)}
+:root[data-kit] #game .card .lb{font-size:calc(15.5px*var(--kfs))}:root[data-kit] #game[data-n="4"] .card .lb{font-size:calc(13px*var(--kfs))}
+:root[data-kit] #game .card td.c{font-size:calc(20px*var(--kfs))}
+:root[data-kit] #game .card td.c:not(.pot){color:var(--kdg);text-shadow:0 0 10px color-mix(in srgb,var(--kgl) 75%,transparent)}
+:root[data-kit] #game .card td.c.cur{background:color-mix(in srgb,var(--kgl) 13%,transparent)}
+:root[data-kit] #game .card td.pot{color:color-mix(in srgb,var(--kdg) 72%,transparent)}
+:root[data-kit] #game .card td.pot.sel{background:var(--kbt) center/170% 130%;color:var(--ktx);text-shadow:var(--kts);border-radius:10px}
+:root[data-kit] #game .card tr.sum td{background:color-mix(in srgb,var(--kgl) 7%,transparent)}
+:root[data-kit] #game .card tr.total td{background:none;color:var(--kdg);border-top:2px solid color-mix(in srgb,var(--kdg) 55%,transparent);font-size:calc(21px*var(--kfs))}
+/* поле для кубиков */
+:root[data-kit] .tray{background:none;box-shadow:none;border-image:var(--ktr) 17% 11% fill/24px 30px stretch;border:1px solid transparent;filter:drop-shadow(0 7px 10px rgba(0,0,0,.4))}:root[data-kit] .tray::before{content:none}
+:root[data-kit] .tray .status{text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.7);color:#fff}
+/* игроки, меню, вкладки, поля */
+:root[data-kit] :is(.pl,.gtop .icon,.foot .icon,.tsw,.seg,#setup input:not([type=checkbox]):not([type=range]),.lbchip){background:none;border:1px solid transparent;border-image:var(--kpn) 14% fill/13px stretch;box-shadow:none;border-radius:14px}
+:root[data-kit] .pl .sc{color:var(--kdg);text-shadow:0 0 10px color-mix(in srgb,var(--kgl) 80%,transparent);font-size:calc(22px*var(--kfs))}
+:root[data-kit] .pl{opacity:.86}:root[data-kit] .pl.on{opacity:1;filter:drop-shadow(0 0 7px var(--kgl))}:root[data-kit] .pl.on .nm{color:var(--kdg)}
+:root[data-kit] .seg{padding:5px}:root[data-kit] .seg button{font-size:calc(15px*var(--kfs))}
+:root[data-kit] .seg button.on{background:none;border:1px solid transparent;border-image:var(--kbt) 34% 10% fill/15px 24px stretch;color:var(--ktx);text-shadow:var(--kts)}
+:root[data-kit] .lbchip{color:var(--ink)}:root[data-kit] .lbchip b{color:var(--kdg);font-size:calc(16px*var(--kfs))}:root[data-kit] .lbchip small{color:var(--mute);opacity:1}:root[data-kit] .lbchip em{background:color-mix(in srgb,var(--kgl) 24%,transparent);color:var(--kdg)}
+/* нижнее меню и наросты */
+:root[data-kit] .bnav{background:none;border:0;isolation:isolate}:root[data-kit] .bnav::before{content:"";position:absolute;inset:-6px -14px -20px;z-index:-1;border:1px solid transparent;border-image:var(--kpn) 14% fill/20px stretch;filter:drop-shadow(0 -4px 8px rgba(0,0,0,.35));pointer-events:none}
+:root[data-kor=g] .bnav::after,:root[data-kor=g] .foot::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 3px);height:46px;background:var(--kor) 50% 100%/auto 100% repeat-x;pointer-events:none;z-index:-1}
+:root[data-kit] .foot{background:none}
+:root[data-kor=g] #game .card::before{content:"";position:absolute;left:-10px;right:-10px;bottom:calc(100% + 1px);height:20px;background:var(--kor) 50% 100%/auto 34px no-repeat;pointer-events:none}
+.kor{display:none}:root[data-kor=h] #scnBg .kor{display:block;position:absolute;left:0;right:0;top:0;height:112px;background:var(--kor) 50% 0/auto 100% repeat-x;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4));z-index:2}
+/* окна: тот же материал */
+:root[data-kit] .ov .sheet{background:none;border:1px solid transparent;border-image:var(--kpn) 14% fill/24px 24px 0 stretch;--panel:color-mix(in srgb,var(--kgl) 10%,color-mix(in srgb,var(--bg) 45%,transparent));--line:color-mix(in srgb,var(--ink) 16%,transparent)}
+/* логотип из материала */
+:root[data-kit] body .title .logo{font-family:var(--kf)}
+:root[data-kit] body .title .logo span{background:var(--kbt) 50% 50%/420% 150%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(255,255,255,.55)) drop-shadow(0 4px 0 rgba(0,0,0,.55)) drop-shadow(0 8px 10px rgba(0,0,0,.4))}
+:root[data-kit] body .title .logo span:nth-child(1){background-position:22% 50%}:root[data-kit] body .title .logo span:nth-child(2){background-position:40% 50%}:root[data-kit] body .title .logo span:nth-child(3){background-position:60% 50%}:root[data-kit] body .title .logo span:nth-child(4){background-position:78% 50%}
 </style>
 <canvas id="confetti"></canvas>
 

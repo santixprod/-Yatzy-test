@@ -1,3 +1,4 @@
+import { KITS, setKit, burst as kitBurst } from './kit.js';
 import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
 import { botMove, LEVELS, coachMove } from './ai.js';
 import { ENV } from './env.js';
@@ -364,10 +365,13 @@ function heroScene(k, host, id) {
   const key = 'st-' + id, o = SCN[k]; if (o && o.id === key && o.el.isConnected) return; if (o) { o.dispose(); delete SCN[k]; }
   host.classList.toggle('scene', !!SCENES[key]); if (SCENES[key]) SCN[k] = new Scene(host, key, scUrl);
 }
+// записал очки — из клетки летят кусочки материала темы
+function inkBurst(k, pts) { const td = document.querySelector(`td[data-k="${k}"]`); if (!td) return; const r = td.getBoundingClientRect(); if (r.width && r.top > 0 && r.bottom < innerHeight) kitBurst(r.left + r.width / 2, r.top + r.height / 2, pts >= 25 ? 22 : pts ? 13 : 5, pts >= 25 ? 1.5 : 1); }
 function skinScene(s) {
+  setKit(s);
   const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
   if (!SCENES[key]) { delete de.dataset.scn; return; } de.dataset.scn = s; de.style.setProperty('--scn', `url("${new URL(scUrl(key), document.baseURI)}")`);
-  let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); }
+  let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; h.innerHTML = '<i class="kor"></i>'; document.body.prepend(h); }
   SCN.bg = new Scene(h, key, scUrl, { busy: () => !!document.querySelector('.ov.show') });
 }
 addEventListener('scroll', () => document.documentElement.classList.toggle('sk', scrollY > 6), { passive: true });
@@ -851,7 +855,7 @@ function commitPick(k) {
   const pts = CATS.find(c => c.id === k).f(S.dice, cnt(S.dice));
   if (S.mode === 'local') hist.push(JSON.stringify(S));
   const hadBonus = bonus(S.sc[S.cur]), who = S.cur;
-  S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
+  S.sc[who][k] = pts; sel = null; inkBurst(k, pts); pts ? sfx.write() : sfx.zero(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
   if (k === 'ch' && pts <= 10 && meAt(who)) setTimeout(() => secret('cheap'), 500);
   if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
   S.rolls = 0; S.held = [0, 0, 0, 0, 0]; S.xr = 0;
