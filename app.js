@@ -3217,6 +3217,8 @@ document.addEventListener('click', e => {
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
+  // палец был на плашке с кубиками или на нижних кнопках — клетку под ними не трогаем
+  if (d.k && t.matches('td') && e.clientY && ['.gtop', '.foot>div'].some(s => { const r = $('#game ' + s).getBoundingClientRect(); return e.clientY >= r.top && e.clientY <= r.bottom && e.clientX >= r.left && e.clientX <= r.right; })) return;
   if (d.pz) { pzGo(d.pz); return; }
   if (d.pzx) { pzDel(d.pzx); return; }
   if (d.act === 'again') { again(); return; }
