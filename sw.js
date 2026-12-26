@@ -1,6 +1,6 @@
 // Service worker: кэширует оболочку игры, чтобы «Один телефон» работал без интернета.
 // Запросы к Firebase не трогаем. При каждом деплое VERSION меняется (deploy.sh).
-const VERSION = 'test-20261226-085656';
+const VERSION = 'test-20261226-100816';
 const CACHE = 'eccy-test-' + VERSION;
 const FONTS = 'eccy-test-fonts';
 const MEDIA = 'eccy-test-media'; // модели, звуки, стикеры: обновление игры их не стирает

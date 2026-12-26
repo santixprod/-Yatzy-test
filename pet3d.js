@@ -46,7 +46,9 @@ export class PetStage {
     if (!pet3dOK()) return this.fallback();
     this.loading = true;
     try {
-      await three(); const ab = await buf(model); if (this.dead || this.want !== model) return;
+      // в окне — собираем, когда оно уже доехало: иначе сборка модели подвешивает выезд
+      const slid = !this.pet && this.host.closest('.ov') ? new Promise(r => setTimeout(r, 460)) : 0;
+      await three(); const ab = await buf(model); await slid; if (this.dead || this.want !== model) return;
       if (!this.ensure()) return this.fallback();
       const gltf = await new Promise((res, rej) => new M.GLTFLoader().parse(ab, 'ae/pets/', res, rej));
       if (this.dead || this.want !== model) return;
@@ -60,7 +62,7 @@ export class PetStage {
     try {
       const cv = document.createElement('canvas'); cv.className = 'p3c'; this.host.appendChild(cv);
       const Rr = new M.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'low-power', premultipliedAlpha: true });
-      Rr.outputColorSpace = M.SRGBColorSpace; Rr.toneMapping = M.ACESFilmicToneMapping; Rr.toneMappingExposure = 1.05; Rr.setClearColor(0, 0);
+      Rr.debug.checkShaderErrors = false; Rr.outputColorSpace = M.SRGBColorSpace; Rr.toneMapping = M.ACESFilmicToneMapping; Rr.toneMappingExposure = 1.05; Rr.setClearColor(0, 0);
       const sc = new M.Scene(), cam = new M.PerspectiveCamera(this.o.fov, 1, .1, 60);
       sc.add(new M.HemisphereLight(0xffffff, 0x7a6a90, 1.9));
       const key = new M.DirectionalLight(0xfff2e0, 2.3); key.position.set(2.5, 5, 6); sc.add(key);

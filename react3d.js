@@ -21,7 +21,7 @@ function gl() {
   clearTimeout(idle); if (RR) return RR;
   cv = document.createElement('canvas'); cv.className = 'fx3c'; cv.setAttribute('aria-hidden', 'true');
   cv.addEventListener('webglcontextlost', e => { if (e.target !== cv) return; if (cur) cur.stop(); warm.clear(); RR = env = cv = null; }, { once: true });
-  RR = new M.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' }); RR.outputColorSpace = M.SRGBColorSpace; RR.toneMapping = M.ACESFilmicToneMapping; RR.toneMappingExposure = 1.08; RR.setClearColor(0, 0); RR.shadowMap.enabled = true; RR.shadowMap.type = 1;
+  RR = new M.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' }); RR.debug.checkShaderErrors = false; RR.outputColorSpace = M.SRGBColorSpace; RR.toneMapping = M.ACESFilmicToneMapping; RR.toneMappingExposure = 1.08; RR.setClearColor(0, 0); RR.shadowMap.enabled = true; RR.shadowMap.type = 1;
   // «студия» для отражений в золоте и бриллианте
   const s = new M.Scene(), box = (x, y, z, w, h, d, c, k) => { const m = new M.Mesh(new M.BoxGeometry(w, h, d), new M.MeshBasicMaterial({ color: c })); m.material.color.multiplyScalar(k); m.position.set(x, y, z); s.add(m); };
   const room = new M.Mesh(new M.SphereGeometry(10, 16, 10), new M.MeshBasicMaterial({ color: 0x1a1420, side: 1 })); s.add(room); box(0, 7, 0, 7, .3, 5, 0xfff4dc, 9); box(-6, 2, 3, .3, 5, 3, 0xffe2b0, 5); box(6, 1, 2, .3, 6, 2, 0xaecbff, 5); box(0, 1.6, 8, 7, 1.6, .3, 0xffffff, 3.4); box(0, -1.2, 8.4, 11, 6, .3, 0xffe9c4, .95); box(0, -7, 0, 9, .3, 9, 0xa8642a, 1.3); box(2, 2, -7, 3, 4, .3, 0xffffff, 3);

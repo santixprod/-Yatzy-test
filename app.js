@@ -631,6 +631,7 @@ function hero() {
   cws.forEach((c, i) => setCube(c, [6, 5, 1, 4, 3][i], false));
   let busyT = 0;
   const roll = (user) => {
+    if (!user && lockY !== null) return false; // под открытым окном сами не прыгают
     if (Date.now() < busyT) return false; // пока кубики не упали — новый бросок не начинаем
     busyT = Date.now() + (user ? 4 * 40 : 4 * 160) + 1000;
     const v = cws.map(() => 1 + Math.floor(Math.random() * 6));
@@ -2408,7 +2409,8 @@ function setInvite(code) {
   $('#hostBtn').hidden = !!code; $('#codeRow').hidden = !!code; $('#netNote').hidden = !!code; $('#seatBox').hidden = !!code;
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
-function start() { setTimeout(renderPetGame, 50); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { rxReady(); loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); }), 1200); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
+function start() { setTimeout(renderPetGame, 420); // сначала экран партии, потом 3D-питомец
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { rxReady(); loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); }), 1200); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
 function valid(n) {
   if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
   const k = n.players.length;
@@ -3208,7 +3210,7 @@ const collSheet = () => $('#collOv .sheet');
 const collStuck = () => { const s = collSheet(), t = $('#collTabs'); return t.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 30; };
 function collTop() { const s = collSheet(), c = $('#collQ').hidden ? document.querySelector('#collOv [data-cp]:not([hidden])') : $('#collQ'); s.scrollTop += c.getBoundingClientRect().top - s.getBoundingClientRect().top - 66; }
 $('#collOv .sheet').addEventListener('scroll', () => $('#collBar').classList.toggle('on', collStuck()), { passive: true });
-function openColl(tab) { if (!featGate('coll')) return; if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); setTimeout(rxReady, 600); }
+function openColl(tab) { if (!featGate('coll')) return; if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); clearTimeout(openColl.t); openColl.t = setTimeout(() => $('#collOv').classList.contains('show') && rxReady(), 1800); }
 let reactTab = 'e';
 const renderReactBar = () => {
   if (reactTab === 't' && !stkOpen()) reactTab = 'e';
@@ -3467,10 +3469,10 @@ document.addEventListener('click', e => {
 }, true);
 // Кубики: отмечаем сразу при касании (не ждём «клика») и по всей полосе — попадает в ближайший кубик
 let dTap = null;
-$('#dice').addEventListener('pointerdown', e => { if (e.button > 0) return; dTap = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+$('#dice').addEventListener('pointerdown', e => { if (e.button > 0) return; dTap = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
 $('#dice').addEventListener('pointerup', e => {
   const d = dTap; dTap = null; if (!d || !diceBuilt || ghostTap(e)) return;
-  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || Date.now() - d.t > 700) return; // это была прокрутка, а не касание
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || e.timeStamp - d.t > 700) return; // время касания, а не часы: при заминке тап не теряется; это была прокрутка, а не касание
   const cs = dcs(); if (!cs.length) return;
   let best = -1, bd = 1e9; cs.forEach((c, i) => { const r = c.getBoundingClientRect(), x = Math.abs(d.x - (r.left + r.width / 2)); if (x < bd) { bd = x; best = i; } });
   if (bd > cs[best].getBoundingClientRect().width * .9) return;
@@ -3480,7 +3482,7 @@ $('#dice').addEventListener('pointercancel', () => { dTap = null; });
 $('#shareBtn').addEventListener('click', share);
 $('#shareBtn').textContent = navigator.share ? 'Поделиться ссылкой' : 'Скопировать ссылку';
 renderReactBar();
-$('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; if (!$('#reactBar').hidden) rxReady(); });
+$('#reactBtn').addEventListener('click', () => { renderReactBar(); $('#reactBar').hidden = !$('#reactBar').hidden; if (!$('#reactBar').hidden) setTimeout(rxReady, 150); });
 $('#startBtn').addEventListener('click', startLobby);
 $('#dmForm').addEventListener('submit', e => { e.preventDefault(); sendDm(); });
 $('#bugFile').addEventListener('change', e => { bugPic(e.target.files[0]); e.target.value = ''; });
