@@ -22,6 +22,7 @@ export function installTapHaptics({ sel, skip }) {
   if (!IOS_HAP) return;
   const add = el => {
     if (el.lastElementChild && el.lastElementChild.classList.contains('hapb')) return; // уже есть (кнопку могли перерисовать — тогда ставим заново)
+    if (el.tagName === 'A' && getComputedStyle(el).display === 'inline') return; // ссылка в тексте: при переносе строки ярлык ложится мимо неё
     if ((skip && el.closest(skip)) || el.querySelector(sel) || el.querySelector('input:not(.haps),textarea,select')) return;
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
     const L = hapLabel('hapb');

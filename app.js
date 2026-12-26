@@ -369,6 +369,16 @@ function heroScene(k, host, id) {
 function inkBurst(k, pts) { const td = document.querySelector(`td[data-k="${k}"]`); if (!td) return; const r = td.getBoundingClientRect(); if (r.width && r.top > 0 && r.bottom < innerHeight) kitBurst(r.left + r.width / 2, r.top + r.height / 2, pts >= 25 ? 22 : pts ? 13 : 5, pts >= 25 ? 1.5 : 1); }
 // живой фон рисуем только на главной; в партии, под окнами и сразу после касания он замирает — кнопки отвечают без задержки
 let tapT = 0; addEventListener('pointerdown', () => { tapT = Date.now(); }, { passive: true, capture: true });
+/* Двойной тап по кнопке, которая сменила экран («Готово», ✕, «Играть»): второе касание не должно сработать на том, что оказалось под пальцем.
+   Помним экран на момент прошлого тапа; если он сменился, а новый тап — в то же место и сразу, гасим его. */
+const scrNow = () => { const o = document.querySelectorAll('.ov.show'); return o.length ? [...o].map(x => x.id).join() : $('#game').offsetParent || $('#game').getClientRects().length ? 'game' : 'home'; };
+const tapWas = { t: -1e4, x: 0, y: 0, s: '' };
+const ghostTap = e => e.timeStamp - tapWas.t < 500 && Math.hypot(e.clientX - tapWas.x, e.clientY - tapWas.y) < 48 && scrNow() !== tapWas.s;
+addEventListener('click', e => {
+  if (!e.isTrusted || !(e.clientX || e.clientY) || e.target.closest && e.target.closest('.haps')) return; // клавиатура, программные клики и сам переключатель отдачи
+  if (ghostTap(e)) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+  tapWas.t = e.timeStamp; tapWas.x = e.clientX; tapWas.y = e.clientY; tapWas.s = scrNow();
+}, true);
 function skinScene(s) {
   setKit(s);
   const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
@@ -3459,7 +3469,7 @@ document.addEventListener('click', e => {
 let dTap = null;
 $('#dice').addEventListener('pointerdown', e => { if (e.button > 0) return; dTap = { x: e.clientX, y: e.clientY, t: Date.now() }; });
 $('#dice').addEventListener('pointerup', e => {
-  const d = dTap; dTap = null; if (!d || !diceBuilt) return;
+  const d = dTap; dTap = null; if (!d || !diceBuilt || ghostTap(e)) return;
   if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || Date.now() - d.t > 700) return; // это была прокрутка, а не касание
   const cs = dcs(); if (!cs.length) return;
   let best = -1, bd = 1e9; cs.forEach((c, i) => { const r = c.getBoundingClientRect(), x = Math.abs(d.x - (r.left + r.width / 2)); if (x < bd) { bd = x; best = i; } });
