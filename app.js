@@ -134,7 +134,7 @@ const lvlXp = L => 5 * L * (L - 1); // сколько опыта нужно дл
 const levelOf = xp => { let L = 1; while (lvlXp(L + 1) <= (xp | 0)) L++; return L; };
 const xpEst = x => (x.games | 0) * 10 + (x.wins | 0) * 4 + (x.yz | 0) * 10; // оценка для старых игроков
 // что когда открывается: [уровень, иконка, название, зачем — одна фраза]
-const FEAT = { coll: [2, '🎁', 'Коллекция', 'Всё, что ты собрал: кубики, темы, реакции и фоны'], daily: [3, '🎯', 'Задания дня', 'Три задания каждый день и серия входов — за них награды'],
+const FEAT = { coll: [2, '🎁', 'Коллекция', 'Кубики, темы, реакции и фоны'], daily: [3, '🎯', 'Задания дня', 'Три задания каждый день и серия входов — за них награды'],
   tour: [4, '🏆', 'Турнир', 'Серия из 3 или 5 партий: кто чаще победит, тот чемпион'], chests: [5, '🧰', 'Сундуки', 'Копи очки за партии — внутри редкие кубики и темы'],
   wheel: [6, '🎡', 'Колесо удачи', 'Прокруты за победы и задания — тема или кубики на день'], pets: [7, '🐾', 'Питомцы', 'Живой друг, который болеет за тебя'],
   lb: [8, '📈', 'Рейтинг', 'Неделя и месяц: топ-3 получают сундуки и титулы'] };
@@ -2496,7 +2496,7 @@ function eggCheck(delay = 2600) {
   eggBusy = true; LS.set('eggT', 0); LS.set('eggK', '');
   const pet = (same.length ? same : pool)[Math.floor(Math.random() * (same.length ? same : pool).length)];
   setTimeout(() => { eggBusy = false; gain('pet_' + pet[0], { set: 1 }); gain(E[1], { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
-    pubSoon(); toast(`🐣 ${E[3].replace(' яйцо', '')} яйцо треснуло: ${pet[1]} ${pet[2]}! Он теперь живёт с тобой на главной`); ui('reward'); renderPetGame(); renderPetHome(); eggAt(); }, delay);
+    pubSoon(); toast(`🐣 ${E[3].replace(' яйцо', '')} яйцо треснуло: ${pet[1]} ${pet[2]}! ${cfg.pet === pet[0] ? 'Теперь живёт с тобой на главной' : 'Выбрать его: Коллекция → Профиль'}`); ui('reward'); renderPetGame(); renderPetHome(); eggAt(); }, delay);
 }
 function chestScore(mi, w, t, ids, bot, champ) {
   const v = t[mi], sc = S.sc[mi], win = mi === w, g = LS.get('gT', {}), dur = g.gid === S.gid ? (Date.now() - g.t) / 1000 : 0;
@@ -2574,7 +2574,7 @@ function renderChestBadge() {
 function renderDayBadge() {
   const b = $('#dyB'); if (!b) return;
   let left = 0, todo = 0; try { left = spinsInfo().left; const d = dayState(); todo = dayTasks(d.day).filter(([id, , n]) => (d.p[id] | 0) < n).length; } catch (e) { }
-  b.hidden = !left && !todo; b.textContent = left ? '🎡' + (left > 1 ? left : '') : todo; b.classList.toggle('spin', !!left);
+  b.hidden = !left && !todo; b.textContent = left ? '🎡' + (left > 1 ? left : '') : todo; b.classList.toggle('spin', !!left); b.classList.toggle('dt', !left); // есть что забрать — цифра, просто новое — точка
   b.closest('button').classList.toggle('glow', left > 0);
 }
 // превью предмета (для сундука и коллекции друга)
@@ -2645,7 +2645,7 @@ function renderChests() {
   $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${cp}</b></div>`
     + Object.entries(CHEST).map(([t, [ic, n, w, col]]) => `<div class="chrow${c[t] ? ' has' : ''}" style="--cc:${col}"><i>${chestSvg(t)}</i><span><b>${n} сундук</b>
       <div class="chbar"><em style="--w:${cp % CH_STEP[t] / CH_STEP[t] * 100}%"></em><s>${cp % CH_STEP[t]} / ${CH_STEP[t]}</s></div>
-      <p class="chx"><b>Сразу сундук:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${{ l: 'Легенда', e: 'Эпик', r: 'Редкое', c: 'Обычное' }[r]} ${w[r]}%</em>`).join('')}</small></span>
+      <p class="chx"><b>Как получить:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${{ l: 'Легенда', e: 'Эпик', r: 'Редкое', c: 'Обычное' }[r]} ${w[r]}%</em>`).join('')}</small></span>
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : chLeft(CH_STEP[t] - cp % CH_STEP[t])}</button></div>`).join('')
     + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
@@ -2724,7 +2724,7 @@ function renderWheel() {
   const m = (ok, n, t) => `<span class="${ok >= n ? 'ok' : ''}">${t} ${ok}/${n}</span>`;
   $('#wheelSrc').innerHTML = m(si.src.win, WIN_SPINS, '🏆 Победы') + m(si.src.day, 1, '📅 Задания дня') + m(si.src.bonus, 1, '⭐ Бонус дня') + `<small>Сегодня прокручено ${w.used} из 5</small>` + devPanel();
   if (today && !wheelBusy && w.txt) $('#wheelRes').innerHTML = w.txt;
-  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Прокрут колеса дают победы над ботом (кроме лёгкого) и по сети — до 3 в день, все 3 задания дня и ⭐ бонус дня. Призы — сундук 🎁, билеты на темы и кубики, доп. бросок, заморозка серии, джекпот 🎰 с золотым сундуком. Но бывает и пусто 🙈 Всё падает в рюкзак 🎒</span>';
+  else if (!wheelBusy) $('#wheelRes').innerHTML = '<span class="note">Прокруты дают победы, задания дня и ⭐ бонус дня. Победа над лёгким ботом не считается. Призы падают в рюкзак 🎒</span>';
 }
 function openWheel() { if (!featGate('wheel')) return; renderWheel(); $('#wheelOv').classList.add('show'); }
 function wheelPrize(id) {
@@ -3078,7 +3078,7 @@ function renderDaily() {
   $('#dayStreak').innerHTML = `<b>🔥 ${sn}</b><span>${sn ? plural(sn, 'день', 'дня', 'дней') + ' подряд' : 'Серия ещё не начата'}<small>${all ? 'Сегодня всё выполнено — серия продлена!' : 'Выполни все 3 задания, чтобы ' + (sn ? 'продлить серию' : 'начать серию')}</small></span>`;
   const rw = REWARDS().filter(r => r.c[0] === 'strk' || r.c[0] === 'dly').sort((a, b) => (a.c[0] === b.c[0] ? 0 : a.c[0] === 'strk' ? -1 : 1) || a.c[1] - b.c[1]);
   renderWeekly();
-  $('#dayRw').innerHTML = rw.map(r => { const ok = (u[r.c[0]] | 0) >= r.c[1]; return `<s class="${ok ? 'ok' : ''}">${ok ? '✓' : r.c[0] === 'strk' ? '🔥' + r.c[1] : '📅' + r.c[1]} · ${esc(r.name)}</s>`; }).join('');
+  $('#dayRw').innerHTML = rw.map(r => { const ok = (u[r.c[0]] | 0) >= r.c[1]; return `<s class="${ok ? 'ok' : ''}">${ok ? '✓' : r.c[0] === 'strk' ? '🔥' + r.c[1] + ' ·' : '📅' + r.c[1] + ' ·'} ${esc(r.name)}</s>`; }).join('');
 }
 function openDaily() { if (!featGate('daily')) return; renderDaily(); $('#dayOv').classList.add('show'); }
 /* ---------- недельные задания: копятся всю неделю (пн–вс), одинаковые у всех; награда — сундук ---------- */
@@ -3169,7 +3169,7 @@ function renderColl(lite) {
   const q = questInfo(u);
   const sOpen = SECRET.filter(x => u['m_' + x[0]] | 0).length;
   const secHtml = `<div class="lbl" style="margin-top:14px">🤫 Секретные ачивки <em>${sOpen}/${SECRET.length}</em></div><div class="secg">${SECRET.map(x => (u['m_' + x[0]] | 0) ? `<div class="sec on"><i>${x[1]}</i><b>${esc(x[2])}</b><small>${esc(x[3])}</small></div>` : `<div class="sec"><i>❓</i><b>???</b><small>Секрет</small></div>`).join('')}</div>`;
-  if (!lite) $('#questList').innerHTML = q.list.map(x => `<div class="qst${x.done ? ' done' : ''}"><i>${x.ic}</i><span><b>${esc(x.name)}</b><small>${x.done ? 'Все награды получены' : `${NEED[x.k]}: ${x.v} из ${x.next}`}</small>${x.done ? '' : `<em style="--w:${Math.min(100, x.v / x.next * 100)}%"></em>`}<span class="qrw">${x.tiers.map(t => `<s class="${t.ok ? 'ok' : ''}" title="${esc(t.label)}">${t.ok ? '✓' : t.n} · ${esc(t.name)}</s>`).join('')}</span></span></div>`).join('') + secHtml;
+  if (!lite) $('#questList').innerHTML = q.list.map(x => `<div class="qst${x.done ? ' done' : ''}"><i>${x.ic}</i><span><b>${esc(x.name)}</b><small>${x.done ? 'Все награды получены' : `${NEED[x.k]}: ${x.v} из ${x.next}`}</small>${x.done ? '' : `<em style="--w:${Math.min(100, x.v / x.next * 100)}%"></em>`}<span class="qrw">${x.tiers.map(t => `<s class="${t.ok ? 'ok' : ''}" title="${esc(t.label)}">${t.ok ? '✓' : t.n + ' ·'} ${esc(t.name)}</s>`).join('')}</span></span></div>`).join('') + secHtml;
   const cnt = (nD + nS + nA + nP) + ' из ' + (DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length);
   $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt.replace(' из ', '/');
   const tb = (ic, n, a, b) => `<i>${ic}</i><span>${n}</span><em>${a}/${b}</em>`;

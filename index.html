@@ -859,9 +859,9 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="ov" id="wheelOv"><div class="sheet">
   <h2>Колесо удачи</h2>
   <div class="wheelbox"><div class="wptr"></div><div class="wheel" id="wheel"></div><div class="whub">🎲</div></div>
+  <button class="btn" type="button" id="wheelBtn" data-act="spin">Крутить!</button>
   <div class="wres" id="wheelRes"></div>
   <div id="wheelSrc" class="wsrc"></div>
-  <button class="btn" type="button" id="wheelBtn" data-act="spin">Крутить!</button>
   <button class="btn ghost" type="button" data-act="inv" style="margin-top:8px">🎒 Рюкзак <b class="invn" hidden></b></button>
   <button class="btn ghost" type="button" data-act="closeWheel" style="margin-top:8px">Готово</button>
 </div></div>
@@ -1690,7 +1690,7 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 /* ===== профиль: чистая шапка, редактор ===== */
 #profOv .phero{position:relative}
 .pname{display:block;font:900 26px/1.15 Manrope,sans-serif;color:#fff;text-align:center;margin-top:10px;text-shadow:0 2px 10px rgba(0,0,0,.25);word-break:break-word}
-.pedit{margin-top:12px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:800 13.5px/1 inherit;font-family:inherit;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pedit{margin-top:12px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:800 13.5px/1 Manrope,sans-serif;font-family:inherit;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .pedit:active{transform:scale(.96)}
 .hpet{position:absolute;right:10px;bottom:8px;width:78px;height:78px;display:grid;place-items:center;font-size:52px;line-height:1;z-index:2;cursor:pointer;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4));-webkit-tap-highlight-color:transparent}
 .hpet[hidden]{display:none}
@@ -1750,9 +1750,9 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 .fmy b{grid-column:1;font:900 16px/1.1 Manrope,sans-serif;letter-spacing:.12em}
 .fmy i{grid-column:2;grid-row:1/3;font-style:normal;font-size:16px;color:var(--acc)}
 .fadd{flex:1;display:flex;min-width:0;border-radius:14px;background:var(--panel);border:1.5px solid var(--line);overflow:hidden}
-.fadd input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:800 15px/1 inherit;font-family:inherit;padding:0 12px;text-transform:uppercase;letter-spacing:.14em;outline:none}
+.fadd input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:800 15px/1 Manrope,sans-serif;font-family:inherit;padding:0 12px;text-transform:uppercase;letter-spacing:.14em;outline:none}
 .fadd input::placeholder{text-transform:none;letter-spacing:0;font-weight:600;color:var(--mute)}
-.fadd button{flex:none;width:48px;border:0;background:var(--acc);color:#fff;font:900 22px/1 inherit;font-family:inherit}
+.fadd button{flex:none;width:48px;border:0;background:var(--acc);color:#fff;font:900 22px/1 Manrope,sans-serif;font-family:inherit}
 
 /* питомец — рядом с аватаркой, а не на кнопках */
 .phero .avrow{width:max-content;margin:0 auto}
@@ -2561,6 +2561,40 @@ body.ny #setup .title{margin-top:8px}#setup .title :is(.by,.nypill){margin-top:1
 /* светлые темы: поле с кубиками остаётся цветным, белые подсказки на нём видны */
 :root:root:is([data-skin=snow],[data-skin=day],[data-skin=alp],[data-skin=sakura],[data-skin=lavender],[data-skin=coffee],[data-skin=mono],[data-skin=peach],[data-skin=arctic]){--tr:color-mix(in srgb,var(--felt) 35%,var(--felt2))}
 html.lock.lock{overflow:hidden}
+/* ---------- правки по списку ревизии ---------- */
+/* 1. сообщения всегда сверху: кнопки внизу свободны */
+.toast.toast{top:max(10px,calc(env(safe-area-inset-top)*1.36));bottom:auto;max-width:calc(100vw - 32px);padding:10px 16px;font-size:14px;transform:translate(-50%,-220px)}.toast.toast.show{transform:translate(-50%,0)}
+/* 2. колесо: кнопка сразу под ним */
+#wheelBtn{margin:10px 0 12px}.wres .note{font-size:14px}.wsrc small{font-size:13px}
+/* 3, 11. есть незаконченная партия — рейтинг ниже формы; между кубиками и питомцем воздух */
+@media (max-height:900px){#setup .panel:has(#pzBox:not([hidden])){display:flex;flex-direction:column}#setup .panel:has(#pzBox:not([hidden]))>*{flex:none}#setup .panel:has(#pzBox:not([hidden]))>.lbchip.lbchip{order:5;display:flex;margin:12px 0 0}}
+@media (max-width:759px) and (min-height:761px){.hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:96px}}
+@media (max-height:760px){.hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:76px}}
+/* 4. низкий экран: питомец в одном ряду с полосками бросков, строки чуть ниже */
+@media (max-height:760px){#game .tray:has(.gstage:not([hidden])) .dots{justify-content:flex-start;margin-left:8px}#game .tray .gstage.gstage.gstage{left:96px;height:66px}#game .tray.tray.tray:has(.gstage:not([hidden])){padding-bottom:42px}}
+@media (max-height:700px){#game .card td{height:40px}#game .card tr.sum td{height:36px}}
+/* 6. двое игроков: имя во всю ширину, счёт строкой ниже */
+#game:not([data-n="3"]):not([data-n="4"]) .pl{position:relative;justify-content:flex-start;align-items:center;padding:6px 10px;gap:8px}
+#game:not([data-n="3"]):not([data-n="4"]) .pl .nm{flex:1;min-width:0;line-height:1.25}
+#game:not([data-n="3"]):not([data-n="4"]) .pl .nm small{line-height:1.5}
+#game:not([data-n="3"]):not([data-n="4"]) .pl .sc{position:absolute;right:12px;bottom:4px;line-height:1.1;font-size:21px}
+/* 8. значки меню одного цвета: цифра — можно забрать, точка — есть новое */
+.bnav .chb,.bnav .chb.dyb{background:#ff3b47;color:#fff}.bnav .chb.dt{font-size:0;min-width:0;width:9px;height:9px;padding:0;top:5px;right:calc(50% - 18px);box-shadow:0 0 0 2px var(--bg)}
+/* 9, 10. Коллекция: разделы ниже, без рамок; рамка только у выбранного и у редкого */
+#collOv .ctabs.ctabs{gap:6px;margin-bottom:10px}#collOv .ctabs.ctabs button{min-height:56px;padding:5px 2px;gap:0;border-color:transparent;font-size:12.5px}#collOv .ctabs.ctabs button i{font-size:20px}#collOv .ctabs.ctabs button svg{width:24px;height:22px}#collOv .ctabs.ctabs button em{font-size:12px}#collOv .ctabs.ctabs button.on{border-color:var(--acc)}
+#collOv .cqf button:not(.on){border-color:transparent;background:var(--panel)}#collOv .cqf{margin-bottom:8px}
+#collOv :is(.dpick,.skins,.apick,.spick) button:is(.rr-c,:not([class*=rr-])):not(.on){border-color:transparent}
+/* 12. длинные названия помещаются в плитку */
+#collOv .skins.skins button{font-size:11.5px;letter-spacing:-.03em;padding-left:1px;padding-right:1px}
+/* 13. */.pedit{font-weight:800;font-size:14px;min-height:42px}
+/* 14. мелкий текст крупнее */
+.chx{font-size:13px;line-height:1.4}.chrow .rch{font-size:12.5px;padding:2px 8px}.dwheel.big small{font-size:13px}.lr small{font-size:12.5px}
+/* 15. крестик внутри шапки профиля */
+:is(#profOv,#fpOv) .sheet>.shx{margin:10px 8px -48px 0}
+@media (max-height:700px){body:has(#pzBox:not([hidden])) #setup .title{margin-top:0}body:has(#pzBox:not([hidden])) .hero.hero .stage.stage{height:86px;padding-bottom:6px}
+body:has(#pzBox:not([hidden])) .hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:64px}body:has(#pzBox:not([hidden])) .hero.hero.hero .hstage.hstage{height:72px}
+#setup .pzbox.pzbox:not([hidden]){position:relative;margin-top:8px}#setup .pzbox .pzh{position:absolute;left:0;right:0;top:-28px;margin:0 2px}
+#setup:has(#pzBox:not([hidden])) #plist .prow2:first-child .field>span{display:none}}
 </style>
 <canvas id="confetti"></canvas>
 
