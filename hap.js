@@ -20,11 +20,15 @@ export function setHapOn(v) { document.documentElement.classList.toggle('nohap',
 
 export function installTapHaptics({ sel, skip }) {
   if (!IOS_HAP) return;
-  const add = el => {
-    if (el.lastElementChild && el.lastElementChild.classList.contains('hapb')) return; // уже есть (кнопку могли перерисовать — тогда ставим заново)
-    if (el.tagName === 'A' && getComputedStyle(el).display === 'inline') return; // ссылка в тексте: при переносе строки ярлык ложится мимо неё
-    if ((skip && el.closest(skip)) || el.querySelector(sel) || el.querySelector('input:not(.haps),textarea,select')) return;
-    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  // «можно ли» (чтение стилей) отдельно от «добавить» (запись): вперемешку браузер пересчитывал стили на каждую кнопку — Коллекция открывалась на 1,5 с позже
+  const need = el => {
+    if (el.lastElementChild && el.lastElementChild.classList.contains('hapb')) return 0; // уже есть (кнопку могли перерисовать — тогда ставим заново)
+    if (el.tagName === 'A' && getComputedStyle(el).display === 'inline') return 0; // ссылка в тексте: при переносе строки ярлык ложится мимо неё
+    if ((skip && el.closest(skip)) || el.querySelector(sel) || el.querySelector('input:not(.haps),textarea,select')) return 0;
+    return getComputedStyle(el).position === 'static' ? 2 : 1;
+  };
+  const add = (el, how) => {
+    if (how === 2) el.style.position = 'relative';
     const L = hapLabel('hapb');
     // ярлык стал целью клика, поэтому «родные» действия кнопки делаем сами (обычные клики всплывают к кнопке и так)
     L.addEventListener('click', e => {
@@ -35,11 +39,14 @@ export function installTapHaptics({ sel, skip }) {
     });
     el.appendChild(L);
   };
-  const scan = root => { if (root.nodeType !== 1) return; if (root.matches(sel)) add(root); root.querySelectorAll(sel).forEach(add); };
-  scan(document.body);
+  const scan = roots => {
+    const els = new Set(); roots.forEach(n => { if (n.nodeType !== 1) return; if (n.matches(sel)) els.add(n); n.querySelectorAll(sel).forEach(e => els.add(e)); });
+    [...els].map(e => [e, need(e)]).forEach(([e, how]) => how && add(e, how));
+  };
+  scan([document.body]);
   let q = [];
   new MutationObserver(ms => {
     ms.forEach(m => { if (m.target.nodeType === 1 && m.target.matches(sel)) q.push(m.target); m.addedNodes.forEach(n => { if (n.nodeType === 1 && !n.classList.contains('hapb')) q.push(n); }); });
-    if (q.length && !q.raf) q.raf = requestAnimationFrame(() => { const a = q; q = []; a.forEach(n => n.isConnected && scan(n)); });
+    if (q.length && !q.raf) q.raf = requestAnimationFrame(() => { const a = q; q = []; scan(a.filter(n => n.isConnected)); });
   }).observe(document.body, { childList: true, subtree: true });
 }
