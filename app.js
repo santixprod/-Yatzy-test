@@ -32,7 +32,7 @@ const ROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [
 const cubeHTML = () => `<div class="cw"><div class="cube"><div class="core"></div><div class="core cx"></div><div class="core cy"></div>${FACES.map(([n, c]) => `<div class="fc ${c} p${n}">${pips(n)}</div>`).join('')}</div></div>`;
 function setCube(cw, n, spin, tilt) {
   const cube = cw.firstElementChild; let k = +(cube.dataset.k || 0); if (tilt == null) tilt = !cw.closest('#dice');
-  if (spin) { k += 1 + Math.floor(Math.random() * 2); cw.classList.remove('jump'); void cw.offsetWidth; cw.classList.add('jump'); }
+  if (spin) { k += 1 + Math.floor(Math.random() * 2); if (cw.classList.contains('jump')) { cw.classList.remove('jump'); void cw.offsetWidth; } cw.classList.add('jump'); }
   cube.dataset.k = k; const [x, y] = ROT[n], s = k % 2 ? 1 : -1;
   const z = 0;
   cube.querySelectorAll('.fc').forEach(f => f.classList.toggle('up', f.classList.contains('p' + n)));
@@ -766,11 +766,15 @@ function renderDice() {
   $('#reactBtn').classList.toggle('react', isNet && !!ready() && cfg.react);
   $('#chatBtn').classList.toggle('show', isNet && !!NET.code);
   if (!(isNet && ready())) $('#reactBar').hidden = true;
-  const b = $('#rollBtn'); b.disabled = !myTurn() || S.rolls >= 3 || animating;
-  b.textContent = !ready() ? (S.players.length > 2 ? 'Ждём старта' : 'Ждём партнёра') : !myTurn() && !S.over ? (isBot(S.cur) ? 'Ходит бот' : 'Ход соперника') : S.rolls >= 3 ? 'Запиши результат' : S.rolls === 0 ? 'Бросить кубики' : 'Перебросить · ещё ' + (3 - S.rolls);
+  const b = $('#rollBtn'), wr = canWrite(); b.disabled = !wr && (!myTurn() || S.rolls >= 3 || animating);
+  b.textContent = !ready() ? (S.players.length > 2 ? 'Ждём старта' : 'Ждём партнёра') : !myTurn() && !S.over ? (isBot(S.cur) ? 'Ходит бот' : 'Ход соперника') : wr ? `Записать ${CATS.find(c => c.id === sel).f(S.dice, cnt(S.dice))} · ${CATS.find(c => c.id === sel).name}` : S.rolls >= 3 ? 'Выбери клетку' : S.rolls === 0 ? 'Бросить кубики' : 'Перебросить · ещё ' + (3 - S.rolls);
   $('#xrollBtn').classList.toggle('show', xrollCan()); $('#xrollN').textContent = invGet().reroll;
   $('#undoBtn').classList.toggle('show', S.mode === 'local' && !hasBots() && hist.length > 0 && S.rolls === 0);
 }
+// мой ход в разгаре — тяжёлую подготовку 3D-реакций не начинаем
+window.__myMove = () => !!(S && S.started && !S.over && (animating || (myTurn() && S.rolls > 0)));
+// бросков не осталось и клетка выбрана — большая кнопка записывает её
+const canWrite = () => !!(sel && S && S.rolls >= 3 && myTurn() && !animating && S.sc[S.cur][sel] == null);
 function renderSheet() {
   const pot = myTurn() && S.rolls > 0 && !animating; const c = cnt(S.dice);
   // первые 3 партии подсвечиваем лучший ход — новичок учится, а не гадает
@@ -797,7 +801,10 @@ function renderSheet() {
 function render() { if (S && S.gid && S.started) { const g = LS.get('gT', {}); if (g.gid !== S.gid) LS.set('gT', { gid: S.gid, t: Date.now() }); } renderPlayers(); renderDice(); renderSheet(); }
 
 /* ---------- actions ---------- */
+let wroteT = -1e4; // только что записали этой же кнопкой: второе касание не должно бросить кубики за следующего игрока
 function doRoll() {
+  if (canWrite()) { if (selSeen) { wroteT = performance.now(); commitPick(sel); } return; }
+  if (performance.now() - wroteT < 500) return;
   if (!myTurn() || S.rolls >= 3 || animating) return;
   cfg.sound && ctx();
   rollNow();
@@ -822,7 +829,7 @@ function diceLandFx(cws) {
 function animateRoll() {
   animating = true; rattle(); vib([15, 30, 15, 30, 25]);
   if (!diceBuilt) buildDice();
-  const cws = dcs();
+  const cws = dcs(); cws.forEach((c, i) => { if (!S.held[i] || S.rolls === 1) c.classList.remove('jump'); }); void $('#dice').offsetWidth; // один пересчёт на все кубики
   cws.forEach((c, i) => { c.classList.remove('dim'); if (!S.held[i] || S.rolls === 1) setCube(c, S.dice[i], true); else setCube(c, S.dice[i], false); });
   renderPlayers(); renderDice(); renderSheet();
   setTimeout(() => diceLandFx(cws.filter((c, i) => !S || !S.held[i] || S.rolls === 1)), 760);
@@ -865,7 +872,7 @@ function toggleHold(i) {
 let selSeen = false;
 function pick(k) {
   if (!myTurn() || S.rolls === 0 || animating || S.sc[S.cur][k] != null) return;
-  if (sel !== k) { sel = k; selSeen = false; sfx.pick(); renderSheet(); requestAnimationFrame(() => setTimeout(() => { selSeen = true; }, 60)); return; }
+  if (sel !== k) { sel = k; selSeen = false; sfx.pick(); renderSheet(); if (S.rolls >= 3) renderDice(); requestAnimationFrame(() => setTimeout(() => { selSeen = true; }, 60)); return; }
   if (selSeen) commitPick(k); // второй тап записывает, только когда выбор уже виден на экране: иначе при заминке очки пишутся случайно
 }
 function commitPick(k) {
@@ -933,15 +940,17 @@ const AE_LIVE = new Set();
 new MutationObserver(() => { cancelAnimationFrame(aeObs.r); aeObs.r = requestAnimationFrame(aeObs); }).observe(document.documentElement, { childList: true, subtree: true });
 function aeObs() {
   AE_LIVE.forEach(el => { if (!el.isConnected) { try { el._ae && el._ae.destroy(); } catch (e) {} el._ae = null; AE_LIVE.delete(el); } });
-  document.querySelectorAll('[data-ae]:not([data-ae-on])').forEach(el => { if (!el.closest('.anim') && !el.closest('.avgrid,.hpick') && el.getClientRects().length) aeMount(el, el.dataset.ae); });
+  document.querySelectorAll('[data-ae]:not([data-ae-on])').forEach(el => { if (!el.closest('.anim,[hidden],.ov:not(.show)') && !el.closest('.avgrid,.hpick') && el.getClientRects().length) aeMount(el, el.dataset.ae); });
 }
 const loadLottie = () => lottieP || (lottieP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'lottie.min.js'; sc.onload = () => ok(window.lottie); sc.onerror = () => { lottieP = null; no(); }; document.head.appendChild(sc); }));
 const aeGet = c => aeTxt[c] || (aeTxt[c] = fetch('ae/' + c + '.json').then(r => { if (!r.ok) throw 0; return r.text(); }).catch(e => { delete aeTxt[c]; throw e; }));
+// сборка одной анимации — 5–20 мс; в списках собираем по одной за кадр, чтобы экран не замирал
+let aeQ = Promise.resolve(); const aeTurn = () => (aeQ = aeQ.then(() => new Promise(r => document.hidden ? r() : requestAnimationFrame(() => setTimeout(r)))));
 function aeMount(el, code, loop = true) {
   if (!el || !code || el.dataset.aeOn === code) return;
   el.dataset.aeOn = code; if (el._ae) { el._ae.destroy(); el._ae = null; }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  Promise.all([loadLottie(), aeGet(code)]).then(([L, t]) => {
+  Promise.all([loadLottie(), aeGet(code)]).then(x => el.closest('.anim') ? x : aeTurn().then(() => x)).then(([L, t]) => {
     if (el.dataset.aeOn !== code || !el.isConnected) return;
     el.textContent = ''; el.classList.add('aeon');
     const pose = el.hasAttribute('data-pose');
@@ -1710,7 +1719,7 @@ function lvProfHtml(u) {
   const L = u.lvl, a = lvlXp(L), b = lvlXp(L + 1);
   const nx = Object.entries(FEAT).filter(([f]) => !featOpen(f, u)).sort((x, y) => x[1][0] - y[1][0]).slice(0, 2).map(([, x]) => `<li><i>${x[1]}</i><span>${x[2]}</span><em>ур. ${x[0]}</em></li>`)
     .concat(Object.entries(LV_ITEM).filter(([l]) => +l > L).slice(0, 1).map(([l, it]) => `<li><i>${it[2].split(' ')[0]}</i><span>${it[2].replace(/^\S+ /, '')}</span><em>ур. ${l}</em></li>`)).join('');
-  return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Уровень ${L} · ${(u.xp | 0) - a} из ${b - a} опыта до ${L + 1}-го</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}<button type="button" class="plvall" data-act="lvRoad">🗺 Все награды за уровни</button>`;
+  return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Уровень ${L} · ${(u.xp | 0) - a} из ${b - a} опыта до ${L + 1}</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}<button type="button" class="plvall" data-act="lvRoad">🗺 Все награды за уровни</button>`;
 }
 // Все награды за уровни — одной лентой: что уже получено, что дальше и сколько опыта нужно
 const LV_GIFT = { 2: '🎲 Кубики на выбор: Карамель, Чернила или Нефрит', 5: '🪵 Деревянный сундук', 6: '🎡 Бесплатный прокрут колеса', 7: '🥚 Яйцо питомца', 9: '🥈 Серебряный сундук' };
@@ -2410,7 +2419,7 @@ function setInvite(code) {
   if (code) { $('#invCode').textContent = code; $('#inviteBtn').textContent = 'Войти в игру ' + code; $('#code').value = code; }
 }
 function start() { setTimeout(renderPetGame, 420); // сначала экран партии, потом 3D-питомец
-  setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { rxReady(); loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); }), 1200); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { if (!S || S.mode !== 'net') return; rxReady(); loadLottie().catch(() => {}); ['1f525', '1f602', '1f496', '1f4a5'].forEach(c => aeGet(c).catch(() => {})); }), 1200); sel = null; diceBuilt = false; animating = false; clearInterval(heroTimer); stopSnow(); setTimeout(preloadSounds, 1500); $('#setup').style.display = 'none'; $('#game').style.display = 'block'; scrollTo(0, 0); render(); botKick(); }
 function valid(n) {
   if (!n || typeof n !== 'object' || !Array.isArray(n.players) || !Array.isArray(n.sc)) return false;
   const k = n.players.length;
@@ -3411,7 +3420,7 @@ function renderPaused() {
   const box = $('#pzBox'); if (!box) return; const rows = pzRows();
   box.hidden = !rows.length; if (!rows.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="pzh${rows.length > 1 ? ' mr' : ''}"><span>Незаконченные партии</span>${rows.length > 1 ? `<button type="button" class="pzm" data-act="pzAll">${pzAll ? 'Свернуть' : 'Ещё ' + (rows.length - 1)}</button>` : ''}</div>` + (pzAll ? rows : rows.slice(0, 1)).map(x => { const n = pzName(x), pr = x.k === 'net' ? x.prog | 0 : gProg(x.g);
-    return `<div class="pz"><button type="button" class="pzgo" data-pz="${x.id}"><i>${x.k === 'net' ? '🌐' : '🎲'}</i><span><b>${esc(n.t)}</b><small>${esc(n.s)} · ход ${Math.min(15, pr + 1)} из 15${x.t ? ' · ' + seenAgo(x.t) : ''}</small></span><em>▶</em></button><button type="button" class="pzx" data-pzx="${x.id}" aria-label="Удалить партию">✕</button></div>`; }).join('');
+    return `<div class="pz"><button type="button" class="pzgo" data-pz="${x.id}"><i>${x.k === 'net' ? '🌐' : '🎲'}</i><span><b>${esc(n.t)}</b><small>${esc(n.s)} · ход ${Math.min(15, pr + 1)}/15${x.t ? ' · ' + seenAgo(x.t) : ''}</small></span><em>▶</em></button><button type="button" class="pzx" data-pzx="${x.id}" aria-label="Удалить партию">✕</button></div>`; }).join('');
 }
 function pzGo(id) {
   if (id === 'cur') { const g = LS.get('game', null); if (!g || !valid(g)) return renderSetup(); ui('start'); S = g; hist = []; start(); return; }
@@ -3575,6 +3584,30 @@ document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; closeOv(topOv()); });
 const canScroll = el => { for (let x = el; x && x.nodeType === 1 && x !== document.body; x = x.parentElement) { if (x.matches('input,textarea')) return true; const c = getComputedStyle(x); if ((x.scrollHeight > x.clientHeight + 1 && /auto|scroll/.test(c.overflowY)) || (x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(c.overflowX))) return true; if (x.classList.contains('ov')) return false; } return false; };
 let tmOK = true;
+/* окно закрывается свайпом вниз — за «ручку» или когда список уже в самом верху */
+let pull = null;
+document.addEventListener('touchstart', e => {
+  pull = null; const o = topOv(), s = o && o.querySelector('.sheet'); if (!s || e.touches.length > 1 || OV_QUIET.includes(o.id) || !s.contains(e.target) || s.scrollTop > 0 || e.target.closest('input,textarea,select')) return;
+  for (let x = e.target; x && x !== s; x = x.parentElement) if (x.scrollTop > 0) return;
+  const t = e.touches[0]; pull = { o, s, x: t.clientX, y: t.clientY, t: e.timeStamp, d: 0, on: false };
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!pull) return; const t = e.touches[0], dy = t.clientY - pull.y, dx = Math.abs(t.clientX - pull.x);
+  if (!pull.on) { if (dy < -4 || dx > 10 && dx > dy) { pull = null; return; } if (dy < 9) return; pull.on = true; pull.s.style.transition = 'none'; }
+  if (e.cancelable) e.preventDefault(); pull.d = Math.max(0, dy); pull.s.style.transform = `translateY(${pull.d}px)`;
+}, { passive: false });
+const pullEnd = e => {
+  const q = pull; pull = null; if (!q || !q.on) return; const v = q.d / Math.max(1, e.timeStamp - q.t);
+  q.s.style.transition = ''; void q.s.offsetWidth; q.s.style.transform = ''; if (e.type === 'touchend' && (q.d > 120 || q.d > 45 && v > .5)) closeOv(q.o);
+};
+document.addEventListener('touchend', pullEnd, { passive: true }); document.addEventListener('touchcancel', pullEnd, { passive: true });
+/* во время партии экран не гаснет */
+let wake = null; const wakeSync = async () => {
+  const want = !!(S && S.started && !S.over && !document.hidden); try {
+    if (want && !wake && navigator.wakeLock) { wake = 1; const w = await navigator.wakeLock.request('screen'); wake = w; w.addEventListener('release', () => { if (wake === w) wake = null; }); }
+    else if (!want && wake && wake.release) { const w = wake; wake = null; await w.release(); } } catch (e) { wake = null; }
+};
+setInterval(wakeSync, 5000); document.addEventListener('visibilitychange', wakeSync);
 document.addEventListener('touchstart', e => { tmOK = lockY === null || canScroll(e.target); }, { passive: true });
 document.addEventListener('touchmove', e => { if (!tmOK && e.cancelable) e.preventDefault(); }, { passive: false });
 try { matchMedia('(prefers-color-scheme:light)').addEventListener('change', applySkin); } catch (e) {}

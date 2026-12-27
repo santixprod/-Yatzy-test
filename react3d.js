@@ -379,7 +379,7 @@ export function rxWarm(ids, o = {}) { ids.filter(rxHas).forEach(id => { if (!que
 async function pump() {
   if (pumping) return; pumping = true;
   try { await lib(); for (const q of queue) for (const [, u] of q.done ? [] : list(q.id)) { while (busyTap) await nap(150); await file(u).catch(() => {}); }
-    for (const q of queue.slice(0, 8)) { if (q.done) continue; while (cur || busyTap || document.hidden) await nap(400); await nap(250); q.done = true; await warmUp(q).catch(() => {}); } for (const q of queue) q.done = true; }
+    for (const q of queue.slice(0, 8)) { if (q.done) continue; while (cur || busyTap || document.hidden || window.__myMove && window.__myMove()) await nap(400); await nap(250); if (window.__myMove && window.__myMove()) await nap(400); q.done = true; await warmUp(q).catch(() => {}); } for (const q of queue) q.done = true; }
   catch (e) {} finally { pumping = false; if (RR && !cur) { clearTimeout(idle); idle = setTimeout(drop, 300000); } }
 }
 async function warmUp({ id, o }) { const kit = await rxLoad(id); if (cur || busyTap) return; const K = stage(id, kit, o); try { await RR.compileAsync(K.sc, K.cam); if (cur || busyTap) return; prime(K); warm.add(id); keep(); await gpuDone(); } finally { K.free(); } }
