@@ -11,7 +11,7 @@ import { PetStage, petPreload, pet3dOK } from './pet3d.js';
 import { petTricks, trickName } from './pet-anim.js';
 import { DTEX } from './dice-tex.js';
 import { mv } from './media-ver.js';
-import { TONE } from './scene-tone.js';
+import { TONE } from './scene-tone.js'; import { decor, rolled, DECOR } from './decor.js';
 import { PETS } from './pets-list.js';
 import { Scene, SCENES } from './scene.js';
 
@@ -62,7 +62,7 @@ const CHK = (k, id) => ['c_' + k + '_' + id, 1]; // условие «выпал 
 const RAR = {
   dice: { nyball: 'e', lv15: 'l', classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'r', ember: 'e',
     candy: 'c', ink: 'c', jade: 'r', ice: 'c', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l', bone: 'e', cyber: 'l' },
-  skin: { ocean: 'e', snow: 'r', lv20: 'l', sakura: 'r', royal: 'e', cyber: 'e', forest: 'r', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'r', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
+  skin: { ocean: 'e', snow: 'r', lv20: 'l', sakura: 'l', royal: 'e', cyber: 'e', forest: 'r', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'r', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
   react: { nysanta: 'e', lv25: 'l', lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
   style: { nynight: 'r', lv30: 'l', ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'r', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
     waves: 'r', candy: 'r', aurora: 'r', lava: 'r', stars: 'e', diamond: 'e', dragon: 'l', goldrush: 'l' },
@@ -79,7 +79,7 @@ const SKINS = [['auto', 'Авто', 'linear-gradient(135deg,#1b1f27 50%,#eef2f6 
   ['mono', 'Монохром', 'linear-gradient(135deg,#111 50%,#f2f2f2 50%)', CHK('skin', 'mono')], ['peach', 'Персик', 'linear-gradient(135deg,#ffe0cc,#ff8a65)', CHK('skin', 'peach')],
   ['arctic', 'Арктика', 'linear-gradient(135deg,#e8f6ff,#7cc4f0)', CHK('skin', 'arctic')], ['retro', 'Ретро', 'linear-gradient(135deg,#f3e3c3,#c8553d)', CHK('skin', 'retro')],
   ['aurora', 'Сияние', 'linear-gradient(135deg,#06131f,#18c29c 55%,#8a5cff)', CHK('skin', 'aurora')], ['volcano', 'Вулкан', 'linear-gradient(135deg,#1a0705,#ff4d1a 60%,#ffb347)', CHK('skin', 'volcano')],
-  ['lux', 'Люкс', 'linear-gradient(135deg,#0c0b09 50%,#e8c15a)', CHK('skin', 'lux')], ['nebula', 'Туманность', 'linear-gradient(135deg,#150a2e,#ff4fa3 55%,#4fc3ff)', CHK('skin', 'nebula')], ['lv20', 'Трон', 'linear-gradient(135deg,#1a0f2e 50%,#ffcc4d)', ['lvl', 20]]];
+  ['lux', 'Дракон', 'linear-gradient(135deg,#0c0b09 50%,#e8c15a)', CHK('skin', 'lux')], ['nebula', 'Туманность', 'linear-gradient(135deg,#150a2e,#ff4fa3 55%,#4fc3ff)', CHK('skin', 'nebula')], ['lv20', 'Стимпанк', 'linear-gradient(135deg,#1a0f2e 50%,#ffcc4d)', ['lvl', 20]]];
 // Цвета кубиков: открываются победами над ботами. [id, имя, [уровень, побед] | null, кубик, точки, единица]
 const DICE = [
   ['classic', 'Классика', null, '', '', ''],
@@ -397,12 +397,12 @@ addEventListener('click', e => {
   tapWas.t = e.timeStamp; tapWas.x = e.clientX; tapWas.y = e.clientY; tapWas.s = scrNow();
 }, true);
 function skinScene(s) {
-  setKit(s);
+  setKit(s); decor(s, mv);
   const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
-  const tr = rarOf('skin', s); de.dataset.rar = tr; if (has(`ae/mt/${s}.webp`) && tr !== 'c') { de.dataset.mt = ''; de.style.setProperty('--mt', `url("${new URL(mv(`ae/mt/${s}.webp`), document.baseURI)}")`); } else { delete de.dataset.mt; de.style.removeProperty('--mt'); }
+  const tr = rarOf('skin', s); de.dataset.rar = tr; if (has(`ae/mt/${s}.webp`) && tr !== 'c') { if (DECOR[s]) delete de.dataset.mt; else de.dataset.mt = ''; de.style.setProperty('--mt', `url("${new URL(mv(`ae/mt/${s}.webp`), document.baseURI)}")`); } else { delete de.dataset.mt; de.style.removeProperty('--mt'); }
   if (!SCENES[key] || tr === 'c') { delete de.dataset.scn; return; } de.dataset.scn = s; if (tr === 'l' && !matchMedia('(prefers-reduced-motion:reduce)').matches) { de.classList.add('lgin'); clearTimeout(skinScene.t); skinScene.t = setTimeout(() => de.classList.remove('lgin'), 1500); } de.style.setProperty('--scn', `url("${new URL(scUrl(key), document.baseURI)}")`);
   let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); }
-  SCN.bg = new Scene(h, key, scUrl, { tier: tr, dep: tr === 'e' || tr === 'l' ? depOf(key) : '', fly: tr === 'l', land: () => ['#modeSeg', '.pzgo', '#localGo', '#addP', '#lbChip'].map(q => $('#setup').querySelector(q)).filter(e => e && e.offsetParent), busy: () => Date.now() - tapT < 450 || $('#game').style.display === 'block' || !!document.querySelector('.ov.show') });
+  SCN.bg = new Scene(h, key, scUrl, { tier: tr, land: () => ['#modeSeg', '.pzgo', '#localGo', '#addP', '#lbChip'].map(q => $('#setup').querySelector(q)).filter(e => e && e.offsetParent), busy: () => Date.now() - tapT < 450 || $('#game').style.display === 'block' || !!document.querySelector('.ov.show') });
 }
 addEventListener('scroll', () => document.documentElement.classList.toggle('sk', scrollY > 6), { passive: true });
 function applySkin() {
@@ -828,7 +828,7 @@ function doRoll() {
   if (performance.now() - wroteT < 500) return;
   if (!myTurn() || S.rolls >= 3 || animating) return;
   cfg.sound && ctx();
-  rollNow();
+  rollNow(); rolled();
 }
 function rollNow() {
   sel = null; if (S.rolls === 0) S.held = [0, 0, 0, 0, 0];
@@ -2695,7 +2695,7 @@ function renderDayBadge() {
 // превью предмета (для сундука и коллекции друга)
 function itemPrev(kind, id, big) {
   if (kind === 'dice') { const d = DICE.find(x => x[0] === id); return d ? `<span class="dpick ipv">${dicePrev(id, big)}</span>` : ''; }
-  if (kind === 'skin') { const k = SKINS.find(x => x[0] === id); return k ? `<i class="ipv isk" style="background:${big && SCENES['th-' + id] ? `url(${mv('ae/bg/th-' + id + '.webp')}) top/cover` : k[2]}"></i>` : ''; }
+  if (kind === 'skin') { const k = SKINS.find(x => x[0] === id); return k ? `<i class="ipv isk" style="background:${big && SCENES['th-' + id] && rarOf('skin', id) !== 'c' ? `url(${mv('ae/bg/th-' + id + '-s.webp')}) center/cover` : k[2]}"></i>` : ''; }
   if (kind === 'react') { const a = ANIM.find(x => x[0] === id); return a ? `<i class="ipv iem">${a[2]}</i>` : ''; }
   if (kind === 'style') return `<i class="ipv phero" data-ps="${id}"${big && SCENES['st-' + id] ? ` style="background-image:url(${mv('ae/bg/st-' + id + '.webp')})"` : ''}></i>`;
   if (kind === 'title') { const x = TITLES.find(y => y[0] === id); if (x && big) return `<i class="ipv iem">${esc(x[1].split(' ')[0])}</i>`; return `<i class="ipv itl">${x ? esc(x[1]) : ''}</i>`; }

@@ -3,9 +3,9 @@ const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), TAU = 6.2832;
 // сцена: g — режим течения (см. шейдер), y — граница (доля высоты), p — частицы [вид, сколько]
 export const SCENES = {
-  'th-lux': { p: [['dust', 26, '#ffe08a'], ['rays', 3, '255,214,120']] }, 'th-nebula': { g: 'swirl', p: [['stars', 46], ['comet', 1]] },
-  'th-lv20': { p: [['rays', 4, '255,206,110'], ['dust', 26, '#ffd98a']] }, 'th-royal': { p: [['dust', 20, '#ffe5a0'], ['stars', 14]] },
-  'th-cyber': { g: 'glint', p: [['rain', 60, '150,220,255'], ['cars', 5]] }, 'th-midnight': { g: 'ripple', y: .71, p: [['stars', 50], ['comet', 2]] },
+  'th-lux': { p: [['embers', 24], ['dust', 10, '#ff8a5a']] }, 'th-nebula': { g: 'swirl', p: [['stars', 46], ['comet', 1]] },
+  'th-lv20': { p: [['dust', 22, '#ffcf8a']] }, 'th-royal': { p: [['dust', 20, '#ffe5a0'], ['stars', 14]] },
+  'th-cyber': { g: 'glint', p: [['dust', 26, '#5ff4ff']] }, 'th-midnight': { g: 'ripple', y: .71, p: [['stars', 50], ['comet', 2]] },
   'th-aurora': { g: 'aurora', p: [['stars', 34], ['comet', 1]] }, 'th-volcano': { g: 'lava', p: [['embers', 40], ['ash', 14]] },
   'th-sakura': { p: [['petals', 26]] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .55, p: [['snow', 26], ['frost', 16]] },
   'th-retro': { p: [['stars', 26], ['comet', 1]] }, 'th-snow': { p: [['snow', 46], ['frost', 14]] }, 'th-dusk': { g: 'ripple', y: .49, p: [['birds', 5], ['dust', 10, '#ffd9a0']] },
@@ -140,7 +140,8 @@ function tick(n) {
 export class Scene {
   // host — куда положить слои; id — ключ SCENES; url(f) — адрес картинки; busy() — «сейчас не до фона»
   constructor(host, id, url, { busy, calmer, tier, dep, land, fly } = {}) {
-    this.id = id; this.busy = busy; this.c = SCENES[id] || {}; this.t = R(40); this.vis = true;
+    this.id = id; this.busy = busy; this.c = SCENES[id] || {}; if (id.startsWith('th-')) this.c = { p: this.c.p }; // у тем подложка спокойная: без течения и второй картинки
+    this.t = R(40); this.vis = true;
     const el = this.el = document.createElement('div'); el.className = 'scn'; el.setAttribute('aria-hidden', 'true');
     const im = this.im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = () => { if (this.dead) return; el.classList.add('on'); this.size(); this.start(); }; im.src = url(id); el.append(im);
     if (this.c.two) { const b = this.b2 = new Image(); b.alt = ''; b.src = url(this.c.two); b.className = 'two'; el.append(b); }
