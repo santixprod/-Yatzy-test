@@ -3,11 +3,13 @@ import sys, os, math, json
 import numpy as np
 from PIL import Image
 src = sys.argv[1]; root = os.path.dirname(os.path.abspath(__file__)) + '/../../'; out = root + 'ae/dice/'; os.makedirs(out, exist_ok=True)
-names = sorted(f[:-6] for f in os.listdir(src) if f.endswith('.f.raw'))
+new = {f[:-6] for f in os.listdir(src) if f.endswith('.f.raw')}
+names = sorted(new | {f[:-7] for f in os.listdir(out) if f.endswith('-b.webp')})  # остальные кубики берём готовыми
 def rd(p, w, h): return np.frombuffer(open(p, 'rb').read(), np.uint8).reshape(h, w, 4)[::-1].copy()
 def side(p, k): return int(round(math.sqrt(os.path.getsize(p) / 4 * k)))
 thumbs = []; C = 168
 for n in names:
+    if n not in new: thumbs.append(Image.open(out + n + '-b.webp').convert('RGBA').resize((C, C), Image.LANCZOS)); continue
     F = side(f'{src}/{n}.f.raw', 1.5) // 3; a = rd(f'{src}/{n}.f.raw', F * 3, F * 2)[..., :3]
     y, x = np.mgrid[0:F, 0:F]; u = (x + .5) / F * 2 - 1; v = (y + .5) / F * 2 - 1; r = .335; m = 1 - (.062 if n in ('ember', 'lava', 'obsidian', 'bone', 'szfrost', 'legend', 'cyber', 'diamond', 'prism', 'party', 'toxic', 'ruby') else .034) - r  # за скруглением угла — цвет края: в полёте грань квадратная
     dx = np.abs(u) - m; dy = np.abs(v) - m; ox = np.maximum(dx, 0); oy = np.maximum(dy, 0); l = np.hypot(ox, oy); k = np.where(l > r, r / np.maximum(l, 1e-6), 1)

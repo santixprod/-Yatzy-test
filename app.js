@@ -267,6 +267,14 @@ TITLES.push(['szwin', '❄️ Снежный король', ['sz_win', 7]], ['sz
 Object.assign(RAR.dice, { szfrost: 'e', szheart: 'e', szbloom: 'e' }); Object.assign(RAR.frame, { szsnow: 'r', szlove: 'r', szflow: 'r' });
 Object.assign(RAR.style, { szwinter: 'r', szlove: 'r', szgarden: 'r' }); Object.assign(RAR.title, { szwin: 'e', szval: 'e', szspr: 'e' });
 TITLES.push(['flw', '🤝 Король компании', ['flw', 1]]); RAR.title.flw = 'e'; NEED.flw = 'Займи 1-е место в лиге друзей за неделю';
+// вторая партия сундуков: обычные и редкие. Только в конец — порядок списков хранится у друзей
+DICE.push(['coral', 'Коралл', CHK('dice', 'coral'), '#ff8a70', '#5c0f1c', '#8a1a2c'], ['lilac', 'Сирень', CHK('dice', 'lilac'), '#c9b4f5', '#3a1578', '#5a22a8'], ['slate', 'Грифель', CHK('dice', 'slate'), '#4c5564', '#f2f2f2', '#ffc93c'], ['melon', 'Арбуз', CHK('dice', 'melon'), '#f0445a', '#1c0a08', '#fff3dc'],
+  ['walnut', 'Орех', CHK('dice', 'walnut'), '#5a2f17', '#f6ead2', '#ffc95a'], ['nero', 'Чёрный мрамор', CHK('dice', 'nero'), '#15161b', '#ffc96b', '#fff0d0'], ['lapis', 'Лазурит', CHK('dice', 'lapis'), '#16379a', '#ffd27a', '#ffd27a'], ['copper', 'Медь', CHK('dice', 'copper'), '#c9764e', '#1c0904', '#0c4a40']);
+Object.assign(RAR.dice, { coral: 'c', lilac: 'c', slate: 'c', melon: 'c', walnut: 'r', nero: 'r', lapis: 'r', copper: 'r' });
+[['1f60a', '😊', 'Улыбка', 'c'], ['1f914', '🤔', 'Мыслитель', 'c'], ['1f60b', '😋', 'Вкуснятина', 'c'], ['1f917', '🤗', 'Обнимашка', 'c'], ['1f9d0', '🧐', 'Знаток', 'r'], ['1f970', '🥰', 'Нежность', 'r'], ['1f649', '🙉', 'Не слышу', 'r'], ['1f340', '🍀', 'На удачу', 'r'], ['1f680', '🚀', 'Ракета', 'r'], ['1f31f', '🌟', 'Звезда', 'r']]
+  .forEach(([c, e, n, q]) => { AVA.push([c, e, n, CHK('ava', c)]); RAR.ava[c] = q; });
+[['bronze', 'Бронза', 'c'], ['mintf', 'Мята', 'c'], ['tape', 'Лента', 'c'], ['steel', 'Сталь', 'r'], ['wavef', 'Волна', 'r'], ['duskf', 'Закат', 'r']].forEach(([id, n, q]) => { FRAMES.push([id, n, CHK('frame', id)]); RAR.frame[id] = q; });
+[['five', '🥱 Ещё пять минут', 'c'], ['snail', '🐌 Не спеша', 'c'], ['tea', '☕ Зашёл на чай', 'c'], ['last', '🎲 Последняя партия', 'c'], ['aim', '🎯 Меткий бросок', 'r'], ['fox', '🦊 Хитрый ход', 'r'], ['calc', '🧮 Считаю в уме', 'r'], ['hot', '🌶 Горячая рука', 'r']].forEach(([id, n, q]) => { TITLES.push([id, n, CHK('title', id)]); RAR.title[id] = q; });
 SEASONS.forEach(z => { NEED['sz_' + z[0]] = `${z[1]} Сезон «${z[2]}» (${szDates(z)}): дней с партией`; });
 const NY_PET = '1f410', NY_DAYS = 7, eggPool = () => PETS.filter(x => x[0] !== NY_PET);
 const petOf = code => PETS.find(x => x[0] === code);
@@ -2632,19 +2640,22 @@ function chestRoll(t) {
   return null; // всё собрано — компенсация
 }
 const eggCan = (u = unl()) => { const p = eggPool(); return eggs(u) + p.filter(x => petOwn(x[0], u)).length < p.length; };
+// Осколки: немного в каждом сундуке, много — если выпавшей редкости уже не осталось. На них открывают любой предмет из сундуков
+const SHARD = { add: { w: 1, s: 3, g: 8 }, dry: { w: 5, s: 15, g: 40 }, cost: { c: 30, r: 80, e: 200, l: 500 } };
+const shards = (u = unl()) => Math.max(0, (u.shg | 0) - (u.shs | 0)), shN = n => `${n} ${plural(n, 'осколок', 'осколка', 'осколков')}`;
 function chestOpen(t) {
   if (chestCnt()[t] <= 0) return null;
   const it = chestRoll(t), ch = { ['o' + t]: { add: 1 } };
   if (it) ch[it.c[0]] = { set: 1 };
+  const sh = (it ? SHARD.add : SHARD.dry)[t]; ch.shg = { add: sh };
   const can = eggCan(), ek = can && (Math.random() < EGG_CHANCE[t] || LS.get('eggMiss', 0) >= EGG_PITY - 1) ? EGG_OF_CHEST[t] : ''; if (can) LS.set('eggMiss', ek ? 0 : LS.get('eggMiss', 0) + 1); // 15-й сундук подряд без яйца — яйцо точно
   if (ek) ch[EGG_T[ek][0]] = { add: 1 };
   gainAll(ch); pubSoon();
   // бонус сверху: деревянный — иногда билет, серебряный — билет, золотой — два
   const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute', 'warm'][Math.floor(Math.random() * 5)];
   if (it && bn) { invAdd(bk, bn); it.bonus = INV.find(z => z[0] === bk)[1] + ' ' + INV.find(z => z[0] === bk)[2] + (bn > 1 ? ' ×' + bn : ''); }
-  if (it) { it.egg = ek; return it; }
-  const k = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)]; invAdd(k, 2);
-  return { kind: 'inv', id: k, name: INV.find(z => z[0] === k)[2] + ' ×2', egg: ek };
+  if (it) { it.egg = ek; it.sh = sh; return it; }
+  return { kind: 'shard', id: 'shard', name: shN(sh), egg: ek };
 }
 // блок в итогах партии: новый сундук с кнопкой «Открыть» или прогресс до деревянного
 function chestEnd() {
@@ -2680,6 +2691,7 @@ function itemPrev(kind, id, big) {
   if (kind === 'frame') return `<i class="ipv">${avFrame(`<span class="av noav">${esc((ME().name || '?').charAt(0).toUpperCase())}</span>`, id)}</i>`;
   if (kind === 'ava') { const a = AVA.find(x => x[0] === id); return `<i class="ipv iem" data-ae="${id}">${a ? a[1] : ''}</i>`; }
   if (kind === 'pet') { const a = PETS.find(x => x[0] === id); return `<i class="ipv iem">${a ? a[1] : ''}</i>`; }
+  if (kind === 'shard') return '<i class="ipv iem">💠</i>';
   if (kind === 'egg' || kind === 'egr' || kind === 'egl') return '<i class="ipv iem">🥚</i>';
   if (kind === 'inv') { const v = INV.find(x => x[0] === id); return `<i class="ipv iem">${v ? v[1] : '🎁'}</i>`; }
   return '';
@@ -2707,8 +2719,7 @@ if (ENV.test) document.addEventListener('click', e => {
   const b = e.target.closest('button.lock'); if (!b) return;
   for (const [k, arr, ci, byIdx] of DEV_MAP) { const v = b.dataset[k]; if (v == null) continue;
     const x = byIdx ? arr()[+v] : arr().find(y => y[0] === v); if (!x || !x[ci]) return;
-    e.stopPropagation(); e.preventDefault();
-    if (confirm(`🧪 Тест: открыть «${String(x[1]).replace(/^\S+ /, '')}»?`)) { devOpen(x[ci]); toast('🧪 Открыто для теста'); devRefresh(); }
+    if (confirm(`🧪 Тест: открыть «${String(x[1]).replace(/^\S+ /, '')}» бесплатно? «Отмена» — как у обычного игрока`)) { e.stopPropagation(); e.preventDefault(); devOpen(x[ci]); toast('🧪 Открыто для теста'); devRefresh(); }
     return; }
   if (b.dataset.pet) { e.stopPropagation(); e.preventDefault(); const x = PETS.find(y => y[0] === b.dataset.pet); if (x && confirm(`🧪 Тест: открыть питомца «${x[2]}»?`)) { gain('pet_' + x[0], { set: 1 }); toast('🧪 Питомец открыт'); devRefresh(); } }
 }, true);
@@ -2740,7 +2751,7 @@ function renderChests() {
       <div class="chbar"><em style="--w:${at[t] / CH_STEP[t] * 100}%"></em><s>${at[t]} / ${CH_STEP[t]}</s></div>
       <p class="chx"><b>Как получить:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${{ l: 'Легенда', e: 'Эпик', r: 'Редкое', c: 'Обычное' }[r]} ${w[r]}%</em>`).join('')}${eg ? `<em class="rch" style="--rc:#f2be2e">🥚 Яйцо ${Math.round(EGG_CHANCE[t] * 100)}%</em>` : ''}</small></span>
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : chLeft(CH_STEP[t] - at[t])}</button></div>`).join('')
-    + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
+    + `<button type="button" class="shbar" data-act="shop"><i>💠</i><span><b>${shN(shards(u))}</b><small>Открой любой предмет на выбор</small></span><b>›</b></button>` + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там осколки и яйца'}</p>`;
 }
 function openChests() { if (!featGate('chests')) return; chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; $('#chWheel').hidden = false; renderDaily(); renderChests(); $('#chestOv').classList.add('show'); }
 // яйцо в сундуке — отдельная крупная плашка под призом
@@ -2750,24 +2761,43 @@ function eggWon(k) { if (!k) return ''; const E = EGG_T[k], wait = eggs() > 1;
 function chestPlay(t) {
   if (chBusy) return; const it = chestOpen(t); if (!it) return;
   chBusy = true; chLast = it; renderChestBadge();
-  const r = it.kind === 'inv' ? 'c' : rarOf(it.kind, it.id), rc = RAR_N[r][1], st = $('#chStage');
+  const r = it.kind === 'shard' ? 'c' : rarOf(it.kind, it.id), rc = RAR_N[r][1], st = $('#chStage');
   $('#chList').hidden = true; $('#chHow').hidden = true; $('#chWheel').hidden = true; st.hidden = false; st.style.setProperty('--rc', rc); st.style.setProperty('--cc', CHEST[t][3]);
   st.innerHTML = `<div class="chbox">${chestSvg(t)}</div>`;
   st.className = 'chstage shake';
   // встряски с нарастанием, на третьей — сундук светится цветом редкости
   [0, 300, 600, 860].forEach((ms, k) => setTimeout(() => { if (cfg.sound) UI.wood(180 + k * 40, 0, .25 + k * .12); vib(14 + k * 8); }, ms));
   setTimeout(() => st.classList.add('glow'), 620);
-  setTimeout(() => {
-    st.className = 'chstage open r-' + r;
-    const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = chestCnt()[t];
-    st.innerHTML = `<div class="chrays"></div><div class="chitem">${itemPrev(it.kind, it.id, 1)}</div>
-      <div class="chtxt"><em class="rch" style="--rc:${rc}">${it.kind === 'inv' ? 'Бонус' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${it.kind === 'inv' ? 'Из сундуков всё уже собрано — держи бонус в рюкзак' : KIND_N[it.kind]}</small>${it.bonus ? `<span class="chbonus">+ ${esc(it.bonus)} в рюкзак 🎒</span>` : ''}</div>${eggWon(it.egg)}
-      <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">Надеть</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : ''}
-      ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}${it.egg ? '<button type="button" class="btn ghost" data-act="petsGo">🐾 Посмотреть яйцо</button>' : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div>`;
-    if (r === 'l') playFile('c-leg', .8); else if (r === 'e') playFile('c-epic', .8); else if (r === 'r') playFile('c-rare', .8); else ui('reward');
-    vib(r === 'l' ? [40, 60, 40, 60, 120] : r === 'e' ? [40, 60, 80] : 50);
-    chBusy = false; renderColl();
-  }, 1150);
+  setTimeout(() => chReveal(it, t), 1150);
+}
+// показ предмета: t — сундук, из которого он выпал; без t — открыт за осколки
+function chReveal(it, t) {
+  const sd = it.kind === 'shard', r = sd ? 'c' : rarOf(it.kind, it.id), rc = RAR_N[r][1], st = $('#chStage'); chLast = it;
+  $('#chList').hidden = true; $('#chHow').hidden = true; $('#chWheel').hidden = true; st.hidden = false; st.style.setProperty('--rc', rc); st.style.setProperty('--cc', t ? CHEST[t][3] : rc);
+  st.className = 'chstage open r-' + r;
+  const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = t ? chestCnt()[t] : 0;
+  st.innerHTML = `<div class="chrays"></div><div class="chitem">${itemPrev(it.kind, it.id, 1)}</div>
+    <div class="chtxt"><em class="rch" style="--rc:${rc}">${sd ? 'Осколки' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${sd ? 'Обычное ты уже собрал. Осколками можно открыть любой предмет на выбор' : KIND_N[it.kind]}</small>${it.bonus || it.sh ? `<span class="chbonus">${[it.sh ? `💠 +${it.sh}` : '', it.bonus ? esc(it.bonus) + ' в рюкзак' : ''].filter(Boolean).join(' · ')}</span>` : ''}</div>${eggWon(it.egg)}
+    <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">Надеть</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : sd ? `<button type="button" class="btn" data-act="shop">💠 Выбрать предмет</button>` : ''}
+    ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}${it.egg ? '<button type="button" class="btn ghost" data-act="petsGo">🐾 Посмотреть яйцо</button>' : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div>`;
+  if (r === 'l') playFile('c-leg', .8); else if (r === 'e') playFile('c-epic', .8); else if (r === 'r') playFile('c-rare', .8); else ui('reward');
+  vib(r === 'l' ? [40, 60, 40, 60, 120] : r === 'e' ? [40, 60, 80] : 50);
+  chBusy = false; renderColl();
+}
+/* лавка осколков: все предметы из сундуков, которых ещё нет, — от дешёвых к дорогим */
+function renderShop() {
+  const u = unl(), n = shards(u), L = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1));
+  $('#shHave').innerHTML = `<i>💠</i><span><b>${shN(n)}</b><small>За каждый сундук: 🪵 ${SHARD.add.w} · 🥈 ${SHARD.add.s} · 👑 ${SHARD.add.g}. Если выпадать уже нечему — впятеро больше</small></span>`;
+  $('#shList').innerHTML = ['c', 'r', 'e', 'l'].map(q => { const G = L.filter(x => rarOf(x.kind, x.id) === q); if (!G.length) return ''; const c = SHARD.cost[q], can = n >= c;
+    return `<div class="lbl">${RAR_PL[q]} <em>по ${c} 💠</em></div><div class="shg">${G.map(x => `<button type="button" class="shi rr-${q}${can ? ' can' : ''}" style="--rc:${RAR_N[q][1]}" data-shop="${x.kind}:${x.id}"><span class="shp">${x.kind === 'ava' ? `<i class="ipv iem">${(AVA.find(a => a[0] === x.id) || [])[1]}</i>` : itemPrev(x.kind, x.id)}</span><b>${esc(x.kind === 'ava' ? x.name.replace(/^\S+ /, '') : x.kind === 'title' ? 'Титул' : x.name)}</b><small>${x.kind === 'title' ? '' : KIND_S[x.kind]}</small></button>`).join('')}</div>`; }).join('') || '<p class="note" style="text-align:center">Ты собрал всё из сундуков! Новые предметы появятся с обновлениями.</p>';
+}
+const KIND_S = { dice: 'кубики', skin: 'тема', react: 'реакция', style: 'фон', frame: 'обводка', ava: 'аватарка' };
+function openShop() { $('#shOv').classList.add('show'); renderShop(); }
+function shopBuy(key) {
+  const [kind, id] = key.split(':'), it = chestItems().find(x => x.kind === kind && x.id === id), u = unl(); if (!it || (u[it.c[0]] | 0) >= 1) return;
+  const c = SHARD.cost[rarOf(kind, id)], n = shards(u); if (n < c) { ui('locked'); toast(`💠 Не хватает ${shN(c - n)}. Открывай сундуки`); return; }
+  if (!confirm(`Открыть «${it.name}» за ${shN(c)}? Останется ${n - c}.`)) return;
+  gainAll({ [it.c[0]]: { set: 1 }, shs: { add: c } }); pubSoon(); $('#shOv').classList.remove('show'); $('#chestOv').classList.add('show'); chReveal(it, '');
 }
 function chestUse() {
   const it = chLast; if (!it) return;
@@ -3290,7 +3320,7 @@ function renderColl(lite) {
   if (x && (u[x.c[0]] | 0) < x.c[1]) {
     const have = Math.min(u[x.c[0]] | 0, x.c[1]);
     const rr = ['dice', 'skin', 'react', 'style', 'title', 'frame', 'ava'].includes(x.kind) ? rarOf(x.kind, x.id) : null;
-    el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}${rr ? ` <small class="rch" style="--rc:${RAR_N[rr][1]}">${RAR_N[rr][0]}</small>` : ''}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span><em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`;
+    el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}${rr ? ` <small class="rch" style="--rc:${RAR_N[rr][1]}">${RAR_N[rr][0]}</small>` : ''}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span>${x.c[0].startsWith('c_') ? `<button type="button" class="btn shb" data-shop="${x.kind}:${x.id}">Открыть за ${SHARD.cost[rr]} 💠 <small>есть ${shards(u)}</small></button>` : `<em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`}`;
   } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
 }
 // прокрутили ниже плиток разделов — сверху остаётся строка разделов
@@ -3313,7 +3343,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-ptrk],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-mny],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],button[data-cq],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
+  const t = e.target.closest('[data-act],[data-shop],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-ptrk],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-mny],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],button[data-cq],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -3401,7 +3431,7 @@ document.addEventListener('click', e => {
   else if (d.fcol) { openFriendProf(d.fcol); setTimeout(() => { const c = $('#fpColl'); if (c && c.offsetParent) c.previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 380); }
   else if (d.avt) { avTab = d.avt; renderAvOv(); ui('tab'); }
   else if (d.avs) { setMe({ av: EAV + d.avs }); afterAv(); }
-  else if (d.ava) { const a = AVA.find(x => x[0] === d.ava); if (a && avaOpen(a)) setAva(d.ava); else { ui('locked'); toast('🔒 Выпадает из сундука'); } }
+  else if (d.ava) { const a = AVA.find(x => x[0] === d.ava); if (a && avaOpen(a)) setAva(d.ava); else { ui('locked'); toast('🔒 Выпадает из сундука. Или открой за 💠 осколки'); } }
   else if (d.pfr) { const f = FRAMES.find(x => x[0] === d.pfr); if (f && frameOpen(f)) setFrame(d.pfr); else { ui('locked'); toast('🔒 ' + (f && f[2] ? NEED[f[2][0]] + (f[2][1] > 1 ? ' — ' + f[2][1] + ' раз' : '') : '')); } }
   else if (d.ptrk) { const st = PST.card; if (!ENV.test && t.classList.contains('lock')) toast(`🔒 Этот трюк откроется на ур. ${d.l}`); if (st && st.pet && (ENV.test || !t.classList.contains('lock'))) { st.react('trick:' + d.ptrk); ui('select'); } } // на тесте можно посмотреть и закрытые
   else if (t.dataset.pet !== undefined && t.matches('[data-pet]')) { if (!d.pet || petOwn(d.pet)) setPet(d.pet); else { ui('locked'); toast('🥚 Питомцы вылупляются из яиц — яйцо бывает в сундуках: чем лучше сундук, тем чаще'); } }
@@ -3433,6 +3463,8 @@ document.addEventListener('click', e => {
   else if (d.act === 'chUse') chestUse();
   else if (d.act === 'chBack') openChests();
   else if (d.act === 'petsGo') { $('#chestOv').classList.remove('show'); openColl('prof'); }
+  else if (d.act === 'shop') openShop();
+  else if (d.shop) shopBuy(d.shop);
   else if (d.act === 'hatchOk') hatchOk(d.on === '1');
   else if (d.act === 'closeChest') $('#chestOv').classList.remove('show');
   else if (d.act === 'gAll') { gAll = !gAll; renderGames(profMode); }
@@ -3737,7 +3769,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
+if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
 if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,
