@@ -23,14 +23,18 @@ export const SCENES = {
   'st-szwinter': { p: [['snow', 34]] }, 'st-szgarden': { p: [['butter', 5], ['dust', 14, '#fff6c0']] },
 };
 /* ---------- течение ---------- */
-const FS = `precision highp float;varying vec2 v;uniform sampler2D t;uniform float T,Y;uniform vec2 S,Z;uniform int M;
+const FS = `precision highp float;varying vec2 v;uniform sampler2D t,D;uniform float T,Y,Q,X;uniform vec2 S,Z,P;uniform vec4 W;uniform int M;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return n(p)*.55+n(p*2.1+7.)*.3+n(p*4.3+3.)*.15;}
 vec3 C(vec2 p){return texture2D(t,clamp(p,.002,.998)*S+Z).rgb;}
+float dp(vec2 p){return texture2D(D,clamp(p,.002,.998)*S+Z).r-.35;}
+// глубина: ближнее сдвигается сильнее дальнего (P — взгляд, X — наезд камеры), W — волна от касания (x,y,возраст,пропорция)
+vec2 wp(vec2 p){if(W.z<2.){vec2 r=(p-W.xy)*vec2(1.,W.w);float d=length(r)+.0001,k=(d-W.z*.62)*13.;p+=r/d*.016*exp(-k*k)*exp(-W.z*2.);}
+ if(Q<.5)return p;p=.5+(p-.5)*.95;vec2 q=p;for(int i=0;i<6;i++){q=p-(P+(p-vec2(.5,.42))*X)*dp(q);}return q;}
 // две фазы сдвига по полю течения: картинка «течёт», но не уезжает
 vec3 fl(vec2 p,vec2 d,float s){float a=fract(T*s),b=fract(T*s+.5);return mix(C(p-d*(a-.5)),C(p-d*(b-.5)),abs(1.-2.*a));}
-void main(){vec2 p=v;vec3 c=C(p);float a=1.;float l=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));
+void main(){vec2 p=wp(v);vec3 c=C(p),c0=c;float a=1.;float l=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));
  if(M==1){float m=smoothstep(.12,.45,c.r-c.b)*smoothstep(.35,.75,c.r);vec2 d=(vec2(fb(p*5.),fb(p*5.+9.))-.5)*.09+vec2(0.,.022);vec3 q=fl(p,d,.16);float k=fb(p*7.+vec2(T*.12,-T*.2));c=q*(.78+.75*k);a=m;}
  else if(M==2){float g=smoothstep(.03,.22,max(c.g-c.r,c.b*.7+c.r*.3-c.g*.9))*smoothstep(.10,.3,l)*smoothstep(.62,.38,p.y);float w=fb(vec2(p.x*3.+T*.05,T*.08))-.5;vec2 o=vec2(w*.09+(n(vec2(p.x*9.-T*.22,T*.1))-.5)*.03,(n(vec2(p.x*7.+T*.15,2.))-.5)*.06);c=C(p+o);float r=n(vec2(p.x*26.+T*.5,T*.25))*.6+n(vec2(p.x*9.-T*.3,3.))*.6;c*=.62+.85*r;a=g;}
  else if(M==3){float k=smoothstep(Y,Y+.03,p.y);float s=(p.y-Y);vec2 o=vec2(sin(s*220./(1.+s*5.)-T*1.8+n(p*14.)*4.)*.0035*(1.+s*4.),0.);c=C(p+o)*(1.+.10*sin(s*160./(1.+s*4.)-T*2.2+n(vec2(p.x*24.,p.y*9.))*6.));a=k;}
@@ -38,18 +42,20 @@ void main(){vec2 p=v;vec3 c=C(p);float a=1.;float l=max(c.r,max(c.g,c.b)),mn=min
  else if(M==5){vec2 d=(vec2(fb(p*3.+4.),fb(p*3.+13.))-.5)*.12;c=fl(p,d,.05);a=smoothstep(.10,.3,l);}
  else if(M==6){vec2 o=vec2((fb(vec2(p.x*7.,p.y*5.+T*1.1))-.5)*.07,(fb(vec2(p.x*5.+3.,p.y*4.+T*1.3))-.5)*.10);c=C(p+o*smoothstep(1.,.75,p.y));c*=.8+.5*n(vec2(p.x*4.,p.y*4.+T*1.6));a=1.;}
  else if(M==7){float s=smoothstep(.55,.95,l);float k=n(p*vec2(38.,34.)+vec2(T*.9,-T*.7))*n(p*21.-T*.5);c=c*(1.+1.5*smoothstep(.25,.6,k));a=s*.9;}
- else {float s=smoothstep(.45,.85,l)*smoothstep(.15,.4,l-mn);float z=floor(p.x*5.)+floor(p.y*4.)*7.;float f=step(.965,h(vec2(z,floor(T*9.))))*step(.6,h(vec2(z,3.)));vec3 q=c*(1.+.22*sin(T*3.+z*2.))*(1.-.7*f);float k=smoothstep(Y,Y+.05,p.y);vec2 o=vec2(sin(p.y*190.-T*2.4+n(p*18.)*5.)*.004,0.);c=mix(q,C(p+o)*(1.+.14*sin(T*3.+z)),k);a=max(s,k);}
+ else if(M==8){float s=smoothstep(.45,.85,l)*smoothstep(.15,.4,l-mn);float z=floor(p.x*5.)+floor(p.y*4.)*7.;float f=step(.965,h(vec2(z,floor(T*9.))))*step(.6,h(vec2(z,3.)));vec3 q=c*(1.+.22*sin(T*3.+z*2.))*(1.-.7*f);float k=smoothstep(Y,Y+.05,p.y);vec2 o=vec2(sin(p.y*190.-T*2.4+n(p*18.)*5.)*.004,0.);c=mix(q,C(p+o)*(1.+.14*sin(T*3.+z)),k);a=max(s,k);}
+ if(Q>.5){c=mix(c0,c,a);a=1.;}
  gl_FragColor=vec4(c*a,a);}`;
 const MODE = { lava: 1, aurora: 2, ripple: 3, under: 4, swirl: 5, fire: 6, glint: 7, neon: 8 };
-function flow(cv, img, mode, y) {
+function flow(cv, img, mode, y, dep) {
   const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!g) return null;
   const sh = (t, s) => { const o = g.createShader(t); g.shaderSource(o, s); g.compileShader(o); return o; }, P = g.createProgram();
   g.attachShader(P, sh(g.VERTEX_SHADER, 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}')); g.attachShader(P, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(P);
   if (!g.getProgramParameter(P, g.LINK_STATUS)) return null; g.useProgram(P);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(P, 0, 'a'); g.vertexAttribPointer(g.getAttribLocation(P, 'a'), 2, g.FLOAT, false, 0, 0);
-  g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v);
-  g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, img); const U = k => g.getUniformLocation(P, k); g.uniform1i(U('M'), MODE[mode]); const uT = U('T'), uS = U('S'), uZ = U('Z'), uY = U('Y');
-  return { size(w, h, s, z) { g.viewport(0, 0, w, h); g.uniform2f(uS, s[0], s[1]); g.uniform2f(uZ, z[0], z[1]); g.uniform1f(uY, ((y || .5) - z[1]) / s[1]); }, draw(t) { g.uniform1f(uT, t); g.drawArrays(g.TRIANGLES, 0, 3); }, end() { const e = g.getExtension('WEBGL_lose_context'); e && e.loseContext(); } };
+  const tex = (u, im) => { g.activeTexture(g.TEXTURE0 + u); g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v);
+  g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, im); }; tex(0, img); if (dep) tex(1, dep);
+  const U = k => g.getUniformLocation(P, k); g.uniform1i(U('M'), MODE[mode] || 0); g.uniform1i(U('t'), 0); g.uniform1i(U('D'), dep ? 1 : 0); g.uniform1f(U('Q'), dep ? 1 : 0); g.uniform4f(U('W'), 0, 0, 9, 1); const uP = U('P'), uX = U('X'), uW = U('W'); const uT = U('T'), uS = U('S'), uZ = U('Z'), uY = U('Y');
+  return { cam(x, y, z, w) { g.uniform2f(uP, x, y); g.uniform1f(uX, z); g.uniform4f(uW, w[0], w[1], w[2], w[3]); }, size(w, h, s, z) { g.viewport(0, 0, w, h); g.uniform2f(uS, s[0], s[1]); g.uniform2f(uZ, z[0], z[1]); g.uniform1f(uY, ((y || .5) - z[1]) / s[1]); }, draw(t) { g.uniform1f(uT, t); g.drawArrays(g.TRIANGLES, 0, 3); }, end() { const e = g.getExtension('WEBGL_lose_context'); e && e.loseContext(); } };
 }
 /* ---------- частицы ---------- */
 const spr = {}; // заготовки, чтобы не строить градиенты на каждом кадре
@@ -89,6 +95,31 @@ const PT = {
   ufo: [(o) => { o.q = R(9); }, (x, o, d, W, H, t) => { const s = (t + o.q) % 15 / 11; if (s > 1) return; const X = -70 + s * (W + 140), Y = H * .2 + Math.sin(s * 9) * H * .06, S = 62; x.globalAlpha = 1; x.save(); x.translate(X, Y); x.rotate(Math.sin(s * 9 + 1) * .16); x.drawImage(ufo(), -S / 2, -S / 2, S, S); x.restore(); }],
 };
 const rot = (x, im, X, Y, s, a) => { x.save(); x.translate(X, Y); x.rotate(a); x.drawImage(im, -s / 2, -s / 2, s, s); x.restore(); };
+/* ---------- осадок: снег ложится шапкой, лепестки и листья остаются лежать на верхней кромке панелей ---------- */
+const STEP = 5;
+class Cap {
+  constructor(el) { this.el = el; this.h = []; this.it = []; this.cv = document.createElement('canvas'); this.cv.className = 'cap'; this.cv.setAttribute('aria-hidden', 'true'); }
+  rect() { const r = this.r = this.el.getBoundingClientRect(); if (!this.rad) this.rad = Math.min(r.height / 2, parseFloat(getComputedStyle(this.el).borderTopLeftRadius) || 0); return r; }
+  edge(x) { const w = this.r.width, q = this.rad, d = Math.min(x, w - x); return d >= q ? 0 : q - Math.sqrt(Math.max(0, q * q - (q - d) * (q - d))); } // насколько кромка опущена у скругления
+  add(k, x, o) {
+    if (k === 'snow') { const i = x / STEP | 0; for (let j = -3; j <= 3; j++) if (i + j >= 0) this.h[i + j] = Math.min(6.5, (this.h[i + j] || 0) + o.s * .13 * (4 - Math.abs(j)) / 2); }
+    else { if (this.it.length > 4) this.it.shift(); this.it.push({ k, x, i: o.i, c: o.c, s: o.s, a: R(-.5, .5), t: 0 }); } this.dirty = 1;
+  }
+  draw() {
+    if (!this.dirty || !this.r || !this.r.width) return; this.dirty = 0; if (this.cv.parentNode !== this.el) this.el.append(this.cv); const w = this.r.width, H = 40, up = 14, D = 2; if (this.cv.width !== (w * D | 0)) { this.cv.width = w * D; this.cv.height = H * D; this.cv.style.height = H + 'px'; }
+    const x = this.cv.getContext('2d'); x.setTransform(D, 0, 0, D, 0, up * D); x.clearRect(0, -up, w, H);
+    if (this.h.length) { const n = Math.ceil(w / STEP), y = i => { const X = Math.min(w, i * STEP), k = Math.min(1, Math.min(X, w - X) / 16); return [X, this.edge(X) - (this.h[i] || 0) * k]; };
+      x.beginPath(); x.moveTo(...y(0)); for (let i = 1; i <= n; i++) { const a = y(i - 1), b = y(i); x.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } for (let i = n; i >= 0; i--) { const X = Math.min(w, i * STEP); x.lineTo(X, this.edge(X) + Math.min(2.2, (this.h[i] || 0) * .5)); }
+      const g = x.createLinearGradient(0, -7, 0, 4); g.addColorStop(0, '#fff'); g.addColorStop(1, '#cfe2f7'); x.fillStyle = g; x.fill(); }
+    for (const o of this.it) { x.save(); x.translate(o.x, this.edge(o.x) - 1); x.rotate(o.a); if (o.k === 'petals') { x.scale(1, .55); x.drawImage(petal(o.i), -o.s / 2, -o.s / 2, o.s, o.s); } else { const s = o.s / 2; x.scale(1.1, .6); x.fillStyle = o.c; x.beginPath(); x.moveTo(-s, 0); x.quadraticCurveTo(0, -s, s, 0); x.quadraticCurveTo(0, s, -s, 0); x.fill(); } x.restore(); }
+  }
+  end() { this.cv.remove(); }
+}
+const LAND = { snow: 'snow', petals: 'petals', leaves: 'leaves' };
+/* ---------- взгляд: наклон телефона (где разрешён без вопроса), мышь, прокрутка ---------- */
+const eye = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener('deviceorientation', e => { if (e.gamma == null) return; eye.tx = Math.max(-1, Math.min(1, e.gamma / 28)); eye.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 34)); }, { passive: true });
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; eye.tx = e.clientX / innerWidth * 2 - 1; eye.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 /* ---------- сцена ---------- */
 // Защита слабых телефонов: много кадров длиннее 40 мс две проверки подряд — фон проще. 0 — всё, 1 — ниже чёткость и частота, 2 — без «течения» и меньше частиц, 3 — просто картинка.
 // Режим энергосбережения iPhone (ровные 30 кадров, по 33 мс) просадкой не считается.
@@ -108,33 +139,48 @@ function tick(n) {
 }
 export class Scene {
   // host — куда положить слои; id — ключ SCENES; url(f) — адрес картинки; busy() — «сейчас не до фона»
-  constructor(host, id, url, { busy, calmer } = {}) {
+  constructor(host, id, url, { busy, calmer, tier, dep, land, fly } = {}) {
     this.id = id; this.busy = busy; this.c = SCENES[id] || {}; this.t = R(40); this.vis = true;
     const el = this.el = document.createElement('div'); el.className = 'scn'; el.setAttribute('aria-hidden', 'true');
     const im = this.im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = () => { if (this.dead) return; el.classList.add('on'); this.size(); this.start(); }; im.src = url(id); el.append(im);
     if (this.c.two) { const b = this.b2 = new Image(); b.alt = ''; b.src = url(this.c.two); b.className = 'two'; el.append(b); }
     host.prepend(el); if (calm()) return;
-    if (this.c.g) { this.gc = document.createElement('canvas'); el.append(this.gc); }
+    this.lnd = land; this.deep = !!dep; this.w = [.5, .5, 9, 1]; this.z = fly ? 1 : 0; this.tier = tier;
+    if (dep) { const d = this.di = new Image(); d.decoding = 'async'; d.onload = () => { this.dok = 1; if (this.gl && !this.dead) { this.gl = null; } this.size(); }; d.src = dep; this.poke = e => this.touch(e); addEventListener('pointerdown', this.poke, { passive: true }); }
+    if (this.c.g || dep) { this.gc = document.createElement('canvas'); el.append(this.gc); }
     this.cv = document.createElement('canvas'); el.append(this.cv); this.x = this.cv.getContext('2d'); const q = calmer || 1;
-    this.P = []; (this.c.p || []).forEach(([k, n, c]) => { for (let i = 0; i < Math.max(1, Math.round(n * q)); i++) this.P.push({ f: PT[k], k: R(6.28), c }); });
+    this.P = []; (this.c.p || []).forEach(([k, n, c]) => { for (let i = 0; i < Math.max(1, Math.round(n * q)); i++) this.P.push({ f: PT[k], n: LAND[k], k: R(6.28), c }); });
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(el);
     this.io = new IntersectionObserver(e => { this.vis = e[e.length - 1].isIntersecting; }); this.io.observe(el);
   }
   size() {
     if (!this.cv) return; const W = this.el.clientWidth, H = this.el.clientHeight; if (!W || !H) return; const D = Math.min(lvl ? 1 : 1.5, devicePixelRatio || 1), fresh = !this.W || Math.abs(W - this.W) > 60 || Math.abs(H - this.H) > 160;
     this.W = W; this.H = H; this.cv.width = W * D; this.cv.height = H * D; this.D = D; if (fresh) this.P.forEach(o => { delete o.g; delete o.r; o.f[0](o, W, H); });
-    const iw = this.im.naturalWidth, ih = this.im.naturalHeight; if (!this.gc || !iw) return; if (!this.gl) { try { this.gl = flow(this.gc, this.im, this.c.g, this.c.y); } catch (e) { } if (!this.gl) { this.gc.remove(); this.gc = null; return; } }
-    const k = Math.max(W / iw, H / ih), s = [W / (iw * k), H / (ih * k)], py = parseFloat(getComputedStyle(this.im).objectPosition.split(' ')[1]) / 100 || 0, q = lvl ? .5 : .85; const gw = W * q | 0, gh = H * q | 0; if (this.gc.width !== gw) this.gc.width = gw; if (this.gc.height !== gh) this.gc.height = gh; this.gl.size(W * q | 0, H * q | 0, s, [(1 - s[0]) / 2, (1 - s[1]) * py]); this.gl.draw(this.t % 600); // после смены размера холст пуст — сразу рисуем, иначе мелькает чёрное
+    const iw = this.im.naturalWidth, ih = this.im.naturalHeight; if (!this.gc || !iw || this.deep && !this.dok) return; if (!this.gl) { try { this.gl = flow(this.gc, this.im, this.c.g, this.c.y, this.deep ? this.di : null); } catch (e) { } if (!this.gl) { this.gc.remove(); this.gc = null; return; } }
+    const k = Math.max(W / iw, H / ih), s = [W / (iw * k), H / (ih * k)], py = parseFloat(getComputedStyle(this.im).objectPosition.split(' ')[1]) / 100 || 0, q = this.deep ? Math.min(lvl ? 1 : 1.6, devicePixelRatio || 1) : lvl ? .5 : .85; const gw = W * q | 0, gh = H * q | 0; if (this.gc.width !== gw) this.gc.width = gw; if (this.gc.height !== gh) this.gc.height = gh; this.gl.size(gw, gh, s, [(1 - s[0]) / 2, (1 - s[1]) * py]); this.w[3] = H / W; this.gl.draw(this.t % 600); // после смены размера холст пуст — сразу рисуем, иначе мелькает чёрное
   }
   ease() { // упростить на ходу
     if (!this.cv) return; if (lvl > 1 && this.gc) { if (this.gl) this.gl.end(); this.gl = null; this.gc.remove(); this.gc = null; }
     if (lvl > 1) this.P = this.P.filter((o, i) => i % 2 === 0); if (lvl > 2) { live.delete(this); this.cv.remove(); this.cv = null; return; } this.size();
   }
   start() { if (!this.cv) return; if (lvl) this.ease(); if (!this.cv) return; live.add(this); if (!raf) raf = requestAnimationFrame(tick); }
-  frame(d) {
-    if (!this.vis || !this.W || this.busy && this.busy()) return; this.t += d; const x = this.x, t = this.t; if (this.gl) this.gl.draw(t % 600);
-    if (this.b2) this.b2.style.opacity = (.5 - .5 * Math.cos(t * .28)).toFixed(3);
-    x.setTransform(this.D, 0, 0, this.D, 0, 0); x.clearRect(0, 0, this.W, this.H); for (const o of this.P) o.f[1](x, o, d, this.W, this.H, t); x.globalAlpha = 1;
+  touch(e) { // касание пустого места: волна по картинке, порыв для частиц. Кнопки и панели не трогаем
+    if (!this.vis || !this.W || e.target.closest('button,input,a,label,select,textarea,.card,[role=button],.plvh,.pst,.pwin')) return; const r = this.el.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top; if (X < 0 || Y < 0 || X > this.W || Y > this.H) return; if (this.lnd && document.querySelector('.ov.show')) return;
+    this.w[0] = X / this.W; this.w[1] = Y / this.H; this.w[2] = 0; for (const o of this.P) { if (o.x === undefined) continue; const dx = o.x - X, dy = o.y - Y, l = Math.hypot(dx, dy) || 1; if (l < 190) { const f = (190 - l) * 1.9; o.ix = dx / l * f; o.iy = dy / l * f; } }
   }
-  dispose() { this.dead = true; live.delete(this); if (this.ro) { this.ro.disconnect(); this.io.disconnect(); } if (this.gl) this.gl.end(); this.el.remove(); }
+  settle(o, y0) { // пролетела верхнюю кромку панели — иногда остаётся на ней
+    for (const c of this.caps) { const r = c.r; if (r && y0 < r.top && o.y >= r.top && o.x > r.left + 8 && o.x < r.right - 8 && Math.random() < .55) { c.add(o.n, o.x - r.left, o); o.y = -14; o.x = R(this.W); return; } }
+  }
+  land(t) {
+    if (t < (this.nl || 0)) return; this.nl = t + .4; const L = this.lnd(); this.caps = this.caps || [];
+    this.caps = this.caps.filter(c => L.includes(c.el) || c.end()); L.forEach(e => { if (!this.caps.some(c => c.el === e)) this.caps.push(new Cap(e)); }); this.caps.forEach(c => { c.rect(); c.draw(); });
+  }
+  frame(d) {
+    if (!this.vis || !this.W || this.busy && this.busy()) return; this.t += d; const x = this.x, t = this.t;
+    if (this.gl && this.deep) { eye.x += (eye.tx - eye.x) * .06; eye.y += (eye.ty - eye.y) * .06; this.w[2] += d; if (this.z > .001) this.z *= Math.pow(.13, d); else this.z = 0; const sc = this.lnd ? Math.min(1, scrollY / 500) : 0, k = this.lnd ? 1 : 1.25; this.gl.cam((Math.sin(t * .42) * .020 - eye.x * .032) * k, (Math.cos(t * .31) * .008 - eye.y * .016 - sc * .05) * k, .03 + Math.sin(t * .23) * .03 + this.z * .75, this.w); }
+    if (this.lnd) this.land(t); if (this.gl) this.gl.draw(t % 600);
+    if (this.b2) this.b2.style.opacity = (.5 - .5 * Math.cos(t * .28)).toFixed(3);
+    x.setTransform(this.D, 0, 0, this.D, 0, 0); x.clearRect(0, 0, this.W, this.H); const cp = this.caps && this.caps.length; for (const o of this.P) { const y0 = o.y; if (o.ix) { o.x += o.ix * d; o.y += o.iy * d; o.ix *= .93; o.iy *= .93; if (Math.abs(o.ix) + Math.abs(o.iy) < 2) o.ix = 0; } o.f[1](x, o, d, this.W, this.H, t); if (cp && o.n) this.settle(o, y0); } x.globalAlpha = 1;
+  }
+  dispose() { this.dead = true; if (this.poke) removeEventListener('pointerdown', this.poke); (this.caps || []).forEach(c => c.end()); live.delete(this); if (this.ro) { this.ro.disconnect(); this.io.disconnect(); } if (this.gl) this.gl.end(); this.el.remove(); }
 }

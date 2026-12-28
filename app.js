@@ -11,6 +11,7 @@ import { PetStage, petPreload, pet3dOK } from './pet3d.js';
 import { petTricks, trickName } from './pet-anim.js';
 import { DTEX } from './dice-tex.js';
 import { mv } from './media-ver.js';
+import { TONE } from './scene-tone.js';
 import { PETS } from './pets-list.js';
 import { Scene, SCENES } from './scene.js';
 
@@ -61,10 +62,10 @@ const CHK = (k, id) => ['c_' + k + '_' + id, 1]; // условие «выпал 
 const RAR = {
   dice: { nyball: 'e', lv15: 'l', classic: 'c', mint: 'c', lemon: 'c', sky: 'c', ruby: 'r', gold: 'r', obsidian: 'e', galaxy: 'e', love: 'r', party: 'e', neon: 'r', chrome: 'e', legend: 'l', amber: 'r', ember: 'e',
     candy: 'c', ink: 'c', jade: 'r', ice: 'c', pearl: 'r', lava: 'e', toxic: 'e', cosmos: 'l', diamond: 'l', rosegold: 'e', matrix: 'e', prism: 'l', bone: 'e', cyber: 'l' },
-  skin: { ocean: 'e', lv20: 'l', sakura: 'r', royal: 'e', cyber: 'e', forest: 'c', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'c', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
+  skin: { ocean: 'e', snow: 'r', lv20: 'l', sakura: 'r', royal: 'e', cyber: 'e', forest: 'r', coffee: 'r', midnight: 'e', xmas: 'r', mono: 'r', peach: 'c', arctic: 'r', retro: 'r', aurora: 'e', volcano: 'e', lux: 'l', nebula: 'l' },
   react: { nysanta: 'e', lv25: 'l', lol: 'r', love: 'r', boom: 'r', cash: 'r', king: 'e', yatzy: 'e', clown: 'r', skull: 'e', cup: 'l', ghost: 'c', clap: 'c', rocket: 'r', rainbow: 'e', thunder: 'e', diamond: 'l', dragon: 'l' },
-  style: { nynight: 'r', lv30: 'l', ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'c', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
-    waves: 'c', candy: 'c', aurora: 'r', lava: 'r', stars: 'e', diamond: 'e', dragon: 'l', goldrush: 'l' },
+  style: { nynight: 'r', lv30: 'l', ice: 'r', flame: 'r', gold: 'e', royal: 'l', galaxy: 'e', neon: 'r', hearts: 'r', grid: 'r', matrix: 'e', robot: 'e', potato: 'r', rainbow: 'e', sunrise: 'r', fireflies: 'l', cup: 'l',
+    waves: 'r', candy: 'r', aurora: 'r', lava: 'r', stars: 'e', diamond: 'e', dragon: 'l', goldrush: 'l' },
 };
 RAR.title = { ny27: 'e', hunter: 'c', jewel: 'r', luck: 'r', tamer: 'e', cosmo: 'e', emp: 'l', vet: 'r', champ: 'e', king: 'e', yzl: 'l', iron: 'l', tchamp: 'r', glad: 'e', mast: 'e', soul: 'r', botk: 'r' };
 const RAR_PL = { l: 'Легендарные', e: 'Эпические', r: 'Редкие', c: 'Обычные' };
@@ -239,7 +240,7 @@ const EAV = 'data:image/x-emoji,', AAV = 'data:image/x-ae,'; // так ават�
 const FRAMES = [['none', 'Без обводки', null], ['thin', 'Тонкая', ['games', 5]], ['gold', 'Золото', ['wins', 25]], ['neon', 'Неон', CHK('frame', 'neon')],
   ['sakura', 'Сакура', CHK('frame', 'sakura')], ['ice', 'Лёд', CHK('frame', 'ice')], ['fire', 'Пламя', CHK('frame', 'fire')], ['rainbow', 'Радуга', CHK('frame', 'rainbow')],
   ['laurel', 'Лавры', ['tour', 3]], ['cosmic', 'Космос', CHK('frame', 'cosmic')], ['crown', 'Корона', ['net', 25]], ['dragonf', 'Драконье пламя', CHK('frame', 'dragonf')], ['lv10', 'Десятка', ['lvl', 10]], ['nylights', 'Гирлянда', ['nyd', 2]]];
-RAR.frame = { nylights: 'e', lv10: 'e', thin: 'c', gold: 'r', neon: 'r', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
+RAR.frame = { nylights: 'e', lv10: 'e', thin: 'c', gold: 'r', neon: 'e', sakura: 'r', ice: 'e', fire: 'e', rainbow: 'e', laurel: 'e', cosmic: 'l', crown: 'l', dragonf: 'l' };
 // Питомцы: обычные, редкие, легендарные (PET_RAR). Вылупляются из яйца: вид яйца = сундук (EGG_T), время + партии + грелка
 // новогодний календарь: день праздников с партией = подарок; козлик — на 7-й день. Не из яйца.
 // редкость питомцев: обычные / редкие / легендарные (козлик — новогодний, легендарный)
@@ -271,12 +272,12 @@ TITLES.push(['flw', '🤝 Король компании', ['flw', 1]]); RAR.titl
 DICE.push(['coral', 'Коралл', CHK('dice', 'coral'), '#ff8a70', '#5c0f1c', '#8a1a2c'], ['lilac', 'Сирень', CHK('dice', 'lilac'), '#c9b4f5', '#3a1578', '#5a22a8'], ['slate', 'Грифель', CHK('dice', 'slate'), '#4c5564', '#f2f2f2', '#ffc93c'], ['melon', 'Арбуз', CHK('dice', 'melon'), '#f0445a', '#1c0a08', '#fff3dc'],
   ['walnut', 'Орех', CHK('dice', 'walnut'), '#5a2f17', '#f6ead2', '#ffc95a'], ['nero', 'Чёрный мрамор', CHK('dice', 'nero'), '#15161b', '#ffc96b', '#fff0d0'], ['lapis', 'Лазурит', CHK('dice', 'lapis'), '#16379a', '#ffd27a', '#ffd27a'], ['copper', 'Медь', CHK('dice', 'copper'), '#c9764e', '#1c0904', '#0c4a40']);
 Object.assign(RAR.dice, { coral: 'c', lilac: 'c', slate: 'c', melon: 'c', walnut: 'r', nero: 'r', lapis: 'r', copper: 'r' });
-[['desert', 'Пустыня', 'linear-gradient(135deg,#fbe6c8,#d99a5b)', 'c'], ['rain', 'Дождь', 'linear-gradient(135deg,#1d2a38,#e0a050)', 'c'], ['autumn', 'Осень', 'linear-gradient(135deg,#2c1a10,#e08a34)', 'r'], ['tropic', 'Тропики', 'linear-gradient(135deg,#e6fbf6,#3cbcb4)', 'r'], ['magic', 'Чудо-лес', 'linear-gradient(135deg,#081c26,#8a6bff)', 'e'], ['castle', 'Замок', 'linear-gradient(135deg,#141a44,#f0c25a)', 'l']]
+[['desert', 'Пустыня', 'linear-gradient(135deg,#fbe6c8,#d99a5b)', 'r'], ['rain', 'Дождь', 'linear-gradient(135deg,#1d2a38,#e0a050)', 'r'], ['autumn', 'Осень', 'linear-gradient(135deg,#2c1a10,#e08a34)', 'r'], ['tropic', 'Тропики', 'linear-gradient(135deg,#e6fbf6,#3cbcb4)', 'r'], ['magic', 'Чудо-лес', 'linear-gradient(135deg,#081c26,#8a6bff)', 'e'], ['castle', 'Замок', 'linear-gradient(135deg,#141a44,#f0c25a)', 'l']]
   .forEach(([id, n, bg, q]) => { SKINS.push([id, n, bg, CHK('skin', id)]); RAR.skin[id] = q; });
-[['balloons', 'Воздушные шары', 'c'], ['lake', 'Горное озеро', 'c'], ['library', 'Библиотека', 'r'], ['train', 'Ночной поезд', 'r'], ['islands', 'Парящие острова', 'e'], ['phoenix', 'Феникс', 'l']].forEach(([id, n, q]) => { STYLES.push([id, n, CHK('style', id)]); RAR.style[id] = q; });
+[['balloons', 'Воздушные шары', 'r'], ['lake', 'Горное озеро', 'r'], ['library', 'Библиотека', 'r'], ['train', 'Ночной поезд', 'r'], ['islands', 'Парящие острова', 'e'], ['phoenix', 'Феникс', 'l']].forEach(([id, n, q]) => { STYLES.push([id, n, CHK('style', id)]); RAR.style[id] = q; });
 [['1f60a', '😊', 'Улыбка', 'c'], ['1f914', '🤔', 'Мыслитель', 'c'], ['1f60b', '😋', 'Вкуснятина', 'c'], ['1f917', '🤗', 'Обнимашка', 'c'], ['1f9d0', '🧐', 'Знаток', 'r'], ['1f970', '🥰', 'Нежность', 'r'], ['1f649', '🙉', 'Не слышу', 'r'], ['1f340', '🍀', 'На удачу', 'r'], ['1f680', '🚀', 'Ракета', 'r'], ['1f31f', '🌟', 'Звезда', 'r']]
   .forEach(([c, e, n, q]) => { AVA.push([c, e, n, CHK('ava', c)]); RAR.ava[c] = q; });
-[['bronze', 'Бронза', 'c'], ['mintf', 'Мята', 'c'], ['tape', 'Лента', 'c'], ['steel', 'Сталь', 'r'], ['wavef', 'Волна', 'r'], ['duskf', 'Закат', 'r']].forEach(([id, n, q]) => { FRAMES.push([id, n, CHK('frame', id)]); RAR.frame[id] = q; });
+[['bronze', 'Бронза', 'c'], ['mintf', 'Мята', 'c'], ['tape', 'Карамель', 'c'], ['steel', 'Сталь', 'r'], ['wavef', 'Волна', 'r'], ['duskf', 'Закат', 'r']].forEach(([id, n, q]) => { FRAMES.push([id, n, CHK('frame', id)]); RAR.frame[id] = q; });
 [['five', '🥱 Ещё пять минут', 'c'], ['snail', '🐌 Не спеша', 'c'], ['tea', '☕ Зашёл на чай', 'c'], ['last', '🎲 Последняя партия', 'c'], ['aim', '🎯 Меткий бросок', 'r'], ['fox', '🦊 Хитрый ход', 'r'], ['calc', '🧮 Считаю в уме', 'r'], ['hot', '🌶 Горячая рука', 'r']].forEach(([id, n, q]) => { TITLES.push([id, n, CHK('title', id)]); RAR.title[id] = q; });
 SEASONS.forEach(z => { NEED['sz_' + z[0]] = `${z[1]} Сезон «${z[2]}» (${szDates(z)}): дней с партией`; });
 const NY_PET = '1f410', NY_DAYS = 7, eggPool = () => PETS.filter(x => x[0] !== NY_PET);
@@ -369,12 +370,18 @@ function pickDice(id) {
 // Сцены: рисованный живой фон темы (за всем экраном) и шапки профиля. Маленькие превью — ae/bg/*-s.webp (в CSS)
 const scUrl = f => mv('ae/bg/' + f + '.webp'), SCN = {};
 for (const k in SCENES) if (mv('ae/bg/' + k + '.webp').indexOf('?') < 0) delete SCENES[k]; // нет картинки — остаётся обычный фон
-SKINS.forEach(k => { if (SCENES['th-' + k[0]]) k[2] = `url(${mv('ae/bg/th-' + k[0] + '-s.webp')}) center/cover`; });
+/* Лестница редкости: обычная — только цвета; редкая — картинка и материал на панелях; эпическая — объёмная сцена, рельеф, осадок; легендарная — ещё влёт камеры и живой материал кнопок */
+const tierOf = (kind, id) => { const r = rarOf(kind, id); return r === 'c' && kind === 'style' && !SCENES['st-' + id] ? 'c' : r; };
+const has = f => mv(f) !== f, depOf = key => has(`ae/bg/${key}-d.webp`) ? mv(`ae/bg/${key}-d.webp`) : '';
+SKINS.forEach(k => { if (SCENES['th-' + k[0]] && rarOf('skin', k[0]) !== 'c') k[2] = `url(${mv('ae/bg/th-' + k[0] + '-s.webp')}) center/cover`; });
 document.head.append(Object.assign(document.createElement('style'), { textContent: ['cosmic', 'crown', 'dragonf', 'ice', 'fire', 'laurel', 'nylights', 'szlove', 'szflow', 'szsnow', 'bronze', 'mintf', 'tape', 'steel', 'wavef', 'duskf', 'gold', 'neon', 'sakura', 'rainbow', 'lv10'].map(f => `.avfr[data-fr=${f}]{--fi:url("${mv('ae/fr/' + f + '.webp')}")}`).join('') }));
-document.head.append(Object.assign(document.createElement('style'), { textContent: STYLES.concat([['szwinter'], ['szgarden']]).filter(x => SCENES['st-' + x[0]]).map(x => `.phero.phero[data-ps=${x[0]}]{background:url("${mv('ae/bg/st-' + x[0] + '-s.webp')}") center/cover;animation:none;box-shadow:none}`).join('') }));
+document.head.append(Object.assign(document.createElement('style'), { textContent: STYLES.concat([['szwinter'], ['szgarden']]).filter(x => SCENES['st-' + x[0]] && rarOf('style', x[0]) !== 'c').map(x => `.phero.phero[data-ps=${x[0]}]{background:url("${mv('ae/bg/st-' + x[0] + '-s.webp')}") center/cover;animation:none;box-shadow:none}`).join('') }));
 function heroScene(k, host, id) {
   const key = 'st-' + id, o = SCN[k]; if (o && o.id === key && o.el.isConnected) return; if (o) { o.dispose(); delete SCN[k]; }
-  host.classList.toggle('scene', !!SCENES[key]); if (SCENES[key]) SCN[k] = new Scene(host, key, scUrl);
+  const tr = tierOf('style', id), on = !!SCENES[key] && tr !== 'c', sh = host.closest('.sheet'), tn = on && TONE[id];
+  host.classList.toggle('scene', on); host.dataset.pt = on ? tr : 'c'; if (on) SCN[k] = new Scene(host, key, scUrl, { tier: tr, dep: tr === 'e' || tr === 'l' ? depOf(key) : '', fly: tr === 'l' });
+  // окно профиля перекрашивается под свой фон: панели, подписи, кнопки
+  if (sh) { sh.dataset.pt = on ? tr : ''; for (const v of ['bg', 'panel', 'line', 'ink', 'mute', 'acc', 'on-acc', 'good', 'pimg']) { if (tn) sh.style.setProperty('--' + v, v === 'pimg' ? `url("${new URL(mv('ae/bg/' + key + '-s.webp'), document.baseURI)}")` : v === 'good' ? '#8fe0ae' : tn[v]); else sh.style.removeProperty('--' + v); } }
 }
 // записал очки — из клетки летят кусочки материала темы
 // живой фон рисуем только на главной; в партии, под окнами и сразу после касания он замирает — кнопки отвечают без задержки
@@ -392,9 +399,10 @@ addEventListener('click', e => {
 function skinScene(s) {
   setKit(s);
   const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
-  if (!SCENES[key]) { delete de.dataset.scn; return; } de.dataset.scn = s; de.style.setProperty('--scn', `url("${new URL(scUrl(key), document.baseURI)}")`);
+  const tr = rarOf('skin', s); de.dataset.rar = tr; if (has(`ae/mt/${s}.webp`) && tr !== 'c') { de.dataset.mt = ''; de.style.setProperty('--mt', `url("${new URL(mv(`ae/mt/${s}.webp`), document.baseURI)}")`); } else { delete de.dataset.mt; de.style.removeProperty('--mt'); }
+  if (!SCENES[key] || tr === 'c') { delete de.dataset.scn; return; } de.dataset.scn = s; if (tr === 'l' && !matchMedia('(prefers-reduced-motion:reduce)').matches) { de.classList.add('lgin'); clearTimeout(skinScene.t); skinScene.t = setTimeout(() => de.classList.remove('lgin'), 1500); } de.style.setProperty('--scn', `url("${new URL(scUrl(key), document.baseURI)}")`);
   let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); }
-  SCN.bg = new Scene(h, key, scUrl, { busy: () => Date.now() - tapT < 450 || $('#game').style.display === 'block' || !!document.querySelector('.ov.show') });
+  SCN.bg = new Scene(h, key, scUrl, { tier: tr, dep: tr === 'e' || tr === 'l' ? depOf(key) : '', fly: tr === 'l', land: () => ['#modeSeg', '.pzgo', '#localGo', '#addP', '#lbChip'].map(q => $('#setup').querySelector(q)).filter(e => e && e.offsetParent), busy: () => Date.now() - tapT < 450 || $('#game').style.display === 'block' || !!document.querySelector('.ov.show') });
 }
 addEventListener('scroll', () => document.documentElement.classList.toggle('sk', scrollY > 6), { passive: true });
 function applySkin() {
@@ -3773,7 +3781,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { chReveal, SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
+if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { chReveal, SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, FR, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
 if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ chReveal, $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,

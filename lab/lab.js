@@ -15,7 +15,8 @@ const CSS = `
 .labon :is(#bnav,.bnav,#toast,.lvup,#welOv,#updBar,#installBox,.nypill){display:none!important}.labon.labp :is(#profOv,#chestOv){bottom:var(--labh)}.labon.labp :is(#profOv,#chestOv) .sheet{max-height:calc(100dvh - var(--labh) - 12px)}.labon #chestOv .chbtns{display:none}.labon:not(.labp) #profOv .sheet{padding-bottom:90px}
 @media (prefers-reduced-motion:reduce){#lab{transition:none}}`;
 // новое в этой версии: помечаем и можно отобрать
-const NEW = { dice: 'coral lilac slate melon walnut nero lapis copper', skin: 'desert rain autumn tropic magic castle peach mono lavender alp', style: 'balloons lake library train islands phoenix waves candy royal sunset mint potato grid nynight', frame: 'bronze mintf tape steel wavef duskf gold neon sakura rainbow lv10', ava: '1f60a 1f914 1f60b 1f917 1f9d0 1f970 1f649 1f340 1f680 1f31f', title: 'five snail tea last aim fox calc hot' };
+const NEW = { dice: 'coral slate melon nero copper party pearl', skin: '*', style: '*', frame: 'steel wavef mintf neon tape' }; // * — вся вкладка
+const VER = 31; // подняли — всё, что отправлено раньше, уходит в архив, показываем обновлённое
 const RC = { c: '#8b95a5', r: '#3b82f6', e: '#a855f7', l: '#f59e0b' }, R1 = { l: 'Легендарная', e: 'Эпическая', r: 'Редкая', c: 'Обычная' }, ORD = 'lerc';
 
 export default function lab(A) {
@@ -26,7 +27,7 @@ export default function lab(A) {
   A.devUnlockAll(); if (LS.get('labV', 0) !== 1) { Object.assign(cfg, { sound: true, tips: false }); LS.set('cfg', cfg); LS.set('labV', 1); }
 
   /* ---- что показываем: [ключ, подпись, значок, список, условие, где видно, надеть] ---- */
-  const mk = (arr, nm, cond, kind) => arr.map((x, i) => ({ id: x[0], i, name: clean(x[nm]), c: x[cond], r: x[cond] ? A.rarOf(kind, x[0]) : 'c' })).sort((a, b) => ORD.indexOf(a.r) - ORD.indexOf(b.r));
+  const mk = (arr, nm, cond, kind) => arr.map((x, i) => ({ id: x[0], i, name: clean(x[nm]), c: x[cond], r: A.rarOf(kind, x[0]) })).sort((a, b) => ORD.indexOf(a.r) - ORD.indexOf(b.r));
   const put = (k, id) => { cfg[k] = id; LS.set('cfg', cfg); };
   const PL = { home: '🏠 Главная', game: '🎲 Партия', prof: '👤 Профиль', card: '🎁 Приз' };
   const K = {
@@ -40,8 +41,8 @@ export default function lab(A) {
     title: { n: 'Титулы', ic: '🏷️', kind: 'title', L: mk(A.TITLES, 1, 2, 'title'), at: ['prof'], on: x => { put('ttl', x.id); A.renderProfile(); } },
   };
   for (const k in K) if (k !== 'pet') K[k].at.push('card');
-  if (!K[mem.tab]) mem.tab = 'pet'; if (mem.v !== 30) { mem.v = 30; mem.fresh = true; mem.tab = 'skin'; }
-  const isNew = (k, x) => (NEW[k] || '').split(' ').includes(x.id), T = () => K[mem.tab], LL = () => mem.fresh && NEW[mem.tab] ? T().L.filter(x => isNew(mem.tab, x)) : T().L, idx = () => Math.max(0, LL().findIndex(x => x.id === mem.sel[mem.tab])), cur = () => LL()[idx()], nk = (k, x) => k + ':' + x.id;
+  if (!K[mem.tab]) mem.tab = 'pet'; if (mem.v !== VER) { mem.v = VER; mem.fresh = true; mem.tab = 'skin'; mem.sel = {}; mem.old = Object.assign(mem.old || {}, mem.notes); mem.notes = {}; }
+  const isNew = (k, x) => NEW[k] === '*' ? x.r !== 'c' : (NEW[k] || '').split(' ').includes(x.id), T = () => K[mem.tab], LL = () => mem.fresh && NEW[mem.tab] ? T().L.filter(x => isNew(mem.tab, x)) : T().L, idx = () => Math.max(0, LL().findIndex(x => x.id === mem.sel[mem.tab])), cur = () => LL()[idx()], nk = (k, x) => k + ':' + x.id;
   const place = () => { const p = mem.place[mem.tab]; return T().at.includes(p) ? p : T().at[0]; };
 
   /* ---- сцены ---- */
@@ -80,7 +81,7 @@ export default function lab(A) {
     if (k === 'skin') own.push(btn('ny', '🎄 Праздник', cfg.ny !== false ? 'on' : ''));
     q('.a').innerHTML = btn('m:ok', '👍', 'ok' + (n.m === 'ok' ? ' on' : '')) + btn('m:fix', '✏️ Поправить', 'fix' + (n.m === 'fix' ? ' on' : '')) + '<u></u>' + own.join('') + (own.length ? '<u></u>' : '') + (P.length > 1 ? P.map(p => btn('at:' + p, PL[p], p === place() ? 'on' : '')).join('') + '<u></u>' : '') + (NEW[mem.tab] ? btn('fresh', '🆕 Только новое', mem.fresh ? 'on' : '') : '') + btn('auto', auto ? '⏹ Стоп' : '▶ Все подряд', auto ? 'on' : '') + btn('copy', '📋 Скопировать заметки');
   }
-  const mark = x => { const m = (mem.notes[nk(mem.tab, x)] || {}).m; return m ? `<em>${m === 'ok' ? '👍' : '✏️'}</em>` : ''; };
+  const mark = x => { const n = mem.notes[nk(mem.tab, x)] || {}; return n.m ? `<em>${n.sent ? '📨' : n.m === 'ok' ? '👍' : '✏️'}</em>` : ''; };
   function strip() {
     q('.s').innerHTML = LL().map(x => `<button type="button" data-li="${esc(x.id)}" style="--rc:${RC[x.r]}">${x.id === 'none' ? '<i class="ipv">🚫</i>' : A.itemPrev(T().kind, x.id)}<span class="n">${esc(x.name)}</span>${isNew(mem.tab, x) ? '<s>new</s>' : ''}${mark(x)}</button>`).join('');
     if (mem.tab === 'ava') q('.s').querySelectorAll('[data-ae]').forEach(e => e.removeAttribute('data-ae')); // в ленте — обычные эмодзи, живая — в профиле
@@ -98,11 +99,12 @@ export default function lab(A) {
   function next(ms) { clearTimeout(autoT); autoT = setTimeout(() => { if (!auto) return; if (idx() === LL().length - 1) return stop(); step(1, true); }, ms); }
   function stop() { if (!auto) return; auto = false; clearTimeout(autoT); acts(); }
   function note(on) { const n = mem.notes[nk(mem.tab, cur())] || {}; q('.w').hidden = !on; ta.value = n.t || ''; if (on) ta.focus({ preventScroll: true }); }
-  function setNote(o) { const k = nk(mem.tab, cur()), n = Object.assign({}, mem.notes[k], o); if (!n.m) delete mem.notes[k]; else mem.notes[k] = n; save(); const b = q('.s .on'); if (b) { const e = b.querySelector('em'); if (e) e.remove(); b.insertAdjacentHTML('beforeend', mark(cur())); } acts(); }
+  function setNote(o) { const k = nk(mem.tab, cur()), n = Object.assign({}, mem.notes[k], o, { sent: 0 }); if (!n.m) delete mem.notes[k]; else mem.notes[k] = n; save(); const b = q('.s .on'); if (b) { const e = b.querySelector('em'); if (e) e.remove(); b.insertAdjacentHTML('beforeend', mark(cur())); } acts(); }
   async function copy(b) {
-    const out = Object.entries(K).map(([k, v]) => { const L = v.L.filter(x => mem.notes[nk(k, x)]).map(x => { const n = mem.notes[nk(k, x)]; return `— ${x.name}: ${n.m === 'ok' ? 'нравится' : (n.t || '').trim() || 'поправить'}`; }); return L.length ? v.n + ':\n' + L.join('\n') : ''; }).filter(Boolean).join('\n\n'); let ok = false;
+    const out = Object.entries(K).map(([k, v]) => { const L = v.L.filter(x => (mem.notes[nk(k, x)] || { sent: 1 }).sent !== 1).map(x => { const n = mem.notes[nk(k, x)]; return `— ${x.name}: ${n.m === 'ok' ? 'нравится' : (n.t || '').trim() || 'поправить'}`; }); return L.length ? v.n + ':\n' + L.join('\n') : ''; }).filter(Boolean).join('\n\n'); let ok = false;
     if (out) { try { await navigator.clipboard.writeText(out); ok = true; } catch (e) { const t = document.createElement('textarea'); t.value = out; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch (x) { } t.remove(); } }
-    b.textContent = !out ? 'Заметок пока нет' : ok ? '✓ Скопировано' : 'Не удалось скопировать'; setTimeout(acts, 1600);
+    if (ok) { for (const k in mem.notes) mem.notes[k].sent = 1; save(); strip(); head(true); b = q('[data-lk=copy]'); } // отправленное второй раз не копируем
+    b.textContent = !out ? 'Новых заметок нет' : ok ? '✓ Скопировано' : 'Не удалось скопировать'; setTimeout(acts, 1600);
   }
   ta.addEventListener('input', () => setNote({ m: 'fix', t: ta.value }));
   el.addEventListener('click', e => {
