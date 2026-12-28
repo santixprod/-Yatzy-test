@@ -1336,7 +1336,7 @@ button,.opt,.grow,[data-act]{-webkit-user-select:none;user-select:none;-webkit-t
 
 /* ---------- новые темы (из сундуков) ---------- */
 :root[data-skin=mono]{color-scheme:light;--bg:#f2f2f2;--panel:#fff;--line:#dedede;--ink:#111;--mute:#6b6b6b;--acc:#111;--acc2:#7a7a7a;--felt:#2b2b2b;--felt2:#0d0d0d;--die:#fff;--pip:#111;--good:#2e7d32;--on-acc:#fff}
-:root[data-skin=peach]{color-scheme:light;--bg:#fff3ec;--panel:#fff;--line:#f7dccd;--ink:#3b1d12;--mute:#9a6f5e;--acc:#ff7043;--acc2:#ffb74d;--felt:#ff8a65;--felt2:#d84d2a;--die:#fff;--pip:#3b1d12;--good:#2e9d6a}
+:root[data-skin=peach]{color-scheme:light;--bg:#fff3ec;--panel:#fff;--line:#f7dccd;--ink:#3b1d12;--mute:#855a49;--acc:#f0643a;--acc2:#ffb74d;--felt:#ff8a65;--felt2:#d84d2a;--die:#fff;--pip:#3b1d12;--good:#2e9d6a}
 :root[data-skin=arctic]{color-scheme:light;--bg:#eef8ff;--panel:#fff;--line:#d4e9f7;--ink:#0f2a3d;--mute:#5f7f95;--acc:#1e88e5;--acc2:#4dd0e1;--felt:#5aaee6;--felt2:#1d5f99;--die:#fff;--pip:#0f2a3d;--good:#1f9e75}
 :root[data-skin=retro]{color-scheme:dark;--bg:#150a2b;--panel:#22113f;--line:#3d2168;--ink:#fff0fb;--mute:#b99ad6;--acc:#ff4fa8;--acc2:#ffb13d;--felt:#5a1a86;--felt2:#1c0a3c;--die:#fff;--pip:#1c0a3c;--good:#3df0d0;--on-acc:#2a0420}
 :root[data-skin=aurora]{color-scheme:dark;--bg:#06131f;--panel:#0d2133;--line:#183650;--ink:#e8fff8;--mute:#86a9b8;--acc:#18e0b0;--acc2:#a88bff;--felt:#0f4a5a;--felt2:#1d1446;--die:#fff;--pip:#06131f;--good:#18e0b0;--on-acc:#03261f}
@@ -2346,11 +2346,11 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root[data-scn] .hero::before{content:""!important;position:absolute;left:0;right:0;top:0;height:100%;background:radial-gradient(56% 34% at 50% 45%,rgba(0,0,0,.32),transparent 78%)!important;animation:none!important;opacity:1!important;z-index:0;inset:auto 0 auto 0;pointer-events:none}
 .phero .avrow:has(.avfr:is([data-fr=cosmic],[data-fr=crown],[data-fr=dragonf],[data-fr=ice],[data-fr=fire],[data-fr=laurel],[data-fr=nylights],[data-fr=szlove],[data-fr=szflow],[data-fr=szsnow])){margin:24px 0 24px}.phero .avrow:has(.avfr[data-fr=crown]){margin:32px 0 16px}
 .avfr>.av{border-radius:50%;box-shadow:none}
-:root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow]) #game .card{background:color-mix(in srgb,var(--panel) 84%,transparent)!important}
+:root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow],[data-scn=desert],[data-scn=tropic],[data-scn=peach],[data-scn=mono]) #game .card{background:color-mix(in srgb,var(--panel) 84%,transparent)!important}
 :root[data-scn] .hero .tapme{background:rgba(0,0,0,.36);border-radius:999px;padding:3px 12px;width:max-content;max-width:100%;margin-left:auto;margin-right:auto;opacity:1}
 :root[data-scn] .hbar .icon:not(.me){background:rgba(0,0,0,.34);border-color:rgba(255,255,255,.28);color:#fff}
 :root[data-scn] .hero .by b{color:#fff}
-:root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow]) .title .logo span{filter:drop-shadow(0 3px 0 rgba(24,38,70,.62)) drop-shadow(0 5px 9px rgba(0,0,0,.38))}
+:root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow],[data-scn=desert],[data-scn=tropic],[data-scn=peach],[data-scn=mono]) .title .logo span{filter:drop-shadow(0 3px 0 rgba(24,38,70,.62)) drop-shadow(0 5px 9px rgba(0,0,0,.38))}
 .phero.phero.scene :is(.pttl,.pacc,.pedit){background:rgba(0,0,0,.42)}
 /* ==================== материалы тем: интерфейс сделан из мира темы (детали и цвета ставит kit.js) ==================== */
 
@@ -2450,7 +2450,7 @@ html,body{overscroll-behavior-y:none}
    Одни и те же скругления (22 / 16 / 999), один шрифт, одна тонкая линия. Тема меняет только цвета и фон. */
 :root{--m:color-mix(in srgb,var(--panel) 72%,transparent);--m2:color-mix(in srgb,var(--ink) 9%,transparent);--hl:color-mix(in srgb,var(--ink) 11%,transparent);--on:var(--on-acc,#fff);--tr:color-mix(in srgb,var(--ink) 6%,var(--bg))}
 :root:root{--mute:color-mix(in srgb,var(--ink) 72%,var(--panel))}
-:root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow]){--m:color-mix(in srgb,var(--panel) 80%,transparent)}
+:root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow],[data-scn=desert],[data-scn=tropic],[data-scn=peach],[data-scn=mono]){--m:color-mix(in srgb,var(--panel) 80%,transparent)}
 /* кнопки */
 .btn.btn.btn:not(.ghost):not(.gbtn):not(.start){border:0;border-radius:999px;background:var(--acc);color:var(--on);box-shadow:none;text-shadow:none;font:800 17px/1.15 Manrope,sans-serif;letter-spacing:0}
 .btn.btn.btn.ghost{border:0;border-radius:999px;background:var(--m2);color:var(--ink);box-shadow:none;text-shadow:none;font:800 16px/1.15 Manrope,sans-serif}
@@ -2501,7 +2501,7 @@ td.pot.tip.tip::after{top:50%;right:14%;transform:translateY(-50%)}
 :root body:has(#game[style*="block"]):not(#x){background:var(--bg)}
 :root[data-scn] #game .gtop.gtop,:root[data-scn].sk #game .gtop.gtop{box-shadow:none}
 #game .gtop::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
-:root:is([data-skin=day],[data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow]){--tr:color-mix(in srgb,var(--felt) 35%,var(--felt2))}
+:root:is([data-skin=day],[data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow],[data-scn=desert],[data-scn=tropic],[data-scn=peach],[data-scn=mono]){--tr:color-mix(in srgb,var(--felt) 35%,var(--felt2))}
 /* незаконченная партия — такая же карточка; цветом выделен только значок «играть», главная кнопка на экране одна */
 .pzgo,.again{background:var(--m)!important;color:var(--ink)!important;box-shadow:none!important;border:0!important;border-radius:22px!important}.pzgo small,.again small{color:var(--mute)!important;opacity:1!important}.pzgo em,.again em{background:var(--acc)!important;color:var(--on)!important}
 .pzx{border:0;border-radius:22px;background:var(--m)}
@@ -2575,7 +2575,7 @@ body.ny #setup .title{margin-top:8px}#setup .title :is(.by,.nypill){margin-top:1
 /* самые низкие экраны: при незаконченной партии рейтинг уступает место кнопке «Играть» */
 @media (max-height:700px){body:has(#pzBox:not([hidden])) .lbchip.lbchip{display:none}}
 /* светлые темы: поле с кубиками остаётся цветным, белые подсказки на нём видны */
-:root:root:is([data-skin=snow],[data-skin=day],[data-skin=alp],[data-skin=sakura],[data-skin=lavender],[data-skin=coffee],[data-skin=mono],[data-skin=peach],[data-skin=arctic]){--tr:color-mix(in srgb,var(--felt) 35%,var(--felt2))}
+:root:root:is([data-skin=snow],[data-skin=day],[data-skin=alp],[data-skin=sakura],[data-skin=lavender],[data-skin=coffee],[data-skin=mono],[data-skin=peach],[data-skin=arctic],[data-skin=desert],[data-skin=tropic]){--tr:color-mix(in srgb,var(--felt) 35%,var(--felt2))}
 html.lock.lock{overflow:hidden}
 /* ---------- правки по списку ревизии ---------- */
 /* 1. сообщения всегда сверху: кнопки внизу свободны */
@@ -2669,6 +2669,28 @@ small{font-size:13px}
 .shi b{max-width:100%;font-size:13px;line-height:1.2;text-align:center}.shi small{font-size:13px;color:var(--mute);font-weight:600}.shp{display:grid;place-items:center;width:100%;min-height:46px}
 .shp .ipv.dpick i.d3{width:46px;height:46px;margin:0}.shp .isk{width:40px;height:40px;border-radius:12px}.shp .iem{font-style:normal;font-size:34px;line-height:44px}.shp .phero{display:block;width:100%;height:42px;margin:0;padding:0;border-radius:12px}.shp .itl{font-style:normal;font-size:14px;font-weight:800;line-height:1.2;text-align:center}.shp .avfr{--fs:38px}.shp .av{width:38px;height:38px;font-size:16px}
 .cinfo .shb{grid-column:1/-1;flex:1 0 100%;width:100%;margin-top:8px}.cinfo:has(.shb){display:block}.cinfo:has(.shb)>span{display:block;margin-top:2px}.cinfo .shb small{opacity:.75;font-weight:700}
+/* карточка приза: у каждого вида предмета своё место одной высоты — ничего не обрезается и не сплющивается */
+.chstage.open{align-content:start;gap:10px;padding-top:18px}
+.chstage.open .chrays{top:104px}
+.chstage .chitem{display:grid;place-items:center;width:100%;height:172px}
+.chstage .chitem>.ipv{flex:none}
+.chstage .chitem .isk{width:112px;height:168px;border-radius:22px;box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 80%,#fff),0 14px 34px rgba(0,0,0,.45)}
+.chstage .chitem .phero{width:min(280px,82%);height:150px;box-shadow:0 0 0 3px color-mix(in srgb,var(--rc) 80%,#fff),0 14px 34px rgba(0,0,0,.45)}
+.chstage .chitem .iem{display:grid;place-items:center;width:128px;height:128px;font-size:104px;line-height:1}
+.chstage .chitem .ipv.dpick i.d3{margin:0}
+.chstage .chitem .avfr{--fs:108px}
+.chstage .chitem .avfr>.av{display:grid;place-items:center;width:108px;height:108px;border-radius:50%;object-fit:cover;background:var(--line);color:var(--ink);font-size:46px;font-style:normal;font-weight:900}
+.chstage .chitem .ifr{font-style:normal;line-height:0}
+.chplus{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 12px;animation:chpop .5s .25s both}
+.chplus small{flex:1 0 100%;text-align:center;color:var(--mute);font-weight:700;font-size:13px}
+.chplus span{padding:6px 12px;border-radius:999px;background:var(--panel);font-size:14px;font-weight:800}
+:root[data-skin=desert]{color-scheme:light;--bg:#fbf3e6;--panel:#fffcf6;--line:#ecdcc3;--ink:#33220f;--mute:#836a4c;--acc:#a95517;--acc2:#e6b05c;--felt:#c08a52;--felt2:#7a4a20;--die:#fffdf8;--pip:#33220f;--good:#2f8f63;--on-acc:#fff}
+:root[data-skin=tropic]{color-scheme:light;--bg:#effaf7;--panel:#fff;--line:#cfe9e3;--ink:#0d302f;--mute:#527471;--acc:#0a7f7c;--acc2:#f2b04a;--felt:#46a8a0;--felt2:#146260;--die:#fff;--pip:#0d302f;--good:#1f9068;--on-acc:#fff}
+:root[data-skin=rain]{color-scheme:dark;--bg:#10171f;--panel:#1a2430;--line:#2b3948;--ink:#eef3f8;--mute:#9cadbf;--acc:#e9ab5c;--acc2:#8fb8dd;--felt:#2c4257;--felt2:#111b26;--die:#fff;--pip:#10171f;--good:#74d3a8;--on-acc:#2a1a06}
+:root[data-skin=autumn]{color-scheme:dark;--bg:#18100a;--panel:#271a11;--line:#3e2b1c;--ink:#fdf1e2;--mute:#bfa287;--acc:#ec9440;--acc2:#f3c766;--felt:#5e3417;--felt2:#22120a;--die:#fffaf2;--pip:#26160b;--good:#a5cf72;--on-acc:#2a1504}
+:root[data-skin=magic]{color-scheme:dark;--bg:#081319;--panel:#10212b;--line:#1f3743;--ink:#eafaf8;--mute:#8fb0b4;--acc:#6fdccb;--acc2:#b39cff;--felt:#1c4a52;--felt2:#0c1c2c;--die:#fff;--pip:#081319;--good:#7be3a4;--on-acc:#052a26}
+:root[data-skin=castle]{color-scheme:dark;--bg:#0d1130;--panel:#171d45;--line:#2b3369;--ink:#fdf4dc;--mute:#acb1d8;--acc:#f0c564;--acc2:#a9b6ff;--felt:#2b3680;--felt2:#0f1338;--die:#fffaf0;--pip:#0d1130;--good:#86dcae;--on-acc:#2a1c02}
+.ipv{font-style:normal}
 </style>
 <canvas id="confetti"></canvas>
 

@@ -1,5 +1,13 @@
 // Цвета логотипа по темам (lg — буквы, ls — обводка) и искры от касаний (b). Поверхности и кнопки — «один материал» в index.html.
 export const KITS = {
+  desert: { lg: 'linear-gradient(180deg,#fff 26%,#fff0d6 52%,#f0c48a 74%,#fff3dc)', ls: '#6a3a12', b: 'gold' },
+  tropic: { lg: 'linear-gradient(180deg,#fff 28%,#dcfaf4 54%,#8edfd4)', ls: '#0c4a4a', b: 'bubble' },
+  peach: { lg: 'linear-gradient(180deg,#fff 28%,#ffeadd 54%,#ffb894)', ls: '#7a2c14', b: 'petal' },
+  mono: { lg: 'linear-gradient(180deg,#fff 30%,#f1f1f1 56%,#bdbdbd)', ls: '#161616', b: 'snow' },
+  rain: { lg: 'linear-gradient(180deg,#fff 20%,#e3edf6 46%,#f0c48a 70%,#ffe6c0)', ls: '#16222e', b: 'bubble' },
+  autumn: { lg: 'linear-gradient(180deg,#fff9ea 18%,#ffdf9a 46%,#f0a04c 68%,#ffe2a8)', ls: '#44200a', b: 'leaf' },
+  magic: { lg: 'linear-gradient(180deg,#fff 18%,#d0fff4 44%,#6fdccb 66%,#cdbdff)', ls: '#0a2a34', b: 'star' },
+  castle: { lg: 'linear-gradient(180deg,#fffbe8 14%,#ffe6a0 44%,#ecb94e 66%,#fff0c0)', ls: '#161c52', b: 'gold' },
   volcano: { lg: 'linear-gradient(180deg,#fff6d0 12%,#ffd05a 42%,#ff8a24 66%,#ff5a14)', ls: '#3d0c02', b: 'ember' },
   ocean: { lg: 'linear-gradient(180deg,#fff 22%,#c9fff6 46%,#4fdcd8 70%,#a5fff0)', ls: '#063a48', b: 'bubble' },
   arctic: { lg: 'linear-gradient(180deg,#fff 28%,#dff4ff 52%,#8fd0f7)', ls: '#0d4a86', b: 'ice' },

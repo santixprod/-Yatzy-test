@@ -271,6 +271,9 @@ TITLES.push(['flw', '🤝 Король компании', ['flw', 1]]); RAR.titl
 DICE.push(['coral', 'Коралл', CHK('dice', 'coral'), '#ff8a70', '#5c0f1c', '#8a1a2c'], ['lilac', 'Сирень', CHK('dice', 'lilac'), '#c9b4f5', '#3a1578', '#5a22a8'], ['slate', 'Грифель', CHK('dice', 'slate'), '#4c5564', '#f2f2f2', '#ffc93c'], ['melon', 'Арбуз', CHK('dice', 'melon'), '#f0445a', '#1c0a08', '#fff3dc'],
   ['walnut', 'Орех', CHK('dice', 'walnut'), '#5a2f17', '#f6ead2', '#ffc95a'], ['nero', 'Чёрный мрамор', CHK('dice', 'nero'), '#15161b', '#ffc96b', '#fff0d0'], ['lapis', 'Лазурит', CHK('dice', 'lapis'), '#16379a', '#ffd27a', '#ffd27a'], ['copper', 'Медь', CHK('dice', 'copper'), '#c9764e', '#1c0904', '#0c4a40']);
 Object.assign(RAR.dice, { coral: 'c', lilac: 'c', slate: 'c', melon: 'c', walnut: 'r', nero: 'r', lapis: 'r', copper: 'r' });
+[['desert', 'Пустыня', 'linear-gradient(135deg,#fbe6c8,#d99a5b)', 'c'], ['rain', 'Дождь', 'linear-gradient(135deg,#1d2a38,#e0a050)', 'c'], ['autumn', 'Осень', 'linear-gradient(135deg,#2c1a10,#e08a34)', 'r'], ['tropic', 'Тропики', 'linear-gradient(135deg,#e6fbf6,#3cbcb4)', 'r'], ['magic', 'Чудо-лес', 'linear-gradient(135deg,#081c26,#8a6bff)', 'e'], ['castle', 'Небесный замок', 'linear-gradient(135deg,#141a44,#f0c25a)', 'l']]
+  .forEach(([id, n, bg, q]) => { SKINS.push([id, n, bg, CHK('skin', id)]); RAR.skin[id] = q; });
+[['balloons', 'Воздушные шары', 'c'], ['lake', 'Горное озеро', 'c'], ['library', 'Библиотека', 'r'], ['train', 'Ночной поезд', 'r'], ['islands', 'Парящие острова', 'e'], ['phoenix', 'Феникс', 'l']].forEach(([id, n, q]) => { STYLES.push([id, n, CHK('style', id)]); RAR.style[id] = q; });
 [['1f60a', '😊', 'Улыбка', 'c'], ['1f914', '🤔', 'Мыслитель', 'c'], ['1f60b', '😋', 'Вкуснятина', 'c'], ['1f917', '🤗', 'Обнимашка', 'c'], ['1f9d0', '🧐', 'Знаток', 'r'], ['1f970', '🥰', 'Нежность', 'r'], ['1f649', '🙉', 'Не слышу', 'r'], ['1f340', '🍀', 'На удачу', 'r'], ['1f680', '🚀', 'Ракета', 'r'], ['1f31f', '🌟', 'Звезда', 'r']]
   .forEach(([c, e, n, q]) => { AVA.push([c, e, n, CHK('ava', c)]); RAR.ava[c] = q; });
 [['bronze', 'Бронза', 'c'], ['mintf', 'Мята', 'c'], ['tape', 'Лента', 'c'], ['steel', 'Сталь', 'r'], ['wavef', 'Волна', 'r'], ['duskf', 'Закат', 'r']].forEach(([id, n, q]) => { FRAMES.push([id, n, CHK('frame', id)]); RAR.frame[id] = q; });
@@ -2684,10 +2687,11 @@ function renderDayBadge() {
 // превью предмета (для сундука и коллекции друга)
 function itemPrev(kind, id, big) {
   if (kind === 'dice') { const d = DICE.find(x => x[0] === id); return d ? `<span class="dpick ipv">${dicePrev(id, big)}</span>` : ''; }
-  if (kind === 'skin') { const k = SKINS.find(x => x[0] === id); return k ? `<i class="ipv isk" style="background:${k[2]}"></i>` : ''; }
+  if (kind === 'skin') { const k = SKINS.find(x => x[0] === id); return k ? `<i class="ipv isk" style="background:${big && SCENES['th-' + id] ? `url(${mv('ae/bg/th-' + id + '.webp')}) top/cover` : k[2]}"></i>` : ''; }
   if (kind === 'react') { const a = ANIM.find(x => x[0] === id); return a ? `<i class="ipv iem">${a[2]}</i>` : ''; }
-  if (kind === 'style') return `<i class="ipv phero" data-ps="${id}"></i>`;
-  if (kind === 'title') { const x = TITLES.find(y => y[0] === id); return `<i class="ipv itl">${x ? esc(x[1]) : ''}</i>`; }
+  if (kind === 'style') return `<i class="ipv phero" data-ps="${id}"${big && SCENES['st-' + id] ? ` style="background-image:url(${mv('ae/bg/st-' + id + '.webp')})"` : ''}></i>`;
+  if (kind === 'title') { const x = TITLES.find(y => y[0] === id); if (x && big) return `<i class="ipv iem">${esc(x[1].split(' ')[0])}</i>`; return `<i class="ipv itl">${x ? esc(x[1]) : ''}</i>`; }
+  if (kind === 'frame' && big) return `<i class="ipv ifr">${avFrame(avHtml(ME().av, ME().name || '?', 'av'), id)}</i>`;
   if (kind === 'frame') return `<i class="ipv">${avFrame(`<span class="av noav">${esc((ME().name || '?').charAt(0).toUpperCase())}</span>`, id)}</i>`;
   if (kind === 'ava') { const a = AVA.find(x => x[0] === id); return `<i class="ipv iem" data-ae="${id}">${a ? a[1] : ''}</i>`; }
   if (kind === 'pet') { const a = PETS.find(x => x[0] === id); return `<i class="ipv iem">${a ? a[1] : ''}</i>`; }
@@ -2776,8 +2780,8 @@ function chReveal(it, t) {
   $('#chList').hidden = true; $('#chHow').hidden = true; $('#chWheel').hidden = true; st.hidden = false; st.style.setProperty('--rc', rc); st.style.setProperty('--cc', t ? CHEST[t][3] : rc);
   st.className = 'chstage open r-' + r;
   const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = t ? chestCnt()[t] : 0;
-  st.innerHTML = `<div class="chrays"></div><div class="chitem">${itemPrev(it.kind, it.id, 1)}</div>
-    <div class="chtxt"><em class="rch" style="--rc:${rc}">${sd ? 'Осколки' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${sd ? 'Обычное ты уже собрал. Осколками можно открыть любой предмет на выбор' : KIND_N[it.kind]}</small>${it.bonus || it.sh ? `<span class="chbonus">${[it.sh ? `💠 +${it.sh}` : '', it.bonus ? esc(it.bonus) + ' в рюкзак' : ''].filter(Boolean).join(' · ')}</span>` : ''}</div>${eggWon(it.egg)}
+  st.innerHTML = `<div class="chrays"></div><div class="chitem k-${it.kind}">${itemPrev(it.kind, it.id, 1)}</div>
+    <div class="chtxt"><em class="rch" style="--rc:${rc}">${sd ? 'Осколки' : RAR_N[r][0]}</em><b>${esc(it.kind === 'title' || it.kind === 'ava' ? it.name.replace(/^\S+ /, '') : it.name)}</b><small>${sd ? 'Обычное ты уже собрал. Осколками можно открыть любой предмет на выбор' : KIND_N[it.kind]}</small></div>${it.bonus || it.sh && !sd ? `<div class="chplus"><small>А ещё в сундуке</small>${it.sh && !sd ? `<span>💠 ${shN(it.sh)}</span>` : ''}${it.bonus ? `<span>${esc(it.bonus)}</span>` : ''}</div>` : ''}${eggWon(it.egg)}
     <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">Надеть</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : sd ? `<button type="button" class="btn" data-act="shop">💠 Выбрать предмет</button>` : ''}
     ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}${it.egg ? '<button type="button" class="btn ghost" data-act="petsGo">🐾 Посмотреть яйцо</button>' : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div>`;
   if (r === 'l') playFile('c-leg', .8); else if (r === 'e') playFile('c-epic', .8); else if (r === 'r') playFile('c-rare', .8); else ui('reward');
@@ -3769,7 +3773,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
+if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { chReveal, SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
 if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,
