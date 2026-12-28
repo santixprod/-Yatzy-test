@@ -696,7 +696,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <p><b>Сразу целый сундук:</b> 🥈 за каждую 5-ю победу над Мастером, турнир на 3 партии и 7 дней входа подряд; 👑 за турнир на 5 партий, каждую 10-ю победу по сети и джекпот в колесе; 🪵 — сектор колеса удачи. Турнир считается по сети или со сложными ботами / Мастером.</p>
     <p><b>🛡 Честная игра.</b> Партия не засчитывается, если её «пролистали» слишком быстро или соперник набрал меньше 60 очков — так набирают только при сливе. В итогах будет написано, почему не засчитано.</p>
     <p><b>Без повторов.</b> Выпадает только то, чего у тебя ещё нет. Редкость сундука не завышается: если все предметы нужной редкости собраны, выпадет попроще или бонус в рюкзак. В серебряном ещё билет, в золотом — два.</p>
-    <p><b>🥚 Яйцо питомца</b> может попасться в любом сундуке: 🪵 деревянный — 2% (обычное яйцо, 12 ч), 🥈 серебряный — 5% (редкое, 24 ч), 👑 золотой — 12% (легендарное, 36 ч). Яйцо лежит вместе с призом — увидишь его сразу. Из какого яйца — такой и питомец: когда вылупится, покажем на весь экран (если идёт партия — после неё). Каждая партия ускоряет на час. Яйцо выпадает, только пока есть питомцы, которых у тебя нет.</p>
+    <p><b>🥚 Яйцо питомца</b> может попасться в любом сундуке: 🪵 деревянный — 3% (обычное яйцо, 12 ч), 🥈 серебряный — 8% (редкое, 24 ч), 👑 золотой — 20% (легендарное, 36 ч). Если яйца долго нет, в 15-м сундуке оно будет точно. Яйцо лежит вместе с призом — увидишь его сразу. Из какого яйца — такой и питомец: когда вылупится, покажем на весь экран (если идёт партия — после неё). Каждая партия ускоряет на час. Яйцо выпадает, только пока есть питомцы, которых у тебя нет.</p>
   </div></details>
   <button class="btn ghost" type="button" data-act="closeChest" style="margin-top:12px">Готово</button>
 </div></div>
@@ -861,7 +861,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="qlist" id="wkList"></div>
   <div class="lbl">Награды за серию и задания</div>
   <div class="qrw" id="dayRw"></div>
-  <p class="note">Задания одинаковые у всех. Задания дня меняются в полночь, задания недели — в понедельник; прогресс недели копится всю неделю. Засчитываются твои партии в любом режиме.</p>
+  <p class="note">Задания одинаковые у всех. Задания дня меняются в полночь, задания недели — в понедельник; прогресс недели копится всю неделю. У недельных заданий три ступени: чем больше играешь, тем ценнее сундук. Засчитываются твои партии в любом режиме.</p>
   <button class="btn ghost" type="button" data-act="inv" style="margin-top:12px">🎒 Рюкзак <b class="invn" hidden></b></button>
   <button class="btn ghost" data-act="closeDay" style="margin-top:8px">Готово</button>
 </div></div>
@@ -2648,6 +2648,8 @@ small{font-size:13px}
 #hatchSt .pstage{position:relative;display:block;width:200px;height:190px}#hatchSt .chtxt{padding:0 14px}#hatchSt .chtxt small{line-height:1.35}
 .egg>i{flex:none;width:44px;text-align:center}.egg>span{flex:1;min-width:0}
 #hatchSt .hegg,#hatchSt .hegg i{font-size:120px;line-height:1.1}#hatchSt .he-r i{display:block;filter:hue-rotate(185deg) saturate(1.6)}
+.wkb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.wks{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 5px;opacity:.75}.wks em{grid-column:1/-1;margin:0!important}
+.wks.cur,.wks.ok{opacity:1}.qst .wks b{font-size:15px;line-height:1.2}.qst .wks small{margin:0;font-weight:700}.wks.ok em::after{background:#2fae66}.wks.ok b{color:#2fae66}
 </style>
 <canvas id="confetti"></canvas>
 
