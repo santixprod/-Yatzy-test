@@ -401,6 +401,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <button type="button" class="addp" id="addP">+ Игрок</button>
       <div class="chips" id="chips"></div>
       <button type="button" class="tsw" data-act="tourCycle"><i data-i="trophy"></i><span>Турнир</span><em></em></button>
+      <i class="gob" aria-hidden="true"></i>
       <button class="btn" type="submit" id="localGo">Играть</button>
     </form>
     <form id="botForm" hidden>
@@ -408,6 +409,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <div class="lbl">Сложность бота</div>
       <div class="seg seg4" id="lvSeg"></div>
       <button type="button" class="tsw" data-act="tourCycle"><i data-i="trophy"></i><span>Турнир</span><em></em></button>
+      <i class="gob" aria-hidden="true"></i>
       <button class="btn" type="submit">Играть с ботом</button>
       <p class="note" id="botHint"></p>
     </form>
@@ -417,6 +419,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <div id="seatBox"><div class="lbl">Сколько игроков в новой игре</div><div class="seg seg3" id="seatSeg"></div></div>
       <button class="btn" type="button" id="inviteBtn" hidden>Войти в игру</button>
       <button type="button" class="tsw" data-act="tourCycle"><i data-i="trophy"></i><span>Турнир</span><em></em></button>
+      <i class="gob" aria-hidden="true"></i>
       <button class="btn" type="button" id="hostBtn">Создать игру</button>
       <button class="btn ghost" type="button" data-act="manyForm" style="margin-top:10px"><i data-i="users"></i>Позвать друзей</button>
       <div class="row" id="codeRow" style="margin-top:16px">
@@ -586,7 +589,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
   <button class="btn ghost" data-act="close" style="margin-top:12px">Готово</button>
   <div id="setDev"></div>
-  <p class="credits">Анимированные эмодзи — <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Noto Emoji Animation</a> © Google, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Проигрыватель — lottie-web (MIT). 3D-дракон — Animated Monsters by Quaternius (CC0), движок three.js (MIT). 3D-питомцы — собственные модели.</p>
+  <p class="credits">Значки — <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a> © Microsoft, лицензия MIT. Анимированные эмодзи — <a href="https://googlefonts.github.io/noto-emoji-animation/" target="_blank" rel="noopener">Noto Emoji Animation</a> © Google, лицензия <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Проигрыватель — lottie-web (MIT). 3D-дракон — Animated Monsters by Quaternius (CC0), движок three.js (MIT). 3D-питомцы — собственные модели.</p>
 </div></div>
 <div class="ov" id="chatOv"><div class="sheet chat">
   <h2>Чат</h2>
@@ -662,12 +665,12 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="chstage" id="chStage" hidden></div>
   <details class="sdet chhow" id="chHow"><summary><span>❓ Как получить сундук<small>Условия и шансы</small></span></summary><div class="chhowb">
     <p><b>Очки сундука</b> — за каждую партию: +1 за игру; за победу над ботом: средний +1, сложный +2, Мастер +3; победа по сети +2; ещё +1 за ЕЦЦЫ и +1 за 250+ очков.</p>
-    <p><b>Шкалы.</b> Очки копятся у всех трёх сундуков сразу: 🪵 каждые 15, 🥈 каждые 60, 👑 каждые 200. Шкала заполнилась — сундук твой.</p>
-    <p><b>Сразу целый сундук:</b> 🥈 за каждую 5-ю победу над Мастером, турнир на 3 партии и 7 дней входа подряд; 👑 за турнир на 5 партий, каждую 10-ю победу по сети и джекпот в колесе; 🪵 — сектор колеса удачи. Турнир считается по сети или со сложными ботами / Мастером.</p>
+    <p><b>Шкалы.</b> Очки копятся у всех трёх сундуков сразу: :cw: каждые 15, :cs: каждые 60, :cg: каждые 200. Шкала заполнилась — сундук твой.</p>
+    <p><b>Сразу целый сундук:</b> :cs: за каждую 5-ю победу над Мастером, турнир на 3 партии и 7 дней входа подряд; :cg: за турнир на 5 партий, каждую 10-ю победу по сети и джекпот в колесе; :cw: — сектор колеса удачи. Турнир считается по сети или со сложными ботами / Мастером.</p>
     <p><b>🛡 Честная игра.</b> Партия не засчитывается, если её «пролистали» слишком быстро или соперник набрал меньше 60 очков — так набирают только при сливе. В итогах будет написано, почему не засчитано.</p>
     <p><b>Без повторов.</b> Выпадает только то, чего у тебя ещё нет. Редкость сундука не завышается: если все предметы нужной редкости собраны, выпадет попроще или 💠 осколки. В серебряном ещё билет, в золотом — два.</p>
-    <p><b>💠 Осколки</b> лежат в каждом сундуке: 🪵 1, 🥈 3, 👑 8, а если выпадать уже нечему — 5, 15 и 40. На них можно открыть любой предмет на выбор: обычный — 30, редкий — 80, эпический — 200, легендарный — 500.</p>
-    <p><b>🥚 Яйцо питомца</b> может попасться в любом сундуке: 🪵 деревянный — 3% (обычное яйцо, 12 ч), 🥈 серебряный — 8% (редкое, 24 ч), 👑 золотой — 20% (легендарное, 36 ч). Если яйца долго нет, в 15-м сундуке оно будет точно. Яйцо лежит вместе с призом — увидишь его сразу. Из какого яйца — такой и питомец: когда вылупится, покажем на весь экран (если идёт партия — после неё). Каждая партия ускоряет на час. Яйцо выпадает, только пока есть питомцы, которых у тебя нет.</p>
+    <p><b>💠 Осколки</b> лежат в каждом сундуке: :cw: 1, :cs: 3, :cg: 8, а если выпадать уже нечему — 5, 15 и 40. На них можно открыть любой предмет на выбор: обычный — 30, редкий — 80, эпический — 200, легендарный — 500.</p>
+    <p><b>🥚 Яйцо питомца</b> может попасться в любом сундуке: :cw: деревянный — 3% (обычное яйцо, 12 ч), :cs: серебряный — 8% (редкое, 24 ч), :cg: золотой — 20% (легендарное, 36 ч). Если яйца долго нет, в 15-м сундуке оно будет точно. Яйцо лежит вместе с призом — увидишь его сразу. Из какого яйца — такой и питомец: когда вылупится, покажем на весь экран (если идёт партия — после неё). Каждая партия ускоряет на час. Яйцо выпадает, только пока есть питомцы, которых у тебя нет.</p>
   </div></details>
   <button class="btn ghost" type="button" data-act="closeChest" style="margin-top:12px">Готово</button>
 </div></div>
@@ -697,7 +700,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <button class="btn ghost" type="button" data-act="xfer" id="xferBtn" style="margin-bottom:8px" hidden>🔑 Код для тестовой версии</button>
     <button class="btn ghost" type="button" id="accOutBtn" style="margin-top:8px;color:var(--bad,#e5484d)">Выйти из аккаунта</button>
   </div>
-  <button class="btn ghost" type="button" data-act="fromMain" id="fromMainBtn" style="margin-top:8px" hidden>⬇️ Прогресс с основы</button>
+  <button class="btn ghost" type="button" data-act="fromMain" id="fromMainBtn" style="margin-top:8px" hidden>Прогресс с основы</button>
   <button class="btn ghost" type="button" data-act="closeAcc" style="margin-top:12px">Готово</button>
 </div></div>
 <div class="ov" id="mainOv"><div class="sheet">
@@ -718,7 +721,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="ov" id="xferOv"><div class="sheet">
   <h2>Код для тестовой версии</h2>
   <div class="xcode" id="xferCode"></div>
-  <p class="note" style="text-align:left">В тестовой версии: Аккаунт → «⬇️ Прогресс с основы» → введи этот код. Действует 30 минут.</p>
+  <p class="note" style="text-align:left">В тестовой версии: Аккаунт → «Прогресс с основы» → введи этот код. Действует 30 минут.</p>
   <button class="btn" type="button" data-act="xferCopy">Скопировать код</button>
   <button class="btn ghost" type="button" data-act="closeXfer" style="margin-top:8px">Готово</button>
 </div></div>
@@ -3015,6 +3018,33 @@ body:has(#pzBox:not([hidden])) #setup .hero .title.title.title{margin-top:-46px}
 :root:is([data-skin=ocean],[data-skin=sakura],[data-skin=lux]) #setup .hero:not(:has(.hstage:not([hidden]))) .stage.stage.stage{height:calc(var(--s)*2.1)}
 .cc.k-skin .cca{align-self:start}.cc.k-skin .cca .a-s{height:auto;aspect-ratio:1/.77;align-self:start;-webkit-mask:linear-gradient(#000 70%,transparent 96%);mask:linear-gradient(#000 70%,transparent 96%)}
 .lvup.lvup .lvbox :is(.btn,button).ghost,.lvup.lvup .lvbox .btn2{color:#fff!important;background:rgba(255,255,255,.16)!important}
+/* ---------- единая отделка перед релизом (docs/UI_REFINEMENT_PLAN.md) ---------- */
+/* значок-картинка вместо системного эмодзи: занимает место символа */
+.e3{display:inline-block;width:1.18em;height:1.18em;vertical-align:-.24em;object-fit:contain;-webkit-user-drag:none;pointer-events:none}.e3g.e3g{margin-right:.36em}.e3s.ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;stroke-width:2.4}
+:is(.a-e,.a-t,.iem,.emav,.qst>i,.sec>i,.lbmed)>.e3{display:block;width:1em;height:1em;vertical-align:0}.a-e,.a-t{display:grid;place-items:center}
+/* одна шапка на все окна: заголовок остаётся рядом с крестиком */
+.ov .sheet:not(.ish,.chat)>:is(h2,.cht0){position:sticky;top:3px;z-index:10;pointer-events:none}.ov .sheet>.cht0>button{pointer-events:auto}
+.ov .sheet>.shx>.ico{width:19px;height:19px;margin:auto;stroke-width:2.6}.ov .sheet>.shx{display:grid;place-items:center}
+.ov .sheet>.sht{position:sticky;top:10px;z-index:10;display:block;height:0;overflow:visible;pointer-events:none;font:800 22px/28px Manrope,sans-serif;letter-spacing:-.02em;color:var(--ink);opacity:0;transition:opacity .2s}.ov .sheet.sc>.sht{opacity:1}
+#collOv:not([data-cat=hub]) .sheet.sc>.shx::before{opacity:1;height:76px}.chdr.chdr{background:none;box-shadow:none;z-index:10;pointer-events:none}.chdr>button{pointer-events:auto}.chdr.chdr::after{content:none}
+/* быстрый выбор — одна строка, листается вбок */
+.pcard .chips.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px!important;padding:0 12px;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.pcard .chips::-webkit-scrollbar{display:none}.pcard .chips:empty{display:none}.pcard form>:is(.gob,.gos){margin:-8px 0 0!important}.pcard #localForm>.gob{order:4}.pcard #localForm>.gos{order:6}.gos{height:0}.pcard .chips button{flex:none;min-height:40px;padding:0 14px}
+/* «Играть» прилипла к низу — под ней своя подложка, строки не просвечивают */
+.gob{position:sticky;z-index:5;height:0;pointer-events:none;bottom:calc(var(--navh,68px) + 68px)}.gob::before{content:"";position:absolute;left:-12px;right:-12px;top:-14px;height:90px;opacity:0;background:linear-gradient(transparent,var(--gb,var(--bg)) 16px)}.gob.on::before{opacity:1}
+/* плитки обзора коллекции */
+.cc.k-skin .cca,.cc.k-style .cca{align-self:auto}.cvp{position:relative;display:block;width:122px;height:124px}.cvp>span{position:absolute;left:14px;top:0;height:124px;aspect-ratio:270/584;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #0c0d12,0 0 0 4px rgba(255,255,255,.28),0 8px 12px rgba(0,0,0,.4);rotate:-5deg;z-index:1}.cvp>.b{left:54px;top:4px;height:112px;rotate:7deg;z-index:0}
+.cc.k-skin .cca .cvp .a-s{height:100%;aspect-ratio:auto;-webkit-mask:none;mask:none}
+.cvs{display:block;width:min(124px,86%);height:98px;border-radius:16px;overflow:hidden;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 9px 14px rgba(0,0,0,.4);rotate:-3deg}.cca:has(.cvp,.cvs)::before{content:""}
+/* уровни */
+.lr{align-items:center}.lr strong{font:800 16px/1.2 Manrope,sans-serif}.lr span{gap:5px}.lr i{display:flex;align-items:center;gap:8px;font-weight:650;line-height:1.25}.lr i u{flex:none;text-decoration:none;font-size:22px;line-height:1;width:26px;text-align:center}.lr i u .e3{vertical-align:middle}.lrk{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--good);background:color-mix(in srgb,var(--good) 16%,transparent)}.lrk .ico{width:17px;height:17px;stroke-width:2.6}
+/* шкала текста и зона нажатия */
+.ctp button.ctp button,.ctp button,.pvit .cin,.fvit .cin,.avgrid.cg .cin{font-size:13px}.crl small,.ccn small,.cht em{font-size:13px}.cdt{min-height:32px}
+.ov .sheet>.shx::after{z-index:-1}.cgo,.seg button,.devp button{min-height:40px}.cgo{position:relative}.cgo::before{content:"";position:absolute;inset:-4px}
+@media (max-height:700px){body:has(#pzBox:not([hidden])) #setup .hero.hero.hero .stage.stage.stage.stage{margin-top:10px!important}}
+@media (max-width:350px){.ctp button.ctp button,.ctp button{font-size:12px;letter-spacing:-.045em}}
+#chestOv .ftip{margin-right:44px}#lbOv .seg button{min-height:42px}#avOv .seg button{flex:1}.nypill{position:relative}.nypill::after{content:"";position:absolute;inset:-5px 0}@media (min-width:351px){.pach b,.bs .bn small,#profOv .pach{font-size:13px}}
+.pzgo em .ico{width:15px;height:15px}.pzx.pzx{display:grid;place-items:center;padding:0}.pzx .ico{width:18px;height:18px;stroke-width:2.4}
+.plvn li i:has(.e3){filter:none;opacity:1}
 /* нижнее меню */
 .bnav button>i{display:grid;place-items:center;height:28px;line-height:0}.bnav button>i .ico{width:25px;height:25px}.bnav .bchi.bchi{width:auto;height:28px}.bnav .bchi .ico{width:25px;height:25px}:root[data-dcnav] .bnav button>i .ico{display:none}
 #endTxt .ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#endTxt .ggrid.n2{grid-template-columns:1fr 1fr}#endTxt .ggrid.n1{grid-template-columns:minmax(0,170px);justify-content:center}#endTxt .ggrid .ci{animation:gpop .5s var(--d) cubic-bezier(.2,1.500,.4,1) both}@media (prefers-reduced-motion:reduce){#endTxt .ggrid .ci{animation:none}}

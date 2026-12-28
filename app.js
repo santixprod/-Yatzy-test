@@ -14,7 +14,7 @@ import { mv, files } from './media-ver.js';
 import { TONE } from './scene-tone.js'; import { decor, rolled, DECOR, VAR_N, variants, variant, setVariant } from './decor.js';
 import { PETS } from './pets-list.js';
 import { ico } from './icons.js'; import { makeColl } from './coll.js';
-import { pic, img, loadImg, warm } from './imgs.js';
+import { pic, img, loadImg, warm } from './imgs.js'; import './emo3d.js';
 import { Scene, SCENES } from './scene.js';
 
 const $ = s => document.querySelector(s);
@@ -146,13 +146,13 @@ const levelOf = xp => { let L = 1; while (lvlXp(L + 1) <= (xp | 0)) L++; return 
 const xpEst = x => (x.games | 0) * 10 + (x.wins | 0) * 4 + (x.yz | 0) * 10; // оценка для старых игроков
 // что когда открывается: [уровень, иконка, название, зачем — одна фраза]
 const FEAT = { coll: [2, '🎁', 'Коллекция', 'Кубики, темы, реакции и фоны'], daily: [3, '🎯', 'Задания дня', 'Три задания каждый день и серия входов — за них награды'],
-  tour: [4, '🏆', 'Турнир', 'Серия из 3 или 5 партий: кто чаще победит, тот чемпион'], chests: [5, '🧰', 'Сундуки', 'Копи очки за партии — внутри редкие кубики и темы'],
+  tour: [4, '🏆', 'Турнир', 'Серия из 3 или 5 партий: кто чаще победит, тот чемпион'], chests: [5, ':cg:', 'Сундуки', 'Копи очки за партии — внутри редкие кубики и темы'],
   wheel: [6, '🎡', 'Колесо удачи', 'Прокруты за победы и задания — тема или кубики на день'], pets: [7, '🐾', 'Питомцы', 'Живой друг, который болеет за тебя'],
   lb: [8, '📈', 'Рейтинг', 'Неделя и месяц: топ-3 получают сундуки и титулы'] };
 const LV_NAME = [[1, 'Случайно зашёл'], [2, 'Любитель кубиков'], [3, 'Трясун'], [4, 'Кубикоид'], [5, 'Знаток комбинаций'], [6, 'Счастливчик'], [7, 'Укротитель удачи'], [8, 'Гроза стола'],
   [9, 'Профи'], [10, 'Ветеран стола'], [12, 'Мастер бросков'], [15, 'Магистр ЕЦЦЫ'], [20, 'Легенда стола'], [25, 'Ходячий генератор случайности'], [30, 'Повелитель стола']];
 const lvName = L => LV_NAME.filter(x => x[0] <= L).pop()[1];
-const LV_ITEM = { 10: ['ttl', 'lv10', '🎖 Титул «Ветеран стола» и обводка «Десятка»'], 15: ['dice', 'lv15', '🎲 Кубики «Магистр»'], 20: ['skin', 'lv20', '🎨 Тема «Трон»'], 25: ['anim', 'lv25', '✨ Реакция «Повелитель»'], 30: ['pst', 'lv30', '🖼 Фон профиля «Тронный зал»'] };
+const LV_ITEM = { 10: ['ttl', 'lv10', '🎖 Титул «Ветеран стола» и обводка «Десятка»'], 15: ['dice', 'lv15', '🎲 Кубики «Магистр»'], 20: ['skin', 'lv20', ':theme: Тема «Стимпанк»'], 25: ['anim', 'lv25', '✨ Реакция «Повелитель»'], 30: ['pst', 'lv30', '🖼 Фон профиля «Тронный зал»'] };
 const LV_DICE3 = ['candy', 'ink', 'jade']; // подарок 2-го уровня: один цвет на выбор
 
 // Что нужно сделать, чтобы открыть: [вид, сколько]
@@ -1686,7 +1686,7 @@ async function lbSync(force) {
 }
 /* ---------- лига друзей: та же неделя и те же очки, но только ты и твои друзья ----------
    Призы — если играли хотя бы трое: 3 игрока — приз за 1-е место, 4 — за 1–2, 5 и больше — за 1–3. */
-const FL_PRIZE = [[{ cs: 1, flw: 1 }, [], '🥈 серебряный сундук + титул «🤝 Король компании»'], [{ cw: 1 }, ['warm'], '🪵 деревянный сундук + 🔥 грелка'], [{}, ['warm', 'reroll'], '🔥 грелка + 🔄 доп. бросок']];
+const FL_PRIZE = [[{ cs: 1, flw: 1 }, [], ':cs: серебряный сундук + титул «Король компании»'], [{ cw: 1 }, ['warm'], ':cw: деревянный сундук + :warm: грелка'], [{}, ['warm', 'reroll'], ':warm: грелка + :reroll: доп. бросок']];
 const flPaid = n => Math.max(0, Math.min(3, n - 2)); // сколько мест получают приз при n участниках
 async function flPrizes() {
   const L = LS.get('lb', {}), due = (L.pl || []).filter(p => p[0] === 'w' && p !== perKey('w') && !(L.fdone || {})[p]); if (!due.length || !Object.keys(FR.list || {}).length) return; // друзья ещё не загрузились — проверим в следующий раз
@@ -1797,7 +1797,7 @@ function lvProfHtml(u) {
   return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Опыт ${(u.xp | 0) - a} из ${b - a}</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}<button type="button" class="plvall" data-act="lvRoad">Все награды за уровни${ico('right')}</button>`;
 }
 // Все награды за уровни — одной лентой: что уже получено, что дальше и сколько опыта нужно
-const LV_GIFT = { 2: '🎲 Кубики на выбор: Карамель, Чернила или Нефрит', 5: '🪵 Деревянный сундук', 6: '🎡 Бесплатный прокрут колеса', 7: '🥚 Яйцо питомца', 9: '🥈 Серебряный сундук' };
+const LV_GIFT = { 2: '🎲 Кубики на выбор: Карамель, Чернила или Нефрит', 5: ':cw: Деревянный сундук', 6: ':wheel: Бесплатный прокрут колеса', 7: ':egg: Яйцо питомца', 9: ':cs: Серебряный сундук' };
 const LV_MAX = 30;
 function lvRoadHtml(u = unl()) {
   const L = u.lvl, xp = u.xp | 0, rows = [];
@@ -1806,10 +1806,9 @@ function lvRoadHtml(u = unl()) {
     Object.values(FEAT).filter(f => f[0] === l).forEach(f => it.push(`${f[1]} Открывается «${f[2]}»`));
     if (LV_GIFT[l]) it.push(LV_GIFT[l]);
     if (LV_ITEM[l]) it.push(LV_ITEM[l][2]);
-    const nm = LV_NAME.find(x => x[0] === l); if (nm) it.push(`🏷 Звание «${nm[1]}»`);
-    if (!it.length) continue;
+    const nm = LV_NAME.find(x => x[0] === l); if (!it.length && !nm) continue;
     const st = l <= L ? 'ok' : !rows.some(r => r.includes('lr next')) ? 'next' : 'lock';
-    rows.push(`<li class="lr ${st}"><b>${l}</b><span>${it.map(x => `<i>${esc(x)}</i>`).join('')}<small>${st === 'ok' ? '✓ Получено' : `нужно ${lvlXp(l)} опыта · осталось ${lvlXp(l) - xp}`}</small></span></li>`);
+    rows.push(`<li class="lr ${st}"><b>${l}</b><span>${nm ? `<strong>${nm[1]}</strong>` : ''}${it.map(x => { const m = /^(\S+) (.+)$/.exec(x) || ['', '', x]; return `<i><u>${m[1]}</u>${esc(m[2])}</i>`; }).join('')}${st === 'ok' ? '' : `<small>${lvlXp(l)} опыта · осталось ${lvlXp(l) - xp}</small>`}</span>${st === 'ok' ? `<em class="lrk" aria-label="Получено">${ico('check')}</em>` : ''}</li>`);
   }
   return `<div class="lrh">Ты на <b>${L}-м</b> уровне · ${xp} опыта</div><ul class="lroad">${rows.join('')}</ul>
     <p class="note">Опыт: +${XP.game} за партию, за победу над ботом ещё +${XP.winBot.easy}…+${XP.winBot.master}, над человеком +${XP.winHum}, +${XP.yz} за ЕЦЦЫ, +${XP.bonus} за бонус верха, +${XP.daily} за каждое задание дня. После ${LV_MAX}-го уровни растут дальше.</p>`;
@@ -1832,9 +1831,9 @@ function lvClaim() {
     const g = { L, open: Object.keys(FEAT).filter(f => FEAT[f][0] === L && !featHave(f)), gift: '', item: LV_ITEM[L] ? LV_ITEM[L][2] : '' };
     if (L === 2) g.pick = 1; // флаг ставим, когда выбран цвет
     else { gain('lvg' + L, { set: 1 });
-      if (L === 5) { gain('cw', { add: 1 }); g.gift = '🪵 Деревянный сундук в подарок — открой сразу'; }
+      if (L === 5) { gain('cw', { add: 1 }); g.gift = ':cw: Деревянный сундук в подарок — открой сразу'; }
       else if (L === 6) { const w = wheelDay(); w.gift = (w.gift | 0) + 1; LS.set('wheel', w); g.gift = '🎡 Один бесплатный прокрут колеса'; }
-      else if (L === 9) { gain('cs', { add: 1 }); g.gift = '🥈 Серебряный сундук в подарок — в нём шанс на редкое'; }
+      else if (L === 9) { gain('cs', { add: 1 }); g.gift = ':cs: Серебряный сундук в подарок — в нём шанс на редкое'; }
       else if (L === 7) { gain('egg', { add: 1 }); g.gift = `🥚 Яйцо питомца: вылупится через ${EGG_T.w[4]} часов, а каждая партия ускоряет на час`; } }
     q.push(g);
   }
@@ -2014,7 +2013,7 @@ async function mainGo() {
     if (!k) return err({ code: 'empty' });
     $('#mainOv').classList.remove('show');
     applyDice(); refreshUi(); if ($('#profOv').classList.contains('show')) renderProfile(); pubSoon();
-    toast('⬇️ Прогресс с основы подтянут' + (CLOUD.on ? '' : '. Войди в аккаунт в тесте — и он будет на всех тестовых устройствах'));
+    toast('Прогресс с основы подтянут' + (CLOUD.on ? '' : '. Войди в аккаунт в тесте — и он будет на всех тестовых устройствах'));
   } catch (e) { err(e); } finally { bs.forEach(b => b.disabled = false); }
 }
 // Кнопку кода видит только владелец: сверяем отпечаток id аккаунта (сам id в код не кладём)
@@ -2552,7 +2551,7 @@ function renderPlist(names) {
 function renderChips() {
   const st = ST(), used = new Set(pInputs().map(i => i.value.trim().toLowerCase()));
   const ps = Object.entries(st.p).filter(([k, r]) => k.startsWith('p_') && !used.has(r.name.toLowerCase())).sort((a, b) => (b[1].g || 0) - (a[1].g || 0)).slice(0, 8);
-  $('#chips').innerHTML = ps.length ? '<span>Быстрый выбор:</span>' + ps.map(([k, r]) => `<button type="button" data-chip="${esc(r.name)}">${esc(r.name)}</button>`).join('') : '';
+  $('#chips').innerHTML = ps.length ? ps.map(([k, r]) => `<button type="button" data-chip="${esc(r.name)}">${esc(r.name)}</button>`).join('') : '';
 }
 let lastFocus = 0;
 document.addEventListener('focusin', e => { if (e.target.matches('#plist input')) lastFocus = +e.target.dataset.pn; });
@@ -2667,7 +2666,7 @@ function chestScore(mi, w, t, ids, bot, champ) {
   if (win && S.mode === 'net') { r.nwh = 1; if (((u.nwh | 0) + 1) % 10 === 0) r.cg++; } // каждая 10-я победа по сети — золотой
   return r;
 }
-const CHEST = { w: ['🪵', 'Деревянный', { c: 70, r: 25, e: 5, l: 0 }, '#b5763d'], s: ['🥈', 'Серебряный', { c: 20, r: 50, e: 24, l: 6 }, '#c9d3df'], g: ['👑', 'Золотой', { c: 0, r: 20, e: 50, l: 30 }, '#f2be2e'] };
+const CHEST = { w: [':cw:', 'Деревянный', { c: 70, r: 25, e: 5, l: 0 }, '#b5763d'], s: [':cs:', 'Серебряный', { c: 20, r: 50, e: 24, l: 6 }, '#c9d3df'], g: [':cg:', 'Золотой', { c: 0, r: 20, e: 50, l: 30 }, '#f2be2e'] };
 const chestCnt = (u = unl()) => Object.fromEntries(['w', 's', 'g'].map(t => [t, Math.max(0, fromPts(u, t) + (u['c' + t] | 0) - (u['o' + t] | 0))]));
 const chestTotal = (u = unl()) => { const c = chestCnt(u); return c.w + c.s + c.g; };
 // рисованный сундук: цвет — материал (дерево / серебро / золото)
@@ -2893,8 +2892,8 @@ document.addEventListener('toggle', e => { const d = e.target; if (!d.classList 
 
 /* ---------- колесо удачи: раз в день ---------- */
 // [id, иконка, название, вес]
-const WHEEL = [['reroll', '🔄', 'Доп. бросок', 10], ['theme', '🎨', 'Билет на тему', 6], ['empty', '🥲', 'Пустышка', 28], ['dice', '🎲', 'Билет на кубики', 6],
-  ['freeze', '🧊', 'Заморозка серии', 8], ['chest', '🎁', 'Сундук', 6], ['jack', '🎰', 'Джекпот', 2], ['warm', '🔥', 'Грелка', 6], ['empty2', '🙈', 'Пустышка', 28]];
+const WHEEL = [['reroll', ':reroll:', 'Доп. бросок', 10], ['theme', ':theme:', 'Билет на тему', 6], ['empty', '🥲', 'Пустышка', 28], ['dice', ':dice:', 'Билет на кубики', 6],
+  ['freeze', ':freeze:', 'Заморозка серии', 8], ['chest', ':cw:', 'Сундук', 6], ['jack', ':cg:', 'Джекпот', 2], ['warm', ':warm:', 'Грелка', 6], ['empty2', '🙈', 'Пустышка', 28]];
 const WSEG = 360 / WHEEL.length; // угол сектора
 const WJOKE = ['Кубики сказали «нет» 🎲', 'Повезёт в другой раз 🥲', 'Тут могла быть ваша реклама', 'Зато ты красивый 😎', 'Колесо в отпуске, приходи завтра', 'Мимо! Но было близко… нет, не было'];
 let wheelRot = 0, wheelBusy = false;
@@ -2920,14 +2919,14 @@ function openWheel() { if (!featGate('wheel')) return; renderWheel(); $('#wheelO
 function wheelPrize(id) {
   const lockedSkins = SKINS.filter(x => !skinOpen(x)), lockedDice = DICE.filter(x => !isOpen(x));
   const bag = ' — лежит в <b>рюкзаке 🎒</b>, применяй когда захочешь';
-  if (id === 'theme' && lockedSkins.length) { invAdd('theme'); return '🎨 <b>Билет на тему</b>' + bag; }
-  if (id === 'dice' && lockedDice.length) { invAdd('dice'); return '🎲 <b>Билет на кубики</b>' + bag; }
-  if (id === 'warm') { invAdd('warm'); return `🔥 <b>Грелка для яйца</b>: −${EGG_WARM_H} ч до питомца` + bag; }
+  if (id === 'theme' && lockedSkins.length) { invAdd('theme'); return ':theme: <b>Билет на тему</b>' + bag; }
+  if (id === 'dice' && lockedDice.length) { invAdd('dice'); return ':dice: <b>Билет на кубики</b>' + bag; }
+  if (id === 'warm') { invAdd('warm'); return `:warm: <b>Грелка для яйца</b>: −${EGG_WARM_H} ч до питомца` + bag; }
   if (id === 'reroll') { invAdd('reroll'); return '🔄 <b>Доп. бросок</b> для игры с ботом' + bag; }
   if (id === 'theme' || id === 'dice' || id === 'freeze') { const f = invAdd('freeze'); return `🧊 <b>Заморозка серии</b>: если пропустишь день, серия не сгорит (в запасе: ${f})`; }
-  if (id === 'chest') { const t = Math.random() < .2 ? 's' : 'w'; gain(t === 's' ? 'cs' : 'cw', { add: 1 }); renderChestBadge(); return `🧰 <b>${CHEST[t][1]} сундук!</b> Внутри — кубики, тема, реакция или фон<button type="button" class="btn wchest" data-act="chests">Открыть сундук</button>`; }
-  if (id === 'jack') { gain('jack', { add: 1 }); gain('cg', { add: 1 }); renderChestBadge(); setTimeout(() => playAnim(ANIM.findIndex(a => a[0] === 'cash')), 300); invAdd('salute'); return '🎰 <b>ДЖЕКПОТ!</b> Ты сорвал куш: 👑 золотой сундук и 🎉 салют в рюкзак<button type="button" class="btn wchest" data-act="chests">Открыть сундук</button>'; }
-  if (id === 'fun') { invAdd('salute'); setTimeout(() => playAnim(0), 200); return '🎉 <b>Салют в твою честь!</b> И ещё один' + bag; }
+  if (id === 'chest') { const t = Math.random() < .2 ? 's' : 'w'; gain(t === 's' ? 'cs' : 'cw', { add: 1 }); renderChestBadge(); return `${CHEST[t][0]} <b>${CHEST[t][1]} сундук!</b> Внутри — кубики, тема, реакция или фон<button type="button" class="btn wchest" data-act="chests">Открыть сундук</button>`; }
+  if (id === 'jack') { gain('jack', { add: 1 }); gain('cg', { add: 1 }); renderChestBadge(); setTimeout(() => playAnim(ANIM.findIndex(a => a[0] === 'cash')), 300); invAdd('salute'); return '🎰 <b>ДЖЕКПОТ!</b> Ты сорвал куш: :cg: золотой сундук и :salute: салют в рюкзак<button type="button" class="btn wchest" data-act="chests">Открыть сундук</button>'; }
+  if (id === 'fun') { invAdd('salute'); setTimeout(() => playAnim(0), 200); return ':salute: <b>Салют в твою честь!</b> И ещё один' + bag; }
   return '🥲 ' + esc(WJOKE[Math.floor(Math.random() * WJOKE.length)]);
 }
 // кубическая Безье как у CSS-перехода колеса (.12,.75,.12,1, 4.2 с): по доле пути находим момент времени
@@ -2974,9 +2973,9 @@ function spinWheel() {
 }
 
 /* ---------- рюкзак: призы колеса и серии входов — применяешь, когда хочешь ---------- */
-const INV = [['theme', '🎨', 'Билет на тему', 'Любая закрытая тема — твоя до полуночи'], ['dice', '🎲', 'Билет на кубики', 'Любые закрытые кубики — твои до полуночи'],
-  ['reroll', '🔄', 'Доп. бросок', '4-й бросок в игре с ботом: кнопка появится, когда броски закончатся'], ['salute', '🎉', 'Салют', 'Запусти салют — в игре по сети его увидят все'],
-  ['freeze', '🧊', 'Заморозка серии', 'Сработает сама, если пропустишь день заданий (до 3 шт.)'], ['warm', '🔥', 'Грелка для яйца', `Яйцо питомца вылупится на ${EGG_WARM_H} часов раньше`]];
+const INV = [['theme', ':theme:', 'Билет на тему', 'Любая закрытая тема — твоя до полуночи'], ['dice', ':dice:', 'Билет на кубики', 'Любые закрытые кубики — твои до полуночи'],
+  ['reroll', ':reroll:', 'Доп. бросок', '4-й бросок в игре с ботом: кнопка появится, когда броски закончатся'], ['salute', ':salute:', 'Салют', 'Запусти салют — в игре по сети его увидят все'],
+  ['freeze', ':freeze:', 'Заморозка серии', 'Сработает сама, если пропустишь день заданий (до 3 шт.)'], ['warm', ':warm:', 'Грелка для яйца', `Яйцо питомца вылупится на ${EGG_WARM_H} часов раньше`]];
 const invGet = () => Object.assign({ theme: 0, dice: 0, reroll: 0, salute: 0, warm: 0 }, LS.get('inv', {}), { freeze: LS.get('freeze', 0) });
 function invAdd(k, n = 1) {
   if (k === 'freeze') { const f = Math.min(3, LS.get('freeze', 0) + n); LS.set('freeze', f); return f; }
@@ -3273,7 +3272,7 @@ const WEEKLY = {
     ['w270', 'Набирай 270+ очков', [1, 2, 5], g => g.v >= 270 ? 1 : 0], ['wdays', 'Закрывай все задания дня', [1, 3, 5], null]],
   prize: [[['i', 'reroll'], ['c', 'w'], ['c', 'w']], [['c', 'w'], ['c', 'w'], ['c', 's']], [['c', 'w'], ['c', 's'], ['c', 'g']]]
 };
-const wkPr = (j, q) => { const [t, k] = WEEKLY.prize[j][q]; return t === 'c' ? { ic: { w: '🪵', s: '🥈', g: '👑' }[k], nm: { w: 'деревянный сундук', s: 'серебряный сундук', g: 'золотой сундук' }[k], give: () => gain('c' + k, { add: 1 }) } : { ic: INV.find(x => x[0] === k)[1], nm: INV.find(x => x[0] === k)[2].toLowerCase(), give: () => invAdd(k) }; };
+const wkPr = (j, q) => { const [t, k] = WEEKLY.prize[j][q]; return t === 'c' ? { ic: CHEST[k][0], nm: { w: 'деревянный сундук', s: 'серебряный сундук', g: 'золотой сундук' }[k], give: () => gain('c' + k, { add: 1 }) } : { ic: INV.find(x => x[0] === k)[1], nm: INV.find(x => x[0] === k)[2].toLowerCase(), give: () => invAdd(k) }; };
 const weekKey = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dayKey(x); }; // понедельник недели
 function weekTasks(k = weekKey()) {
   let h = 11; for (const c of k) h = (h * 33 + c.charCodeAt(0)) >>> 0;
@@ -3537,7 +3536,7 @@ function renderPaused() {
   const box = $('#pzBox'); if (!box) return; const rows = pzRows();
   box.hidden = !rows.length; if (!rows.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="pzh${rows.length > 1 ? ' mr' : ''}"><span>Незаконченные партии</span>${rows.length > 1 ? `<button type="button" class="pzm" data-act="pzAll">${pzAll ? 'Свернуть' : 'Ещё ' + (rows.length - 1)}</button>` : ''}</div>` + (pzAll ? rows : rows.slice(0, 1)).map(x => { const n = pzName(x), pr = x.k === 'net' ? x.prog | 0 : gProg(x.g);
-    return `<div class="pz"><button type="button" class="pzgo" data-pz="${x.id}"><i>${x.k === 'net' ? '🌐' : '🎲'}</i><span><b>${esc(n.t)}</b><small>${esc(n.s)} · ход ${Math.min(15, pr + 1)}/15${x.t ? ' · ' + seenAgo(x.t) : ''}</small></span><em>▶</em></button><button type="button" class="pzx" data-pzx="${x.id}" aria-label="Удалить партию">✕</button></div>`; }).join('');
+    return `<div class="pz"><button type="button" class="pzgo" data-pz="${x.id}"><i>${x.k === 'net' ? '🌐' : '🎲'}</i><span><b>${esc(n.t)}</b><small>${esc(n.s)} · ход ${Math.min(15, pr + 1)}/15${x.t ? ' · ' + seenAgo(x.t) : ''}</small></span><em>${ico('play')}</em></button><button type="button" class="pzx" data-pzx="${x.id}" aria-label="Удалить партию">${ico('x')}</button></div>`; }).join('');
 }
 function pzGo(id) {
   if (id === 'cur') { const g = LS.get('game', null); if (!g || !valid(g)) return renderSetup(); ui('start'); S = g; hist = []; start(); return; }
@@ -3580,6 +3579,10 @@ $('#welBd').addEventListener('change', () => { bdChange($('#welBd')); welSync();
 $('#welName').addEventListener('input', () => welSync());
 $('#edOv').addEventListener('click', e => { if (e.target.closest('[data-pst],[data-ttl],[data-dice],[data-skin]')) setTimeout(() => { if ($('#edOv').classList.contains('show')) renderEdit(); }, 0); });
 // высота нижнего меню → CSS (главная кнопка липнет прямо над ним)
+// «Играть» прилипла к низу экрана — включаем под ней подложку, чтобы строки не просвечивали
+{ const G = [...document.querySelectorAll('.gob')].map(g => { const b = g.nextElementSibling, s = document.createElement('i'); s.className = 'gos'; b.after(s); return [g, b, s]; }); let r = 0;
+  const f = () => { r = 0; G.map(([g, b, s]) => [g, !!b.offsetParent && s.getBoundingClientRect().top > b.getBoundingClientRect().bottom + 3]).forEach(([g, on]) => g.classList.toggle('on', on)); }, q = () => { if (!r) r = requestAnimationFrame(f); };
+  addEventListener('scroll', q, { passive: true }); addEventListener('resize', q); new ResizeObserver(q).observe($('#setup')); $('#modeSeg').addEventListener('click', q); q(); }
 { const nv = $('#bnav'); if (nv) { const f = () => document.documentElement.style.setProperty('--navh', nv.offsetHeight + 'px'); f(); new ResizeObserver(f).observe(nv); } }
 // картинки предметов едут заранее, пока игрок на главной: сначала свои, потом остальные. Второй раз — из памяти телефона
 setTimeout(() => { const u = unl(), mine = COLL.CATS.flatMap(([k]) => ['pet', 'skin'].includes(k) ? COLL.items(k, u).filter(x => x.open).map(x => k === 'pet' ? `ae/pv/pet-${petOf(x.id)[3]}.webp` : `ae/pv/sk-${x.id}.webp`) : []), dc = DTEX.map(id => `ae/dice/${id}-b.webp`);
@@ -3685,7 +3688,10 @@ new MutationObserver(ms => {
 // Любое окно закрывается тапом по фону или Esc (кроме итогов партии — там свои кнопки)
 const OV_CLOSE = { setOv: () => botKick(), edOv: () => { saveProfName(); bdayCheck(); }, profOv: () => saveProfName(), welOv: () => welName(), itemOv: () => COLL.closeItem(), collOv: () => { COLL.leave(); setTimeout(petCard, 320); }, invOv: () => { invPick = null; COLL.resetSlot(); }, dmOv: () => { if (DM.off) DM.off(); DM.off = null; DM.id = null; } };
 // ✕ в углу каждого окна — всегда понятно, как выйти
-document.querySelectorAll('.ov:not(#endOv)').forEach(o => { const sh = o.querySelector('.sheet,.welc'); if (!sh || sh.querySelector('.shx')) return; const x = document.createElement('button'); x.type = 'button'; x.className = 'shx'; x.setAttribute('aria-label', 'Закрыть'); x.textContent = '✕'; x.addEventListener('click', () => closeOv(o)); sh.prepend(x); sh.addEventListener('scroll', () => sh.classList.toggle('sc', sh.scrollTop > 14), { passive: true }); });
+document.querySelectorAll('.ov:not(#endOv)').forEach(o => { const sh = o.querySelector('.sheet,.welc'); if (!sh || sh.querySelector('.shx')) return; const x = document.createElement('button'); x.type = 'button'; x.className = 'shx'; x.setAttribute('aria-label', 'Закрыть'); x.innerHTML = ico('x'); x.addEventListener('click', () => closeOv(o)); sh.prepend(x);
+  // у профиля нет заголовка — показываем при прокрутке
+  if (o.id === 'profOv' || o.id === 'fpOv') { const t = document.createElement('b'); t.className = 'sht'; t.setAttribute('aria-hidden', 'true'); t.textContent = o.id === 'profOv' ? 'Профиль' : 'Профиль друга'; x.after(t); }
+  sh.addEventListener('scroll', () => sh.classList.toggle('sc', sh.scrollTop > 14), { passive: true }); });
 // Кнопка «назад» телефона (и жест назад) закрывает верхнее окно, а не выкидывает из игры
 const topOv = () => [...document.querySelectorAll('.ov.show')].sort((a, b) => (+getComputedStyle(b).zIndex || 0) - (+getComputedStyle(a).zIndex || 0))[0];
 // одна запись в истории, пока открыто хоть одно окно: «назад» закрывает верхнее

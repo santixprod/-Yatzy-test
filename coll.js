@@ -57,11 +57,13 @@ export function makeColl(A) {
     if (k === 'pet') { const p = A.petOf(id), f = `ae/pv/pet-${p[3]}.webp`; return has(f) ? img('a-p', mv(f)) : `<i class="a-e">${p[1]}</i>`; }
     if (k === 'style') return `<i class="a-s phero" data-ps="${id}"${big && has(`ae/bg/st-${id}.webp`) ? ` style="background-image:url('${mv(`ae/bg/st-${id}.webp`)}')"` : ''}></i>`;
     if (k === 'frame') return `<i class="a-f">${A.avFrame(big ? A.avHtml(A.ME().av, A.ME().name || '?', 'av') : `<span class="av noav">${letter()}</span>`, id)}</i>`;
-    if (k === 'ava') { const a = A.AVA.find(x => x[0] === id); return `<i class="a-e"${big ? ` data-ae="${id}"` : ''}>${a ? a[1] : ''}</i>`; }
+    if (k === 'ava') { const a = A.AVA.find(x => x[0] === id); const f = `ae/e3/a-${id}.webp`; return `<i class="a-e"${big ? ` data-ae="${id}"` : ''}>${has(f) ? `<img class="e3" src="${mv(f)}" alt="" decoding="async">` : a ? a[1] : ''}</i>`; }
     if (k === 'react') { const a = A.ANIM.find(x => x[0] === id); return `<i class="a-e">${a ? a[2] : ''}</i>`; }
     if (k === 'title') { const t = A.TITLES.find(x => x[0] === id), m = /^(\S+) (.+)$/.exec(t ? t[1] : ''); return `<i class="a-t">${m ? m[1] : '🏷'}</i>`; }
     return '';
   }
+  // плитка раздела: везде предмет на подставке — тема показана телефоном, фон — карточкой
+  const cover = (k, id) => { if (k === 'skin') { const g = `ae/pv/sg-${id}.webp`; return `<span class="cvp">${has(g) ? `<span class="b">${pic('a-s', mv(g), '50% 0/cover')}</span>` : ''}<span>${art('skin', id)}</span></span>`; } if (k === 'style') return `<span class="cvs">${art('style', id)}</span>`; return art(k, id, k === 'dice'); };
   const pips = r => `<i class="rp rp-${r}" aria-label="${A.RAR_N[r][0]}"></i>`;
   // одна карточка на всю игру: картинка, имя и одна строка состояния.
   // o.np — без знака редкости (сетка уже разложена по редкости); o.plain — чужая вещь или витрина: без «надето»; o.cmd: 'it' — страница предмета, 'eq' — сразу надеть
@@ -104,7 +106,7 @@ export function makeColl(A) {
     return `<div class="chub"><div class="cov"><div class="cring" style="--p:${P}"><b>${P}<small>%</small></b></div><div class="cot"><b class="cbig">${s.a}<small> из ${s.b}</small></b><span>${s.a === s.b ? 'Собрано всё!' : `Осталось ${s.b - s.a} ${few(s.b - s.a, 'предмет', 'предмета', 'предметов')}`}</span></div>
         <ul class="crl">${RO.map(r => { const [a, b] = s.rar[r]; return `<li class="r-${r}"><b>${a}<small>/${b}</small></b>${bar(a, b)}<span>${{ l: 'Легенды', e: 'Эпик', r: 'Редкие', c: 'Обычные' }[r]}</span></li>`; }).join('')}</ul></div>
       ${fr.length ? `<div class="chd"><b>Новое</b><button type="button" data-c="seenall">Всё видел</button></div><div class="crow">${fr.map(x => card(x)).join('')}</div>` : ''}
-      <div class="ccats">${CATS.map(([k, n]) => { const x = s.by[k], b = best(k), all = x.a === x.b; return `<button type="button" class="cc k-${k}${all ? ' full' : ''}${b.open ? '' : ' hid'}" data-c="cat:${k}"><span class="cca">${art(k, b.id, k === 'dice')}</span><span class="ccn"><b>${n}</b><small>${all ? ico('check') + 'Собрано' : `<i>${x.a}</i>/${x.b}`}</small></span>${bar(x.a, x.b)}${x.f ? `<em class="ct n">+${x.f}</em>` : ''}</button>`; }).join('')}</div>
+      <div class="ccats">${CATS.map(([k, n]) => { const x = s.by[k], b = best(k), all = x.a === x.b; return `<button type="button" class="cc k-${k}${all ? ' full' : ''}${b.open ? '' : ' hid'}" data-c="cat:${k}"><span class="cca">${cover(k, b.id)}</span><span class="ccn"><b>${n}</b><small>${all ? ico('check') + 'Собрано' : `<i>${x.a}</i>/${x.b}`}</small></span>${bar(x.a, x.b)}${x.f ? `<em class="ct n">+${x.f}</em>` : ''}</button>`; }).join('')}</div>
       ${nr.length ? `<div class="chd"><b>Почти твоё</b></div><div class="cnear">${nr.map(([, x, h]) => `<button type="button" class="cnr r-${x.r}" data-c="it:${x.k}:${x.id}"><span class="cia k-${x.k}">${art(x.k, x.id)}</span><span><b>${esc(bare(x.k, x.name))}</b><small>${esc(A.NEED[x.c[0]])}</small>${bar(h, x.c[1])}</span><em>${h}/${x.c[1]}</em></button>`).join('')}</div>` : ''}
       <button type="button" class="cln" data-c="cat:quest">${ico('trophy')}<span><b>Достижения</b><small>Награды за партии, победы и серии</small></span><em>${q.done + so}/${q.total + A.SECRET.length}</em>${ico('right')}</button>${dev()}</div>`;
   }
