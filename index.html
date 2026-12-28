@@ -1975,7 +1975,7 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 
 /* 1.3 главная кнопка всегда видна над нижним меню (липнет к низу, пока её место ниже экрана) */
 #localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn{position:sticky;bottom:calc(var(--navh,68px) + 10px);z-index:6;box-shadow:0 4px 0 color-mix(in srgb,var(--acc) 70%,#000),0 10px 24px rgba(0,0,0,.22)}
-#setup:has(input:focus) :is(#localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn){position:relative;bottom:auto}
+#setup.typing :is(#localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn){position:relative;bottom:auto}
 /* 1.4 логотип шириной по буквам — шапка Санты остаётся на «Е» на любом экране */
 .title .logo{width:fit-content;margin-inline:auto}
 /* невысокие экраны (iPhone SE и т.п.): компактная шапка, чтобы под ней было видно выбор режима и «Играть» */
@@ -2727,7 +2727,7 @@ body:not(.ny) .title.title .logo::after{content:none}
 .a-f .avfr{--fs:58px}.a-f .avfr>.av{width:58px;height:58px;font-size:24px;display:grid;place-items:center;border-radius:50%;object-fit:cover;background:color-mix(in srgb,var(--ink) 14%,var(--panel));font-style:normal;font-weight:800}.a-f{line-height:0}.ci.r-l .a-f .av{background:#3b2d18;color:#ffeec4}
 .ci.k-title .cia{aspect-ratio:auto;height:84px;padding:8px 8px 0}.a-t{display:grid;justify-items:center;gap:5px;font:800 14px/1.2 Manrope,sans-serif}.a-t b{font-size:27px;line-height:1;font-weight:400}.ci.k-title .cin{padding-bottom:9px}
 .ci.r-l .a-t span{background:linear-gradient(180deg,#fff3cf,#e2b04a);-webkit-background-clip:text;background-clip:text;color:transparent}
-.cg.mix .ci.k-title .cia{height:auto;aspect-ratio:1/.92;padding:6px}.cg.mix .a-t{font-size:12px}
+.cg.mix .ci.k-title .cia{height:auto;aspect-ratio:1/.92;padding:6px}.cg.mix .a-t{font-size:12px}.cg.mix .ci.k-title{justify-content:space-between}.cg.mix .ci.k-title .cia{flex:1}
 @media (min-width:600px){.cg{grid-template-columns:repeat(4,minmax(0,1fr))}.cg.k-title{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* ---------- коллекция: обзор ---------- */
 #collOv .sheet,#invOv .sheet{min-height:90svh}
@@ -2827,7 +2827,7 @@ img.chsvg{display:block;object-fit:contain;max-width:100%;filter:drop-shadow(0 6
 .pvit,.fvit{grid-template-columns:repeat(4,minmax(0,1fr))}.pvit .cin,.fvit .cin{font-size:12px;padding:2px 3px 9px}.pvit .a-e,.fvit .a-e{font-size:40px}.pvit .a-f .avfr,.fvit .a-f .avfr{--fs:44px}.pvit .a-f .av,.fvit .a-f .av{width:44px;height:44px;font-size:18px}.pvit .ct{display:none}
 .pach{position:relative;width:100%;display:flex;flex-wrap:wrap;gap:6px;padding:12px 40px 12px 12px;border-radius:22px;background:var(--sf,var(--panel));color:var(--ink)}.pach i{font-style:normal;font-size:20px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--ink) 8%,transparent)}.pach i.mx{box-shadow:inset 0 0 0 1.500px var(--rc-l)}.pach>.ico{position:absolute;right:12px;top:50%;translate:0 -50%;opacity:.6;width:18px}
 .ptiles.ptiles{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}.ptiles i .ico{width:26px;height:26px}.fcoll .cgt{margin-top:18px}.fall{margin:8px 0}.fallb{padding:0 12px 12px}.fall .cg{grid-template-columns:repeat(3,minmax(0,1fr))}
-.sheet .lbl{text-transform:none;letter-spacing:-.01em;font:800 16px/1.25 Manrope,sans-serif;color:var(--ink);opacity:1}
+:is(.sheet,#setup) .lbl{text-transform:none;letter-spacing:-.01em;font:800 16px/1.25 Manrope,sans-serif;color:var(--ink);opacity:1}
 .oi{width:24px;height:24px;flex:none;font-style:normal;display:block;opacity:.8}.oi .ico{width:24px;height:24px}.opt>.oi{margin-right:14px}.opt>.oi+span{flex:1;text-align:left}.opt>.oi+span small{display:block;font-size:13px;font-weight:600;color:var(--mute);line-height:1.35;margin-top:2px}.smode .oi{margin:0 auto 3px;height:22px}.smode .oi .ico{width:22px;height:22px;margin:auto}.edavb .btn{display:flex;align-items:center;justify-content:center;gap:8px}
 .lbpr li{gap:12px;padding:8px 12px;font-size:14px;font-weight:700;border-radius:16px;background:var(--sf,var(--panel))}.lbpr .lpz{display:flex;margin-left:auto;gap:2px}.lbpr .lpz img{height:38px;width:auto}
 .edsl{grid-template-columns:repeat(4,minmax(0,1fr))}.ipath{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}.ipath img{height:72px;width:auto}.ipath .eg{width:auto;filter:none}.ipath>.ico{opacity:.4;width:18px}.ipath .chsvg{height:64px}

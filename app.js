@@ -3531,6 +3531,8 @@ $('#botForm').addEventListener('submit', e => { ui('start');
 });
 $('#nn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); invite ? join(invite) : host(); } });
 $('#resumeBtn').addEventListener('click', () => { const g = LS.get('game', null); if (!g || !valid(g)) return; S = g; hist = []; start(); });
+// пока печатают, главная кнопка стоит в потоке. Возвращаем её на место не сразу: иначе она прыгает из-под пальца и нажатие уходит мимо
+{ let t = 0; const st = $('#setup'), inp = e => e.target.matches('input'); st.addEventListener('focusin', e => { if (inp(e)) { clearTimeout(t); st.classList.add('typing'); } }); st.addEventListener('focusout', e => { if (inp(e)) { clearTimeout(t); t = setTimeout(() => st.classList.toggle('typing', !!st.querySelector('input:focus')), 450); } }); }
 $('#hostBtn').addEventListener('click', host);
 $('#frAdd').addEventListener('submit', e => { e.preventDefault(); addFriendCode($('#frIn').value); });
 $('#frShare').addEventListener('click', shareFriendCode);
