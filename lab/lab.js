@@ -7,13 +7,15 @@ const CSS = `
 #lab .s{display:flex;gap:7px;overflow-x:auto;padding:8px 10px;scrollbar-width:none;overscroll-behavior:contain}#lab .s::-webkit-scrollbar,#lab .a::-webkit-scrollbar,#lab .t::-webkit-scrollbar{display:none}
 #lab .s button{position:relative;flex:0 0 74px;height:82px;border-radius:15px;background:#20252f;border:2px solid transparent;box-shadow:inset 0 -3px 0 var(--rc);display:grid;grid-template-rows:1fr auto;place-items:center;padding:5px 3px 8px;overflow:hidden}#lab .s button.on{border-color:#fff;background:#303846}
 #lab .s span.n{font-size:11px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lab .s em{position:absolute;right:3px;top:3px;font-size:13px;font-style:normal;line-height:1}
-#lab .s .ipv{width:46px;height:46px;font-size:31px;font-style:normal;display:grid;place-items:center;border-radius:12px;margin:0;padding:0}#lab .s .ipv *,#lab .s .ipv,#lab .s .ipv::before,#lab .s .ipv::after{animation-play-state:paused!important}#lab .s .ipv.dpick i.d3{width:54px;height:54px;margin:-4px}#lab .s .ipv.phero{width:62px;min-height:0;overflow:hidden}#lab .s .ipv.itl{width:66px;font-size:10px;line-height:1.15;font-weight:800;text-align:center;white-space:normal}#lab .s .ipv .av{width:34px;height:34px;font-size:16px}
+#lab .s s{position:absolute;left:3px;top:3px;padding:1px 4px;border-radius:6px;background:#ff6b4a;color:#1d0b06;font-size:10px;font-weight:800;line-height:1.2;text-decoration:none;z-index:2}#lab .s .ipv{width:46px;height:46px;font-size:31px;font-style:normal;display:grid;place-items:center;border-radius:12px;margin:0;padding:0}#lab .s .ipv *,#lab .s .ipv,#lab .s .ipv::before,#lab .s .ipv::after{animation-play-state:paused!important}#lab .s .ipv.dpick i.d3{width:54px;height:54px;margin:-4px}#lab .s .ipv.phero{width:62px;min-height:0;overflow:hidden}#lab .s .ipv.itl{width:66px;font-size:10px;line-height:1.15;font-weight:800;text-align:center;white-space:normal}#lab .s .ipv .av{width:34px;height:34px;font-size:16px}
 #lab .a{display:flex;gap:6px;overflow-x:auto;padding:0 10px 8px;scrollbar-width:none}#lab .a button{flex:none;min-height:40px;padding:0 13px;border-radius:12px;background:#242a35;white-space:nowrap;font-weight:700}#lab .a button.on{background:#eef1f6;color:#12161d}#lab .a button.ok.on{background:#3ddc84}#lab .a button.fix.on{background:#ffd36b}#lab .a u{flex:none;width:1px;background:#343b48;margin:6px 2px}
 #lab .w{display:flex;gap:6px;padding:0 10px 8px}#lab .w[hidden]{display:none}#lab textarea{flex:1;min-width:0;height:62px;resize:none;border-radius:13px;border:1px solid #3a4250;background:#0f1217;color:inherit;font:600 16px/1.3 Manrope,sans-serif;padding:9px 12px;margin:0}#lab textarea::placeholder{color:#8f98a8}#lab .w button{width:86px;border-radius:13px;background:#ff6b4a;color:#1d0b06;font-weight:800}
 #lab .t{display:flex;overflow-x:auto;border-top:1px solid #2a303b;scrollbar-width:none}#lab .t button{flex:1 0 68px;min-height:54px;display:grid;place-content:center;justify-items:center;gap:1px;font-size:11px;font-weight:700;color:#a2abba}#lab .t i{font-style:normal;font-size:20px;line-height:1.1}#lab .t .on{color:#fff;background:#262c38}
 #labUp{position:fixed;right:12px;bottom:calc(14px + var(--lsb,0px));z-index:901;width:54px;height:54px;border-radius:18px;border:0;background:#14171de6;color:#fff;font-size:24px;box-shadow:0 4px 16px rgba(0,0,0,.4)}#labUp[hidden]{display:none}
-.labon :is(#bnav,.bnav,#toast,.lvup,#welOv,#updBar,#installBox,.nypill){display:none!important}.labon.labp #profOv{bottom:var(--labh)}.labon.labp #profOv .sheet{max-height:calc(100dvh - var(--labh) - 12px)}.labon:not(.labp) #profOv .sheet{padding-bottom:90px}
+.labon :is(#bnav,.bnav,#toast,.lvup,#welOv,#updBar,#installBox,.nypill){display:none!important}.labon.labp :is(#profOv,#chestOv){bottom:var(--labh)}.labon.labp :is(#profOv,#chestOv) .sheet{max-height:calc(100dvh - var(--labh) - 12px)}.labon #chestOv .chbtns{display:none}.labon:not(.labp) #profOv .sheet{padding-bottom:90px}
 @media (prefers-reduced-motion:reduce){#lab{transition:none}}`;
+// новое в этой версии: помечаем и можно отобрать
+const NEW = { dice: 'coral lilac slate melon walnut nero lapis copper', skin: 'desert rain autumn tropic magic castle peach mono lavender alp', style: 'balloons lake library train islands phoenix waves candy royal sunset mint potato grid nynight', frame: 'bronze mintf tape steel wavef duskf gold neon sakura rainbow lv10', ava: '1f60a 1f914 1f60b 1f917 1f9d0 1f970 1f649 1f340 1f680 1f31f', title: 'five snail tea last aim fox calc hot' };
 const RC = { c: '#8b95a5', r: '#3b82f6', e: '#a855f7', l: '#f59e0b' }, R1 = { l: 'Легендарная', e: 'Эпическая', r: 'Редкая', c: 'Обычная' }, ORD = 'lerc';
 
 export default function lab(A) {
@@ -26,7 +28,7 @@ export default function lab(A) {
   /* ---- что показываем: [ключ, подпись, значок, список, условие, где видно, надеть] ---- */
   const mk = (arr, nm, cond, kind) => arr.map((x, i) => ({ id: x[0], i, name: clean(x[nm]), c: x[cond], r: x[cond] ? A.rarOf(kind, x[0]) : 'c' })).sort((a, b) => ORD.indexOf(a.r) - ORD.indexOf(b.r));
   const put = (k, id) => { cfg[k] = id; LS.set('cfg', cfg); };
-  const PL = { home: '🏠 Главная', game: '🎲 Партия', prof: '👤 Профиль' };
+  const PL = { home: '🏠 Главная', game: '🎲 Партия', prof: '👤 Профиль', card: '🎁 Приз' };
   const K = {
     pet: { n: 'Животные', ic: '🐾', kind: 'pet', L: A.PETS.map((x, i) => ({ id: x[0], i, name: x[2], r: A.petRar(x[0]), m: x[3], c: null })).sort((a, b) => ORD.indexOf(a.r) - ORD.indexOf(b.r)), at: ['home', 'game', 'prof'], on: x => A.setPet(x.id) },
     dice: { n: 'Кубики', ic: '🎲', kind: 'dice', L: mk(A.DICE, 1, 2, 'dice'), at: ['game', 'home'], on: x => { put('dice', x.id); A.applyDice(); } },
@@ -37,14 +39,18 @@ export default function lab(A) {
     ava: { n: 'Аватарки', ic: '😎', kind: 'ava', L: mk(A.AVA, 2, 3, 'ava'), at: ['prof'], on: x => { A.setAva(x.id); A.renderProfile(); } },
     title: { n: 'Титулы', ic: '🏷️', kind: 'title', L: mk(A.TITLES, 1, 2, 'title'), at: ['prof'], on: x => { put('ttl', x.id); A.renderProfile(); } },
   };
-  if (!K[mem.tab]) mem.tab = 'pet';
-  const T = () => K[mem.tab], idx = () => Math.max(0, T().L.findIndex(x => x.id === mem.sel[mem.tab])), cur = () => T().L[idx()], nk = (k, x) => k + ':' + x.id;
+  for (const k in K) if (k !== 'pet') K[k].at.push('card');
+  if (!K[mem.tab]) mem.tab = 'pet'; if (mem.v !== 30) { mem.v = 30; mem.fresh = true; mem.tab = 'skin'; }
+  const isNew = (k, x) => (NEW[k] || '').split(' ').includes(x.id), T = () => K[mem.tab], LL = () => mem.fresh && NEW[mem.tab] ? T().L.filter(x => isNew(mem.tab, x)) : T().L, idx = () => Math.max(0, LL().findIndex(x => x.id === mem.sel[mem.tab])), cur = () => LL()[idx()], nk = (k, x) => k + ':' + x.id;
   const place = () => { const p = mem.place[mem.tab]; return T().at.includes(p) ? p : T().at[0]; };
 
   /* ---- сцены ---- */
   let auto = false, autoT = 0, peek = 0, hidden = false;
+  // карточка приза — такая же, как при открытии сундука
+  function card() { const x = cur(); if (x.id === 'none') return; A.toMenu && A.inGame() && A.toMenu(); $('#chestOv').classList.add('show'); A.chReveal({ kind: T().kind, id: x.id, name: x.name, sh: 3, bonus: '🎨 Билет на тему' }, ''); $('#chestOv .sheet').scrollTop = 0; }
   function go(p) {
-    document.querySelectorAll('.ov.show').forEach(e => e.id !== (p === 'prof' && 'profOv') && e.classList.remove('show'));
+    document.querySelectorAll('.ov.show').forEach(e => e.id !== ({ prof: 'profOv', card: 'chestOv' })[p] && e.classList.remove('show'));
+    if (p === 'card') return card();
     if (p === 'game') { if (!A.S || !A.inGame()) A.startLocal(['Ты', 'Друг']); if (!A.busy && A.S.rolls === 0) faces([1, 2, 3, 4, 5]); }
     else if (A.inGame()) { A.toMenu(); A.renderPetHome(); }
     if (p === 'prof' && !$('#profOv').classList.contains('show')) { A.renderProfile(); $('#profOv').classList.add('show'); $('#profOv .sheet').scrollTop = 0; }
@@ -72,24 +78,24 @@ export default function lab(A) {
     if (k === 'dice' && place() === 'game') own.push(btn('roll', '🎲 Бросить'), btn('f:12345', '1–5'), btn('f:23456', '2–6'), btn('yz', '🎉 ЕЦЦЫ'));
     if (k === 'react') own.push(btn('again', '↻ Ещё раз'), btn('snd', cfg.sound ? '🔊 Звук' : '🔇 Без звука'));
     if (k === 'skin') own.push(btn('ny', '🎄 Праздник', cfg.ny !== false ? 'on' : ''));
-    q('.a').innerHTML = btn('m:ok', '👍', 'ok' + (n.m === 'ok' ? ' on' : '')) + btn('m:fix', '✏️ Поправить', 'fix' + (n.m === 'fix' ? ' on' : '')) + '<u></u>' + own.join('') + (own.length ? '<u></u>' : '') + (P.length > 1 ? P.map(p => btn('at:' + p, PL[p], p === place() ? 'on' : '')).join('') + '<u></u>' : '') + btn('auto', auto ? '⏹ Стоп' : '▶ Все подряд', auto ? 'on' : '') + btn('copy', '📋 Скопировать заметки');
+    q('.a').innerHTML = btn('m:ok', '👍', 'ok' + (n.m === 'ok' ? ' on' : '')) + btn('m:fix', '✏️ Поправить', 'fix' + (n.m === 'fix' ? ' on' : '')) + '<u></u>' + own.join('') + (own.length ? '<u></u>' : '') + (P.length > 1 ? P.map(p => btn('at:' + p, PL[p], p === place() ? 'on' : '')).join('') + '<u></u>' : '') + (NEW[mem.tab] ? btn('fresh', '🆕 Только новое', mem.fresh ? 'on' : '') : '') + btn('auto', auto ? '⏹ Стоп' : '▶ Все подряд', auto ? 'on' : '') + btn('copy', '📋 Скопировать заметки');
   }
   const mark = x => { const m = (mem.notes[nk(mem.tab, x)] || {}).m; return m ? `<em>${m === 'ok' ? '👍' : '✏️'}</em>` : ''; };
   function strip() {
-    q('.s').innerHTML = T().L.map(x => `<button type="button" data-li="${esc(x.id)}" style="--rc:${RC[x.r]}">${x.id === 'none' ? '<i class="ipv">🚫</i>' : A.itemPrev(T().kind, x.id)}<span class="n">${esc(x.name)}</span>${mark(x)}</button>`).join('');
+    q('.s').innerHTML = LL().map(x => `<button type="button" data-li="${esc(x.id)}" style="--rc:${RC[x.r]}">${x.id === 'none' ? '<i class="ipv">🚫</i>' : A.itemPrev(T().kind, x.id)}<span class="n">${esc(x.name)}</span>${isNew(mem.tab, x) ? '<s>new</s>' : ''}${mark(x)}</button>`).join('');
     if (mem.tab === 'ava') q('.s').querySelectorAll('[data-ae]').forEach(e => e.removeAttribute('data-ae')); // в ленте — обычные эмодзи, живая — в профиле
   }
   function head(jump) {
-    const x = cur(), L = T().L; q('.h b').textContent = x.name; q('.h small').innerHTML = `<i style="--rc:${RC[x.r]}">●</i> ${R1[x.r]} · ${idx() + 1} из ${L.length}${x.c ? ' · ' + esc(A.needTxt(x.c)).replace('Выпадает только из сундука', 'из сундука').replace(/: \d+ из (\d+)$/, ' — $1') : ''}`;
+    const x = cur(), L = LL(); q('.h b').textContent = x.name; q('.h small').innerHTML = `<i style="--rc:${RC[x.r]}">●</i> ${R1[x.r]} · ${idx() + 1} из ${L.length}${x.c ? ' · ' + esc(A.needTxt(x.c)).replace('Выпадает только из сундука', 'из сундука').replace(/: \d+ из (\d+)$/, ' — $1') : ''}`;
     q('.s').querySelectorAll('button').forEach(b => { const on = b.dataset.li === x.id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if (on) q('.s').scrollTo({ left: b.offsetLeft - q('.s').offsetLeft - q('.s').clientWidth / 2 + 37, behavior: jump ? 'auto' : 'smooth' }); });
     note(false); acts();
   }
   function tabs() { q('.t').innerHTML = Object.entries(K).map(([k, v]) => `<button type="button" data-lt="${k}" class="${k === mem.tab ? 'on' : ''}" aria-pressed="${k === mem.tab}"><i>${v.ic}</i>${v.n}</button>`).join(''); }
-  function wear() { T().on(cur()); }
+  function wear() { if (place() === 'card') { if (mem.tab !== 'react') T().on(cur()); return card(); } T().on(cur()); }
   function pick(id, keep) { if (!keep) stop(); mem.sel[mem.tab] = id; save(); head(); wear(); if (auto && mem.tab !== 'react') next(2400); }
-  function step(d, keep) { const L = T().L; pick(L[(idx() + d + L.length) % L.length].id, keep); }
+  function step(d, keep) { const L = LL(); pick(L[(idx() + d + L.length) % L.length].id, keep); }
   function tab(k) { stop(); mem.tab = k; save(); tabs(); strip(); head(true); go(place()); if (k !== 'react') wear(); }
-  function next(ms) { clearTimeout(autoT); autoT = setTimeout(() => { if (!auto) return; if (idx() === T().L.length - 1) return stop(); step(1, true); }, ms); }
+  function next(ms) { clearTimeout(autoT); autoT = setTimeout(() => { if (!auto) return; if (idx() === LL().length - 1) return stop(); step(1, true); }, ms); }
   function stop() { if (!auto) return; auto = false; clearTimeout(autoT); acts(); }
   function note(on) { const n = mem.notes[nk(mem.tab, cur())] || {}; q('.w').hidden = !on; ta.value = n.t || ''; if (on) ta.focus({ preventScroll: true }); }
   function setNote(o) { const k = nk(mem.tab, cur()), n = Object.assign({}, mem.notes[k], o); if (!n.m) delete mem.notes[k]; else mem.notes[k] = n; save(); const b = q('.s .on'); if (b) { const e = b.querySelector('em'); if (e) e.remove(); b.insertAdjacentHTML('beforeend', mark(cur())); } acts(); }
@@ -111,6 +117,7 @@ export default function lab(A) {
     else if (k === 'roll') { if (A.busy) return; stop(); A.S.cur = 0; A.S.rolls = 0; A.rollNow(); }
     else if (k.startsWith('f:')) { if (!A.busy) faces([...k.slice(2)].map(Number), true); }
     else if (k === 'yz') { if (A.busy) return; stop(); const v = 1 + Math.floor(Math.random() * 6); faces([v, v, v, v, v], true); setTimeout(() => { A.sfx.yatzy(); A.yatzyFx(); }, 950); }
+    else if (k === 'fresh') { stop(); mem.fresh = !mem.fresh; save(); strip(); pick(cur().id); head(true); }
     else if (k === 'again') { stop(); fire(cur()); }
     else if (k === 'snd') { put('sound', !cfg.sound); acts(); }
     else if (k === 'ny') { put('ny', cfg.ny === false); A.applyNY(); acts(); }
