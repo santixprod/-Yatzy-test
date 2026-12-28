@@ -175,7 +175,7 @@ export async function initMe(name, av, code) {
     if (res.committed) code = c;
   }
   if (!code) throw fail('nocode');
-  await set(u(uid), { n: name, av: av || null, c: code, on: true, t: serverTimestamp() });
+  await update(u(uid), { n: name, av: av || null, c: code, on: true, t: serverTimestamp() }); // update, а не set: карточка p (статистика, уровень, питомец) не должна пропадать при каждом входе
   if (!meOff) {
     meOff = onValue(ref(db, '.info/connected'), s => {
       if (s.val() !== true) return;

@@ -1,5 +1,5 @@
 import { KITS, setKit, burst as kitBurst } from './kit.js';
-import { CATS, cnt, upper, bonus, total, filled } from './scoring.js';
+import { CATS, cnt, upper, bonus, total, filled, canPut, upLeft } from './scoring.js';
 import { botMove, LEVELS, coachMove } from './ai.js';
 import { ENV } from './env.js';
 import { makeUiSound } from './uisnd.js';
@@ -727,7 +727,7 @@ function renderPlayers() {
 }
 // совет для первых 3 партий: какие кубики оставить / какую клетку взять
 function coach() {
-  if (!(myTurn() && S.rolls > 0 && !animating && cfg.hints && S.mode !== 'net' && !isBot(S.cur) && LS.get('games', []).length < 3)) return null;
+  if (!(myTurn() && S.rolls > 0 && !animating && (cfg.hints || S.tut) && S.mode !== 'net' && !isBot(S.cur) && (S.tut || LS.get('games', []).length < 3))) return null;
   const key = S.dice.join('') + S.rolls + JSON.stringify(S.sc[S.cur]); if (coach.k === key) return coach.v;
   coach.k = key; return coach.v = coachMove(S.dice, S.rolls, S.sc[S.cur]);
 }
@@ -746,6 +746,7 @@ function renderDice() {
   else if (S.rolls === 0) st = (S.mode === 'local' ? p.name + ', бросай!' : 'Твой ход, бросай!');
   else if (S.rolls < 3) st = cm ? (cm.hold ? (dcs().some(c => c.classList.contains('tipk')) ? '💡 Совет: оставь подсвеченные кубики' : '💡 Отлично! Теперь перебрасывай') : '💡 Удачный бросок — можно записывать') : cfg.hints ? 'Тапни кубики, чтобы оставить' : 'Бросок ' + S.rolls + ' из 3';
   else st = coach() ? '💡 Подсвечена лучшая клетка' : cfg.hints ? 'Выбери клетку в бланке' : 'Запиши результат';
+  if (S.tut && myTurn()) st = S.rolls ? `Бросок ${S.rolls} из 3` : 'Твой ход'; // подробности — в подсказке обучения
   $('#status').textContent = (S.tour && ready() ? tourLbl() + ' · ' : '') + st;
   const c = $('#conn'); c.hidden = !isNet || !ready(); c.classList.toggle('on', NET.peerOn);
   // плашки сети
@@ -770,11 +771,12 @@ function renderDice() {
   b.textContent = !ready() ? (S.players.length > 2 ? 'Ждём старта' : 'Ждём партнёра') : !myTurn() && !S.over ? (isBot(S.cur) ? 'Ходит бот' : 'Ход соперника') : wr ? `Записать ${CATS.find(c => c.id === sel).f(S.dice, cnt(S.dice))} · ${CATS.find(c => c.id === sel).name}` : S.rolls >= 3 ? 'Выбери клетку' : S.rolls === 0 ? 'Бросить кубики' : 'Перебросить · ещё ' + (3 - S.rolls);
   $('#xrollBtn').classList.toggle('show', xrollCan()); $('#xrollN').textContent = invGet().reroll;
   $('#undoBtn').classList.toggle('show', S.mode === 'local' && !hasBots() && hist.length > 0 && S.rolls === 0);
+  renderTut();
 }
 // мой ход в разгаре — тяжёлую подготовку 3D-реакций не начинаем
 window.__myMove = () => !!(S && S.started && !S.over && (animating || (myTurn() && S.rolls > 0)));
 // бросков не осталось и клетка выбрана — большая кнопка записывает её
-const canWrite = () => !!(sel && S && S.rolls >= 3 && myTurn() && !animating && S.sc[S.cur][sel] == null);
+const canWrite = () => !!(sel && S && S.rolls >= 3 && myTurn() && !animating && canPut(S.sc[S.cur], sel));
 function renderSheet() {
   const pot = myTurn() && S.rolls > 0 && !animating; const c = cnt(S.dice);
   // первые 3 партии подсвечиваем лучший ход — новичок учится, а не гадает
@@ -785,18 +787,19 @@ function renderSheet() {
   const cell = (i, k) => {
     const v = S.sc[i][k.id]; const cur = i === S.cur && !S.over && ready();
     if (v != null) return `<td class="c done${v ? '' : ' nil'}${cur ? ' cur' : ''}" data-done="${k.id}" data-p="${i}"><span class="v">${v}</span></td>`;
+    if (cur && !canPut(S.sc[i], k.id)) return `<td class="c cur lockc" data-act="chLock" role="button" aria-label="${k.name} закрыт: сначала заполни 1–6"><span class="v">🔒</span></td>`;
     if (cur && pot) { const p = k.f(S.dice, c), show = cfg.hints || sel === k.id; return `<td class="c cur pot${p || !show ? '' : ' zero'}${sel === k.id ? ' sel' : ''}${tip === k.id ? ' tip' : ''}" data-k="${k.id}" role="button" tabindex="0" aria-label="${k.name}${show ? `, можно записать ${p}` : ', можно записать'}"><span class="v">${show ? p : ''}</span></td>`; }
     return `<td class="c${cur ? ' cur' : ''}"></td>`;
   };
   CATS.forEach((k, idx) => {
-    h += `<tr><td class="lb"><div>${k.up ? mini(k.up) : ''}${k.name}${k.hint ? `<em>${k.hint}</em>` : ''}</div></td>${ix.map(i => cell(i, k)).join('')}</tr>`;
+    h += `<tr><td class="lb"><div>${k.up ? mini(k.up) : ''}${k.name}${k.hint ? `<em>${k.hint}</em>` : k.id === 'ch' && !S.over && S.sc[S.cur] && S.sc[S.cur].ch == null && upLeft(S.sc[S.cur]) ? '<em>после 1–6</em>' : ''}</div></td>${ix.map(i => cell(i, k)).join('')}</tr>`;
     if (idx === 5) {
       h += `<tr class="sum"><td class="lb"><div>Сумма</div></td>${ix.map(i => { const u = upper(S.sc[i]); return `<td class="c">${u}<span class="bar"><b style="width:${Math.min(100, u / 63 * 100)}%"></b></span></td>`; }).join('')}</tr>`;
       h += `<tr class="sum"><td class="lb"><div>Бонус <em>от 63</em></div></td>${ix.map(i => { const u = upper(S.sc[i]); return `<td class="c">${bonus(S.sc[i]) ? '+50' : u ? `<span style="color:var(--mute);font-size:13px">ещё ${63 - u}</span>` : ''}</td>`; }).join('')}</tr>`;
     }
   });
   h += `<tr class="total"><td class="lb"><div>Итого</div></td>${ix.map(i => `<td class="c">${total(S.sc[i])}</td>`).join('')}</tr></tbody>`;
-  $('#sheet').innerHTML = h;
+  $('#sheet').innerHTML = h; renderTut();
 }
 function render() { if (S && S.gid && S.started) { const g = LS.get('gT', {}); if (g.gid !== S.gid) LS.set('gT', { gid: S.gid, t: Date.now() }); } renderPlayers(); renderDice(); renderSheet(); }
 
@@ -871,7 +874,7 @@ function toggleHold(i) {
 }
 let selSeen = false;
 function pick(k) {
-  if (!myTurn() || S.rolls === 0 || animating || S.sc[S.cur][k] != null) return;
+  if (!myTurn() || S.rolls === 0 || animating || !canPut(S.sc[S.cur], k)) return;
   if (sel !== k) { sel = k; selSeen = false; sfx.pick(); renderSheet(); if (S.rolls >= 3) renderDice(); requestAnimationFrame(() => setTimeout(() => { selSeen = true; }, 60)); return; }
   if (selSeen) commitPick(k); // второй тап записывает, только когда выбор уже виден на экране: иначе при заминке очки пишутся случайно
 }
@@ -1219,7 +1222,7 @@ function renderFriends() {
   $('#frList').innerHTML = !FR.on ? '<p class="note" style="text-align:center">Подключаемся…</p>' : ids.length ? ids.map(id => {
     const f = FR.list[id];
     const pb = pubOf(f), tt = pb && TITLES.find(x => x[0] === pb.tt && x[0] !== 'none');
-    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}${(hh => hh.a + hh.b ? ` · <b class="frh">⚔️ ${hh.a}:${hh.b}</b>` : '')(h2h(id))}</small></span><button type="button" class="dmb" data-fcol="${esc(id)}" aria-label="Коллекция друга">🎁</button><button type="button" class="dmb${dmUnread(id) ? ' new' : ''}" data-dm="${esc(id)}" aria-label="Написать">💬</button><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
+    return `<div class="fr"><span class="avw${f.on ? ' on' : ''}" data-fp="${esc(id)}">${avHtml(f.av, f.n)}</span><span class="frn" data-fp="${esc(id)}"><b>${crown(f.n)}${esc(f.n || 'Игрок')}</b><small>${pb && pb.lv ? `ур. ${pb.lv | 0}${petOf(pb.pe) ? ' ' + petOf(pb.pe)[1] : ''} · ` : tt ? esc(tt[1]) + ' · ' : ''}${f.on ? 'в сети' : 'был(а) ' + seenAgo(f.t)}${(hh => hh.a + hh.b ? ` · <b class="frh">⚔️ ${hh.a}:${hh.b}</b>` : '')(h2h(id))}</small></span><button type="button" class="dmb" data-fcol="${esc(id)}" aria-label="Коллекция друга">🎁</button><button type="button" class="dmb${dmUnread(id) ? ' new' : ''}" data-dm="${esc(id)}" aria-label="Написать">💬</button><button type="button" class="btn go" data-finv="${esc(id)}">Позвать</button><button type="button" class="x" data-frm="${esc(id)}" aria-label="Удалить из друзей">✕</button></div>`;
   }).join('') : '<p class="note" style="text-align:center;margin:6px 0">Пока никого. Отправь другу свой код или ссылку — он пришлёт заявку, а ты примешь.</p>';
 }
 /* ---------- профиль друга ---------- */
@@ -1231,7 +1234,7 @@ function pubMe() {
   if (!FR.on || !net) return;
   const t = myStats(), q = questInfo(), u = unl();
   const p = { g: t.g, w: t.w, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, st: myStyle(), tt: cfg.ttl, q: q.done, qt: q.total, d: cfg.dice, hard: u.hard | 0, net: u.net | 0,
-    tour: u.tour | 0, sk: streakNow(), c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), o: ownMask(u), sk: cfg.skin, v: 3, fr: myFrame(), pe: myPet(), pl: myPet() ? petLv(myPet(), u) : 0 };
+    tour: u.tour | 0, lv: u.lvl, c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), o: ownMask(u), sk: cfg.skin, v: 3, fr: myFrame(), pe: myPet(), pl: myPet() ? petLv(myPet(), u) : 0 };
   const js = JSON.stringify(p); if (js === pubMe.last) return;
   net.setPub(js).then(() => { pubMe.last = js; }).catch(e => console.warn('pub', e));
 }
@@ -1254,6 +1257,7 @@ function openFriendProf(id) {
   FPET.code = (p && petOf(p.pe)) ? p.pe : ''; petStage('fp', $('#fpPet'), FPET.code, p && p.pl);
   $('#fpName').textContent = crown(f.n) + (f.n || 'Игрок');
   $('#fpTtl').textContent = tt ? tt[1] : ''; $('#fpTtl').hidden = !tt;
+  $('#fpLv').innerHTML = p ? (p.lv ? `<span class="fpc"><b>${p.lv | 0}</b>уровень · ${esc(lvName(p.lv | 0))}</span>` : '') + (FPET.code ? (x => `<span class="fpc">${x[1]} ${esc(x[2])} · ур. ${Math.max(1, Math.min(5, p.pl | 0))}</span>`)(petOf(FPET.code)) : '') : '';
   $('#fpOn').textContent = f.on ? '🟢 в сети' : 'был(а) ' + seenAgo(f.t);
   $('#fpInvB').textContent = '🎲 Позвать в игру';
   $('#fpBody').hidden = !p; $('#fpOld').hidden = !!p;
@@ -1512,12 +1516,23 @@ function renderAvOv() {
   $('#avPrevA').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#avPrevA'));
   $('#avBody').innerHTML = avTab === 'emoji' ? `<div class="avsec">✨ Анимированные</div>${avGrid('live')}<div class="avsec">😀 Обычные</div>${avGrid('emoji')}` : avGrid('photo');
 }
+// Дата рождения — три списка: системный календарь на iPhone сам подставляет сегодняшний день
+const BD_MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], BD_MAX = () => new Date().getFullYear() - 3;
+function bdOk(v) { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ''); if (!m) return ''; const d = new Date(+m[1], m[2] - 1, +m[3]); return +m[1] >= 1930 && +m[1] <= BD_MAX() && d.getMonth() === m[2] - 1 && d.getDate() === +m[3] ? v : ''; }
+function bdFill(box, v) {
+  const p = (bdOk(v) || '--').split('-'), op = (a, cur, ph) => `<option value=""${cur ? '' : ' selected'}>${ph}</option>` + a.map(([x, n]) => `<option value="${x}"${x === cur ? ' selected' : ''}>${n}</option>`).join(''), z = n => String(n).padStart(2, '0');
+  box.innerHTML = `<select data-bd="d" aria-label="День">${op(Array.from({ length: 31 }, (_, i) => [z(i + 1), i + 1]), p[2], 'День')}</select><select data-bd="m" aria-label="Месяц">${op(BD_MON.map((n, i) => [z(i + 1), n]), p[1], 'Месяц')}</select><select data-bd="y" aria-label="Год">${op(Array.from({ length: BD_MAX() - 1929 }, (_, i) => [String(BD_MAX() - i), BD_MAX() - i]), p[0], 'Год')}</select>`;
+}
+const bdRead = box => { const g = k => box.querySelector(`[data-bd=${k}]`).value; return g('d') && g('m') && g('y') ? g('y') + '-' + g('m') + '-' + g('d') : ''; };
+function bdChange(box) { const v = bdRead(box); if (!v) return; if (!bdOk(v)) { box.classList.add('bad'); toast('Такой даты нет — проверь день и месяц'); return; } box.classList.remove('bad'); setMe({ bd: v }); }
 const SEX = [['m', '👨 Мужской'], ['f', '👩 Женский'], ['', 'Не скажу']];
 const sexSeg = cur => SEX.map(([k, n]) => `<button type="button" data-sex="${k}" class="${(cur || '') === k ? 'on' : ''}">${n}</button>`).join('');
+// на приветствии пол ещё не выбран — ничего не подсвечиваем
+const sexPick = cur => cur == null ? sexSeg('?') : sexSeg(cur);
 function renderEdit() {
   const me = ME(), u = unl();
   $('#edAv').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#edAv'));
-  $('#edSex').innerHTML = sexSeg(me.sex); $('#edBd').value = me.bd || '';
+  $('#edSex').innerHTML = sexSeg(me.sex); if (!$('#edOv').classList.contains('show')) bdFill($('#edBd'), me.bd);
   const row = (lbl, cls, items) => items.length ? `<div class="lbl">${lbl}</div><div class="hpick${cls}">${items.join('')}</div>` : '';
   const b = (attr, id, on, inner, name) => `<button type="button" ${attr}="${id}" class="${on ? 'on' : ''}">${inner}${esc(name)}</button>`;
   const more = `<button type="button" class="more" data-act="coll"><i>🎁</i>Все в коллекции</button>`;
@@ -1528,7 +1543,7 @@ function renderEdit() {
 function openEdit() { renderEdit(); $('#edOv').classList.add('show'); }
 // день рождения: раз в год серебряный сундук
 function bdayCheck() {
-  const me = ME(); if (!me.bd) return; const d = new Date(), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const me = ME(); if (!bdOk(me.bd)) return; const d = new Date(), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   if (me.bd.slice(5) !== md || LS.get('bdGift', 0) === d.getFullYear()) return;
   LS.set('bdGift', d.getFullYear()); gain('cs', { add: 1 }); renderChestBadge();
   setTimeout(() => { toast('🎂 С днём рождения! Держи серебряный сундук 🎁'); const i = ANIM.findIndex(a => a[0] === 'party'); if (i >= 0 && !inGame()) playAnim(i); }, 1500);
@@ -1874,14 +1889,14 @@ function renameProfile(id) {
 // В облаке у каждого устройства своя ветка (priv/uid/dev/<устройство>) — устройства не затирают друг друга,
 // а статистика и прогресс складываются по всем веткам (см. ST и unl).
 const DEV = () => { let d = LS.get('dev', null); if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); LS.set('dev', d); } return d; };
-const SYNC_CFG = ['skin', 'dice', 'emo', 'hints', 'tips', 'pst', 'ttl'];
+const SYNC_CFG = ['skin', 'dice', 'emo', 'hints', 'tips', 'pst', 'ttl', 'pet', 'frame'];
 function cloudSave() {
   clearTimeout(CLOUD.t);
   CLOUD.t = setTimeout(() => {
     if (!CLOUD.on || !net) return;
     const st = STown(), me = ME(), pr = {};
-    SYNC_CFG.forEach(k => pr[k] = cfg[k]);
-    net.cloudPut(DEV(), { stats: { p: st.p, h: st.h, top: st.top, mm: st.mm || {} }, unlock: unlOwn(), t: Date.now() }, { me: { id: me.id, name: me.name, av: me.av || null }, prefs: pr })
+    SYNC_CFG.forEach(k => pr[k] = cfg[k] == null ? null : cfg[k]);
+    net.cloudPut(DEV(), { stats: { p: st.p, h: st.h, top: st.top, mm: st.mm || {} }, unlock: unlOwn(), t: Date.now() }, { me: { id: me.id, name: me.name, av: me.av || null, sex: me.sex != null ? me.sex : null, bd: bdOk(me.bd) || null }, prefs: pr })
       .catch(e => console.warn('cloud', e));
   }, 1200);
 }
@@ -1892,7 +1907,7 @@ async function cloudLoad(gName) {
   if (d.me && d.me.id) {
     // профиль этого устройства становится профилем аккаунта
     if (d.me.id !== me.id) { const st = STown(); if (st.p[me.id]) { mergeIds(st, me.id, d.me.id); LS.set('stats', st); } }
-    LS.set('me', { id: d.me.id, name: d.me.name || me.name, av: d.me.av || null });
+    LS.set('me', { id: d.me.id, name: d.me.name || me.name, av: d.me.av || null, sex: d.me.sex != null ? d.me.sex : me.sex, bd: bdOk(d.me.bd) || bdOk(me.bd) });
   } else if (gName && me.name === 'Игрок') setMe({ name: gName.split(' ')[0].slice(0, 14) }); // имя из Google для нового аккаунта
   if (d.prefs) {
     SYNC_CFG.forEach(k => { if (d.prefs[k] != null) cfg[k] = k === 'emo' ? Object.values(d.prefs.emo).filter(i => EMO[i]).slice(0, EMO_MAX) : d.prefs[k]; });
@@ -2010,7 +2025,7 @@ async function accDone(a, before) {
   if (!FR.on) startFriends().catch(e => console.warn('friends', e));
   $('#accPass').value = ''; renderAcc(); refreshUi();
   toast(a.uid === before ? 'Аккаунт создан ☁️ Прогресс сохранён' : 'Вход выполнен ☁️');
-  welDone();
+  if ($('#welOv').classList.contains('show')) { $('#accOv').classList.remove('show'); showWelcome(); } // имя, пол и дата из аккаунта подставятся; чего нет — дозаполнить
 }
 // заранее входим анонимно, чтобы кнопка Google открывала окно мгновенно
 const warmNet = () => { if (!LS.get('acct', null)) loadNet().then(n => n.warm()).catch(() => {}); };
@@ -2036,14 +2051,53 @@ async function accReset() {
 
 /* ---------- приветствие при первом запуске ---------- */
 function welName() { const n = $('#welName').value.trim().slice(0, 14); stkEgg(n); if (n && n !== ME().name) { setMe({ name: n }); LS.set('name', n); LS.set('botName', n); renderMeBtn(); renderSetup(); } }
-function welDone() { LS.set('welcomed', true); $('#welOv').classList.remove('show'); }
+function welDone() { LS.set('welcomed', true); $('#welOv').classList.remove('show'); const f = welDone.next; welDone.next = null; if (f) f(); }
+const welMiss = () => { const me = ME(), nm = $('#welName').value.trim(); return [!nm || nm === 'Игрок' ? 'имя' : '', me.sex == null ? 'пол' : '', bdOk(me.bd) ? '' : 'дату рождения'].filter(Boolean); };
+const welMust = () => !LS.get('welcomed', false); // первый запуск: пока анкета не заполнена, окно не закрыть
+function welSync() { const m = welMiss(); $('#welNeed').textContent = m.length ? 'Осталось указать: ' + m.join(', ') : ''; $('#welNext').classList.toggle('off', !!m.length); }
+// шаг 1 — анкета, шаг 2 — обучение или сразу играть
+function welStep(n) {
+  const acc = !!LS.get('acct', null); $('#welOv').dataset.step = n; $('#welForm').hidden = n !== 1; $('#welTut').hidden = n !== 2;
+  document.querySelectorAll('#welOv .wacc').forEach(x => x.hidden = acc || n !== 1);
+  $('#welOv .shx').hidden = welMust(); if (n === 2) $('#welHi').textContent = `Привет, ${ME().name}!`;
+  $('#welOv .welc').scrollTop = 0; if (n === 1) welSync();
+}
 function showWelcome() {
-  warmNet(); const me = ME(), acc = !!LS.get('acct', null);
-  $('#welName').value = me.name === 'Игрок' ? '' : me.name;
-  // уже вошёл — кнопки входа не нужны, только «Понятно»
-  document.querySelectorAll('#welOv .wacc').forEach(x => x.hidden = acc);
+  warmNet(); const me = ME();
+  $('#welName').value = me.name === 'Игрок' ? '' : me.name; $('#welSex').innerHTML = sexPick(me.sex); bdFill($('#welBd'), me.bd);
   if (!document.querySelector('#welOv .gbtn.wait')) document.querySelectorAll('#welOv .gbtn').forEach(b => b.disabled = false);
-  $('#welOv').classList.add('show');
+  welStep(welMiss().length ? 1 : 2); $('#welOv').classList.add('show');
+}
+/* ---------- обучение: одна партия с лёгким ботом и подсказками ---------- */
+function tutStart() {
+  if (inNetGame()) { toast('Сначала доиграй партию по сети'); return; }
+  welDone.next = null; welDone(); const me = ME().name || 'Игрок', [id] = resolveLocal([me], LS.get('botSlot', [])); LS.set('botSlot', [id]);
+  parkCur(); S = fresh([{ name: me, id }, { name: BOTN[0], id: 'bot_easy_0', bot: 'easy' }], 'local'); S.tut = 1; hist = []; start(); save();
+}
+const TUT_T = ['', // советы по одному на ход, пока ещё не бросал
+  '<b>Верх бланка.</b> Набери в клетках 1–6 вместе 63 очка — получишь бонус +50.',
+  '<b>Шанс 🔒</b> — сумма всех кубиков. Откроется, когда заполнишь все клетки 1–6.',
+  '<b>Нет комбинации?</b> Всё равно придётся записать, хоть 0. Жертвуй клеткой подешевле.',
+  '<b>ЕЦЦЫ</b> — пять одинаковых, сразу 50 очков. Стриты: 1–5 даёт 15, 2–6 даёт 20.',
+  '<b>Основное ты знаешь.</b> Доиграй партию: лучший ход я подсвечу.'];
+function tutTxt() {
+  if (isBot(S.cur)) return ['Ходит бот. Он бросает и записывает по тем же правилам.'];
+  const n = filled(S.sc[S.cur]), cm = S.rolls ? coach() : null, held = S.held.some(Boolean);
+  if (animating) return ['Смотри, что выпало…'];
+  if (!S.rolls) return n ? [TUT_T[n] || 'Твой ход — бросай!', 'roll'] : ['<b>Твой ход.</b> За ход есть до трёх бросков. Нажми «Бросить кубики».', 'roll'];
+  if (sel) return [S.rolls >= 3 ? 'Нажми «Записать» — и ход перейдёт боту.' : 'Тапни эту клетку ещё раз, чтобы записать.', S.rolls >= 3 ? 'roll' : ''];
+  if (cm && cm.cat) return [n ? 'Тапни подсвеченную клетку — она сейчас выгоднее всех.' : '<b>Пора записать.</b> Тапни подсвеченную клетку 💡: число в ней — твои очки.'];
+  if (cm && cm.hold && !cm.hold.some(Boolean) && !held) return ['Оставлять тут нечего — перебрось все кубики.', 'roll'];
+  if (cm && cm.hold && cm.hold.some((h, i) => h && !S.held[i])) return [n ? 'Оставь подсвеченные кубики.' : '<b>Оставь подсвеченные кубики:</b> тапни по ним, и они не перебросятся.'];
+  return ['Теперь «Перебросить»: полетят только остальные.', 'roll'];
+}
+function renderTut() {
+  const b = $('#tut'), on = !!(S && S.tut && !S.over); b.hidden = !on; const [t, w] = on ? tutTxt() : [];
+  $('#rollBtn').classList.toggle('tutp', w === 'roll'); if (!on) return;
+  if (renderTut.t !== t) { renderTut.t = t; $('#tutT').innerHTML = t; }
+  // подсвеченная клетка ниже экрана — подкручиваем к ней один раз
+  const key = S.rollId + (S.rolls && !animating && coach() && coach().cat || ''), c = !sel && document.querySelector('#sheet td.tip');
+  if (c && renderTut.k !== key) { renderTut.k = key; const r = c.getBoundingClientRect(), top = $('#game .gtop').getBoundingClientRect().bottom, bot = $('#rollBtn').getBoundingClientRect().top; if (r.top < top + 6 || r.bottom > bot - 12) scrollBy({ top: r.top - (top + bot) / 2 + r.height / 2, behavior: 'smooth' }); }
 }
 
 /* ---------- confetti ---------- */
@@ -3245,6 +3299,7 @@ document.addEventListener('click', e => {
   if (d.act === 'again') { again(); return; }
   if (d.act === 'settings') { renderSettings(); if ($('#setDev')) $('#setDev').innerHTML = devPanel(); $('#setOv').classList.add('show'); }
   else if (d.act === 'close') { $('#setOv').classList.remove('show'); botKick(); }
+  else if (d.act === 'chLock') { const n = S ? upLeft(S.sc[S.cur]) : 0; ui('locked'); toast(`🔒 «Шанс» откроется, когда заполнишь 1–6. Осталось: ${n}`); }
   else if (d.act === 'lb') lbOpen(d.per || 'w');
   else if (d.act === 'lbTab') lbOpen(d.per);
   else if (d.act === 'records') { renderRecords(); $('#recOv').classList.add('show'); }
@@ -3252,10 +3307,11 @@ document.addEventListener('click', e => {
   else if (d.act === 'coll') openColl(d.cto);
   else if (d.act === 'account') openAcc();
   else if (d.act === 'google') { welName(); accGo('google'); }
-  else if (d.act === 'welMail') { welName(); welDone(); openAcc(); }
-  else if (d.act === 'welSkip') { welName(); welDone();
-    // новичок: сразу первая партия с лёгким ботом — без выбора режимов
-    if (!LS.get('game', null) && !(ST().top || []).length && !LS.get('acct', null)) { setMode('bot'); botCfg.lv = 'easy'; LS.set('botCfg', botCfg); renderBotForm(); if (ME().name !== 'Игрок') $('#bn').value = ME().name; setTimeout(() => { $('#botForm').requestSubmit(); setTimeout(() => toast('Первая партия — с лёгким ботом. Удачи! 🍀'), 600); }, 250); } }
+  else if (d.act === 'welMail') { welName(); openAcc(); }
+  else if (d.act === 'welNext') { const m = welMiss(); if (m.length) { ui('locked'); toast('Укажи ' + m.join(', ')); welSync(); return; } welName(); if (ME().name === 'Игрок') setMe({ name: $('#welName').value.trim() }); ui('select'); welDone.next ? welDone() : welStep(2); }
+  else if (d.act === 'tutGo') { ui('start'); tutStart(); }
+  else if (d.act === 'tutNo') { welDone(); }
+  else if (d.act === 'tutSkip') { if (confirm('Пропустить обучение? Эта партия не сохранится. Пройти его снова можно в меню: «Возможности и правила».')) { clearTimeout(botT); toMenu(); LS.set('game', null); S = null; renderSetup(); } }
   else if (d.act === 'closeAcc') $('#accOv').classList.remove('show');
   else if (d.act === 'fromMain') openMain();
   else if (d.act === 'welcome') { $('#setOv').classList.remove('show'); showWelcome(); }
@@ -3277,7 +3333,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'avOpen') openAvOv('emoji');
   else if (d.act === 'profEdit') openEdit();
   else if (d.act === 'lvRoad') openLvRoad();
-  else if (d.act === 'edDone') { saveProfName(); $('#edOv').classList.remove('show'); renderProfile(); }
+  else if (d.act === 'edDone') { saveProfName(); $('#edOv').classList.remove('show'); renderProfile(); bdayCheck(); }
   else if (d.act === 'avClose') $('#avOv').classList.remove('show');
   else if (d.act === 'avRm') { saveProfName(); setMe({ av: null }); renderProfile(); renderMeBtn(); pushAv(); }
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
@@ -3316,7 +3372,7 @@ document.addEventListener('click', e => {
   else if (d.ijoin) acceptInvite(d.ijoin);
   else if (d.ino) declineInvite(d.ino);
   else if (d.pst) pickProf('style', d.pst);
-  else if (d.sex !== undefined && t.matches('[data-sex]')) { setMe({ sex: d.sex }); ui('select'); if ($('#edOv').classList.contains('show')) renderEdit(); else $('#welSex').innerHTML = sexSeg(d.sex); }
+  else if (d.sex !== undefined && t.matches('[data-sex]')) { setMe({ sex: d.sex }); ui('select'); if ($('#edOv').classList.contains('show')) renderEdit(); else { $('#welSex').innerHTML = sexPick(d.sex); welSync(); } }
   else if (d.fcol) { openFriendProf(d.fcol); setTimeout(() => { const c = $('#fpColl'); if (c && c.offsetParent) c.previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 380); }
   else if (d.avt) { avTab = d.avt; renderAvOv(); ui('tab'); }
   else if (d.avs) { setMe({ av: EAV + d.avs }); afterAv(); }
@@ -3456,10 +3512,10 @@ $('#frShare').addEventListener('click', shareFriendCode);
 setInterval(() => { if (FR.on) renderInvite(); }, 30000);
 $('#avFile').addEventListener('change', e => { loadAvatar(e.target.files[0]); e.target.value = ''; });
 $('#profName').addEventListener('change', saveProfName);
-$('#edBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' }); bdayCheck(); });
-$('#welBd').addEventListener('change', e => { setMe({ bd: e.target.value || '' }); });
+$('#edBd').addEventListener('change', () => bdChange($('#edBd')));
+$('#welBd').addEventListener('change', () => { bdChange($('#welBd')); welSync(); });
+$('#welName').addEventListener('input', () => welSync());
 $('#edOv').addEventListener('click', e => { if (e.target.closest('[data-pst],[data-ttl],[data-dice],[data-skin]')) setTimeout(() => { if ($('#edOv').classList.contains('show')) renderEdit(); }, 0); });
-$('#welSex').innerHTML = sexSeg(ME().sex); if (ME().bd) $('#welBd').value = ME().bd;
 // высота нижнего меню → CSS (главная кнопка липнет прямо над ним)
 { const nv = $('#bnav'); if (nv) { const f = () => document.documentElement.style.setProperty('--navh', nv.offsetHeight + 'px'); f(); new ResizeObserver(f).observe(nv); } }
 setTimeout(bdayCheck, 2500); renderPetHome(); lbChip(); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => lbPrizes()), 5000);
@@ -3561,7 +3617,7 @@ new MutationObserver(ms => {
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 // касание по затемнённому фону шторки не должно тянуть страницу
 // Любое окно закрывается тапом по фону или Esc (кроме итогов партии — там свои кнопки)
-const OV_CLOSE = { setOv: () => botKick(), profOv: () => saveProfName(), welOv: () => { welName(); LS.set('welcomed', true); }, dmOv: () => { if (DM.off) DM.off(); DM.off = null; DM.id = null; } };
+const OV_CLOSE = { setOv: () => botKick(), edOv: () => { saveProfName(); bdayCheck(); }, profOv: () => saveProfName(), welOv: () => welName(), dmOv: () => { if (DM.off) DM.off(); DM.off = null; DM.id = null; } };
 // ✕ в углу каждого окна — всегда понятно, как выйти
 document.querySelectorAll('.ov:not(#endOv)').forEach(o => { const sh = o.querySelector('.sheet,.welc'); if (!sh || sh.querySelector('.shx')) return; const x = document.createElement('button'); x.type = 'button'; x.className = 'shx'; x.setAttribute('aria-label', 'Закрыть'); x.textContent = '✕'; x.addEventListener('click', () => closeOv(o)); sh.prepend(x); sh.addEventListener('scroll', () => sh.classList.toggle('sc', sh.scrollTop > 14), { passive: true }); });
 // Кнопка «назад» телефона (и жест назад) закрывает верхнее окно, а не выкидывает из игры
@@ -3579,7 +3635,7 @@ addEventListener('popstate', () => {
   const o = topOv(); if (o && o.id !== 'endOv') closeOv(o);
   setTimeout(ovHistSync, 0);
 });
-function closeOv(o) { if (!o || o.id === 'endOv' || !o.classList.contains('show')) return; if (OV_CLOSE[o.id]) OV_CLOSE[o.id](); o.classList.remove('show'); }
+function closeOv(o) { if (!o || o.id === 'endOv' || !o.classList.contains('show') || o.id === 'welOv' && welMust()) return; if (OV_CLOSE[o.id]) OV_CLOSE[o.id](); o.classList.remove('show'); }
 document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) closeOv(o); }));
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; closeOv(topOv()); });
 const canScroll = el => { for (let x = el; x && x.nodeType === 1 && x !== document.body; x = x.parentElement) { if (x.matches('input,textarea')) return true; const c = getComputedStyle(x); if ((x.scrollHeight > x.clientHeight + 1 && /auto|scroll/.test(c.overflowY)) || (x.scrollWidth > x.clientWidth + 1 && /auto|scroll/.test(c.overflowX))) return true; if (x.classList.contains('ov')) return false; } return false; };
@@ -3693,11 +3749,12 @@ function lvHello() {
 // яйцо вылупляется по часам — проверяем при запуске, раз в минуту и при возврате в приложение
 setTimeout(() => eggCheck(600), 2500); setInterval(() => eggCheck(600), 6e4); document.addEventListener('visibilitychange', () => { if (!document.hidden) eggCheck(900); });
 applySkin(); applyDice(); renderSetup(); applyNY(); setMode(['local', 'bot', 'net'].includes(LS.get('tab', 'local')) ? LS.get('tab', 'local') : 'local');
+async function frLink(fq) { await openFriends(); if (fq !== LS.get('fcode', '') && confirm('Отправить заявку в друзья игроку с кодом ' + fq + '?')) addFriendCode(fq); }
 {
   const fq = (new URLSearchParams(location.search).get('friend') || '').trim().toUpperCase();
   if (/^[A-Z]{6}$/.test(fq)) {
     history.replaceState(null, '', location.pathname);
-    setTimeout(async () => { await openFriends(); if (fq !== LS.get('fcode', '') && confirm('Отправить заявку в друзья игроку с кодом ' + fq + '?')) addFriendCode(fq); }, 400);
+    if (LS.get('welcomed', false) || LS.get('acct', null) || navigator.webdriver && !/welcome/.test(location.search)) setTimeout(() => frLink(fq), 400);
   } else if (LS.get('fcode', null)) startFriends().catch(e => console.warn('friends', e));
   const dmq = new URLSearchParams(location.search).get('dm'); // открыли из уведомления о сообщении
   if (dmq && LS.get('fcode', null)) { history.replaceState(null, '', location.pathname); openDmSoon(dmq); }
@@ -3712,6 +3769,6 @@ applySkin(); applyDice(); renderSetup(); applyNY(); setMode(['local', 'bot', 'ne
   else if (saved && validCode(saved)) rejoin(saved, inv && validCode(inv) ? inv : null);
   // первый запуск (и нет аккаунта) — приветствие; по ссылкам-приглашениям не мешаем
   const autoTest = navigator.webdriver && !/welcome/.test(location.search); // автотесты приветствие не видят (кроме ?welcome)
-  if (!autoTest && !LS.get('welcomed', false) && !LS.get('acct', null) && !inv && !saved && !/^[A-Z]{6}$/.test(fq)) setTimeout(showWelcome, 250);
+  if (!autoTest && !LS.get('welcomed', false) && !LS.get('acct', null) && !saved) { if (inv || /^[A-Z]{6}$/.test(fq)) welDone.next = () => { if (inv) $('#nn').value = ME().name; else frLink(fq); }; setTimeout(showWelcome, 250); }
 }
 setTimeout(renderChestBadge, 0);

@@ -25,3 +25,6 @@ export const upper = s => CATS.slice(0, 6).reduce((a, k) => a + (s[k.id] ?? 0), 
 export const bonus = s => upper(s) >= 63 ? 50 : 0;
 export const total = s => CATS.reduce((a, k) => a + (s[k.id] ?? 0), 0) + bonus(s);
 export const filled = s => CATS.filter(k => s[k.id] != null).length;
+// «Шанс» открывается, только когда заполнен весь верх (1–6)
+export const upLeft = s => CATS.slice(0, 6).filter(k => s[k.id] == null).length;
+export const canPut = (s, id) => s[id] == null && (id !== 'ch' || upLeft(s) === 0);

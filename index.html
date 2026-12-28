@@ -505,6 +505,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <div class="peer" id="peerBox" hidden></div>
       <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="many" style="margin-bottom:10px">👥 Позвать друзей</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
     </div>
+    <div class="tut" id="tut" hidden><i>🎓</i><span id="tutT" aria-live="polite"></span><button type="button" data-act="tutSkip">Пропустить</button></div>
   </div>
 
 <style>
@@ -634,7 +635,7 @@ details ul{padding-left:18px;margin:10px 0 0}
     <div class="edavb"><button type="button" class="btn ghost" data-act="avOpen">😀 Эмодзи</button><button type="button" class="btn ghost" data-act="avPick">📷 Фото</button></div></div>
   <label class="field"><span>Имя</span><input id="profName" maxlength="14" autocomplete="nickname" placeholder="Твоё имя"></label>
   <div class="edrow"><div class="edcol"><span class="edl">Пол</span><div class="seg edsex" id="edSex"></div></div></div>
-  <label class="field"><span>Дата рождения</span><input type="date" id="edBd" min="1930-01-01"></label>
+  <div class="field"><span>Дата рождения</span><div class="bdp" id="edBd"></div></div>
   <p class="note ednote">🔒 Пол и дату видишь только ты. В день рождения — подарок 🎁</p>
   <div id="edCos"></div>
   <button class="btn" type="button" data-act="edDone" style="margin-top:14px">Готово</button>
@@ -780,18 +781,26 @@ details ul{padding-left:18px;margin:10px 0 0}
     <li>15 ходов. За ход — до <b>3 бросков</b>: нажми на кубики, которые хочешь оставить, и перебрось остальные.</li>
     <li>После бросков впиши результат в любую свободную клетку. Нет комбинации — будет 0.</li>
     <li><b>1–6</b>: сумма кубиков с этим числом. Набрал 63+ — <b>бонус +50</b>.</li>
-    <li>Пара, две пары, тройка, каре, фулл-хаус, шанс — сумма кубиков комбинации. Малый стрит (1–5) = 15, большой (2–6) = 20.</li>
+    <li>Пара, две пары, тройка, каре, фулл-хаус — сумма кубиков комбинации. <b>Шанс</b> — сумма всех кубиков, но открыт он только после того, как заполнишь все клетки 1–6. Малый стрит (1–5) = 15, большой (2–6) = 20.</li>
     <li><b>ЕЦЦЫ</b> — пять одинаковых: 50 очков. Побеждает тот, у кого больше в сумме.</li>
   </ul></details>
-  <label class="field wname wacc"><span>Как тебя зовут?</span><input id="welName" maxlength="14" autocomplete="nickname" placeholder="Имя"></label>
-  <div class="seg edsex" id="welSex" hidden></div>
-  <button type="button" class="btn wgo" data-act="welSkip">🎲 Играть</button>
-  <details class="wbd"><summary>🎂 Подарок на день рождения <small>необязательно</small></summary><label class="field"><span>Когда у тебя день рождения?</span><input type="date" id="welBd" min="1930-01-01"></label></details>
+  <div class="wform" id="welForm">
+    <label class="field wname"><span>Как тебя зовут?</span><input id="welName" maxlength="14" autocomplete="nickname" placeholder="Имя"></label>
+    <div class="field"><span>Пол</span><div class="seg edsex" id="welSex"></div></div>
+    <div class="field"><span>Дата рождения — в этот день подарок 🎁</span><div class="bdp" id="welBd"></div></div>
+    <button type="button" class="btn wgo" id="welNext" data-act="welNext">Дальше</button>
+    <p class="wneed" id="welNeed"></p>
+  </div>
+  <div class="wtut" id="welTut" hidden>
+    <h2 id="welHi"></h2>
+    <p>Сыграй одну партию с ботом: подскажу, что нажимать и куда записывать.</p>
+    <button type="button" class="btn wgo" data-act="tutGo">🎓 Научиться играть</button>
+    <button type="button" class="btn ghost" data-act="tutNo">Я умею играть</button>
+  </div>
   <div class="wor wacc"><span>Сохрани прогресс на всех устройствах</span></div>
   <div class="wlog wacc">
   <button type="button" class="btn gbtn" data-act="google"><svg class="gl" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google</button>
   <button type="button" class="btn ghost" data-act="welMail">✉️ Почта</button></div>
-  <button type="button" class="lnk wskip" data-act="welSkip" hidden></button>
 </div></div>
 <div class="ov" id="frOv"><div class="sheet">
   <h2>Друзья</h2>
@@ -815,7 +824,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <button class="btn ghost" type="button" data-act="closeMany" style="margin-top:8px">Отмена</button>
 </div></div>
 <div class="ov" id="fpOv"><div class="sheet">
-  <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="pstage astage" id="fpPet" hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
+  <div class="phero" id="fpHero"><div class="avrow"><span id="fpAv"></span><span class="pstage astage" id="fpPet" hidden></span></div><b class="fpn" id="fpName"></b><span class="pttl" id="fpTtl"></span><div class="fpcs" id="fpLv"></div><div class="pacc" id="fpOn"></div><div id="fpDice"></div></div>
   <div class="fpbtns"><button class="btn" type="button" data-act="fpInv" id="fpInvB">🎲 Позвать в игру</button><button class="btn ghost" type="button" data-act="fpDm">💬 Написать</button></div>
   <div id="fpBody">
     <div class="seg pmode" id="fpMode" style="grid-template-columns:repeat(3,minmax(0,1fr))" hidden></div>
@@ -2604,6 +2613,36 @@ small{font-size:13px}
 #collOv .cqf.cqf{gap:4px;justify-content:space-between}#collOv .cqf.cqf button{padding-left:5px;padding-right:5px;letter-spacing:-.04em}
 #game .card th{padding-left:2px;padding-right:2px;letter-spacing:-.03em}#game .card th:first-child{padding-left:14px}
 #collOv .skins.skins button{font-size:12px;letter-spacing:-.05em}
+/* ---------- рейтинг: строки в цветах темы ---------- */
+.lbl2.lbl2 li{background:var(--panel);color:var(--ink);box-shadow:none}
+.lbl2.lbl2 li span small{opacity:1;color:var(--mute)}
+.lbl2.lbl2 li.p1{background:color-mix(in srgb,#ffc53d 24%,var(--panel))}.lbl2.lbl2 li.p2{background:color-mix(in srgb,#aab6c8 24%,var(--panel))}.lbl2.lbl2 li.p3{background:color-mix(in srgb,#d98a52 24%,var(--panel))}
+.lbl2.lbl2 li.me{box-shadow:inset 0 0 0 2px var(--acc)}
+/* профиль друга: уровень и питомец */
+.fpcs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.fpcs:empty{display:none}
+.fpc{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.28);color:#fff;font-size:13px;font-weight:800}
+.fpc b{min-width:24px;height:24px;margin-left:-8px;padding:0 6px;border-radius:999px;display:grid;place-items:center;box-sizing:border-box;background:linear-gradient(160deg,#ffe08a,#ffb83d);color:#3a1d00;font-size:13px}
+/* дата рождения */
+.bdp{display:grid;grid-template-columns:1fr 1.45fr 1.15fr;gap:8px}
+.bdp select{-webkit-appearance:none;appearance:none;min-width:0;width:100%;min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 16px Manrope,sans-serif;text-align:center;text-align-last:center;padding:0 6px}
+.bdp.bad select{border-color:#ff3b47}
+/* приветствие: анкета и обучение */
+.wform,.wtut{display:grid;gap:12px;text-align:left}.wform[hidden],.wtut[hidden]{display:none}
+.wform .field{margin:0}.wform .field>span{color:#fff!important;opacity:.9}
+.welc .bdp select{background:#fff;color:#121a24;border:0}
+.welc .edsex.edsex{background:rgba(255,255,255,.16)}.welc .edsex.edsex button{color:#fff}.welc .edsex.edsex button.on{background:#fff;color:#121a24}
+.wneed{margin:0;min-height:18px;text-align:center;font-size:13px;font-weight:700;opacity:.9}.welc .wgo.off{opacity:.55}.welc .wform .wgo{margin-top:4px}
+.wtut{text-align:center}.wtut h2{margin:6px 0 0;font-size:26px;color:#fff;overflow-wrap:anywhere}.wtut p{margin:0;font-size:16px;font-weight:600;line-height:1.4}
+#welOv[data-step="1"] :is(.wtag,.wfeat,.wrules,.wlogo){display:none}
+/* подсказка обучения */
+.tut{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 8px 8px 12px;border-radius:16px;background:var(--panel);color:var(--ink);font-size:14px;line-height:1.35;font-weight:600;min-height:44px}
+.tut[hidden]{display:none}.tut i{font-style:normal;font-size:20px}.tut span{flex:1;min-width:0}
+.tut button{flex:none;min-height:44px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--mute);font:700 13px Manrope,sans-serif}
+#rollBtn.tutp{animation:tutp 1.5s ease-in-out infinite}@keyframes tutp{50%{filter:brightness(1.18);box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 32%,transparent)}}
+@media (prefers-reduced-motion:reduce){#rollBtn.tutp{animation:none}}
+#game .card td.lockc .v{font-size:14px;opacity:.55}
+.tut{min-height:74px;box-sizing:border-box}
+@media (max-height:780px){#welOv[data-step="2"] :is(.wtag,.wfeat){display:none}}
 </style>
 <canvas id="confetti"></canvas>
 

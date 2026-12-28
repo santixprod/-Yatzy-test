@@ -2,7 +2,7 @@
 // botMove(dice, rolls, sc, level) → { hold: [0/1 ×5] } (перебросить остальные) или { cat: 'id' } (записать).
 // Уровни: easy — держит самое частое; normal — смотрит на один бросок вперёд (с ошибками);
 // hard — просчитывает все оставшиеся броски; master — то же, но с оценкой клеток, подобранной симуляцией тысяч партий.
-import { CATS, cnt, upper } from './scoring.js';
+import { CATS, cnt, upper, canPut } from './scoring.js';
 
 // «Цена» клеток: сколько в среднем стоит клетка, если оставить её на потом (то, что теряем, занимая её сейчас).
 const BASE = { avg: { n1: 2, n2: 4.5, n3: 7, n4: 9.5, n5: 12, n6: 14.5, p1: 9.5, p2: 12, k3: 9, k4: 4, ss: 3, ls: 3, fh: 7, ch: 21, yz: 4 }, bw: 2, bp: 6, bl: 0, bg: 0, yz0: 12, ch: 3 };
@@ -38,7 +38,7 @@ const merge = (a, b) => a.concat(b).sort((x, y) => x - y);
 
 // Решение «оставить/записать» с просчётом depth перебросов вперёд; noise — ошибки при выборе клетки
 function ctx(P, sc) {
-  const open = CATS.filter(c => sc[c.id] == null);
+  const open = CATS.filter(c => canPut(sc, c.id));
   const bu = new Map(), ev = new Map(), bh = new Map();
   const bestU = (d, nz) => {
     const key = d.join(''); let r = !nz && bu.get(key); if (r) return r;
@@ -89,7 +89,7 @@ export function botMove(dice, rolls, sc, level = 'normal') {
       if (c[face] < 5) return { hold: dice.map(v => v === face ? 1 : 0) };
     }
     const c = cnt(dice); let best = null, bp = -1;
-    for (const k of CATS) if (sc[k.id] == null) { const p = k.f(dice, c) + Math.random() * 4; if (p > bp) { bp = p; best = k.id; } }
+    for (const k of CATS) if (canPut(sc, k.id)) { const p = k.f(dice, c) + Math.random() * 4; if (p > bp) { bp = p; best = k.id; } }
     return { cat: best };
   }
   if (level === 'normal') {
