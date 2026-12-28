@@ -322,7 +322,7 @@ REWARDS().forEach(x => { if (x.c[0].startsWith('c_')) NEED[x.c[0]] = '🎁 Вы�
 function giftGrid(gs) {
   if (!gs || !gs.length) return '';
   const u = unl(), L = gs.map(g => COLL.item(g.kind, g.id, u)).filter(Boolean);
-  return `<div class="ggl">${gs.length > 1 ? 'Новое в коллекции: ' + gs.length : 'Новое в коллекции'}</div><div class="cg mix ggrid${L.length < 3 ? ' n' + L.length : ''}">${L.map((x, i) => COLL.card(Object.assign(x, { fresh: false })).replace('<button ', `<button style="--d:${i * .12}s" `)).join('')}</div>`;
+  return `<div class="ggl">${gs.length > 1 ? 'Новое в коллекции: ' + gs.length : 'Новое в коллекции'}</div><div class="cg mix ggrid${L.length < 3 ? ' n' + L.length : ''}">${L.map((x, i) => COLL.card(Object.assign(x, { fresh: false }), { plain: 1 }).replace('<button ', `<button style="--d:${i * .12}s" `)).join('')}</div>`;
 }
 const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
 // Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
@@ -1296,8 +1296,8 @@ function openFriendProf(id) {
     $('#fpRing').style.setProperty('--p', pct); $('#fpPct').textContent = v.g ? pct + '%' : '—';
     $('#fpG').textContent = v.g | 0; $('#fpW').textContent = plural(v.g | 0, 'партия', 'партии', 'партий') + ' · ' + (v.w | 0) + ' ' + plural(v.w | 0, 'победа', 'победы', 'побед');
     const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
-    $('#fpStats').innerHTML = c('🏅', v.best || '—', 'рекорд') + c('📊', v.avg || '—', 'в среднем') + c('🎲', v.yz | 0, 'ЕЦЦЫ') + (mm ? '' : ''
-      + c('🏆', p.tour | 0, 'турниры') + c('⚔️', p.net | 0, 'побед по сети'));
+    $('#fpStats').innerHTML = c(ico('trophy'), v.best || '—', 'рекорд') + c(ico('chart'), v.avg || '—', 'в среднем') + c(ico('dice'), v.yz | 0, 'ЕЦЦЫ') + (mm ? '' : ''
+      + c(ico('trophy'), p.tour | 0, 'турниры') + c(ico('users'), p.net | 0, 'побед по сети'));
     // сравнение со мной
     const t = myStats(), u = unl(), mine = { w: t.g ? Math.round(t.w / t.g * 100) : 0, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, tour: u.tour | 0 };
     const his = { w: pct, best: p.best | 0, avg: p.avg | 0, yz: p.yz | 0, tour: p.tour | 0 };
@@ -1322,7 +1322,7 @@ function openFriendProf(id) {
 }
 async function openFriends() {
   $('#reactBar').hidden = true; renderFriends(); $('#frOv').classList.add('show');
-  try { await startFriends(); renderFriends(); frOutCheck(); } catch (e) { console.warn(e); $('#frList').innerHTML = '<p class="note" style="text-align:center">Нет связи. Проверь интернет и открой ещё раз.</p>'; FR.starting = null; }
+  try { await startFriends(); renderFriends(); frOutCheck(); } catch (e) { console.warn(e); $('#frList').innerHTML = stBox('off', 'Нет связи', 'Проверь интернет и попробуй ещё раз', '<button type="button" class="btn ghost" data-act="friends">Повторить</button>'); FR.starting = null; }
 }
 // свои заявки: убираем те, на которые уже ответили (приняли — придёт в друзья, отклонили — заявки больше нет)
 async function frOutCheck() { const o = frOut(), ids = Object.keys(o); if (!ids.length || !net) return; let ch = 0;
@@ -1482,15 +1482,14 @@ function renderProfile() {
   const tt = myTitle(); $('#profTtl').textContent = tt || '＋ Выбрать титул'; $('#profTtl').classList.toggle('empty', !tt);
 
   $('#profName').value = me.name; $('#profNameT').textContent = crown(me.name) + (me.name || 'Игрок');
-  $('#profAcc').textContent = acc ? '☁️ ' + acc.email : '📱 Только на этом устройстве';
+  $('#profAcc').textContent = acc ? acc.email : 'Прогресс только на этом устройстве';
   $('#profCta').hidden = !!acc;
   const pct = t.g ? Math.round(t.w / t.g * 100) : 0;
   $('#profRing').style.setProperty('--p', pct); $('#profPct').textContent = t.g ? pct + '%' : '—';
   $('#profG').textContent = t.g; $('#profW').textContent = `${['партия', 'партии', 'партий'][t.g % 10 === 1 && t.g % 100 !== 11 ? 0 : t.g % 10 >= 2 && t.g % 10 <= 4 && (t.g % 100 < 10 || t.g % 100 >= 20) ? 1 : 2]} · ${t.w} ${t.w % 10 === 1 && t.w % 100 !== 11 ? 'победа' : t.w % 10 >= 2 && t.w % 10 <= 4 && (t.w % 100 < 10 || t.w % 100 >= 20) ? 'победы' : 'побед'}`;
   const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
-  $('#profStats').innerHTML = c('🏅', t.best || '—', 'рекорд') + c('📊', (pm === 'all' ? (t.g ? Math.round(t.pts / t.g) : 0) : t.avg) || '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ')
-;
-  $('#profExtra').innerHTML = pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия заданий') + c('📅', visitNow(), 'входы подряд') : '';
+  $('#profStats').innerHTML = c(ico('trophy'), t.best || '—', 'рекорд') + c(ico('chart'), (pm === 'all' ? (t.g ? Math.round(t.pts / t.g) : 0) : t.avg) || '—', 'в среднем') + c(ico('dice'), t.yz, 'ЕЦЦЫ');
+  $('#profExtra').innerHTML = pm === 'all' ? c(ico('trophy'), u.tour | 0, 'турниры') + c(ico('flame'), streakNow(), 'серия заданий') + c(ico('cal'), visitNow(), 'входы подряд') : '';
   $('#profMNote').hidden = pm === 'all'; $('#profMNote').textContent = t.g ? 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления' : 'В этом режиме ещё нет партий';
   $('#profBotsW').hidden = !(pm === 'all' || pm === 'bot');
   renderGames(pm); renderVit(u);
@@ -1513,9 +1512,12 @@ function renderProfile() {
 function renderVit(u) {
   if (!featOpen('coll', u)) { $('#profVit').innerHTML = $('#profSum').innerHTML = ''; return; }
   const v = COLL.showcase(u), s = COLL.stat(u), q = questInfo(u), sc = SECRET.filter(x => u['m_' + x[0]] | 0);
-  $('#profVit').innerHTML = v.L.length ? `<div class="chd"><b>Витрина</b><small>${v.own ? 'Её видят друзья' : 'Отметь любимое звёздочкой'}</small></div><div class="cg mix pvit">${v.L.map(x => COLL.card(x)).join('')}</div>` : '';
+  $('#profVit').innerHTML = v.L.length ? `<div class="chd"><b>Витрина</b><small>${v.own ? 'Её видят друзья' : 'Отметь любимое звёздочкой'}</small></div>${COLL.expo(v.L)}` : '';
+  // сначала пройденные до конца, потом секретные, потом начатые — до четырёх
+  const best = [...q.list.filter(x => x.done).slice(-3).reverse().map(x => ({ ic: x.ic, n: x.name, s: 'Пройдено', mx: 1 })), ...sc.map(x => ({ ic: x[1], n: x[2], s: 'Секретное', mx: 1 })), ...q.list.filter(x => !x.done && x.tiers.some(t => t.ok)).map(x => ({ ic: x.ic, n: x.name, s: `Ступень ${x.tiers.filter(t => t.ok).length} из ${x.tiers.length}` }))].slice(0, 4);
   $('#profSum').innerHTML = `<div class="chd"><b>Коллекция</b><small>${s.a} из ${s.b} · ${Math.floor(s.a / s.b * 100)}%</small></div>${COLL.sumBars(s.by, 'cat')}
-    <div class="chd"><b>Достижения</b><small>${q.done + sc.length} из ${q.total + SECRET.length}</small></div><button type="button" class="pach" data-c="cat:quest">${sc.map(x => `<i title="${esc(x[2])}">${x[1]}</i>`).join('')}${q.list.filter(x => x.done || x.tiers.some(t => t.ok)).slice(0, 14 - Math.min(10, sc.length)).map(x => `<i class="${x.done ? 'mx' : ''}" title="${esc(x.name)}">${x.ic}</i>`).join('')}${ico('right')}</button>`;
+    <div class="chd"><b>Достижения</b><small>${q.done + sc.length} из ${q.total + SECRET.length}</small></div><div class="pach">${best.map(x => `<button type="button" data-c="cat:quest" class="${x.mx ? 'mx' : ''}"><i>${x.ic}</i><b>${esc(x.n)}</b><small>${x.s}</small></button>`).join('')}</div>
+    <button type="button" class="cln" data-c="cat:quest">${ico('trophy')}<span><b>${best.length ? 'Все достижения' : 'Первые достижения ждут'}</b>${COLL.bar(q.done + sc.length, q.total + SECRET.length)}</span>${ico('right')}</button>`;
 }
 // 🤫 стикеры в реакциях — пасхалка для своих: открываются, если хоть раз назваться «Олександр»
 const stkOpen = () => (unl().stk | 0) > 0;
@@ -1683,6 +1685,12 @@ function lbWinPop(per, i, txt, fl) {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
 }
 const lbLeft = k => { const ms = perEnd(k) - Date.now(), dd = Math.floor(ms / DAYMS), hh = Math.floor(ms % DAYMS / 36e5), mm = Math.floor(ms % 36e5 / 6e4); return dd ? `${dd} д ${hh} ч` : hh ? `${hh} ч ${mm} мин` : `${mm} мин`; };
+// состояния списков: пусто, нет связи, загрузка — одинаковые во всех окнах
+const stBox = (ic, t, d, btn = '') => `<div class="stb"><i>${ico(ic)}</i><b>${t}</b><small>${d}</small>${btn}</div>`;
+const skel = (n = 5) => `<ol class="lbl2 skl" role="status" aria-label="Загружаю">${'<li><b></b><i></i><span></span><em></em></li>'.repeat(n)}</ol>`;
+const lbRetry = k => `<button type="button" class="btn ghost" data-act="lbTab" data-per="${k}">Повторить</button>`;
+// без сети база ждёт бесконечно — через 9 секунд честно говорим, что связи нет
+const inTime = (p, ms = 9000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 async function lbOpen(k = 'w') { if (!featGate('lb')) return;
   let ov = $('#lbOv'); ov.classList.add('show'); ov.dataset.per = k;
   ov.querySelectorAll('[data-act=lbTab]').forEach(b => b.classList.toggle('on', b.dataset.per === k));
@@ -1691,33 +1699,33 @@ async function lbOpen(k = 'w') { if (!featGate('lb')) return;
   const L = LS.get('lb', {}), r = L[k] && L[k].k === perKey(k) ? L[k] : null, myPts = r ? r.top.reduce((a, b) => a + b, 0) : 0;
   $('#lbHead').innerHTML = `<div class="lbtime">⏳ До конца ${k === 'w' ? 'недели' : 'месяца'}: <b>${lbLeft(k)}</b></div><ul class="lbpr">${pr}</ul>
     <p class="note">Очки — сумма 5 лучших партий за ${k === 'w' ? 'неделю' : 'месяц'} против бота или по сети. ${r ? `У тебя: <b>${myPts}</b> (${r.g} ${r.g === 1 ? 'партия' : r.g < 5 ? 'партии' : 'партий'}).` : 'Сыграй партию, чтобы попасть в таблицу.'}</p>`;
-  const body = $('#lbBody'); body.innerHTML = '<p class="note lbload">Загружаю рейтинг…</p>';
+  const body = $('#lbBody'); body.innerHTML = skel();
   try {
     if (r) await lbSync();
-    const n = await loadNet(), res = await n.lbTop(perKey(k), 50); if (ov.dataset.per !== k) return;
+    const res = await inTime(loadNet().then(n => n.lbTop(perKey(k), 50))); if (ov.dataset.per !== k) return;
     const row = (x, i) => `<li class="${x.u === res.uid ? 'me' : ''}${i < 3 ? ' p' + (i + 1) : ''}"><b>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</b>${avHtml(x.a || '', x.n || '?', 'rav')}<span>${esc(x.n || 'Игрок')}${x.u === res.uid ? ' <small>это ты</small>' : ''}<small>лучшая ${x.b | 0} · ${x.g | 0} парт.</small></span><em>${x.s | 0}</em></li>`;
     body.innerHTML = res.top.length ? `<ol class="lbl2">${res.top.map(row).join('')}</ol>${res.mine && res.place > res.top.length ? `<ol class="lbl2 mine">${row(res.mine, res.place - 1)}</ol>` : ''}`
-      : '<p class="note" style="text-align:center;margin:18px 0">Пока никто не сыграл. Стань первым! 🎲</p>';
+      : stBox('trophy', 'Пока никто не сыграл', `Сыграй партию — и ты первый в рейтинге ${k === 'w' ? 'недели' : 'месяца'}`, '<button type="button" class="btn ghost" data-act="lbPlay">Сыграть</button>');
     lbChip(res);
-  } catch (e) { body.innerHTML = '<p class="note" style="text-align:center;margin:18px 0">Нет связи — рейтинг загрузится, когда появится интернет.</p>'; }
+  } catch (e) { console.warn('lb', e); if (ov.dataset.per === k) body.innerHTML = stBox('off', 'Нет связи', 'Рейтинг не загрузился. Твои очки сохранены и отправятся, когда появится интернет', lbRetry(k)); }
 }
 async function flOpen(ov) {
-  if (!Object.keys(FR.list || {}).length && LS.get('fcode', null)) { $('#lbBody').innerHTML = '<p class="note lbload">Загружаю лигу…</p>'; await startFriends().catch(() => {}); for (let i = 0; i < 20 && !Object.keys(FR.list || {}).length; i++) await new Promise(r => setTimeout(r, 100)); if (ov.dataset.per !== 'f') return; }
+  if (!Object.keys(FR.list || {}).length && LS.get('fcode', null)) { $('#lbBody').innerHTML = skel(3); await startFriends().catch(() => {}); for (let i = 0; i < 20 && !Object.keys(FR.list || {}).length; i++) await new Promise(r => setTimeout(r, 100)); if (ov.dataset.per !== 'f') return; }
   const L = LS.get('lb', {}), r = L.w && L.w.k === perKey('w') ? L.w : null, fr = Object.keys(FR.list || {});
   $('#lbHead').innerHTML = `<div class="lbtime">⏳ До конца недели: <b>${lbLeft('w')}</b></div><ul class="lbpr">${FL_PRIZE.map((p, i) => `<li><i>${['🥇', '🥈', '🥉'][i]}</i><span>${p[2]}</span></li>`).join('')}</ul>
     <p class="note">Только ты и друзья. Очки те же, что в рейтинге недели. Призы — если сыграли хотя бы трое (чем больше компания, тем больше призовых мест).</p>`;
   const body = $('#lbBody');
-  if (!fr.length) { body.innerHTML = '<p class="note" style="text-align:center;margin:18px 0">Добавь друзей — и соревнуйтесь своей компанией 👥</p><button type="button" class="btn" data-act="friends">👥 К друзьям</button>'; return; }
-  body.innerHTML = '<p class="note lbload">Загружаю лигу…</p>';
+  if (!fr.length) { body.innerHTML = stBox('users', 'Лига для своих', 'Добавь друзей — и соревнуйтесь своей компанией', '<button type="button" class="btn" data-act="friends">К друзьям</button>'); return; }
+  body.innerHTML = skel(3);
   try {
     if (r) await lbSync();
-    const n = await loadNet(), res = await n.lbRows(perKey('w'), fr); if (ov.dataset.per !== 'f') return;
+    const res = await inTime(loadNet().then(n => n.lbRows(perKey('w'), fr))); if (ov.dataset.per !== 'f') return;
     const paid = flPaid(res.top.length), idle = fr.filter(id => !res.top.some(x => x.u === id)).map(id => FR.list[id].n || 'Друг');
     const row = (x, i) => `<li class="${x.u === res.uid ? 'me' : ''}${i < paid ? ' p' + (i + 1) : ''}"><b>${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</b>${avHtml(x.a || '', x.n || '?', 'rav')}<span>${esc(x.n || 'Игрок')}${x.u === res.uid ? ' <small>это ты</small>' : ''}<small>${x.g | 0} ${plural(x.g | 0, 'партия', 'партии', 'партий')} · лучшая ${x.b | 0}</small></span><em>${x.s | 0}</em></li>`;
-    body.innerHTML = (res.top.length ? `<ol class="lbl2">${res.top.map(row).join('')}</ol>` : '<p class="note" style="text-align:center;margin:14px 0">На этой неделе ещё никто не играл. Начни первым! 🎲</p>')
+    body.innerHTML = (res.top.length ? `<ol class="lbl2">${res.top.map(row).join('')}</ol>` : stBox('dice', 'На этой неделе ещё никто не играл', 'Начни первым — друзья увидят твой счёт'))
       + (res.top.length && res.top.length < 3 ? `<p class="note" style="text-align:center">Нужно ещё ${3 - res.top.length} — позови друзей сыграть, и лига разыграет призы</p>` : '')
       + (idle.length ? `<p class="note" style="margin-top:8px">💤 Ещё не играли: ${idle.map(esc).join(', ')}</p>` : '');
-  } catch (e) { body.innerHTML = '<p class="note" style="text-align:center;margin:18px 0">Нет связи — лига загрузится, когда появится интернет.</p>'; }
+  } catch (e) { console.warn('fl', e); if (ov.dataset.per === 'f') body.innerHTML = stBox('off', 'Нет связи', 'Лига не загрузилась. Проверь интернет', lbRetry('f')); }
 }
 function lbChip(res) { const c = $('#lbChip'); if (!c) return; const L = LS.get('lb', {}), r = L.w && L.w.k === perKey('w') ? L.w : null;
   $('#lbMe').textContent = res && res.place ? `ты #${res.place}` : r ? `${r.top.reduce((a, b) => a + b, 0)} очк.` : 'призы топ-3'; }
@@ -1749,9 +1757,9 @@ function lvPct(u) { const L = u.lvl, a = lvlXp(L), b = lvlXp(L + 1); return Math
 function renderLvBadge(u = unl()) { const b = $('#lvBdg'), m = $('#meBtn'); if (b) b.textContent = u.lvl; if (m) m.closest('.mew').style.setProperty('--xp', lvPct(u).toFixed(1)); }
 function lvProfHtml(u) {
   const L = u.lvl, a = lvlXp(L), b = lvlXp(L + 1);
-  const nx = Object.entries(FEAT).filter(([f]) => !featOpen(f, u)).sort((x, y) => x[1][0] - y[1][0]).slice(0, 2).map(([, x]) => `<li><i>${x[1]}</i><span>${x[2]}</span><em>ур. ${x[0]}</em></li>`)
-    .concat(Object.entries(LV_ITEM).filter(([l]) => +l > L).slice(0, 1).map(([l, it]) => `<li><i>${it[2].split(' ')[0]}</i><span>${it[2].replace(/^\S+ /, '')}</span><em>ур. ${l}</em></li>`)).join('');
-  return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Уровень ${L} · ${(u.xp | 0) - a} из ${b - a} опыта до ${L + 1}</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}<button type="button" class="plvall" data-act="lvRoad">🗺 Все награды за уровни</button>`;
+  const nx = Object.entries(FEAT).filter(([f]) => !featOpen(f, u)).sort((x, y) => x[1][0] - y[1][0]).slice(0, 2).map(([, x]) => `<li><i>${x[1]}</i><span>${x[2]}</span><em>${x[0]} уровень</em></li>`)
+    .concat(Object.entries(LV_ITEM).filter(([l]) => +l > L).slice(0, 1).map(([l, it]) => `<li><i>${it[2].split(' ')[0]}</i><span>${it[2].replace(/^\S+ /, '')}</span><em>${l} уровень</em></li>`)).join('');
+  return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Опыт ${(u.xp | 0) - a} из ${b - a}</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}<button type="button" class="plvall" data-act="lvRoad">Все награды за уровни${ico('right')}</button>`;
 }
 // Все награды за уровни — одной лентой: что уже получено, что дальше и сколько опыта нужно
 const LV_GIFT = { 2: '🎲 Кубики на выбор: Карамель, Чернила или Нефрит', 5: '🪵 Деревянный сундук', 6: '🎡 Бесплатный прокрут колеса', 7: '🥚 Яйцо питомца', 9: '🥈 Серебряный сундук' };
@@ -2759,7 +2767,7 @@ function renderChests() {
   const c = chestCnt(), u = unl(), eg = eggCan(u), left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
   if (!CHEST[chSel]) chSel = c.g ? 'g' : c.s ? 's' : 'w';
   const t = chSel, [, n, w, col] = CHEST[t], at = chFill(u, t).at, need = CH_STEP[t] - at, miss = EGG_PITY - LS.get('eggMiss', 0);
-  $('#chList').innerHTML = `<div class="chs t-${t}${c[t] ? ' has' : ''}" style="--cc:${col}"><button type="button" class="chsb"${c[t] ? ` data-chopen="${t}"` : ' disabled'} aria-label="${n} сундук">${chestSvg(t)}</button>
+  $('#chList').innerHTML = `<div class="chs t-${t}${c[t] ? ' has' : ''}" style="--cc:${col}"><button type="button" class="chsb"${c[t] ? ` data-chopen="${t}"` : ' disabled'} aria-label="${n} сундук"><i class="chpd"></i>${chestSvg(t)}</button>
       <h3>${n} сундук</h3><p>${c[t] ? `У тебя ${c[t]} ${plural(c[t], 'сундук', 'сундука', 'сундуков')}` : `${chLeft(need)} до сундука`}</p>
       <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' : 'Пока закрыт'}</button>
       <div class="chpg"><span class="pb" style="--w:${at / CH_STEP[t] * 100}%"></span><small>Очки: ${at} из ${CH_STEP[t]}</small></div></div>
@@ -2779,16 +2787,17 @@ function eggWon(k) { if (!k) return ''; const E = EGG_T[k], wait = eggs() > 1;
   return `<div class="ebx eg-${k} chegg">${COLL.eggArt(k)}<span><b>И ещё — ${E[3].toLowerCase()}!</b><small>Внутри ${{ c: 'обычный', r: 'редкий', l: 'легендарный' }[E[2]]} питомец. ${wait ? 'Ждёт очереди: сначала вылупится то, что уже греется' : `Вылупится через ${E[4]} ч, каждая партия — на час быстрее`}</small></span></div>`; }
 function chestPlay(t) {
   if (chBusy) return; const it = chestOpen(t); if (!it) return;
-  chBusy = true; chLast = it; chSel = t; renderChestBadge();
+  chBusy = true; chLast = it; chSel = t; const tm = []; renderChestBadge();
   const r = it.kind === 'shard' ? 'c' : rarOf(it.kind, it.id), st = $('#chStage'), T = r === 'l' ? 1900 : r === 'e' ? 1550 : 1150;
   chStageShow(true); $('#chestOv .sheet').scrollTop = 0; st.style.setProperty('--rc', RAR_N[r][1]); st.style.setProperty('--cc', CHEST[t][3]);
   st.innerHTML = `<div class="chbox">${chestSvg(t)}<i class="chlt"></i></div>`;
   st.className = 'chstage shake r-' + r;
   // встряски с нарастанием, на третьей из щели бьёт свет цвета редкости; у эпика и легенды пауза длиннее
-  [0, 300, 600, 860].forEach((ms, k) => setTimeout(() => { if (cfg.sound) UI.wood(180 + k * 40, 0, .25 + k * .12); vib(14 + k * 8); }, ms));
-  setTimeout(() => st.classList.add('glow'), 620);
-  if (T > 1200) setTimeout(() => { st.classList.remove('shake'); st.classList.add('hold'); }, 1150);
-  setTimeout(() => chReveal(it, t), T);
+  [0, 300, 600, 860].forEach((ms, k) => tm.push(setTimeout(() => { if (cfg.sound) UI.wood(180 + k * 40, 0, .25 + k * .12); vib(14 + k * 8); }, ms)));
+  tm.push(setTimeout(() => st.classList.add('glow'), 620));
+  if (T > 1200) tm.push(setTimeout(() => { st.classList.remove('shake'); st.classList.add('hold'); }, 1150));
+  const go = () => { tm.forEach(clearTimeout); st.onclick = null; if (!chBusy) return; chReveal(it, t); st.style.pointerEvents = 'none'; setTimeout(() => { st.style.pointerEvents = ''; }, 500); }; // второе касание подряд не нажмёт «Надеть»
+  tm.push(setTimeout(go, T)); setTimeout(() => { if (chBusy && chLast === it) st.onclick = go; }, 250); // нетерпеливым: касание открывает сразу
 }
 // показ предмета: t — сундук, из которого он выпал; без t — открыт за осколки
 function chReveal(it, t) {
@@ -2796,13 +2805,13 @@ function chReveal(it, t) {
   chStageShow(true); st.style.setProperty('--rc', rc); st.style.setProperty('--cc', t ? CHEST[t][3] : rc);
   st.className = 'chstage open r-' + r;
   const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = t ? chestCnt()[t] : 0, op = t && pvUrl('it-chest-' + t + 'o'), S1 = COLL.stat(), cat = COLL.CATS.find(c => c[0] === it.kind), b = cat && S1.by[it.kind];
-  st.innerHTML = `<div class="chrays"></div>${op ? `<div class="chop"><img src="${op}" alt=""></div>` : ''}${r === 'e' || r === 'l' ? `<div class="chdu">${Array.from({ length: r === 'l' ? 22 : 12 }, (_, i) => `<i style="--a:${(i * 137.5) % 360}deg;--r:${70 + (i * 53) % 90}px;--d:${(i % 7) * .05}s"></i>`).join('')}</div>` : ''}
+  st.innerHTML = `<div class="chrays"></div><i class="chpd"></i>${op ? `<div class="chop"><img src="${op}" alt=""></div>` : ''}${r === 'e' || r === 'l' ? `<div class="chdu">${Array.from({ length: r === 'l' ? 22 : 12 }, (_, i) => `<i style="--a:${(i * 137.5) % 360}deg;--r:${70 + (i * 53) % 90}px;--d:${(i % 7) * .05}s"></i>`).join('')}</div>` : ''}
     <div class="chitem k-${it.kind}">${sd ? COLL.itArt('shard') : cat ? it.kind === 'skin' ? `<span class="iph">${COLL.art('skin', it.id, 1)}</span>` : COLL.art(it.kind, it.id, 1) : itemPrev(it.kind, it.id, 1)}</div>
     <div class="chtxt"><span class="rl r-${r}">${sd ? 'Осколки' : COLL.pips(r) + COLL.rname(it.kind, r)}</span><b>${esc(it.kind === 'ava' || it.kind === 'title' ? it.name.replace(/^\S+ (?=\S)/, '') : it.name)}</b><small>${sd ? 'Обычное ты уже собрал. Осколками можно открыть любой предмет на выбор' : b ? '' : KIND_N[it.kind]}</small></div>
-    ${b ? `<div class="chcl"><span>${cat[1]}: ${b.a} из ${b.b}</span>${COLL.bar(b.a, b.b)}</div>` : ''}
+    ${b ? `<div class="chcl"><span>${cat[1]}: ${b.a} из ${b.b}<em>+1</em></span>${COLL.bar(b.a, b.b).replace('style="', `style="--w0:${(b.a - 1) / b.b * 100}%;`)}</div>` : ''}
     ${it.bonus || it.sh && !sd ? `<div class="chplus"><small>А ещё в сундуке</small>${it.sh && !sd ? `<span><i class="i-sh"></i>${shN(it.sh)}</span>` : ''}${it.bonus ? `<span>${esc(it.bonus)}</span>` : ''}</div>` : ''}${eggWon(it.egg)}
     <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">${it.kind === 'dice' || it.kind === 'skin' ? 'Использовать' : 'Надеть'}</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : sd ? `<button type="button" class="btn" data-act="shop">Выбрать предмет</button>` : ''}
-    ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}<div class="chb2">${it.egg ? '<button type="button" class="btn ghost" data-act="petsGo">Посмотреть яйцо</button>' : ''}${b ? `<button type="button" class="btn ghost" data-c="it:${it.kind}:${it.id}">В коллекции</button>` : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div></div>`;
+    ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}<div class="chb2">${it.egg ? '<button type="button" class="btn ghost" data-act="petsGo">Посмотреть яйцо</button>' : ''}${b ? `<button type="button" class="btn ghost" data-c="it:${it.kind}:${it.id}">В коллекцию</button>` : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div></div>`;
   aeHydrate(st);
   if (r === 'l') playFile('c-leg', .8); else if (r === 'e') playFile('c-epic', .8); else if (r === 'r') playFile('c-rare', .8); else ui('reward');
   vib(r === 'l' ? [40, 60, 40, 60, 120] : r === 'e' ? [40, 60, 80] : 50);
@@ -2815,7 +2824,7 @@ function renderShop() {
   const L = all.filter(x => !shCat || x.kind === shCat), can = all.filter(x => n >= SHARD.cost[rarOf(x.kind, x.id)]).length;
   $('#shHave').innerHTML = `${COLL.itArt('shard')}<span><b>${n}</b><small>${can ? `Хватает на любой из ${can} ${plural(can, 'предмета', 'предметов', 'предметов')}` : all.length ? `До первого предмета ещё ${Math.min(...all.map(x => SHARD.cost[rarOf(x.kind, x.id)])) - n}` : 'Всё из сундуков уже твоё'}</small></span>`;
   $('#shList').innerHTML = (all.length ? `<div class="crs">${[['', 'Всё']].concat(ks).map(c => `<button type="button" class="${shCat === c[0] ? 'on' : ''}" data-shcat="${c[0]}">${c[1]}</button>`).join('')}</div>` : '') + (['c', 'r', 'e', 'l'].map(q => { const G = L.filter(x => rarOf(x.kind, x.id) === q); if (!G.length) return '';
-    return `<h3 class="cgh r-${q}">${COLL.pips(q)}${RAR_PL[q]}<em>по ${SHARD.cost[q]}<i class="i-sh"></i></em></h3><div class="cg mix">${G.map(x => COLL.card(COLL.item(x.kind, x.id, u), { u, sh: n, price: 1 })).join('')}</div>`; }).join('') || '<p class="cemp">Ты собрал всё из сундуков! Новые предметы появятся с обновлениями.</p>') + `<p class="csn">Осколки лежат в каждом сундуке: деревянный ${SHARD.add.w}, серебряный ${SHARD.add.s}, золотой ${SHARD.add.g}. Если выпадать уже нечему — впятеро больше.</p>`;
+    return `<h3 class="cgh r-${q}">${COLL.pips(q)}${RAR_PL[q]}<em>по ${SHARD.cost[q]}<i class="i-sh"></i></em></h3><div class="cg mix g-${q}">${G.map(x => COLL.card(COLL.item(x.kind, x.id, u), { u, sh: n, price: 1, np: 1 })).join('')}</div>`; }).join('') || '<p class="cemp">Ты собрал всё из сундуков! Новые предметы появятся с обновлениями.</p>') + `<p class="csn">Осколки лежат в каждом сундуке: деревянный ${SHARD.add.w}, серебряный ${SHARD.add.s}, золотой ${SHARD.add.g}. Если выпадать уже нечему — впятеро больше.</p>`;
 }
 function openShop() { showTop('shOv'); renderShop(); $('#shOv .sheet').scrollTop = 0; }
 // первое нажатие спрашивает, второе — открывает
@@ -2844,12 +2853,12 @@ function friendItems(p) {
   return by;
 }
 const RQ = { l: 4, e: 3, r: 2, c: 1 };
-const frCard = it => COLL.card(it).replace(' on"', '"').replace(/<em class="ct o">.*?<\/em>/, '');
+const frCard = it => COLL.card(it, { plain: 1 });
 function friendColl(p) {
   if (!p.o) return '<p class="note" style="margin:2px 0">Друг ещё не обновил приложение — его коллекция появится, когда он зайдёт в новую версию.</p>';
   const by = friendItems(p), [a, b] = Array.isArray(p.c) && p.c[1] > 200 ? p.c : [Object.values(by).reduce((s, x) => s + x.a, 0), Object.values(by).reduce((s, x) => s + x.b, 0)], all = Object.values(by).flatMap(x => x.L).filter(x => x.has);
   const fv = (Array.isArray(p.fv) ? p.fv : []).slice(0, 4).map(x => all.find(y => y.k + ':' + y.id === x)).filter(Boolean), best = fv.length ? fv : Object.keys(by).filter(k => k !== 'react').map(k => by[k].L.filter(x => x.has).sort((x, y) => RQ[y.r] - RQ[x.r])[0]).filter(Boolean).sort((x, y) => RQ[y.r] - RQ[x.r]).slice(0, 4);
-  return `${best.length ? `<div class="cg mix fvit">${best.map(frCard).join('')}</div>` : ''}<div class="cgt"><h3>Собрано</h3><span>${a} из ${b}<b>${Math.floor(a / b * 100)}%</b></span>${COLL.bar(a, b)}</div>${COLL.sumBars(by)}
+  return `${best.length ? COLL.expo(best) : ''}<div class="cgt"><h3>Собрано</h3><span>${a} из ${b}<b>${Math.floor(a / b * 100)}%</b></span>${COLL.bar(a, b)}</div>${COLL.sumBars(by)}
     <details class="sdet fall"><summary><span>Все предметы друга<small>${all.length} ${plural(all.length, 'предмет', 'предмета', 'предметов')} по разделам</small></span></summary><div class="fallb"></div></details>`;
 }
 // предметы друга строим, только когда раскрыли
@@ -3292,7 +3301,7 @@ const myStyle = () => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2])) || S
 const myTitle = () => { const t = TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2])); return t && t[0] !== 'none' ? t[1] : ''; };
 const COLL = makeColl({ $, esc, LS, cfg, ENV, mv, unl, DICE, SKINS, PETS, AVA, ANIM, STYLES, FRAMES, TITLES, INV, SECRET, NEED, CHEST, SHARD, EGG_T, EGG_H, EGG_WARM_H, NY_PET, PLV, PLV_PERK, RAR_N, RAR_PL, RAR_NM, AAV, EMO, STK, EMO_MAX, DTEX, PST,
   plural, rarOf, petOwn, petOf, petLv, petXp, petTricks, trickName, condOpen, tempOpen, isOpen, myPet, myFrame, myStyle, myTitle, ME, avFrame, avHtml, aeHydrate, dicePrev, diceUrl, emoHtml, emoName, questInfo, shards, shN, chestCnt, chestSvg, eggs, eggAt, eggCur, eggsOf, eggCan, eggLeftTxt, invGet, devPanel, devOpen, devRefresh, gain, featGate,
-  petStage, petCard, petPat, playAnim, pickDice, pickProf, setFrame, setAva, setPet, applySkin, renderSettings, renderProfile, pubSoon, toast, ui, invPick: () => invPick, showTop, renderEdit });
+  petStage, petCard, petPat, cubeHTML, setCube, rattle, playAnim, pickDice, pickProf, setFrame, setAva, setPet, applySkin, renderSettings, renderProfile, pubSoon, toast, ui, invPick: () => invPick, showTop, renderEdit });
 function renderColl() { renderChestBadge(); COLL.render(); const q = questInfo(); if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total; }
 const openColl = tab => { if (featOpen('coll')) showTop('collOv'); COLL.open(tab); };
 let reactTab = 'e';
@@ -3428,6 +3437,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'chests') { openChests(d.cht); }
   else if (d.act === 'chUse') chestUse();
   else if (d.act === 'chBack') openChests(chSel);
+  else if (d.act === 'lbPlay') $('#lbOv').classList.remove('show');
   else if (d.act === 'petsGo') { $('#chestOv').classList.remove('show'); openColl('pet'); }
   else if (d.act === 'shop') openShop();
   else if (d.shop) shopBuy(d.shop, d.sure === '1');
