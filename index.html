@@ -2760,6 +2760,8 @@ html::before{height:calc(env(safe-area-inset-top) + min(12px,env(safe-area-inset
 :root[data-scn][data-rar=r]{--gk:16%}
 :root[data-scn] #game .gtop::after{content:none}
 :root[data-scn] #game .gtop.gtop.gtop{background:var(--sky,var(--bg)) no-repeat;background-size:100% 420px}
+/* блик на логотипе рисовался прямоугольником мимо букв */
+body:not(.ny) .title.title .logo::after{content:none}
 </style>
 <canvas id="confetti"></canvas>
 

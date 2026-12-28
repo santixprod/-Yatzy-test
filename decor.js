@@ -17,7 +17,32 @@ export const DECOR = {
   lv20: { mats: ['tray', 'btn', 'panel'], nav: 1, sp: ['gear'], home: ['gear', 'gear g2'], tray: ['gear', 'gear g3'], sky: [0, '#5a3820', '#32200f', '#c07a30', '#1c120a', '#f0b060'], tab: [[0, .15, 0, 1.3], '#ffc873', [.08, 0, 0]], fx: 'spark', col: '#ffcf7a' },
   lux: { mats: ['tray', 'btn', 'panel'], nav: 1, sky: [2, '#3a0a0c', '#1c080a', '#e02a1c', '#120506'], tab: [[0, .9, .003, .8], '#ff4a30', [.05, 0, 0]], fx: 'ember', col: '#ff7a4a' },
 };
-const has = n => cur && (DECOR[cur].sp || []).includes(n);
+// варианты трёх тем на выбор (переключаются в «Косметике»): 1 — живой декор, 2 — резной рельеф, 3 — погружение
+const V = {
+  ocean: [
+    { sp: ['corner', 'btn'], home: ['corner'], trayTop: ['corner', 'btn'] },
+    { bg: 1, frame: 1 },
+    { sp: ['reef', 'turtle', 'fish', 'btn'], hero: ['reef', 'turtle', 'fish f1', 'fish f2', 'fish f3'], trayTop: ['reef', 'reef r2'], room: 1 },
+  ],
+  lux: [
+    { sp: ['corner', 'btn'], home: ['corner'], trayTop: ['corner', 'btn'] },
+    { bg: 1, frame: 1 },
+    { sp: ['head', 'claw', 'corner', 'btn'], hero: ['head', 'tail'], trayTop: ['claw', 'claw c2'], room: 1 },
+  ],
+  sakura: [
+    { sp: ['corner', 'left', 'btn', 'bit'], home: ['corner', 'left'], trayTop: ['left', 'btn'] },
+    { sp: ['bit'], bg: 1, frame: 1 },
+    { sp: ['top', 'pile', 'left', 'bit', 'btn'], hero: ['pile', 'top'], trayTop: ['left', 'pile', 'pile r2'], room: 1 },
+  ],
+};
+export const VAR_N = ['Живой декор', 'Резной рельеф', 'Погружение'];
+export const variants = id => V[id] ? V[id].length : 0;
+let vn = {}; try { vn = JSON.parse(localStorage.eccyDcv || '{}'); } catch (e) { }
+export const variant = id => V[id] ? Math.min(V[id].length - 1, vn[id] | 0) : -1;
+export function setVariant(id, n, mv) { vn[id] = n; try { localStorage.eccyDcv = JSON.stringify(vn); } catch (e) { } if (cur === id) { cur = null; decor(id, mv || url); } }
+const get = id => { const d = DECOR[id], v = variant(id); if (v < 0 || !d) return d; return { ...d, sky: null, sp: null, home: null, tray: null, ...V[id][v] }; };
+let D = null;
+const has = n => cur && D && (D.sp || []).includes(n);
 let air = null, desk = null;
 const NAV = ['profile', 'tasks', 'chests', 'collection', 'friends'];
 let cur = null, nodes = [], off = [], url = u => u;
@@ -30,6 +55,8 @@ function shed(x, y, n, spread) {
     const K = []; for (let k = 0; k <= 8; k++) { const u = k / 8; K.push({ transform: `translate(${(dx * u + Math.sin(u * 9 + i) * 15).toFixed(1)}px,${(h * u).toFixed(1)}px) rotate(${(u * 420 * (i % 2 ? 1 : -1)).toFixed(0)}deg) rotateX(${(u * 500).toFixed(0)}deg)`, opacity: u < .75 ? 1 : (1 - u) * 4 }); }
     p.animate(K, { duration: 2300 + Math.random() * 1500, delay: Math.random() * 260, easing: 'linear', fill: 'backwards' }).onfinish = () => p.remove(); }
 }
+// предмет качнулся от касания или броска: затухающие колебания
+function swing(e, a, ms = 2600) { if (calm() || !e) return; const K = []; for (let i = 0; i <= 26; i++) { const u = i / 26; K.push({ transform: `rotate(${(a * Math.sin(u * 19) * Math.pow(1 - u, 2)).toFixed(2)}deg)` }); } e.animate(K, { duration: ms, easing: 'linear' }); }
 // бросок: по материалу стола идёт волна света, со стола взлетают искры, пузыри или угольки темы
 function burst(T, kind, col) {
   if (calm()) return; const r = T.getBoundingClientRect(), b = document.createElement('i'); b.className = 'dcf'; T.append(b);
@@ -40,7 +67,7 @@ function burst(T, kind, col) {
 export function rolled() {
   if (!cur) return; const T = $('#game .tray'); if (!T || !T.clientWidth) return; if (desk && desk.hit) desk.hit(T.clientWidth / 2, T.clientHeight * .42);
   T.querySelectorAll('.dct-gear').forEach((e, i) => e.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${i ? -360 : 360}deg)` }], { duration: 1500, easing: 'cubic-bezier(.15,.7,.2,1)' }));
-  const d = DECOR[cur]; if (d.fx === 'petal') { const r = T.getBoundingClientRect(); shed(r.left + r.width / 2, r.top + 10, 6, r.width * .9); } else if (d.fx) burst(T, d.fx, d.col);
+  const d = D; T.querySelectorAll('.dcv').forEach((e, i) => swing(e, i % 2 ? -5 : 5, 1600)); if (d.fx === 'petal') { const r = T.getBoundingClientRect(); shed(r.left + r.width / 2, r.top + 10, 6, r.width * .9); } else if (d.fx) burst(T, d.fx, d.col);
 }
 /* дорожки: идут по полям экрана от логотипа к кнопкам и заходят в каждую панель; по ним бежит свет */
 function wires() {
@@ -59,11 +86,16 @@ function wires() {
   const later = () => { clearTimeout(draw.t); draw.t = setTimeout(draw, 60); }, ro = new ResizeObserver(later); ro.observe(S); S.querySelectorAll('.panel,form,#pzBox,#modeSeg').forEach(e => ro.observe(e)); off.push(() => { ro.disconnect(); clearTimeout(draw.t); }); draw(); if (document.fonts) document.fonts.ready.then(later);
 }
 export function decor(id, mv) {
-  if (cur === id) return; nodes.forEach(n => n.remove()); off.forEach(f => f()); nodes = []; off = []; if (air) air.end(); if (desk) desk.end(); air = desk = null; for (const k of [...de.style].filter(k => k.startsWith('--dc-'))) de.style.removeProperty(k); cur = null; delete de.dataset.dc; delete de.dataset.dcnav; const d = DECOR[id]; if (!d) return;
+  if (cur === id) return; nodes.forEach(n => n.remove()); off.forEach(f => f()); nodes = []; off = []; if (air) air.end(); if (desk) desk.end(); air = desk = null; for (const k of [...de.style].filter(k => k.startsWith('--dc-'))) de.style.removeProperty(k); cur = null; D = null; delete de.dataset.dc; delete de.dataset.dcnav; delete de.dataset.dv; const d = D = get(id); if (!d) return; if (variant(id) >= 0) de.dataset.dv = variant(id) + 1; if (d.bg) de.style.setProperty('--dc-bg', abs(`ae/dc/m-${id}-bg.webp`));
   cur = id; url = mv; de.dataset.dc = id; (d.sp || []).forEach(n => de.style.setProperty('--dc-' + n, abs(`ae/dc/dc-${id}-${n}.webp`))); (d.mats || []).forEach(n => de.style.setProperty('--dc-m-' + n, abs(`ae/dc/m-${id}-${n}.webp`)));
   if (d.nav) de.dataset.dcnav = '', NAV.forEach(n => de.style.setProperty('--dc-i-' + n, abs(`ae/dc/ic-${id}-${n}.webp`)));
   const H = $('#setup'), T = $('#game .tray'), inGame = () => $('#game').style.display === 'block', open = () => !!document.querySelector('.ov.show'); let tap = 0; on(document, 'pointerdown', () => { tap = Date.now(); }, { passive: true });
   if (d.home) { const b = el('dcb', H, true); d.home.forEach(n => { const w = document.createElement('i'); w.className = 'dch dch-' + n; w.append(document.createElement('i')); b.append(w); }); }
+  const put = (host, cls, L) => { if (!L) return null; const b = el(cls, host, true); L.forEach(n => { const w = document.createElement('i'); w.className = 'dcx dcx-' + n; w.append(document.createElement('i')); b.append(w); }); return b; };
+  const he = $('#setup .hero'), hb = he && put(he, 'dcb dcbh', d.hero); if (T) (d.trayTop || []).forEach(n => el('dcv dcv-' + n, T, false));
+  if (d.home || d.hero) { const P = [...H.querySelectorAll('.dch,.dcx')], b = hb || H.querySelector('.dcb');
+    on(document, 'pointerdown', e => { if (inGame() || open() || !H.contains(e.target) || e.target.closest('button,input,a,label,.bob')) return; for (const w of P) { const q = w.getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) continue; swing(w.firstChild, 4.5, 2200); if (has('bit')) shed(e.clientX, e.clientY, 7, 90); break; } }, { passive: true });
+    let q = 0; on(window, 'scroll', () => { if (q || !b) return; q = requestAnimationFrame(() => { q = 0; b.style.setProperty('--sy', Math.min(500, scrollY)); }); }, { passive: true }); }
   if (d.sky) { let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); } air = sky(h, ...[d.sky[0], d.sky.slice(1)], () => inGame() || open() || Date.now() - tap < 260);
     // касание пустого места на главной: по фону расходится мягкая волна света
     if (air) on(document, 'click', e => { if (inGame() || open() || !(H.contains(e.target) || e.target === document.body) || e.target.closest('button,input,a,label,.bob')) return; air.hit(e.clientX, e.clientY); }, { passive: true }); }
@@ -85,6 +117,40 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 .dctw,.dcf{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}.dctw{overflow:hidden}.dcf{z-index:2}
 .dcf i{position:absolute;border-radius:50%;background:radial-gradient(closest-side,#fff,var(--c) 40%,transparent)}.dcf .ember{background:radial-gradient(closest-side,#fff3c0,var(--c) 45%,transparent)}.dcf .bubble{background:radial-gradient(circle at 34% 30%,#fff 0 12%,transparent 20%),radial-gradient(closest-side,rgba(180,255,250,.08) 60%,rgba(210,255,255,.75) 88%,transparent)}
 .dch-gear{left:-46px;top:128px;width:118px;height:118px;translate:0 calc(var(--sy,0)*-.24px)}.dch-gear i{--im:var(--dc-gear);animation:dcspin 26s linear infinite}.dch-gear.g2{left:46px;top:96px;width:66px;height:66px}.dch-gear.g2 i{animation-duration:14.5s;animation-direction:reverse}
+:root[data-dv]{--sky:linear-gradient(var(--g1),var(--g2) 340px,var(--bg) 680px)}
+/* ===== варианты: крупный чёткий декор ===== */
+:root[data-dv][data-dc] .hero.hero::before{content:none!important}
+.dch-corner{right:-22px;top:var(--cy,34px);width:min(var(--cw,320px),80vw);aspect-ratio:var(--ca,560/300);translate:0 calc(var(--sy,0)*-.16px)}.dch-corner i{--im:var(--dc-corner);background-position:100% 0!important;transform-origin:100% 0;animation:dcsway 7s ease-in-out infinite alternate}
+.dch-left{left:-22px;top:150px;width:min(210px,52vw);aspect-ratio:560/184;translate:0 calc(var(--sy,0)*-.3px)}.dch-left i{--im:var(--dc-left);transform-origin:0 0;animation:dcsway 5.6s ease-in-out infinite alternate-reverse}
+:root[data-dc=ocean]{--ca:560/330}:root[data-dc=sakura]{--ca:560/235;--cw:330px}
+.dcv{position:absolute;display:block;pointer-events:none;z-index:1;background:var(--im) center/contain no-repeat}
+.dcv-corner{--im:var(--dc-corner);right:-14px;top:-18px;width:132px;height:64px;background-position:100% 0;transform-origin:100% 0}.dcv-left{--im:var(--dc-left);left:-20px;top:-20px;width:116px;aspect-ratio:560/184;transform-origin:0 0}
+.dcv-btn{--im:var(--dc-btn);left:-9px;bottom:-9px;width:52px;height:52px;rotate:-10deg}:root[data-dc=sakura] .dcv-btn{left:auto;right:-8px;width:64px;height:60px}
+:root:is([data-dv="1"],[data-dv="3"]) :is(#localGo,#botForm>button[type=submit],#hostBtn,#rollBtn).btn.btn:not(:disabled){overflow:visible}:root:is([data-dv="1"],[data-dv="3"]) #rollBtn.btn.btn{position:relative}
+:root:is([data-dv="1"],[data-dv="3"]) :is(#localGo,#botForm>button[type=submit],#hostBtn,#rollBtn).btn:not(:disabled)::before{content:"";position:absolute;right:12px;top:-17px;width:56px;height:56px;background:var(--dc-btn) center/contain no-repeat;rotate:8deg;pointer-events:none}
+/* 2: экран вырезан из одного материала, панели — накладки с кромкой */
+:root[data-dv="2"]{--rb:var(--dc-bg) 50% 0/max(100vw,60lvh) auto no-repeat var(--bg)}:root[data-dv="2"] #scnBg::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(var(--dk),0),rgba(var(--dk),.4) 70%),var(--rb)}
+:root[data-dv="2"] body:has(#game[style*="block"]) #scnBg::before{background:linear-gradient(rgba(var(--dk),.45) 0 0),var(--rb)}:root[data-dv="2"][data-scn] #game .gtop.gtop.gtop.gtop{background:linear-gradient(rgba(var(--dk),.45) 0 0),var(--rb)}
+:root[data-dv="2"]{--dk:0,0,0;--ed:#7fe6dc;--ed2:#0c5a63}:root[data-dv="2"][data-dc=lux]{--ed:#f0a05a;--ed2:#6a1410}:root[data-dv="2"][data-dc=sakura]{--dk:255,244,248;--ed:#e9c27a;--ed2:#b8863e}
+:root[data-dv="2"][data-dc][data-scn] #setup :is(.pzgo,.pzx,#modeSeg,.tsw,#addP,#lbChip,.again,input:not([type=checkbox]):not([type=range])),:root[data-dv="2"] #game .card{box-shadow:0 0 0 1.5px var(--ed),0 0 0 3.5px var(--ed2),0 9px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25)!important}
+:root[data-dv="2"] #game .card{background:var(--sf)!important;border:0!important}:root[data-dv="2"] #setup :is(label,.lbl,.pzh){text-shadow:0 1px 4px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)!important}
+:root[data-dv="2"] #game .tray.tray::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid transparent;background:linear-gradient(160deg,var(--ed),var(--ed2) 45%,var(--ed)) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+/* 3: крупные герои темы за интерфейсом */
+:root[data-dv="3"] #setup .hero{position:relative}:root[data-dv="3"] #stage{margin-top:var(--room,96px)}
+.dcx,.dcx i{position:absolute;display:block;pointer-events:none}.dcx i{inset:0;background:var(--im) center/contain no-repeat}
+.dcx-reef{left:50%;margin-left:max(-50vw,-320px);width:min(100vw,640px);aspect-ratio:var(--ra,1024/400);top:auto;bottom:-6px}.dcx-reef i{--im:var(--dc-reef);background-position:50% 100%!important}
+.dcx-pile{left:50%;margin-left:max(-54vw,-340px);width:min(108vw,680px);aspect-ratio:1024/300;bottom:-4px}.dcx-pile i{--im:var(--dc-pile);background-position:50% 100%!important}
+.dcx-turtle{left:50%;top:140px;margin-left:-20px;width:190px;height:140px}.dcx-turtle i{--im:var(--dc-turtle);animation:dcswim 11s ease-in-out infinite}@keyframes dcswim{0%,100%{translate:18px 8px;rotate:-4deg}50%{translate:-74px -10px;rotate:5deg}}
+.dcx-fish{width:46px;height:36px;left:24px;top:168px}.dcx-fish i{--im:var(--dc-fish);animation:dcfish 7s ease-in-out infinite}.dcx-fish.f2{left:66px;top:200px;width:34px;height:27px}.dcx-fish.f2 i{animation-delay:-2s}.dcx-fish.f3{left:20px;top:214px;width:27px;height:21px}.dcx-fish.f3 i{animation-delay:-4s}@keyframes dcfish{0%,100%{translate:16px 0}50%{translate:-8px -9px}}
+.dcb.dcbh{left:50%;right:auto;width:100vw;margin-left:-50vw;top:0;height:100%}.dcbh .dcx:not(.dcx-reef):not(.dcx-pile){margin-top:env(safe-area-inset-top)}
+.dcx-head{right:-14px;top:100px;width:300px;height:210px}.dcx-head i{--im:var(--dc-head);background-position:100% 50%!important;transform-origin:100% 60%;animation:dcbreath 5.5s ease-in-out infinite alternate}@keyframes dcbreath{from{rotate:-1.6deg;translate:4px 2px}to{rotate:1.6deg;translate:-7px -4px}}
+.dcx-tail{left:-12px;top:196px;width:170px;height:80px;scale:-1 1}.dcx-tail i{--im:var(--dc-corner);transform-origin:100% 0;animation:dcsway 6s ease-in-out infinite alternate}
+.dcx-top{left:50%;top:-14px;margin-left:max(-56vw,-360px);width:min(112vw,720px);aspect-ratio:1024/512}.dcx-top i{--im:var(--dc-top);background-position:50% 0!important;transform-origin:50% 0;animation:dcsway 9s ease-in-out infinite alternate}
+:root[data-dc=lux][data-dv="3"] #status{position:relative;z-index:4;font-size:14px}
+.dcv-claw{--im:var(--dc-claw);left:-9px;top:-15px;width:50px;height:69px;background-position:50% 0;transform-origin:50% 0}.dcv-claw.c2{left:auto;right:-9px;scale:-1 1}
+.dcv-reef{--im:var(--dc-reef);left:-8px;bottom:-6px;width:86px;height:62px;background-size:auto 100%;background-position:0 100%}.dcv-reef.r2{left:auto;right:-8px;background-position:100% 100%}.dcv-pile{--im:var(--dc-pile);left:-10px;bottom:-7px;width:104px;height:46px;background-size:auto 46px;background-position:0 100%;-webkit-mask:linear-gradient(90deg,#000 45%,transparent);mask:linear-gradient(90deg,#000 45%,transparent)}.dcv-pile.r2{left:auto;right:-10px;background-position:100% 100%;-webkit-mask:linear-gradient(270deg,#000 45%,transparent);mask:linear-gradient(270deg,#000 45%,transparent)}
+:root[data-dc=sakura][data-dv="3"]{--room:52px}
+@media (min-width:700px){.dcx-head{width:min(34vw,470px)!important;height:min(33vw,454px)!important;top:60px!important}.dcx-tail{width:min(24vw,330px)!important;height:min(20vw,270px)!important}.dcx-top{left:0!important;right:0!important;width:100%!important;margin-left:0!important;translate:none!important}.dcx-top i{background-image:var(--im),var(--im)!important;background-repeat:repeat-x!important;background-size:560px auto!important;background-position:50% 0,calc(50% + 280px) -30px!important}.dcx-fish{margin-left:calc(50vw - 380px)}.dcx-turtle{margin-right:calc(50vw - 420px)}}
 /* шестерни стола: механизм под кромкой, обрезан краем и приглушён */
 .dct{background:var(--im) center/contain no-repeat}.dct-gear{--im:var(--dc-gear);right:-52px;bottom:-58px;width:156px;height:156px;opacity:.62;animation:dcspin 24s linear infinite}.dct-gear.g3{right:auto;bottom:auto;left:-40px;top:-44px;width:112px;height:112px;animation-duration:17s;animation-direction:reverse}
 :root[data-dc] .nypill.off{background:rgba(20,8,20,.5);opacity:1}

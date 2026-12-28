@@ -15,8 +15,8 @@ const CSS = `
 .labon :is(#bnav,.bnav,#toast,.lvup,#welOv,#updBar,#installBox,.nypill){display:none!important}.labon.labp :is(#profOv,#chestOv){bottom:var(--labh)}.labon.labp :is(#profOv,#chestOv) .sheet{max-height:calc(100dvh - var(--labh) - 12px)}.labon #chestOv .chbtns{display:none}.labon:not(.labp) #profOv .sheet{padding-bottom:90px}
 @media (prefers-reduced-motion:reduce){#lab{transition:none}}`;
 // новое в этой версии: помечаем и можно отобрать
-const NEW = { dice: 'coral slate melon nero copper party pearl', skin: '*', style: '*', frame: 'steel wavef mintf neon tape' }; // * — вся вкладка
-const VER = 32; // подняли — всё, что отправлено раньше, уходит в архив, показываем обновлённое
+const NEW = { skin: 'ocean lux sakura' }; // * — вся вкладка
+const VER = 33; // подняли — всё, что отправлено раньше, уходит в архив, показываем обновлённое
 const RC = { c: '#8b95a5', r: '#3b82f6', e: '#a855f7', l: '#f59e0b' }, R1 = { l: 'Легендарная', e: 'Эпическая', r: 'Редкая', c: 'Обычная' }, ORD = 'lerc';
 
 export default function lab(A) {
@@ -78,8 +78,9 @@ export default function lab(A) {
     if (k === 'pet') own.push(btn('p:pat', '🤚 Погладить'), ...A.petTricks(x.m).map((t, i) => btn('p:trick:' + t, `${i + 1}. ${esc(A.trickName(t))}`)), btn('p:joy', 'Радость'), btn('p:eat', 'Ест'), btn('p:sad', 'Грустит'));
     if (k === 'dice' && place() === 'game') own.push(btn('roll', '🎲 Бросить'), btn('f:12345', '1–5'), btn('f:23456', '2–6'), btn('yz', '🎉 ЕЦЦЫ'));
     if (k === 'react') own.push(btn('again', '↻ Ещё раз'), btn('snd', cfg.sound ? '🔊 Звук' : '🔇 Без звука'));
+    const vr = k === 'skin' && A.variants(x.id) ? A.VAR_N.map((t, i) => btn('v:' + i, `${i + 1}. ${t}`, A.variant(x.id) === i ? 'on' : '')).join('') + '<u></u>' : '';
     if (k === 'skin') own.push(btn('ny', '🎄 Праздник', cfg.ny !== false ? 'on' : ''));
-    q('.a').innerHTML = btn('m:ok', '👍', 'ok' + (n.m === 'ok' ? ' on' : '')) + btn('m:fix', '✏️ Поправить', 'fix' + (n.m === 'fix' ? ' on' : '')) + '<u></u>' + own.join('') + (own.length ? '<u></u>' : '') + (P.length > 1 ? P.map(p => btn('at:' + p, PL[p], p === place() ? 'on' : '')).join('') + '<u></u>' : '') + (NEW[mem.tab] ? btn('fresh', '🆕 Только новое', mem.fresh ? 'on' : '') : '') + btn('auto', auto ? '⏹ Стоп' : '▶ Все подряд', auto ? 'on' : '') + btn('copy', '📋 Скопировать заметки');
+    q('.a').innerHTML = vr + btn('m:ok', '👍', 'ok' + (n.m === 'ok' ? ' on' : '')) + btn('m:fix', '✏️ Поправить', 'fix' + (n.m === 'fix' ? ' on' : '')) + '<u></u>' + own.join('') + (own.length ? '<u></u>' : '') + (P.length > 1 ? P.map(p => btn('at:' + p, PL[p], p === place() ? 'on' : '')).join('') + '<u></u>' : '') + (NEW[mem.tab] ? btn('fresh', '🆕 Только новое', mem.fresh ? 'on' : '') : '') + btn('auto', auto ? '⏹ Стоп' : '▶ Все подряд', auto ? 'on' : '') + btn('copy', '📋 Скопировать заметки');
   }
   const mark = x => { const n = mem.notes[nk(mem.tab, x)] || {}; return n.m ? `<em>${n.sent ? '📨' : n.m === 'ok' ? '👍' : '✏️'}</em>` : ''; };
   function strip() {
@@ -115,6 +116,7 @@ export default function lab(A) {
     else if (k === 'm:ok') { const n = mem.notes[nk(mem.tab, cur())] || {}; setNote({ m: n.m === 'ok' ? '' : 'ok', t: '' }); note(false); }
     else if (k === 'm:fix') { const n = mem.notes[nk(mem.tab, cur())] || {}; if (n.m === 'fix' && !(n.t || '').trim() && !q('.w').hidden) { setNote({ m: '' }); note(false); } else { stop(); setNote({ m: 'fix' }); note(q('.w').hidden); } }
     else if (k.startsWith('at:')) { mem.place[mem.tab] = k.slice(3); save(); go(place()); acts(); }
+    else if (k.startsWith('v:')) { stop(); A.setVariant(cur().id, +k.slice(2)); acts(); }
     else if (k.startsWith('p:')) { stop(); petDo(k.slice(2)); }
     else if (k === 'roll') { if (A.busy) return; stop(); A.S.cur = 0; A.S.rolls = 0; A.rollNow(); }
     else if (k.startsWith('f:')) { if (!A.busy) faces([...k.slice(2)].map(Number), true); }

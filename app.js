@@ -11,7 +11,7 @@ import { PetStage, petPreload, pet3dOK } from './pet3d.js';
 import { petTricks, trickName } from './pet-anim.js';
 import { DTEX } from './dice-tex.js';
 import { mv } from './media-ver.js';
-import { TONE } from './scene-tone.js'; import { decor, rolled, DECOR } from './decor.js';
+import { TONE } from './scene-tone.js'; import { decor, rolled, DECOR, VAR_N, variants, variant, setVariant } from './decor.js';
 import { PETS } from './pets-list.js';
 import { Scene, SCENES } from './scene.js';
 
@@ -3784,7 +3784,7 @@ $('#installX').addEventListener('click', () => { $('#installBox').hidden = true;
 if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { chReveal, SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, FR, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
-if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ chReveal, $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,
+if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ chReveal, $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, VAR_N, variants, variant, setVariant: (id, n) => setVariant(id, n, mv), applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,
   get S() { return S; }, get busy() { return animating; } })).catch(e => console.error('lab', e)); // тестер косметики
 renderInvDot();
 if (LS.get('acct', null) || LS.get('fcode', null)) setTimeout(bugAdmCheck, 3000);
