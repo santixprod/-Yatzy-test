@@ -399,7 +399,7 @@ addEventListener('click', e => {
 function skinScene(s) {
   setKit(s); decor(s, mv);
   const key = 'th-' + s, o = SCN.bg; if (o && o.id === key) return; if (o) { o.dispose(); delete SCN.bg; } const de = document.documentElement;
-  const tr = rarOf('skin', s); de.dataset.rar = tr; if (has(`ae/mt/${s}.webp`) && tr !== 'c') { if (DECOR[s]) delete de.dataset.mt; else de.dataset.mt = ''; de.style.setProperty('--mt', `url("${new URL(mv(`ae/mt/${s}.webp`), document.baseURI)}")`); } else { delete de.dataset.mt; de.style.removeProperty('--mt'); }
+  const tr = rarOf('skin', s); de.dataset.rar = tr; if (DECOR[s] && has(`ae/mt/${s}.webp`)) { de.style.setProperty('--mt', `url("${new URL(mv(`ae/mt/${s}.webp`), document.baseURI)}")`); } else de.style.removeProperty('--mt');
   if (!SCENES[key] || tr === 'c') { delete de.dataset.scn; return; } de.dataset.scn = s; if (tr === 'l' && !matchMedia('(prefers-reduced-motion:reduce)').matches) { de.classList.add('lgin'); clearTimeout(skinScene.t); skinScene.t = setTimeout(() => de.classList.remove('lgin'), 1500); } de.style.setProperty('--scn', `url("${new URL(scUrl(key), document.baseURI)}")`);
   let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); }
   SCN.bg = new Scene(h, key, scUrl, { tier: tr, land: () => ['#modeSeg', '.pzgo', '#localGo', '#addP', '#lbChip'].map(q => $('#setup').querySelector(q)).filter(e => e && e.offsetParent), busy: () => Date.now() - tapT < 450 || $('#game').style.display === 'block' || !!document.querySelector('.ov.show') });

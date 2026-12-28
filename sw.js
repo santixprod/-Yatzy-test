@@ -1,10 +1,10 @@
 // Service worker: кэширует оболочку игры, чтобы «Один телефон» работал без интернета.
 // Запросы к Firebase не трогаем. При каждом деплое VERSION меняется (deploy.sh).
-const VERSION = 'test-20261228-103753';
+const VERSION = 'test-20261228-110029';
 const CACHE = 'eccy-test-' + VERSION;
 const FONTS = 'eccy-test-fonts';
 const MEDIA = 'eccy-test-media'; // модели, звуки, стикеры: обновление игры их не стирает
-const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'env.js', 'uisnd.js', 'hap.js', 'fx.js', 'fx3d.js', 'dragon3d.js', 'pet3d.js', 'pet-anim.js', 'pets-list.js', 'media-ver.js', 'dice-tex.js', 'pet-props.js', 'react3d.js', 'scene.js', 'scene-tone.js', 'decor.js', 'kit.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'app.js', 'scoring.js', 'ai.js', 'net.js', 'firebase-config.js', 'env.js', 'uisnd.js', 'hap.js', 'fx.js', 'fx3d.js', 'dragon3d.js', 'pet3d.js', 'pet-anim.js', 'pets-list.js', 'media-ver.js', 'dice-tex.js', 'pet-props.js', 'react3d.js', 'scene.js', 'scene-tone.js', 'decor.js', 'live.js', 'kit.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
   'fonts/fonts.css', 'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-cyrillic.woff2', 'fonts/manrope-latin-ext.woff2', 'fonts/manrope-latin.woff2', 'fonts/logo.woff2'];
 

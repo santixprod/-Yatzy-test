@@ -2701,19 +2701,10 @@ small{font-size:13px}
 :root[data-rar=c][data-skin=lavender]{--gr:linear-gradient(180deg,#a995f2 0,#c8b6fb 26%,#e6d8ff 48%,var(--bg) 80%)}
 :root[data-rar=c][data-skin=peach]{--gr:linear-gradient(180deg,#ff9f7d 0,#ffc09b 26%,#ffdcc2 50%,var(--bg) 80%)}
 :root:not([data-scn]):is([data-skin=dusk],[data-skin=alp],[data-skin=lavender],[data-skin=peach]) body:not(:has(#game[style*="block"]))::before{background:var(--gr) no-repeat var(--bg)}
-/* материал */
-:root[data-mt]{--tint:64%;--sf:linear-gradient(color-mix(in srgb,var(--panel) var(--tint),transparent) 0 0),var(--mt) 50% 0/420px var(--panel)}
-:root[data-mt][data-rar=e]{--tint:80%}:root[data-mt][data-rar=l]{--tint:76%}
-:root[data-mt] #setup :is(.pzgo,#modeSeg,.tsw,#addP,#lbChip,input:not([type=checkbox])){background:var(--sf)}
-:root[data-mt] .ov .sheet{background:linear-gradient(color-mix(in srgb,var(--bg) 78%,transparent) 0 0),var(--mt) 50% 0/420px var(--bg)}
-:root[data-mt] #bnav{background:linear-gradient(color-mix(in srgb,var(--bg) 66%,transparent) 0 0),var(--mt) 50% 100%/420px var(--bg)}
-/* стол, на который падают кубики, — из материала темы */
-:root[data-mt] #game .tray.tray{background:radial-gradient(120% 130% at 50% 40%,transparent 40%,rgba(0,0,0,.42)),linear-gradient(color-mix(in srgb,var(--felt2) 52%,transparent) 0 0),var(--mt) 50% 50%/460px var(--felt2);box-shadow:inset 0 2px 10px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.12)}
 /* рельеф: у эпических и легендарных панели и кнопки — предметы со светом сверху, а не плашки */
 :root:is([data-rar=e],[data-rar=l]) #setup :is(.pzgo,#modeSeg,.tsw,#addP,#lbChip){box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 3px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.3)}
 :root:is([data-rar=e],[data-rar=l]) #setup input:not([type=checkbox]){box-shadow:inset 0 2px 6px rgba(0,0,0,.4),inset 0 -1px 0 rgba(255,255,255,.12)}
 :root:is([data-rar=e],[data-rar=l]) :is(.plvh,.pst,.pwin,.gtile,.gempty,.pmore,.plvall){box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.18)}
-:root[data-mt]:is([data-rar=e],[data-rar=l]) :is(#localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn,#rollBtn).btn.btn{background:linear-gradient(180deg,color-mix(in srgb,#fff 34%,transparent),transparent 46%,rgba(0,0,0,.2)),linear-gradient(color-mix(in srgb,var(--acc) 88%,transparent) 0 0),var(--mt) 50% 50%/300px var(--acc)}
 /* сцена видна во всю высоту, а не тонет в заливке */
 :root[data-scn]:is([data-rar=e],[data-rar=l]) body:not(:has(#game[style*="block"])) #scnBg::after{background:linear-gradient(180deg,rgba(0,0,0,.14) 0,transparent 16%,transparent 42%,color-mix(in srgb,var(--bg) 34%,transparent) 62%,color-mix(in srgb,var(--bg) 62%,transparent) 88%)}
 :root[data-scn]:is([data-rar=e],[data-rar=l]) #setup :is(label,.lbl,.pzh,h3){text-shadow:0 1px 3px color-mix(in srgb,var(--bg) 90%,transparent),0 0 10px var(--bg)}
@@ -2745,8 +2736,30 @@ small{font-size:13px}
 @keyframes neonfl{0%,61%,64%,67%,100%{opacity:1}62.5%,65.5%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.avfr[data-fr=neon]:not(#_)::before,.avfr[data-fr=neon]:not(#_) .frx b::before{animation:none!important}}
 :root:not([data-scn]):is([data-skin=alp],[data-skin=peach],[data-skin=lavender],[data-skin=dusk]) #setup .title .by{padding:0 12px;border-radius:999px;background:rgba(10,12,18,.46);opacity:1}
-:root[data-scn][data-rar=r]:not([data-dc]) #scnBg{background:radial-gradient(85% 36% at 70% 6%,color-mix(in srgb,var(--felt) 72%,#fff),transparent),linear-gradient(var(--felt),color-mix(in srgb,var(--felt) 45%,var(--bg)) 36%,var(--bg) 66%)}
-:root[data-scn][data-rar=r]:not([data-dc]) #scnBg .scn>img{display:none}:root[data-scn][data-rar=r]:not([data-dc]) #scnBg::after{background:none!important}
+/* ================= Редкие: один тонкий узор на главной и на столе; кнопки и поля чистые ================= */
+:root[data-skin=snow]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M30 14v32M16 22l28 16M44 22L16 38M30 20l-4-4M30 20l4-4M30 40l-4 4M30 40l4 4M90 76v28M78 83l24 14M102 83L78 97'/%3E%3Ccircle cx='88' cy='26' r='1.6'/%3E%3Ccircle cx='28' cy='92' r='1.6'/%3E%3C/svg%3E")}
+:root[data-skin=arctic]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 60L34 18l26 42 28-34 32 34M34 18l-6 42 32 0 28 0 0-34M0 120l40-34 24 34 22-40 34 40M40 86l-4 34M86 80l4 40'/%3E%3C/svg%3E")}
+:root[data-skin=rain]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 10c-6 9-8 13-8 17a8 8 0 0 0 16 0c0-4-2-8-8-17zM68 56c-5 7-6 10-6 13a6 6 0 0 0 12 0c0-3-1-6-6-13zM66 12v14M22 62v18M46 34v10M88 84v8'/%3E%3C/svg%3E")}
+:root[data-skin=forest]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 44C20 24 34 12 54 12c0 20-14 32-34 32zM20 44l22-22M100 104c0-18-12-30-30-30 0 18 12 30 30 30zM100 104L80 84M22 84c8-2 14 2 16 10-8 2-14-2-16-10z'/%3E%3C/svg%3E")}
+:root[data-skin=autumn]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 40c2-16 14-26 32-28 0 18-12 30-28 30M12 48l26-26M28 32l1-10M28 32l11-1M104 76c-2 16-14 26-32 28 0-18 12-30 28-30M110 68L84 94M94 84l-1 10M94 84l-11 1M84 26c6-6 14-7 20-2-4 8-12 9-20 2zM20 92c6-6 14-7 20-2-4 8-12 9-20 2z'/%3E%3C/svg%3E")}
+:root[data-skin=tropic]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 62C18 30 38 12 66 10 62 38 42 58 10 62zM10 62L52 22M24 48l2-16M24 48l16-2M36 36l1-14M36 36l14-2M112 116c-4-20-16-32-36-34 2 20 16 32 36 34zM112 116L86 90'/%3E%3C/svg%3E")}
+:root[data-skin=desert]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 30c30-22 50-22 80 0s50 22 80 0M0 52c30-22 50-22 80 0s50 22 80 0M0 110c40-26 70-16 100 0s40 14 60 0M0 132c40-26 70-16 100 0s40 14 60 0'/%3E%3C/svg%3E")}
+:root[data-skin=coffee]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='rotate(30 28 28)'%3E%3Cellipse cx='28' cy='28' rx='11' ry='15'/%3E%3Cpath d='M28 13c-6 10 6 20 0 30'/%3E%3C/g%3E%3Cg transform='rotate(-24 82 80)'%3E%3Cellipse cx='82' cy='80' rx='11' ry='15'/%3E%3Cpath d='M82 65c-6 10 6 20 0 30'/%3E%3C/g%3E%3C/svg%3E")}
+:root[data-skin=mono]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 24L24 0M-6 6L6-6M18 30L30 18'/%3E%3C/svg%3E")}
+:root[data-skin=retro]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 .7h48M.7 0v48'/%3E%3C/svg%3E")}
+:root[data-skin=xmas]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 12l12-8 12 8 12-8 12 8 12-8 12 8 12-8 12 8M0 84l12 8 12-8 12 8 12-8 12 8 12-8 12 8 12-8M48 28v40M31 38l34 20M65 38L31 58M48 34l-5-5M48 34l5-5M48 62l-5 5M48 62l5 5'/%3E%3Ccircle cx='8' cy='48' r='2'/%3E%3Ccircle cx='88' cy='48' r='2'/%3E%3C/svg%3E")}
+:root[data-rar=r]{--sky:linear-gradient(var(--felt),color-mix(in srgb,var(--felt) 45%,var(--bg)) 300px,var(--bg) 600px)}
+:root[data-scn][data-rar=r] #scnBg::before{content:"";position:absolute;inset:0;background:var(--pat) 50% 0;opacity:.13;-webkit-mask:linear-gradient(#000 60px,transparent 620px);mask:linear-gradient(#000 60px,transparent 620px)}
+:root[data-scn][data-rar=r] #game .tray.tray{z-index:0;background:linear-gradient(var(--felt),var(--felt2));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+:root[data-scn][data-rar=r] #game .tray.tray::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--pat) 50% 50%;opacity:.12;pointer-events:none}
+:root[data-skin=arctic][data-scn] #game .tray.tray{background:linear-gradient(#2f7fbe,var(--felt2))}
+/* ================= Фон без полос: полоса под часами, шапка партии и сам фон — один и тот же переход ================= */
+:root[data-scn] #scnBg.scnBg,:root[data-scn] #scnBg{background:var(--sky,var(--bg))!important}:root[data-scn] #scnBg>.scn>img{display:none}:root[data-scn] #scnBg::after{background:none!important}
+html::before{height:calc(env(safe-area-inset-top) + min(12px,env(safe-area-inset-top)));background:var(--sky,var(--gr,var(--bg))) 0 0/100% auto no-repeat;-webkit-mask:linear-gradient(#000 calc(100% - min(12px,50%)),transparent);mask:linear-gradient(#000 calc(100% - min(12px,50%)),transparent)}
+:root[data-scn]:has(#game[style*="block"]){--sky:linear-gradient(color-mix(in srgb,var(--g2,var(--felt)) var(--gk,40%),var(--bg)),var(--bg) 420px)}
+:root[data-scn][data-rar=r]{--gk:16%}
+:root[data-scn] #game .gtop::after{content:none}
+:root[data-scn] #game .gtop.gtop.gtop{background:var(--sky,var(--bg)) no-repeat;background-size:100% 420px}
 </style>
 <canvas id="confetti"></canvas>
 

@@ -3,16 +3,16 @@ const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), TAU = 6.2832;
 // сцена: g — режим течения (см. шейдер), y — граница (доля высоты), p — частицы [вид, сколько]
 export const SCENES = {
-  'th-lux': { p: [['embers', 24], ['dust', 10, '#ff8a5a']] }, 'th-nebula': { g: 'swirl', p: [['stars', 46], ['comet', 1]] },
-  'th-lv20': { p: [['dust', 22, '#ffcf8a']] }, 'th-royal': { p: [['dust', 20, '#ffe5a0'], ['stars', 14]] },
+  'th-lux': { p: [['embers', 46], ['ash', 8], ['dust', 14, '#ff8a5a']] }, 'th-nebula': { p: [['stars', 70], ['dust', 18, '#ff9ae6'], ['comet', 2]] },
+  'th-lv20': { p: [['dust', 34, '#ffcf8a'], ['embers', 14], ['steam', 4]] }, 'th-royal': { p: [['dust', 44, '#ffe5a0'], ['stars', 18]] },
   'th-cyber': { g: 'glint', p: [['dust', 26, '#5ff4ff']] }, 'th-midnight': { g: 'ripple', y: .71, p: [['stars', 50], ['comet', 2]] },
-  'th-aurora': { g: 'aurora', p: [['stars', 34], ['comet', 1]] }, 'th-volcano': { g: 'lava', p: [['embers', 40], ['ash', 14]] },
-  'th-sakura': { p: [['petals', 26]] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .55, p: [['snow', 26], ['frost', 16]] },
+  'th-aurora': { g: 'aurora', p: [['stars', 34], ['frost', 16], ['comet', 2]] }, 'th-volcano': { g: 'lava', p: [['embers', 66], ['ash', 12]] },
+  'th-sakura': { p: [['petals', 34], ['dust', 14, '#fff0c8']] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .55, p: [['snow', 26], ['frost', 16]] },
   'th-retro': { p: [['stars', 26], ['comet', 1]] }, 'th-snow': { p: [['snow', 46], ['frost', 14]] }, 'th-dusk': { g: 'ripple', y: .49, p: [['birds', 5], ['dust', 10, '#ffd9a0']] },
-  'th-ocean': { g: 'under', p: [['bubbles', 22], ['rays', 4, '170,240,255'], ['fish', 7]] }, 'th-xmas': { g: 'glint', p: [['snow', 40], ['dust', 16, '#ffd36b']] }, 'th-forest': { p: [['rays', 5, '255,240,190'], ['dust', 26, '#fff3c0']] },
+  'th-ocean': { g: 'under', p: [['bubbles', 34], ['dust', 16, '#a8fff4']] }, 'th-xmas': { g: 'glint', p: [['snow', 40], ['dust', 16, '#ffd36b']] }, 'th-forest': { p: [['rays', 5, '255,240,190'], ['dust', 26, '#fff3c0']] },
   'th-lavender': { p: [['butter', 4], ['dust', 12, '#ffffff']] }, 'th-alp': { p: [['birds', 4], ['dust', 8, '#ffffff']] }, 'st-grid': { p: [['dust', 12, '#ffe6b0']] }, 'st-nynight': { g: 'glint', p: [['snow', 34]] },
   'th-desert': { p: [['dust', 16, '#fff2d0'], ['birds', 3]] }, 'th-rain': { g: 'glint', p: [['rain', 46, '190,215,240']] }, 'th-autumn': { p: [['leaves', 16], ['dust', 10, '#ffdf9a']] }, 'th-tropic': { p: [['birds', 4], ['dust', 10, '#ffffff']] },
-  'th-magic': { g: 'glint', p: [['fly', 22], ['dust', 12, '#bff7ea']] }, 'th-castle': { p: [['stars', 26], ['dust', 14, '#ffe5a0'], ['comet', 1]] }, 'th-peach': { p: [['petals', 14]] }, 'th-mono': { p: [['birds', 4]] },
+  'th-magic': { g: 'glint', p: [['fly', 34], ['dust', 26, '#bff7ea']] }, 'th-castle': { p: [['stars', 20], ['dust', 30, '#ffe5a0'], ['comet', 2]] }, 'th-peach': { p: [['petals', 14]] }, 'th-mono': { p: [['birds', 4]] },
   'st-balloons': { p: [['birds', 4], ['dust', 10, '#ffe9c0']] }, 'st-lake': { p: [['birds', 3], ['dust', 10, '#ffffff']] }, 'st-library': { p: [['dust', 24, '#ffe3a8']] }, 'st-train': { p: [['snow', 24], ['stars', 14]] }, 'st-islands': { p: [['birds', 5], ['dust', 14, '#fff0c0']] }, 'st-phoenix': { g: 'glint', p: [['embers', 34]] },
   'st-waves': { p: [['birds', 3], ['bubbles', 8]] }, 'st-candy': { p: [['dust', 16, '#ffffff']] }, 'st-royal': { g: 'glint', p: [['dust', 20, '#ffe5a0']] }, 'st-sunset': { p: [['birds', 5]] }, 'st-mint': { g: 'glint', p: [['dust', 10, '#eaffea']] }, 'st-potato': { p: [['dust', 16, '#ffe0a0']] },
   'st-fireflies': { g: 'glint', p: [['fly', 26]] }, 'st-cup': { p: [['petals', 18], ['fly', 5]] }, 'st-dragon': { g: 'lava', p: [['embers', 34], ['storm', 1]] }, 'st-goldrush': { g: 'glint', p: [['dust', 26, '#ffe27a']] },
@@ -115,7 +115,7 @@ class Cap {
   }
   end() { this.cv.remove(); }
 }
-const LAND = { snow: 'snow', petals: 'petals', leaves: 'leaves' };
+const LAND = { petals: 'petals', leaves: 'leaves' };
 /* ---------- взгляд: наклон телефона (где разрешён без вопроса), мышь, прокрутка ---------- */
 const eye = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('deviceorientation', e => { if (e.gamma == null) return; eye.tx = Math.max(-1, Math.min(1, e.gamma / 28)); eye.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 34)); }, { passive: true });

@@ -16,7 +16,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){#lab{transition:none}}`;
 // новое в этой версии: помечаем и можно отобрать
 const NEW = { dice: 'coral slate melon nero copper party pearl', skin: '*', style: '*', frame: 'steel wavef mintf neon tape' }; // * — вся вкладка
-const VER = 31; // подняли — всё, что отправлено раньше, уходит в архив, показываем обновлённое
+const VER = 32; // подняли — всё, что отправлено раньше, уходит в архив, показываем обновлённое
 const RC = { c: '#8b95a5', r: '#3b82f6', e: '#a855f7', l: '#f59e0b' }, R1 = { l: 'Легендарная', e: 'Эпическая', r: 'Редкая', c: 'Обычная' }, ORD = 'lerc';
 
 export default function lab(A) {
