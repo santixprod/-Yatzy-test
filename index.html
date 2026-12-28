@@ -3047,7 +3047,7 @@ body:has(#pzBox:not([hidden])) #setup .hero .title.title.title{margin-top:-46px}
 .pzgo em .ico{width:15px;height:15px}.pzx.pzx{display:grid;place-items:center;padding:0}.pzx .ico{width:18px;height:18px;stroke-width:2.4}
 .plvn li i:has(.e3){filter:none;opacity:1}
 /* питомец в профиле стоит на краю карточки уровня, а не висит у аватарки */
-.phero.phero.phero{position:relative}.phero.phero>.astage.astage{position:absolute;left:auto;right:4px;bottom:-4px;width:128px;height:136px;z-index:3}
+:is(#profOv,#fpOv) .sheet>.phero{position:relative}.phero.phero>.astage.astage{position:absolute;left:auto;right:4px;bottom:-4px;width:128px;height:136px;z-index:3}
 .phero:has(>.astage:not([hidden])) .pacc.pacc{max-width:172px;margin-left:auto;margin-right:auto;text-wrap:balance}
 @media (max-width:350px){.phero.phero>.astage.astage{width:96px;height:104px;right:0}.phero:has(>.astage:not([hidden])) .pacc.pacc{max-width:130px}}
 /* витрина — в цветах самого профиля; редкость остаётся ромбиками */
@@ -3060,6 +3060,8 @@ body:has(#pzBox:not([hidden])) #setup .hero .title.title.title{margin-top:-46px}
 .cvr{position:relative;display:grid;place-items:center;width:104px;height:84px;border-radius:30px;background:linear-gradient(#fff,#dfe5f2);box-shadow:0 9px 14px rgba(0,0,0,.35);margin-top:-6px}.cvr::after{content:"";position:absolute;left:20px;bottom:-13px;width:26px;height:22px;background:#dfe5f2;clip-path:polygon(0 0,100% 0,8% 100%)}.cvr b{font-size:58px;line-height:0}.cvr i{position:absolute;font-size:34px;line-height:0;font-style:normal;right:-18px;top:-12px;rotate:12deg}.cvr i+i{right:-20px;top:auto;bottom:-10px;rotate:-10deg}.cvr .e3{width:1em;height:1em;display:block;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
 .cvt{display:grid;justify-items:center;gap:5px;max-width:94%}.cvt b{font-size:44px;line-height:0}.cvt .e3{width:1em;height:1em;display:block}.cvt strong{font:800 19px/1.15 Manrope,sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cvt em{font:800 13px/1.15 Manrope,sans-serif;font-style:normal;padding:6px 12px;border-radius:99px;color:#3a1d00;background:linear-gradient(#ffe08a,#ffb83d);box-shadow:0 4px 8px rgba(0,0,0,.3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cca:has(.cvr,.cvt)::before{content:none}
 .pmode{display:flex}.pmode button{flex:1}
+/* страница предмета: сцена плавно переходит в ровный фон, без стыков с фактурой темы */
+.ov .sheet.ish{background:var(--bg)!important}
 /* нижнее меню */
 .bnav button>i{display:grid;place-items:center;height:28px;line-height:0}.bnav button>i .ico{width:25px;height:25px}.bnav .bchi.bchi{width:auto;height:28px}.bnav .bchi .ico{width:25px;height:25px}:root[data-dcnav] .bnav button>i .ico{display:none}
 #endTxt .ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#endTxt .ggrid.n2{grid-template-columns:1fr 1fr}#endTxt .ggrid.n1{grid-template-columns:minmax(0,170px);justify-content:center}#endTxt .ggrid .ci{animation:gpop .5s var(--d) cubic-bezier(.2,1.500,.4,1) both}@media (prefers-reduced-motion:reduce){#endTxt .ggrid .ci{animation:none}}
