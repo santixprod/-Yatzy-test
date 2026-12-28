@@ -7,7 +7,7 @@ export function makeColl(A) {
   const { $, esc, LS, cfg, ENV, mv } = A;
   // [раздел, название, значок, «чего» — для «15 из 42 …», название одной штуки]
   const CATS = [['dice', 'Кубики', 'dice', 'Кубики'], ['skin', 'Темы', 'palette', 'Тема'], ['pet', 'Питомцы', 'paw', 'Питомец'], ['ava', 'Живые эмодзи', 'smile', 'Живой эмодзи'],
-    ['react', 'Реакции', 'spark', 'Анимированная реакция'], ['style', 'Фоны профиля', 'image', 'Фон профиля'], ['frame', 'Обводки', 'ring', 'Обводка аватарки'], ['title', 'Титулы', 'tag', 'Титул']];
+    ['react', 'Реакции', 'react', 'Анимированная реакция'], ['style', 'Фоны профиля', 'image', 'Фон профиля'], ['frame', 'Обводки', 'ring', 'Обводка аватарки'], ['title', 'Титулы', 'title', 'Титул']];
   const TAB1 = { ava: 'Эмодзи', style: 'Фоны' }; // короткие подписи вкладок: влезают целиком
   const CAT = k => CATS.find(c => c[0] === k), RO = ['l', 'e', 'r', 'c'], RN = { c: 1, r: 2, e: 3, l: 4 };
   // «Легендарные кубики», «Легендарный питомец»: слово согласуется с предметом
@@ -63,7 +63,10 @@ export function makeColl(A) {
     return '';
   }
   // плитка раздела: везде предмет на подставке — тема показана телефоном, фон — карточкой
-  const cover = (k, id) => { if (k === 'skin') { const g = `ae/pv/sg-${id}.webp`; return `<span class="cvp">${has(g) ? `<span class="b">${pic('a-s', mv(g), '50% 0/cover')}</span>` : ''}<span>${art('skin', id)}</span></span>`; } if (k === 'style') return `<span class="cvs">${art('style', id)}</span>`; return art(k, id, k === 'dice'); };
+  const cover = (k, id) => { if (k === 'skin') { const g = `ae/pv/sg-${id}.webp`; return `<span class="cvp">${has(g) ? `<span class="b">${pic('a-s', mv(g), '50% 0/cover')}</span>` : ''}<span>${art('skin', id)}</span></span>`; } if (k === 'style') return `<span class="cvs">${art('style', id)}</span>`;
+    if (k === 'react') return '<span class="cvr"><b>😂</b><i>🔥</i><i>👏</i></span>'; // реакция — это ответ за столом: пузырь со смехом
+    if (k === 'title') { const t = (A.TITLES.find(x => x[0] === id) || [])[1] || '🏅 Чемпион'; return `<span class="cvt"><b>👑</b><strong>${esc(A.ME().name || 'Игрок')}</strong><em>${esc(bare('title', t))}</em></span>`; } // титул — подпись под именем
+    return art(k, id, k === 'dice'); };
   const pips = r => `<i class="rp rp-${r}" aria-label="${A.RAR_N[r][0]}"></i>`;
   // одна карточка на всю игру: картинка, имя и одна строка состояния.
   // o.np — без знака редкости (сетка уже разложена по редкости); o.plain — чужая вещь или витрина: без «надето»; o.cmd: 'it' — страница предмета, 'eq' — сразу надеть

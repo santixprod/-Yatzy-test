@@ -129,6 +129,8 @@ export class PetStage {
     if (p.sleep && night) return this.next(R(20, 40));
     p.sleep = false; const calm = reduced(), roam = calm ? 0 : this.o.roam, lim = this.halfW * roam; let q = Math.random();
     if (lim > .12) { const w = c.walk || .52; if (q < w && p.st !== 'walk') { let tx = R(-lim, lim); if (Math.abs(tx - p.x) < .5) tx = clamp(p.x + (p.x > 0 ? -1 : 1) * R(.6, 1.6), -lim, lim); p.st = 'walk'; p.tx = tx; p.dir = tx > p.x ? 1 : -1; p.tYaw = p.dir * 1.28; this.anim('walk'); return this.next(20); } q = Math.random(); }
+    // в профиле питомец позирует: стоит, иногда садится. Трюки — только когда его тронут
+    if (this.o.still) { if (q < .4 && c.sit && p.st !== 'sit') { p.st = 'sit'; p.tYaw = p.dir * c.view * .7; r.play('sit', .9); return this.next(R(9, 16)); } p.st = 'idle'; p.tYaw = p.dir * c.view * .8; if (r.name !== 'idle') r.play('idle', .9); return this.next(R(8, 14)); }
     if (q < .22 && !calm) { p.st = 'react'; return void this.reactRig('trick'); }
     if (q < .42) { p.st = 'eat'; p.tYaw = p.dir * c.view; this.face('eat'); return this.next(this.anim('eat')); }
     if (q < .62 && c.sit) { p.st = 'sit'; p.tYaw = p.dir * c.view * .7; r.play('sit', .5); return this.next(R(3, 6)); }
