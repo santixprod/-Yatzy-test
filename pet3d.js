@@ -79,7 +79,7 @@ export class PetStage {
   }
   resize() {
     if (!this.R) return; const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight);
-    this.R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.R.setSize(w, h, false);
+    this.R.setPixelRatio(Math.min(this.o.eco ? 1.5 : 2, devicePixelRatio || 1)); this.R.setSize(w, h, false);
     // камера: питомец ростом size·h; ширина «пола» по сцене зависит от пропорций
     const H = 1 / this.o.size, dist = H / 2 / Math.tan(this.o.fov * Math.PI / 360);
     this.cam.aspect = w / h; this.cam.position.set(0, H * .52, dist * .97); this.cam.lookAt(0, H * .42, 0); this.cam.updateProjectionMatrix();
@@ -140,7 +140,7 @@ export class PetStage {
   tick(dt) {
     const p = this.pet; if (!p || !this.R || !this.vis || this.dead) return; if (document.documentElement.classList.contains('lock') && !this.dirty && (this.inOv ??= !!this.host.closest('.ov')) === false) return; /* поверх открыто окно — питомца под ним не рисуем */
     const r = p.rig, c = r.c; this.acc = (this.acc || 0) + dt; const busy = p.st !== 'sleep' && p.st !== 'idle' && p.st !== 'sit' || r.fade < 1 || Math.abs(p.tYaw - p.yaw) > .02 || this.dirty;
-    if (this.acc < (window.__rx ? 1 / 16 : ema > .042 ? 1 / 20 : busy ? 0 : 1 / 32)) return; /* идёт реакция — видеокарту отдаём ей */ dt = Math.min(.05, this.acc); this.acc = 0; this.dirty = false; p.t += dt; let dist = 0;
+    if (this.acc < (window.__rx ? 1 / 16 : ema > .042 ? 1 / 20 : this.o.eco ? (busy ? 1 / 32 : 1 / 21) : busy ? 0 : 1 / 32)) return; /* eco — в партии: кадры нужнее кубикам */ /* идёт реакция — видеокарту отдаём ей */ dt = Math.min(.05, this.acc); this.acc = 0; this.dirty = false; p.t += dt; let dist = 0;
     if (p.st === 'walk') {
       const dx = p.tx - p.x, face = clamp(p.yaw * Math.sign(dx) / 1.1, 0, 1), want = c.sp * face * clamp(Math.abs(dx) / .12, .25, 1); p.v += (want - p.v) * (1 - Math.exp(-dt * 6)); dist = Math.min(Math.abs(dx), p.v * dt * p.k); p.x += Math.sign(dx) * dist; dist = Math.max(dist / p.k, face < .6 ? c.sp * .4 * dt : 0); // на развороте перебирает лапами
       if (Math.abs(dx) < .015) { p.st = 'idle'; p.v = 0; p.tYaw = p.dir * c.view; this.anim('idle'); this.next(R(.8, 2)); }

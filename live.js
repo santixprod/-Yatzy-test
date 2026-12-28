@@ -57,14 +57,14 @@ class Gl {
 const on = new Set(); let raf = 0, last = 0, seen = 0, n = 0, slow = 0;
 function tick(now) {
   raf = on.size ? requestAnimationFrame(tick) : 0; if (now - last < 31 || document.hidden || document.documentElement.classList.contains('rxon')) return; const g = now - last, d = Math.min(.08, g / 1000); last = now;
-  if (g < 400) { n++; if (g > 58) slow++; } if (now - seen > 2500) { const bad = n > 8 && slow > n * .4; n = slow = 0; seen = now; if (bad) for (const s of on) if (!s.busy()) s.ease(); } // телефон не успевает — ниже чёткость, потом неподвижный кадр
+  if (g < 400) { n++; if (g > 48) slow++; } if (now - seen > 2500) { const bad = n > 8 && slow > n * .4; n = slow = 0; seen = now; if (bad) for (const s of on) if (!s.busy()) s.ease(); } // телефон не успевает — ниже чёткость, потом неподвижный кадр
   for (const s of on) { if (!s.busy()) s.frame(d); }
 }
 class Layer {
   constructor(host, cls, fs, q, busy) { this.busy = busy; this.q = q; this.t = Math.random() * 60 + 8; this.w = [0, 0, 9]; const cv = document.createElement('canvas'); cv.className = cls; cv.setAttribute('aria-hidden', 'true'); this.gl = new Gl(cv, fs); host.prepend(cv); this.ro = new ResizeObserver(() => { if (this.ok) this.fit(); }); this.ro.observe(cv); }
   fit() { if (this.gl.size(this.q)) { if (this.fitted) this.fitted(); this.gl.draw(this.t, this.w); } }
   go() { this.ok = 1; this.fit(); if (calm()) return; on.add(this); if (!raf) raf = requestAnimationFrame(tick); }
-  frame(d) { if (sceneLevel() > 1 && this.sky) { on.delete(this); return; } this.t += d; this.w[2] += d; if (!this.gl.w && !this.gl.size(this.q)) return; this.gl.draw(this.t, this.w); }
+  frame(d) { if (sceneLevel() > 1 && this.sky) { on.delete(this); return; } this.t += d; this.w[2] += d; if (!this.sky && this.w[2] > 2.4) { this.sk = (this.sk || 0) + d; if (this.sk < .095) return; this.sk = 0; } /* стол в покое тлеет медленно — хватает 10 кадров; на броске волна идёт полным ходом */ if (!this.gl.w && !this.gl.size(this.q)) return; this.gl.draw(this.t, this.w); }
   ease() { this.low = (this.low || 0) + 1; if (this.low > 2) { on.delete(this); return; } this.q *= .6; this.fit(); }
   end() { this.dead = 1; on.delete(this); this.ro.disconnect(); this.gl.end(); }
 }

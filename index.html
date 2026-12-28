@@ -3062,6 +3062,8 @@ body:has(#pzBox:not([hidden])) #setup .hero .title.title.title{margin-top:-46px}
 .pmode{display:flex}.pmode button{flex:1}
 /* страница предмета: сцена плавно переходит в ровный фон, без стыков с фактурой темы */
 .ov .sheet.ish{background:var(--bg)!important}
+/* мигает по одной лампочке на кубике, а не все сразу: каждая — отдельный слой видеокарты */
+:root[data-dan] .cw.rest .fc.up i:not(:first-child)::after{animation:none!important}:root[data-dan=led] .cw.rest .fc.up i:not(:first-child)::after{opacity:.35}:root[data-dan=glow] .cw.rest .fc.up i:not(:first-child)::after{opacity:.6}
 /* нижнее меню */
 .bnav button>i{display:grid;place-items:center;height:28px;line-height:0}.bnav button>i .ico{width:25px;height:25px}.bnav .bchi.bchi{width:auto;height:28px}.bnav .bchi .ico{width:25px;height:25px}:root[data-dcnav] .bnav button>i .ico{display:none}
 #endTxt .ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#endTxt .ggrid.n2{grid-template-columns:1fr 1fr}#endTxt .ggrid.n1{grid-template-columns:minmax(0,170px);justify-content:center}#endTxt .ggrid .ci{animation:gpop .5s var(--d) cubic-bezier(.2,1.500,.4,1) both}@media (prefers-reduced-motion:reduce){#endTxt .ggrid .ci{animation:none}}
