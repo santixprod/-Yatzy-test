@@ -32,6 +32,15 @@ void main(){vec2 r=vec2(S.x/S.y,1.),p=v*r;vec2 o=vec2(n(p*4.+T*.35),n(p.yx*4.-T*
  if(Z.y>0.){float x=p.x*1.5+T*.06;float q=v.y-.42-.2*sin(x*2.+T*.2)-.16*(n(vec2(x*2.,T*.13))-.5);float s=(q<0.?exp(q*4.5):exp(-q*7.))*(.55+.45*n(vec2(x*14.,T*.35)));c+=mix(vec3(.10,.95,.66),vec3(.5,.25,1.),clamp(-q*1.8,0.,1.))*s*Z.y;}
  R*=K.x>1.5?.45:1.;c+=G*R*.20+c*R*.8+G*(m*.8+b*.6)*R*1.7;
  c*=mix(.42,1.,smoothstep(.02,.42,v.y));vec2 q=(v-.5)*vec2(1.5,1.35);c*=1.-.42*smoothstep(.35,1.05,length(q));gl_FragColor=vec4(c,1.);}`;
+// вода: снимок глубины преломляется волной, сверху падают лучи, свет поверхности дрожит, по дну и стенам бегут солнечные блики
+const SEA = HEAD + `uniform sampler2D t;uniform vec2 Q;
+float cz(vec2 p){float a=T*.55,s=0.;vec2 i=p;for(int k=0;k<3;k++){float q=a*(1.-.28*float(k+1));i=p+vec2(cos(q-i.x)+sin(q+i.y),sin(q-i.y)+cos(q+i.x));s+=1./length(vec2(p.x/(sin(i.x+q)/.006),p.y/(cos(i.y+q)/.006)));}s=1.17-pow(s/3.,1.4);return pow(abs(s),8.);}
+void main(){float k=min(S.x,440.);vec2 p=v*S/k;float y=p.y,H=S.y/k;float R=ring(p,.5,40.);
+ vec2 w=vec2(sin(p.y*7.+T*.8+n(p*2.)*3.),cos(p.x*6.-T*.7+n(p*2.+5.)*3.))*(.0016+.0022*smoothstep(.7,0.,y));w+=normalize(p-W.xy+.0001)*R*.02;
+ vec3 c=texture2D(t,vec2((v.x-.5)*Q.x+.5,v.y*Q.y)+w).rgb;float l=dot(c,vec3(.3,.5,.2));
+ float a=(p.x-S.x/k*.62)/(y+.55);float s=n(vec2(a*7.+T*.06,T*.05))*.62+n(vec2(a*17.-T*.09,3.))*.38;c+=vec3(.42,.95,.92)*pow(s,3.)*.40*smoothstep(1.35,0.,y);
+ float q=cz(mod(p*5.2,6.2831)-250.);c+=vec3(.35,.9,.85)*clamp(q,0.,1.)*(.10+l*.75)*(smoothstep(.55,0.,y)*.5+smoothstep(H*.55,H,y)*.45);
+ c+=vec3(.3,.9,.9)*R*.28;gl_FragColor=vec4(c,1.);}`;
 const rgb = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255);
 class Gl {
   constructor(cv, fs) {
@@ -61,6 +70,12 @@ class Layer {
 }
 export function sky(host, m, cols, busy) { // cols: верх, середина, свет, низ, второй свет
   try { const s = new Layer(host, 'sfS', SKY, .5, busy); s.sky = 1; [0, 1, 2, 3, 4].forEach(i => s.gl.u('ABCDE'[i], ...rgb(cols[i] || cols[2]))); s.gl.g.uniform1i(s.gl.g.getUniformLocation(s.gl.P, 'M'), m); s.go(); s.hit = (x, y) => { const k = Math.min(s.gl.w, 440); s.w = [x / k, y / k, 0]; }; return s; } catch (e) { if (e) console.warn("live", e.message || e); return null; }
+}
+export function sea(host, src, busy) {
+  try {
+    const s = new Layer(host, 'sfS', SEA, Math.min(1.5, devicePixelRatio || 1), busy), im = new Image(); s.sky = 1; s.fitted = () => { const a = s.gl.w / s.gl.h, b = im.naturalWidth / im.naturalHeight; s.gl.u('Q', Math.min(1, a / b), Math.min(1, b / a)); };
+    im.onload = () => { if (s.dead) return; s.gl.tex(im); s.go(); s.gl.cv.classList.add('on'); }; im.src = src; s.hit = (x, y) => { const k = Math.min(s.gl.w, 440); s.w = [x / k, y / k, 0]; }; return s;
+  } catch (e) { if (e) console.warn('live', e.message || e); return null; }
 }
 export function table(host, src, k, wave, z, busy) {
   try {

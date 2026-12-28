@@ -1,5 +1,5 @@
 // Тема как часть интерфейса, а не картинка за ним: украшения растут из самих элементов — логотипа, кнопок, стола, меню, окон.
-import { sky, table } from './live.js';
+import { sky, sea, table } from './live.js';
 import { Scene } from './scene.js';
 // Описание темы: sp — вырезанные предметы (ae/dc/dc-<тема>-*.webp), mats — материалы стола и кнопок, nav — свои значки меню, wire — дорожки со светом.
 const $ = s => document.querySelector(s), de = document.documentElement, calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -24,19 +24,19 @@ const V = {
     { sp: ['corner', 'btn'], home: ['corner'], trayTop: ['corner', 'btn'] },
     { bg: 1, frame: 1 },
     { sp: ['reef', 'turtle', 'fish', 'btn'], hero: ['reef', 'turtle', 'fish f1', 'fish f2', 'fish f3'], trayTop: ['reef', 'reef r2'], room: 1 },
-    { sp: ['kraken', 'arm', 'tent'], bg: 1, fav: 1, mats: ['tray', 'btn'], nav: 1, hero: ['arm t', 'kraken h'], eye: [73, 40], nose: [34, 62], puff: 'bubble', trayTop: ['grip', 'grip c2'] },
+    { sp: ['kraken', 'arm', 'fish'], bg: 1, fav: 1, mats: ['tray', 'btn'], nav: 1, hero: ['arm t', 'kraken h'], eye: [57, 23], nose: [38, 60], puff: 'bubble', sea: 1, shade: 'fish', tab: [[2, .35, .045, .15], '#8ffcf0', [.12, 0, 0]] },
   ],
   lux: [
     { sp: ['corner', 'btn'], home: ['corner'], trayTop: ['corner', 'btn'] },
     { bg: 1, frame: 1 },
     { sp: ['head', 'claw', 'corner', 'btn'], hero: ['head', 'tail'], trayTop: ['claw', 'claw c2'], room: 1 },
-    { sp: ['head', 'claw', 'corner'], bg: 1, fav: 1, hero: ['corner t', 'head h'], eye: [25, 40], nose: [5, 52], puff: 'smoke', trayTop: ['grip', 'grip c2'] },
+    { sp: ['head', 'corner'], bg: 1, fav: 1, hero: ['corner t', 'head h'], eye: [25, 40], nose: [5, 52], puff: 'smoke' },
   ],
   sakura: [
     { sp: ['corner', 'left', 'btn', 'bit'], home: ['corner', 'left'], trayTop: ['left', 'btn'] },
     { sp: ['bit'], bg: 1, frame: 1 },
     { sp: ['top', 'pile', 'left', 'bit', 'btn'], hero: ['pile', 'top'], trayTop: ['left', 'pile', 'pile r2'], room: 1 },
-    { sp: ['fox', 'tail2', 'bit', 'left', 'btn'], bg: 1, fav: 1, hero: ['tail2 t', 'fox h'], eye: [26, 37], nose: [4, 47], puff: 'petal', trayTop: ['left', 'btn'] },
+    { sp: ['fox', 'tail2', 'bit', 'left'], bg: 1, tab: [[0, .1, 0, .2], '#ffd9e6', [.02, 0, 0]], shade: 'left', fav: 1, hero: ['tail2 t', 'fox h'], eye: [26, 37], nose: [4, 47], puff: 'petal' },
   ],
 };
 export const VAR_N = ['Живой декор', 'Резной рельеф', 'Погружение', 'Итог'];
@@ -89,9 +89,29 @@ function wires() {
   };
   const later = () => { clearTimeout(draw.t); draw.t = setTimeout(draw, 60); }, ro = new ResizeObserver(later); ro.observe(S); S.querySelectorAll('.panel,form,#pzBox,#modeSeg').forEach(e => ro.observe(e)); off.push(() => { ro.disconnect(); clearTimeout(draw.t); }); draw(); if (document.fonts) document.fonts.ready.then(later);
 }
+// герой и его хвост встают в свободное место: ниже логотипа и плашки, рядом с шестернёй, над кубиками. TOP — верхний край рисунка по столбцам слева направо, доли высоты
+const TOP = {
+  kraken: { a: 1.363, t: [.33, .3, .3, .3, .31, .34, .34, .29, .22, .08, .06, .03, .01, .01, 0, 0, 0, 0, 0, 0] },
+  arm: { a: 4.430, t: [0.14, 0.12, 0.43, 0.47, 0.48, 0.47, 0.45, 0.43, 0.4, 0.35, 0.3, 0.23, 0.17, 0.12, 0.08, 0.06, 0.04, 0.02, 0.01, 0.0] },
+  head: { a: 1.036, t: [.49, .45, .36, .31, .21, .17, .17, .12, .07, .06, .05, .01, 0, .14, .17, .17, .17, .22, .23, .29] },
+  corner: { a: 1.895, t: [.75, .72, .69, .66, .63, .61, .59, .55, .5, .41, .29, .1, .11, 0, .06, .07, .06, .17, .22, .24] },
+  fox: { a: .95, t: [.41, .39, .37, .29, .05, .08, .12, 0, .01, .07, .14, .26, .32, .42, .48, .6, .64, .74, .79, .83] },
+  tail2: { a: 1.908, t: [.24, .07, .07, .29, .37, .42, .44, .42, .41, .37, .31, .24, .18, .12, .08, .04, .03, .01, 0, 0] },
+};
+function fitHero(hb, he) {
+  if (!hb || !he) return; const box = e => { const a = e && e.offsetParent !== null ? e.getBoundingClientRect() : null; return a && a.width ? a : null; };
+  const run = () => {
+    const R = he.getBoundingClientRect(), st = $('#stage').getBoundingClientRect(); if (!R.width || !st.width) return; const phone = innerWidth < 700, base = hb.getBoundingClientRect(), ob = ['.title .logo', '.title .by', '.hbar .icon:last-child', '.hbar .mew', '#lvBdg'].map(q => box(he.querySelector(q))).filter(Boolean);
+    for (const w of hb.children) { const n = w.className.match(/dcx-(\w+)/)[1], P = TOP[n], tail = w.classList.contains('t'); if (!P) continue; if (!phone) { w.style.cssText = ''; continue; }
+      const low = st.top + (tail ? 12 : 34), out = tail ? 10 : 12; let W = tail ? 150 : Math.min(330, innerWidth * .8);
+      for (; W > 90; W -= 5) { const h = W / P.a, x0 = tail ? -out : innerWidth + out - W, y0 = low - h; if (P.t.every((t, i) => { const u = (i + .5) / P.t.length, x = x0 + (tail ? 1 - u : u) * W, y = y0 + t * h; return ob.every(o => x < o.left - 9 || x > o.right + 9 || y > o.bottom + 9); })) break; }
+      const h = W / P.a; w.style.cssText = `width:${W}px;height:${h}px;aspect-ratio:auto;margin:0;${tail ? 'left' : 'right'}:${-out}px;top:${low - h - base.top}px`; }
+  };
+  const ro = new ResizeObserver(() => requestAnimationFrame(run)); ro.observe(he); ro.observe($('#stage')); off.push(() => ro.disconnect()); run(); if (document.fonts) document.fonts.ready.then(run);
+}
 export function decor(id, mv) {
-  if (cur === id) return; nodes.forEach(n => n.remove()); off.forEach(f => f()); nodes = []; off = []; if (air) air.end(); if (desk) desk.end(); if (front) front.dispose(); air = desk = front = null; for (const k of [...de.style].filter(k => k.startsWith('--dc-'))) de.style.removeProperty(k); cur = null; D = null; delete de.dataset.dc; delete de.dataset.dcnav; delete de.dataset.dv; const d = D = get(id); if (!d) return; if (variant(id) >= 0) de.dataset.dv = variant(id) + 1; if (d.bg) de.style.setProperty('--dc-bg', abs(`ae/dc/m-${id}-${d.fav && id !== 'lux' ? 'fv' : 'bg'}.webp`));
-  cur = id; url = mv; de.dataset.dc = id; (d.sp || []).forEach(n => de.style.setProperty('--dc-' + n, abs(`ae/dc/dc-${id}-${n}.webp`))); (d.mats || []).forEach(n => de.style.setProperty('--dc-m-' + n, abs(`ae/dc/m-${id}-${d.fav && id === 'sakura' && n === 'tray' ? 'ftray' : n}.webp`)));
+  if (cur === id) return; nodes.forEach(n => n.remove()); off.forEach(f => f()); nodes = []; off = []; if (air) air.end(); if (desk) desk.end(); if (front) front.dispose(); air = desk = front = null; for (const k of [...de.style].filter(k => k.startsWith('--dc-'))) de.style.removeProperty(k); cur = null; D = null; delete de.dataset.dc; delete de.dataset.dcnav; delete de.dataset.dv; const d = D = get(id); if (!d) return; if (variant(id) >= 0) de.dataset.dv = variant(id) + 1; if (d.bg) de.style.setProperty('--dc-bg', abs(d.sea ? `ae/dc/sc-${id}.webp` : `ae/dc/m-${id}-${d.fav && id !== 'lux' ? 'fv' : 'bg'}.webp`));
+  cur = id; url = mv; de.dataset.dc = id; (d.sp || []).forEach(n => de.style.setProperty('--dc-' + n, abs(`ae/dc/dc-${id}-${n}.webp`))); (d.mats || []).forEach(n => de.style.setProperty('--dc-m-' + n, abs(`ae/dc/m-${id}-${d.fav && id !== 'lux' && n === 'tray' ? 'ftray' : n}.webp`)));
   if (d.nav) de.dataset.dcnav = '', NAV.forEach(n => de.style.setProperty('--dc-i-' + n, abs(`ae/dc/ic-${id}-${n}.webp`)));
   const H = $('#setup'), T = $('#game .tray'), inGame = () => $('#game').style.display === 'block', open = () => !!document.querySelector('.ov.show'); let tap = 0; on(document, 'pointerdown', () => { tap = Date.now(); }, { passive: true });
   if (d.home) { const b = el('dcb', H, true); d.home.forEach(n => { const w = document.createElement('i'); w.className = 'dch dch-' + n; w.append(document.createElement('i')); b.append(w); }); }
@@ -99,16 +119,18 @@ export function decor(id, mv) {
   const he = $('#setup .hero'), hb = he && put(he, 'dcb dcbh', d.hero); if (T) (d.trayTop || []).forEach(n => el('dcv dcv-' + n, T, false));
   if (d.fav) { // герой темы живой: глаз светится, из пасти идёт дым, пузыри или лепестки; перед экраном — крупные частицы
     const h = hb && hb.querySelector('.h>i'); if (h) { const e = document.createElement('b'); e.className = 'eye'; e.style.cssText = `left:${d.eye[0]}%;top:${d.eye[1]}%`; h.append(e); for (let i = 0; i < 6; i++) { const q = document.createElement('b'); q.className = 'puff ' + d.puff; q.style.cssText = `left:${d.nose[0]}%;top:${d.nose[1]}%;animation-delay:${(i * .34 - 6).toFixed(2)}s;--x:${-14 - i * 7}px;--y:${(d.puff === 'petal' ? 34 : -34) - (i % 3) * 13 * (d.puff === 'petal' ? -1 : 1)}px`; h.append(q); } }
-    const b = $('#scnBg'); if (b) { const l = document.createElement('i'); l.className = 'dcl'; l.append(document.createElement('i')); b.append(l); nodes.push(l); }
+    if (d.shade && T) { const w = el('dctw', T, true), s = document.createElement('i'); s.className = 'dcsh dcsh-' + d.shade; w.append(s); } // по столу скользит тень: рыбы над дном, ветка над лаком
+    fitHero(hb, he);
     const f = el('dcfr', document.body, false); front = new Scene(f, 'fr-' + id, () => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', { busy: () => inGame() || open() || Date.now() - tap < 260 });
   }
   if (d.home || d.hero) { const P = [...H.querySelectorAll('.dch,.dcx')], b = hb || H.querySelector('.dcb');
     on(document, 'pointerdown', e => { if (inGame() || open() || !H.contains(e.target) || e.target.closest('button,input,a,label,.bob')) return; for (const w of P) { const q = w.getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) continue; swing(w.firstChild, 4.5, 2200); if (d.fav) { const y = w.querySelector('.eye'); if (y && !calm()) y.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(2.6)', filter: 'brightness(1.8)', offset: .2 }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 1300, easing: 'ease-out' }); } if (has('bit')) shed(e.clientX, e.clientY, 7, 90); break; } }, { passive: true });
     let q = 0; on(window, 'scroll', () => { if (q || !b) return; q = requestAnimationFrame(() => { q = 0; b.style.setProperty('--sy', Math.min(500, scrollY)); }); }, { passive: true }); }
+  if (d.sea) { let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); } air = sea(h, mv(`ae/dc/sc-${id}.webp`), () => open() || Date.now() - tap < 260 || inGame()); if (air) on(document, 'click', e => { if (inGame() || open() || !(H.contains(e.target) || e.target === document.body) || e.target.closest('button,input,a,label,.bob')) return; air.hit(e.clientX, e.clientY); }, { passive: true }); }
   if (d.sky) { let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); } air = sky(h, ...[d.sky[0], d.sky.slice(1)], () => inGame() || open() || Date.now() - tap < 260);
     // касание пустого места на главной: по фону расходится мягкая волна света
     if (air) on(document, 'click', e => { if (inGame() || open() || !(H.contains(e.target) || e.target === document.body) || e.target.closest('button,input,a,label,.bob')) return; air.hit(e.clientX, e.clientY); }, { passive: true }); }
-  if (T && d.tab) { desk = table(T, mv(`ae/dc/m-${id}-${d.fav && id === 'sakura' ? 'ftray' : 'tray'}.webp`), ...d.tab, () => !inGame() || open()); }
+  if (T && d.tab) { desk = table(T, mv(`ae/dc/m-${id}-${d.fav && id !== 'lux' ? 'ftray' : 'tray'}.webp`), ...d.tab, () => !inGame() || open()); }
   if (T && d.tray) { const b = el('dctw', T, false); T.prepend(b); if (desk) T.prepend(desk.gl.cv); d.tray.forEach(n => { const g = document.createElement('i'); g.className = 'dct dct-' + n; b.append(g); }); }
   if (d.wire) wires();
 }
@@ -166,11 +188,10 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 :root[data-dv="4"][data-dc=ocean]{--ed:#5fd6cc;--ed2:#06343f;--gl:60,235,220;--lt:170,255,245;--bt:#0fa7a2;--veil:linear-gradient(color-mix(in srgb,var(--g1) 66%,transparent),color-mix(in srgb,var(--g2) 34%,transparent) 330px,rgba(0,12,20,.12) 640px)}
 :root[data-dv="4"][data-dc=sakura]{--dk:255,240,246;--ed:#dcae62;--ed2:#9c6a2c;--gl:255,120,170;--lt:255,255,255}
 :root[data-dv="4"][data-dc=sakura] #game .card{background:linear-gradient(rgba(255,251,253,.84) 0 0),var(--dc-m-panel) 50% 0/920px #fff!important}
-:root[data-dv="4"] #scnBg::before{content:"";position:absolute;inset:0;background:radial-gradient(74% 250px at 82% calc(env(safe-area-inset-top) + 200px),rgba(var(--gl),.34),transparent),var(--veil),var(--rb)}
-:root[data-dv="4"] body:has(#game[style*="block"]) #scnBg::before{background:linear-gradient(rgba(var(--dk),.36) 0 0),var(--rb)}:root[data-dv="4"][data-scn] #game .gtop.gtop.gtop.gtop{background:linear-gradient(rgba(var(--dk),.36) 0 0),var(--rb)}
-/* по рельефу медленно идёт блик */
-.dcl{position:absolute;inset:0;overflow:hidden;mix-blend-mode:soft-light;pointer-events:none}.dcl i{position:absolute;top:-20%;bottom:-20%;left:0;width:90%;background:linear-gradient(100deg,transparent,rgba(var(--lt),.75) 50%,transparent);animation:dcsweep 9s ease-in-out infinite}@keyframes dcsweep{0%{transform:translateX(-120%)}70%,100%{transform:translateX(230%)}}
-.dcfr{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}.dcfr .scn>img{display:none}body:has(#game[style*="block"]) :is(.dcfr,.dcl),body:has(.ov.show) .dcfr{visibility:hidden}
+:root[data-dv="4"]:not([data-dc=ocean]) #scnBg::before{content:"";position:absolute;inset:0;background:radial-gradient(74% 250px at 82% calc(env(safe-area-inset-top) + 200px),rgba(var(--gl),.34),transparent),var(--veil),var(--rb)}
+:root[data-dv="4"]:not([data-dc=ocean]) body:has(#game[style*="block"]) #scnBg::before{background:linear-gradient(rgba(var(--dk),.36) 0 0),var(--rb)}
+:root[data-dv="4"][data-dc=ocean]{--rb:var(--dc-bg) 50% 0/auto max(100lvh,175vw) no-repeat var(--bg)}:root[data-dv="4"][data-dc=ocean] #scnBg{background:var(--rb)!important}:root[data-dv="4"][data-dc=ocean] #game .gtop::after{content:none!important}:root[data-dv="4"][data-dc=ocean][data-scn] #game .gtop.gtop.gtop.gtop.gtop{background:var(--rb)}:root[data-dv="4"][data-dc=ocean] body:has(#game[style*="block"]) #scnBg::after{content:none!important}:root[data-dv="4"][data-dc=ocean] #scnBg::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(transparent 300px,rgba(0,14,22,.42) 70%)}:root[data-dv="4"][data-scn] #game .gtop.gtop.gtop.gtop{background:linear-gradient(rgba(var(--dk),.36) 0 0),var(--rb)}
+.dcfr{position:fixed;inset:0 0 calc(74px + env(safe-area-inset-bottom));z-index:3;pointer-events:none;overflow:hidden}.dcfr .scn>img{display:none}body:has(#game[style*="block"]) .dcfr,body:has(.ov.show) .dcfr{visibility:hidden}
 /* герой */
 :root[data-dv="4"] #setup .hero{position:relative}:root[data-dv="4"] #stage{margin-top:var(--room,96px)}
 .dcx.h{right:-14px;top:var(--ht,96px);width:min(var(--hw,226px),84vw);aspect-ratio:var(--ha,582/562)}.dcx-fox{--hw:236px;--ha:594/625;--ht:88px}.dcx-fox i{-webkit-mask:linear-gradient(#000 66%,transparent 95%);mask:linear-gradient(#000 66%,transparent 95%)}.dcx-kraken{--hw:322px;--ha:730/532;--ht:104px}.dcx.h i{background-position:100% 50%;transform-origin:100% 60%;animation:dcbreath 5.5s ease-in-out infinite alternate}
@@ -189,10 +210,16 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 :root[data-dv="4"][data-dc] .btn.btn.btn:not(.ghost):not(.gbtn):not(.start):not(:disabled):active{translate:0 4px;box-shadow:var(--bv),0 5px 10px rgba(0,0,0,.36),inset 0 2px 5px rgba(0,0,0,.4)}
 :root[data-dv="4"][data-dc] #modeSeg button.on{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 45%,rgba(0,0,0,.22)),linear-gradient(color-mix(in srgb,var(--bt,var(--acc)) 55%,transparent) 0 0),var(--dc-m-btn) 30% 42%/300px var(--acc);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 5px rgba(0,0,0,.35)}
 :root[data-dv="4"][data-dc] .bnav.bnav{box-shadow:inset 0 1px 0 var(--ed),inset 0 2px 0 var(--ed2),0 -8px 20px rgba(0,0,0,.25)}
-.dcv-grip{--im:var(--dc-claw);left:-9px;top:-15px;width:50px;height:69px;background-position:50% 0;transform-origin:50% 0;z-index:3}.dcv-grip.c2{left:auto;right:-9px;scale:-1 1}:root[data-dc=ocean] .dcv-grip{--im:var(--dc-tent)}
-:root[data-dv="4"]:is([data-dc=lux],[data-dc=ocean]) #status{position:relative;z-index:4;font-size:14px}
+.dcsh{position:absolute;background:var(--im) center/contain no-repeat;filter:brightness(0) blur(2.5px);opacity:.3;pointer-events:none}.dcsh-fish{--im:var(--dc-fish);left:0;top:22%;width:74px;height:58px;animation:dcshf 17s linear infinite}@keyframes dcshf{0%{transform:translate(110vw,0) rotate(-6deg)}38%{transform:translate(38vw,34px) rotate(5deg)}70%,100%{transform:translate(-100px,8px) rotate(-4deg)}}
+.dcsh-left{--im:var(--dc-left);left:-6%;top:-4%;width:86%;aspect-ratio:560/184;opacity:.22;filter:brightness(0) blur(3px);transform-origin:0 0;animation:dcsway 7s ease-in-out infinite alternate}
+/* Океан: панели — стекло, сквозь них видна вода */
+:root[data-dv="4"][data-dc=ocean]{--sf:linear-gradient(180deg,rgba(190,255,250,.16),rgba(190,255,250,.03) 34%,rgba(0,10,18,.22)),linear-gradient(rgba(3,38,52,.74) 0 0)!important}:root[data-dv="4"][data-dc=ocean] .ov .sheet:not([data-pt=r]):not([data-pt=e]):not([data-pt=l]){background:linear-gradient(rgba(3,34,47,.86) 0 0),var(--dc-bg) 50% 0/cover var(--bg)}
+/* логотип, плашки и круглые кнопки — из того же материала, без грязных теней */
+:root[data-dv="4"] .title .logo.logo.logo span[data-t]::before{text-shadow:0 .05em 0 var(--lgs),0 .08em 0 var(--lgs)}
+:root[data-dv="4"] #setup .hero :is(.by,.hbar .icon:not(.me)){background:color-mix(in srgb,var(--g2) 72%,transparent)!important;box-shadow:0 0 0 1px var(--ed2),0 0 0 2px color-mix(in srgb,var(--ed) 75%,transparent),0 3px 8px rgba(0,0,0,.22)!important}
+:root[data-dv="4"][data-dc=sakura] #setup .hero :is(.by,.hbar .icon:not(.me)){background:rgba(255,247,250,.9)!important;color:#7a1f42!important;text-shadow:none!important}:root[data-dv="4"][data-dc=sakura] #setup .hero .by>b{color:#7a1f42!important;text-shadow:none!important}
 @media (min-width:700px){:root[data-dv="4"]:is([data-dc=ocean],[data-dc=sakura]){--rb:var(--dc-bg) 50% -24vw/max(100vw,58lvh) auto repeat-y var(--bg)}.dcx.h{width:min(34vw,470px);top:60px}.dcx-fox.h{width:min(26vw,330px);top:70px}.dcx.t{width:min(24vw,330px);height:min(20vw,270px)}}
-@media (prefers-reduced-motion:reduce){.dcl i,.dcx .eye{animation:none}.dcx .puff{display:none}}
+@media (prefers-reduced-motion:reduce){.dcx .eye,.dcsh{animation:none}.dcx .puff{display:none}}
 /* шестерни стола: механизм под кромкой, обрезан краем и приглушён */
 .dct{background:var(--im) center/contain no-repeat}.dct-gear{--im:var(--dc-gear);right:-52px;bottom:-58px;width:156px;height:156px;opacity:.62;animation:dcspin 24s linear infinite}.dct-gear.g3{right:auto;bottom:auto;left:-40px;top:-44px;width:112px;height:112px;animation-duration:17s;animation-direction:reverse}
 :root[data-dc] .nypill.off{background:rgba(20,8,20,.5);opacity:1}
