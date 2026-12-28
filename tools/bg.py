@@ -1,7 +1,7 @@
 # фоны тем и профиля: python tools/bg.py <папка th-*.png, st-*.png> [имена] → ae/bg/<имя>.webp и <имя>-s.webp (образец)
 import sys, os, glob
 from PIL import Image, ImageFilter
-CROP = {'th-desert': (0, .2, 1, 1), 'th-dusk': (.175, .35, .825, 1)}  # кадрирование: солнце должно быть видно над карточками
+CROP = {'th-lavender': (0, .28, 1, 1), 'th-alp': (0, .12, 1, 1), 'th-desert': (0, .2, 1, 1), 'th-dusk': (.175, .35, .825, 1)}  # кадрирование: солнце должно быть видно над карточками
 src = sys.argv[1]; out = os.path.dirname(os.path.abspath(__file__)) + '/../ae/bg/'; os.makedirs(out, exist_ok=True); tot = 0
 for f in sorted(glob.glob(src + '/th-*.png') + glob.glob(src + '/st-*.png')):
     n = os.path.basename(f)[:-4]

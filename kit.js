@@ -1,5 +1,7 @@
 // Цвета логотипа по темам (lg — буквы, ls — обводка) и искры от касаний (b). Поверхности и кнопки — «один материал» в index.html.
 export const KITS = {
+  lavender: { lg: 'linear-gradient(180deg,#fff 28%,#f0e8ff 54%,#c9b2ff)', ls: '#38246e', b: 'petal' },
+  alp: { lg: 'linear-gradient(180deg,#fff 30%,#eef6e2 56%,#bcd69a)', ls: '#1e4030', b: 'leaf' },
   desert: { lg: 'linear-gradient(180deg,#fff 26%,#fff0d6 52%,#f0c48a 74%,#fff3dc)', ls: '#6a3a12', b: 'gold' },
   tropic: { lg: 'linear-gradient(180deg,#fff 28%,#dcfaf4 54%,#8edfd4)', ls: '#0c4a4a', b: 'bubble' },
   peach: { lg: 'linear-gradient(180deg,#fff 28%,#ffeadd 54%,#ffb894)', ls: '#7a2c14', b: 'petal' },

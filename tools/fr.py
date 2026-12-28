@@ -4,10 +4,11 @@ import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 src = sys.argv[1]; root = os.path.dirname(os.path.abspath(__file__)) + '/../'; out = root + 'ae/fr/'; os.makedirs(out, exist_ok=True)
-BG = dict(cosmic='k', crown='g', dragonf='k', ice='k', fire='k', laurel='m', nylights='m', szlove='g', szflow='k', szsnow='k')
+BG = dict(cosmic='k', crown='g', dragonf='k', ice='k', fire='k', laurel='m', nylights='m', szlove='g', szflow='k', szsnow='k', bronze='m', mintf='m', tape='g', steel='m', wavef='m', duskf='k', gold='m', neon='k', sakura='g', rainbow='k', lv10='m')
 DARK = dict(cosmic=.42, fire=.55)  # чёрный фон со свечением: темнее порога и связано с фоном — это свет, а не предмет
 RIM = dict(cosmic=1.27)  # до какого радиуса (в долях отверстия) кольцо точно сплошное
 TIGHT = dict(szflow=1.08, nylights=1.04, laurel=1.02, crown=1.02)  # подтянуть кольцо к аватарке
+OUT = dict(bronze=1.262)  # дальше этого радиуса — тень от предмета, убираем
 SIZE, HOLE = 384, .57  # сторона картинки и доля отверстия (вокруг остаётся место короне, хвосту, огню)
 for n in sys.argv[2:] or BG:
     f = f'{src}/fr-{n}.png'
@@ -37,6 +38,7 @@ for n in sys.argv[2:] or BG:
         cx, cy = s[0], s[1]
     if n in RIM: rr = np.hypot(np.arange(W)[None] - cx, np.arange(H)[:, None] - cy) / R; z = (rr > .99) & (rr < RIM[n]); al[z] = 1; c[z] = a[z]
     al[np.hypot(np.arange(W)[None] - cx, np.arange(H)[:, None] - cy) < R * .80] = 0
+    if n in OUT: al[np.hypot(np.arange(W)[None] - cx, np.arange(H)[:, None] - cy) > R * OUT[n]] = 0
     half = R / HOLE * TIGHT.get(n, 1); box = (cx - half, cy - half, cx + half, cy + half); im = Image.fromarray((np.dstack([np.clip(c, 0, 1), al]) * 255).round().astype('uint8'))
     pm = np.asarray(im, float); pm[..., :3] *= pm[..., 3:] / 255; big = Image.fromarray(pm.round().astype('uint8')).transform((SIZE * 2, SIZE * 2), Image.EXTENT, box, Image.BICUBIC).resize((SIZE, SIZE), Image.BOX)
     q = np.asarray(big, float); q[..., :3] = np.where(q[..., 3:] > 0, q[..., :3] * 255 / np.maximum(q[..., 3:], 1), 0); Image.fromarray(np.clip(q, 0, 255).astype('uint8')).save(out + n + '.webp', quality=86, method=6)

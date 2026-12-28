@@ -370,7 +370,7 @@ function pickDice(id) {
 const scUrl = f => mv('ae/bg/' + f + '.webp'), SCN = {};
 for (const k in SCENES) if (mv('ae/bg/' + k + '.webp').indexOf('?') < 0) delete SCENES[k]; // нет картинки — остаётся обычный фон
 SKINS.forEach(k => { if (SCENES['th-' + k[0]]) k[2] = `url(${mv('ae/bg/th-' + k[0] + '-s.webp')}) center/cover`; });
-document.head.append(Object.assign(document.createElement('style'), { textContent: ['cosmic', 'crown', 'dragonf', 'ice', 'fire', 'laurel', 'nylights', 'szlove', 'szflow', 'szsnow'].map(f => `.avfr[data-fr=${f}]{--fi:url("${mv('ae/fr/' + f + '.webp')}")}`).join('') }));
+document.head.append(Object.assign(document.createElement('style'), { textContent: ['cosmic', 'crown', 'dragonf', 'ice', 'fire', 'laurel', 'nylights', 'szlove', 'szflow', 'szsnow', 'bronze', 'mintf', 'tape', 'steel', 'wavef', 'duskf', 'gold', 'neon', 'sakura', 'rainbow', 'lv10'].map(f => `.avfr[data-fr=${f}]{--fi:url("${mv('ae/fr/' + f + '.webp')}")}`).join('') }));
 document.head.append(Object.assign(document.createElement('style'), { textContent: STYLES.concat([['szwinter'], ['szgarden']]).filter(x => SCENES['st-' + x[0]]).map(x => `.phero.phero[data-ps=${x[0]}]{background:url("${mv('ae/bg/st-' + x[0] + '-s.webp')}") center/cover;animation:none;box-shadow:none}`).join('') }));
 function heroScene(k, host, id) {
   const key = 'st-' + id, o = SCN[k]; if (o && o.id === key && o.el.isConnected) return; if (o) { o.dispose(); delete SCN[k]; }
