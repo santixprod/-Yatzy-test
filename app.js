@@ -13,6 +13,7 @@ import { DTEX } from './dice-tex.js';
 import { mv } from './media-ver.js';
 import { TONE } from './scene-tone.js'; import { decor, rolled, DECOR, VAR_N, variants, variant, setVariant } from './decor.js';
 import { PETS } from './pets-list.js';
+import { ico } from './icons.js'; import { makeColl } from './coll.js';
 import { Scene, SCENES } from './scene.js';
 
 const $ = s => document.querySelector(s);
@@ -246,6 +247,7 @@ RAR.frame = { nylights: 'e', lv10: 'e', thin: 'c', gold: 'r', neon: 'e', sakura:
 // редкость питомцев: обычные / редкие / легендарные (козлик — новогодний, легендарный)
 const PET_RAR = { '1f431': 'c', '1f415': 'c', '1f425': 'c', '1f984': 'c', '1f427': 'c', '1f98a': 'r', '1f43c': 'r', '1f422': 'r', '1f435': 'r', '1f989': 'r', '1f43f': 'c', '1f98e': 'c', '1f989b': 'r', '1f40d': 'r', '1f577': 'r' };
 const petRar = code => PET_RAR[code] || 'l';
+RAR.pet = Object.fromEntries(PETS.map(x => [x[0], petRar(x[0])]));
 const RAR_NM = { c: 'обычный', r: 'редкий', l: 'легендарный' };
 // уровень питомца: растёт от засчитанных партий, где он с тобой; каждый уровень — новая фишка
 const PLV = [0, 5, 15, 30, 60], PLV_PERK = ['', '⭐ радуется звёздами на ЕЦЦЫ и победе', '💫 мягкое сияние вокруг', '✨ сам рассыпает искры', '👑 золотая аура «Легенда»'];
@@ -316,13 +318,11 @@ const REWARDS = () => DICE.filter(d => d[2]).map(d => ({ kind: 'dice', id: d[0],
   .concat(AVA.filter(a => a[3]).map(a => ({ kind: 'ava', id: a[0], name: a[1] + ' ' + a[2], c: a[3], label: 'Живая аватарка' })));
 const condOpen = (c, u = unl()) => !c || (u[c[0]] | 0) >= c[1];
 REWARDS().forEach(x => { if (x.c[0].startsWith('c_')) NEED[x.c[0]] = '🎁 Выпадает из сундука'; });
-const tabOf = k => ({ frame: 'prof', ava: 'prof', pet: 'prof' })[k] || k;
 // награды партии — сеткой плиток с редкостью, а не стопкой одинаковых карточек
-const G_ICO = { dice: '🎲', skin: '🎨', react: '✨', style: '🖼️', title: '🏷️', frame: '⭕', ava: '😎', pet: '🐾' };
 function giftGrid(gs) {
   if (!gs || !gs.length) return '';
-  return `<div class="ggl">🎁 ${gs.length > 1 ? 'Новое в коллекции: ' + gs.length : 'Новое в коллекции'}</div><div class="ggrid${gs.length === 1 ? ' one' : ''}">${gs.map((g, i) => { const r = rarOf(g.kind, g.id);
-    return `<button type="button" class="gtile r-${r}" style="--d:${i * .12}s" data-act="coll" data-cto="${tabOf(g.kind)}">${(() => { const pv = ['dice', 'skin', 'style', 'frame', 'ava'].includes(g.kind) ? itemPrev(g.kind, g.id) : ''; return pv ? `<span class="gpv">${pv}</span>` : `<i>${G_ICO[g.kind] || '🎁'}</i>`; })()}<b>${esc(g.name)}</b><small>${g.label} · ${RAR_N[r][0].toLowerCase()}</small></button>`; }).join('')}</div>`;
+  const u = unl(), L = gs.map(g => COLL.item(g.kind, g.id, u)).filter(Boolean);
+  return `<div class="ggl">${gs.length > 1 ? 'Новое в коллекции: ' + gs.length : 'Новое в коллекции'}</div><div class="cg mix ggrid${L.length < 3 ? ' n' + L.length : ''}">${L.map((x, i) => COLL.card(Object.assign(x, { fresh: false })).replace('<button ', `<button style="--d:${i * .12}s" `)).join('')}</div>`;
 }
 const opened = u => REWARDS().filter(x => (u[x.c[0]] | 0) >= x.c[1]).map(x => x.kind + ':' + x.id);
 // Засчитать прогресс: add — прибавить, set — поставить не меньше. Возвращает только что открытое.
@@ -331,8 +331,11 @@ function gain(kind, { add = 0, set = null } = {}) { return gainAll({ [kind]: set
 function gainAll(ch) {
   const before = new Set(opened(unl())), o = unlOwn();
   Object.entries(ch).forEach(([kind, { add = 0, set = null }]) => { o[kind] = set != null ? Math.max(o[kind] | 0, set) : (o[kind] | 0) + add; });
-  LS.set('unlock', o); const u = unl();
-  return REWARDS().filter(x => !before.has(x.kind + ':' + x.id) && (u[x.c[0]] | 0) >= x.c[1]);
+  LS.set('unlock', o); const u = unl(), nw = REWARDS().filter(x => !before.has(x.kind + ':' + x.id) && (u[x.c[0]] | 0) >= x.c[1]);
+  // когда получен — для меток «новое» и порядка «сначала новые»
+  const nk = nw.map(x => x.kind + ':' + x.id).concat(Object.keys(ch).filter(k => k.startsWith('pet_')).map(k => 'pet:' + k.slice(4)));
+  if (nk.length) { const g = LS.get('itm', {}), t = Date.now(); nk.forEach((k, i) => { if (!g[k]) g[k] = [t + i, 0]; }); LS.set('itm', g); }
+  return nw;
 }
 const isOpen = (d, u = unl()) => !d[2] || (u[d[2][0]] | 0) >= d[2][1] || tempOpen('dice', d[0]);
 function applyDice() {
@@ -364,8 +367,8 @@ function diceTone() {
 }
 function pickDice(id) {
   const d = DICE.find(x => x[0] === id); if (!d) return;
-  if (!isOpen(d)) { collSel = ['dice', id]; if ($('#collOv').classList.contains('show')) { renderColl(); ui('locked'); } else toast(needTxt(d[2])); return; }
-  collSel = null; cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); ui('select');
+  if (!isOpen(d)) { ui('locked'); COLL.openItem('dice', id); return; }
+  cfg.dice = id; LS.set('cfg', cfg); applyDice(); renderSettings(); ui('select');
 }
 // Сцены: рисованный живой фон темы (за всем экраном) и шапки профиля. Маленькие превью — ae/bg/*-s.webp (в CSS)
 const scUrl = f => mv('ae/bg/' + f + '.webp'), SCN = {};
@@ -1248,17 +1251,18 @@ function renderFriends() {
 const pubOf = f => { try { return f && f.p ? JSON.parse(f.p) : null; } catch (e) { return null; } };
 let pubT = 0, fpId = null, fpMode = 'all';
 function pubSoon() { clearTimeout(pubT); pubT = setTimeout(() => { pubMe(); lbSync(); }, 1500); }
-function pubMe() {
-  if (!FR.on || !net) return;
+function pubCard() {
   const t = myStats(), q = questInfo(), u = unl();
   const p = { g: t.g, w: t.w, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, st: myStyle(), tt: cfg.ttl, q: q.done, qt: q.total, d: cfg.dice, hard: u.hard | 0, net: u.net | 0,
-    tour: u.tour | 0, lv: u.lvl, c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), o: ownMask(u), sk: cfg.skin, v: 3, fr: myFrame(), pe: myPet(), pl: myPet() ? petLv(myPet(), u) : 0 };
-  const js = JSON.stringify(p); if (js === pubMe.last) return;
+    tour: u.tour | 0, lv: u.lvl, c: collStat(u), mm2: Object.fromEntries(Object.entries(modeStats()).map(([k, r]) => [k, [r.g, r.w, r.best, r.yz, r.avg | 0]])), ti: TITLES.filter(x => x[2] && condOpen(x[2], u)).map(x => x[0]).slice(-14), o: ownMask(u), sk: cfg.skin, v: 3, fr: myFrame(), pe: myPet(), pl: myPet() ? petLv(myPet(), u) : 0, fv: COLL.showcase(u).L.map(x => x.k + ':' + x.id) };
+  return JSON.stringify(p);
+}
+function pubMe() {
+  if (!FR.on || !net) return; const js = pubCard(); if (js === pubMe.last) return;
   net.setPub(js).then(() => { pubMe.last = js; }).catch(e => console.warn('pub', e));
 }
 // Сколько собрано в коллекции: [есть, всего]
-const collStat = (u = unl()) => [DICE.filter(d => isOpen(d, u)).length + SKINS.filter(k => skinOpen(k, u)).length + ANIM.filter(a => animOpen(a, u)).length + STYLES.filter(x => condOpen(x[2], u)).length + TITLES.filter(x => condOpen(x[2], u)).length,
-  DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length];
+const collStat = (u = unl()) => { const s = COLL.stat(u); return [s.a, s.b]; };
 // личный счёт с другом: синхронный по устройствам (hw_/hl_/hd_), старые партии — из статистики этого телефона
 function h2h(id) {
   const u = unl(), S2 = ST(), me = ME(), mine = new Set([me.id, ...Object.keys(S2.p).filter(k => S2.p[k].me)]), fk = 'u_' + id;
@@ -1293,7 +1297,7 @@ function openFriendProf(id) {
     $('#fpG').textContent = v.g | 0; $('#fpW').textContent = plural(v.g | 0, 'партия', 'партии', 'партий') + ' · ' + (v.w | 0) + ' ' + plural(v.w | 0, 'победа', 'победы', 'побед');
     const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
     $('#fpStats').innerHTML = c('🏅', v.best || '—', 'рекорд') + c('📊', v.avg || '—', 'в среднем') + c('🎲', v.yz | 0, 'ЕЦЦЫ') + (mm ? '' : ''
-      + c('🏆', p.tour | 0, 'турниры') + c('⚔️', p.net | 0, 'побед по сети') + c('🎁', p.c ? p.c[0] + '/' + p.c[1] : '—', 'коллекция'));
+      + c('🏆', p.tour | 0, 'турниры') + c('⚔️', p.net | 0, 'побед по сети'));
     // сравнение со мной
     const t = myStats(), u = unl(), mine = { w: t.g ? Math.round(t.w / t.g * 100) : 0, best: t.best, avg: t.g ? Math.round(t.pts / t.g) : 0, yz: t.yz, tour: u.tour | 0 };
     const his = { w: pct, best: p.best | 0, avg: p.avg | 0, yz: p.yz | 0, tour: p.tour | 0 };
@@ -1486,10 +1490,10 @@ function renderProfile() {
   const c = (ic, n, l) => `<div class="pst"><i>${ic}</i><b>${n}</b><span>${l}</span></div>`;
   $('#profStats').innerHTML = c('🏅', t.best || '—', 'рекорд') + c('📊', (pm === 'all' ? (t.g ? Math.round(t.pts / t.g) : 0) : t.avg) || '—', 'в среднем') + c('🎲', t.yz, 'ЕЦЦЫ')
 ;
-  $('#profExtra').innerHTML = pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия заданий') + c('📅', visitNow(), 'входы подряд') + c('🎁', collStat(u).join('/'), 'коллекция') : '';
+  $('#profExtra').innerHTML = pm === 'all' ? c('🏆', u.tour | 0, 'турниры') + c('🔥', streakNow(), 'серия заданий') + c('📅', visitNow(), 'входы подряд') : '';
   $('#profMNote').hidden = pm === 'all'; $('#profMNote').textContent = t.g ? 'ЕЦЦЫ и средний счёт по режимам считаются с последнего обновления' : 'В этом режиме ещё нет партий';
   $('#profBotsW').hidden = !(pm === 'all' || pm === 'bot');
-  renderGames(pm);
+  renderGames(pm); renderVit(u);
   // по сети — счёт с каждым соперником (партии вдвоём)
   if (pm === 'net') {
     const sv = ST(), mine = new Set([me.id, ...Object.keys(sv.p).filter(k => sv.p[k].me)]), rows = {};
@@ -1505,6 +1509,14 @@ function renderProfile() {
   renderColl();
   $('#profNote').textContent = LS.get('acct', null) ? 'Всё сохраняется в аккаунте ☁️ — на всех твоих устройствах. Аватарку видят соперники в игре по сети.' : 'Аватарку видят соперники в игре по сети.';
 }
+// витрина, сборка и достижения в своём профиле
+function renderVit(u) {
+  if (!featOpen('coll', u)) { $('#profVit').innerHTML = $('#profSum').innerHTML = ''; return; }
+  const v = COLL.showcase(u), s = COLL.stat(u), q = questInfo(u), sc = SECRET.filter(x => u['m_' + x[0]] | 0);
+  $('#profVit').innerHTML = v.L.length ? `<div class="chd"><b>Витрина</b><small>${v.own ? 'Её видят друзья' : 'Отметь любимое звёздочкой'}</small></div><div class="cg mix pvit">${v.L.map(x => COLL.card(x)).join('')}</div>` : '';
+  $('#profSum').innerHTML = `<div class="chd"><b>Коллекция</b><small>${s.a} из ${s.b} · ${Math.floor(s.a / s.b * 100)}%</small></div>${COLL.sumBars(s.by, 'cat')}
+    <div class="chd"><b>Достижения</b><small>${q.done + sc.length} из ${q.total + SECRET.length}</small></div><button type="button" class="pach" data-c="cat:quest">${sc.map(x => `<i title="${esc(x[2])}">${x[1]}</i>`).join('')}${q.list.filter(x => x.done || x.tiers.some(t => t.ok)).slice(0, 14 - Math.min(10, sc.length)).map(x => `<i class="${x.done ? 'mx' : ''}" title="${esc(x.name)}">${x.ic}</i>`).join('')}${ico('right')}</button>`;
+}
 // 🤫 стикеры в реакциях — пасхалка для своих: открываются, если хоть раз назваться «Олександр»
 const stkOpen = () => (unl().stk | 0) > 0;
 function stkEgg(nm) { if (/^олександр$/i.test((nm || '').trim()) && !stkOpen()) { gain('stk', { set: 1 }); setTimeout(() => toast('🤫 Свои узнают своих. В реакциях открылись стикеры'), 600); } }
@@ -1515,24 +1527,16 @@ function setFrame(id) { const f = FRAMES.find(x => x[0] === id); if (!f || !fram
 function setPet(code) { if (code && !petOwn(code)) return; cfg.pet = code || ''; LS.set('cfg', cfg); pubSoon(); afterAv(); renderPetGame(); renderPetHome(); }
 function afterAv() { if ($('#edOv').classList.contains('show')) renderEdit(); renderProfile(); renderMeBtn(); pushAv(); if ($('#avOv').classList.contains('show')) renderAvOv(); if ($('#collOv').classList.contains('show')) renderColl(); ui('select'); }
 function avGrid(tab) {
-  const u = unl(), me = ME(), lk = (op, r) => `${r ? ` rr-${r}` : ''}${op ? '' : ' lock'}`;
+  const u = unl(), me = ME();
   if (tab === 'emoji') return `<div class="avgrid emo">${EMAV.map(e => `<button type="button" data-avs="${e}" class="${me.av === EAV + e ? 'on' : ''}"><i>${e}</i></button>`).join('')}</div>`;
-  if (tab === 'live') return `<div class="avgrid">${AVA.map(a => { const op = avaOpen(a, u); return `<button type="button" data-ava="${a[0]}" class="${me.av === AAV + a[0] ? 'on' : ''}${lk(op, a[3] ? rarOf('ava', a[0]) : '')}"><i>${a[1]}</i>${esc(a[2])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div>`;
-  if (tab === 'frame') return `<div class="avgrid">${FRAMES.map(f => { const op = frameOpen(f, u), on = (myFrame() || 'none') === f[0]; return `<button type="button" data-pfr="${f[0]}" class="${on ? 'on' : ''}${lk(op, f[2] ? rarOf('frame', f[0]) : '')}"><i>${f[0] === 'none' ? '⭕' : `<span class="avfr" data-fr="${f[0]}"><span class="av noav">${esc((me.name || '?').charAt(0).toUpperCase())}</span></span>`}</i>${esc(f[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('')}</div><p class="avnote">Обводку видят друзья в твоём профиле. Закрытые — из сундуков и за достижения.</p>`;
-  if (tab === 'pet') { const ne = eggs(u), et = ne ? eggAt() : 0, ek = ne ? eggCur(u) : '', E = EGG_T[ek], pc = et ? Math.min(100, Math.max(0, 100 - (et - Date.now()) / (E[4] * EGG_H) * 100)) : 0, wm = invGet().warm | 0;
-    const q = ne > 1 ? ['l', 'r', 'w'].map(k => [k, eggsOf(k, u) - (k === ek ? 1 : 0)]).filter(x => x[1] > 0).map(([k, n]) => EGG_T[k][3].split(' ')[0].toLowerCase() + (n > 1 ? ' ×' + n : '')).join(', ') : '';
-    const mp = myPet(), L = mp ? petLv(mp, u) : 0, px = mp ? petXp(mp, u) : 0, x = mp && petOf(mp);
-    const lvCard = mp ? `<div class="plvc"><span class="pstage" id="plvPet"></span><span><b>${esc(x[2])} · ур. ${L}${L >= 5 ? ' 👑' : ''}</b><small>${L < 5 ? `Ещё ${PLV[L] - px} ${plural(PLV[L] - px, 'партия', 'партии', 'партий')} вместе — ур. ${L + 1}: ${PLV_PERK[L]}${petTricks(x[3])[L] ? ' и новый трюк' : ''}` : 'Максимальный уровень — легенда!'}</small><em style="--w:${L < 5 ? Math.round((px - PLV[L - 1]) / (PLV[L] - PLV[L - 1]) * 100) : 100}%"></em>${L > 1 ? `<small class="plvp">${PLV_PERK.slice(1, L).join(' · ')}</small>` : ''}</span>${petTricks(x[3]).length ? `<div class="ptrk">${petTricks(x[3]).map((t, i) => `<button type="button" data-ptrk="${t}" data-l="${i + 1}" class="${i < L ? '' : 'lock'}">${i < L ? trickName(t) : `🔒 ${trickName(t)} <small>ур. ${i + 1}</small>`}</button>`).join('')}</div>` : ''}</div>` : '';
-    return lvCard + (ne ? `<div class="egg egg-${ek}"><i>🥚</i><span><b>${E[3]} греется</b><small>Вылупится через ${eggLeftTxt()} · ${RAR_NM[E[2]]} питомец · партия −${EGG_GAME_H} ч</small><em style="--w:${pc}%"></em>${q ? `<small>Ждут очереди: ${q}</small>` : ''}${wm ? `<button type="button" class="btn go eggw" data-iuse="warm">🔥 Грелка −${EGG_WARM_H} ч <b>×${wm}</b></button>` : ''}</span></div>` : '')
-      + `<div class="avgrid">${PETS.map(a => { const op = petOwn(a[0], u), r = petRar(a[0]); return `<button type="button" data-pet="${a[0]}" class="rr-${r}${myPet() === a[0] ? ' on' : ''}${op ? '' : ' lock'}"><i>${op ? a[1] : '🥚'}</i>${op ? esc(a[2]) : '???'}<small class="prr">${op ? 'ур. ' + petLv(a[0], u) : RAR_NM[r]}</small></button>`; }).join('')}</div>
-      <p class="avnote">🐾 Яйца лежат в сундуках: в деревянном — обычное (${EGG_T.w[4]} ч), в серебряном — редкое (${EGG_T.r[4]} ч), в золотом — легендарное (${EGG_T.l[4]} ч). Каждая партия ускоряет на час, 🔥 грелка — на ${EGG_WARM_H}. Питомец растёт, когда играет с тобой: новые уровни — новые трюки. Погладь его 3 раза подряд — покажет трюк.</p>${myPet() ? '<button type="button" class="btn ghost" data-pet="" style="margin-top:8px">Убрать питомца</button>' : ''}`; }
-  return `<div class="avact"><button type="button" class="btn" data-act="avPick">📷 Загрузить фото</button>${me.av && !me.av.startsWith(EAV) && !me.av.startsWith(AAV) ? '<button type="button" class="btn ghost" data-act="avRm">Убрать фото</button>' : ''}${me.av ? '<button type="button" class="btn ghost" data-act="avRm">Без аватарки — буква имени</button>' : ''}</div><p class="avnote">Фото сжимается до маленького квадрата — его видят соперники и друзья.</p>`;
+  if (tab === 'live') return `<div class="avgrid cg k-ava">${COLL.items('ava', u).sort((a, b) => b.open - a.open).map(x => COLL.card(x, { u, cmd: x.open ? 'eq' : 'it' })).join('')}</div>`;
+  return `<div class="avact"><button type="button" class="btn" data-act="avPick">Загрузить фото</button>${me.av && !me.av.startsWith(EAV) && !me.av.startsWith(AAV) ? '<button type="button" class="btn ghost" data-act="avRm">Убрать фото</button>' : ''}${me.av ? '<button type="button" class="btn ghost" data-act="avRm">Без аватарки — буква имени</button>' : ''}</div><p class="avnote">Фото сжимается до маленького квадрата — его видят соперники и друзья.</p>`;
 }
 function renderAvOv() {
-  const me = ME(), T = [['emoji', '😀 Эмодзи'], ['photo', '📷 Фото']]; if (avTab !== 'photo') avTab = 'emoji';
+  const me = ME(), T = [['emoji', 'Эмодзи'], ['photo', 'Фото']]; if (avTab !== 'photo') avTab = 'emoji';
   $('#avTabs').innerHTML = T.map(([k, n]) => `<button type="button" data-avt="${k}" class="${avTab === k ? 'on' : ''}">${n}</button>`).join('');
   $('#avPrevA').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#avPrevA'));
-  $('#avBody').innerHTML = avTab === 'emoji' ? `<div class="avsec">✨ Анимированные</div>${avGrid('live')}<div class="avsec">😀 Обычные</div>${avGrid('emoji')}` : avGrid('photo');
+  $('#avBody').innerHTML = avTab === 'emoji' ? `<div class="chd"><b>Живые</b></div>${avGrid('live')}<div class="chd"><b>Обычные</b></div>${avGrid('emoji')}` : avGrid('photo');
 }
 // Дата рождения — три списка: системный календарь на iPhone сам подставляет сегодняшний день
 const BD_MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'], BD_MAX = () => new Date().getFullYear() - 3;
@@ -1551,12 +1555,7 @@ function renderEdit() {
   const me = ME(), u = unl();
   $('#edAv').innerHTML = avFrame(avHtml(me.av, me.name, 'bav'), myFrame()); aeHydrate($('#edAv'));
   $('#edSex').innerHTML = sexSeg(me.sex); if (!$('#edOv').classList.contains('show')) bdFill($('#edBd'), me.bd);
-  const row = (lbl, cls, items) => items.length ? `<div class="lbl">${lbl}</div><div class="hpick${cls}">${items.join('')}</div>` : '';
-  const b = (attr, id, on, inner, name) => `<button type="button" ${attr}="${id}" class="${on ? 'on' : ''}">${inner}${esc(name)}</button>`;
-  const more = `<button type="button" class="more" data-act="coll"><i>🎁</i>Все в коллекции</button>`;
-  $('#edCos').innerHTML =
-    row('⭕ Обводка', '', FRAMES.filter(f => frameOpen(f, u)).map(f => b('data-pfr', f[0], (myFrame() || 'none') === f[0], f[0] === 'none' ? '<i>⭕</i>' : itemPrev('frame', f[0]), f[1])).concat(more)) +
-    (!featOpen('pets', u) ? '' : row('🐾 Питомец', '', [b('data-pet', '', !myPet(), '<i>🚫</i>', 'Без питомца')].concat(PETS.filter(x => petOwn(x[0], u)).map(x => b('data-pet', x[0], myPet() === x[0], `<i>${x[1]}</i>`, x[2]))).concat(more)));
+  $('#edCos').innerHTML = featOpen('coll', u) ? `<div class="chd"><b>Оформление</b></div>${COLL.slots(['pet', 'frame', 'style', 'title'].filter(k => k !== 'pet' || featOpen('pets', u)), u)}` : '';
 }
 function openEdit() { renderEdit(); $('#edOv').classList.add('show'); }
 // день рождения: раз в год серебряный сундук
@@ -1573,7 +1572,7 @@ const PET_HOME = ['ждёт новую партию', 'охраняет твои
 const PST = {}; // сцены: home — низ шапки, game — бортик лотка, prof — рядом с аватаркой, fp — профиль друга
 const petNight = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
 const PZONE = { home: () => $('#setup .hero'), game: () => $('#game .tray'), prof: () => $('#profOv .phero'), fp: () => $('#fpOv .phero') };
-const PCFG = { home: { roam: .9, size: .76, night: petNight }, game: { roam: .55, size: .84 }, card: { roam: 0, size: .66 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 }, hatch: { roam: 0, size: .8 } };
+const PCFG = { home: { roam: .9, size: .76, night: petNight }, game: { roam: .55, size: .84 }, card: { roam: 0, size: .66 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 }, hatch: { roam: 0, size: .8 }, item: { roam: 0, size: .78 } };
 function petStage(k, host, code, lv) {
   if (!host) return; const x = petOf(code); host.dataset.plv = x ? (k === 'fp' ? Math.max(1, Math.min(5, lv | 0)) : petLv(code)) : '';
   host.hidden = !x; host.dataset.emo = x ? x[1] : ''; host.setAttribute('aria-label', x ? 'Питомец: ' + x[2] : '');
@@ -1583,7 +1582,7 @@ function petStage(k, host, code, lv) {
 }
 // живой питомец в карточке уровня; при перерисовке коллекции сцену переносим, а не создаём заново
 function petCard() {
-  let h = $('#plvPet'); const st = PST.card; if (!h || collTab !== 'prof') { if (st) { st.dispose(); delete PST.card; } return; }
+  let h = $('#plvPet'); const st = PST.card; if (!h || COLL.cat !== 'pet' || !$('#collOv').classList.contains('show')) { if (st) { st.dispose(); delete PST.card; } return; }
   if (st && st.host !== h) { h.replaceWith(st.host); h = st.host; } petStage('card', h, myPet());
 }
 function renderPetHome() { const run = () => petStage('home', $('#homePet'), myPet()); myPet() ? setTimeout(run, 400) : run(); }
@@ -1599,8 +1598,8 @@ function petBubble(st, txt) {
   document.body.appendChild(b); setTimeout(() => b.classList.add('out'), 2300); setTimeout(() => b.remove(), 2700);
 }
 // касание: гладим. 3 касания подряд — трюк
-function petPat(k) {
-  const st = PST[k]; if (!st || !st.pet) return; const x = petOf(k === 'fp' ? FPET.code : myPet()); if (!x) return;
+function petPat(k, code) {
+  const st = PST[k]; if (!st || !st.pet) return; const x = petOf(code || (k === 'fp' ? FPET.code : myPet())); if (!x) return;
   const was = st.sleeping, n = petPat.n = (Date.now() - (petPat.t || 0) < 900 ? (petPat.n || 0) + 1 : 1); petPat.t = Date.now();
   if (n >= 3) { petPat.n = 0; const tn = trickName(st.react('trick')); if (tn) petBubble(st, `<b>${tn}!</b>`); petHearts(st, 6, ['⭐', '✨', '💫']); ui('reward'); vib([20, 40, 20]); }
   else { st.react('pat'); petHearts(st, 2 + (n > 2)); const now = Date.now(); if (now - (petPat.s || 0) > 700) { petPat.s = now; if (x[0] === '1f431' && n === 1) playFile('pet-meow', .6); else ui('select'); } vib(12); }
@@ -1688,7 +1687,7 @@ async function lbOpen(k = 'w') { if (!featGate('lb')) return;
   let ov = $('#lbOv'); ov.classList.add('show'); ov.dataset.per = k;
   ov.querySelectorAll('[data-act=lbTab]').forEach(b => b.classList.toggle('on', b.dataset.per === k));
   if (k === 'f') return flOpen(ov);
-  const pr = LB_PRIZE[k].map((p, i) => `<li><i>${['🥇', '🥈', '🥉'][i]}</i><span>${p[1]}</span></li>`).join('');
+  const pr = LB_PRIZE[k].map((p, i) => `<li><i>${['🥇', '🥈', '🥉'][i]}</i><span>${(/титул.*$/.exec(p[1]) || [''])[0].replace(/^т/, 'Т')}</span><span class="lpz" title="${esc(p[1])}">${['g', 's', 'w'].flatMap(t => Array(p[0]['c' + t] | 0).fill(chestSvg(t))).join('')}</span></li>`).join('');
   const L = LS.get('lb', {}), r = L[k] && L[k].k === perKey(k) ? L[k] : null, myPts = r ? r.top.reduce((a, b) => a + b, 0) : 0;
   $('#lbHead').innerHTML = `<div class="lbtime">⏳ До конца ${k === 'w' ? 'недели' : 'месяца'}: <b>${lbLeft(k)}</b></div><ul class="lbpr">${pr}</ul>
     <p class="note">Очки — сумма 5 лучших партий за ${k === 'w' ? 'неделю' : 'месяц'} против бота или по сети. ${r ? `У тебя: <b>${myPts}</b> (${r.g} ${r.g === 1 ? 'партия' : r.g < 5 ? 'партии' : 'партий'}).` : 'Сыграй партию, чтобы попасть в таблицу.'}</p>`;
@@ -1730,7 +1729,7 @@ function lvLeft(L, u = unl()) { const need = Math.max(1, lvlXp(L) - (u.xp | 0)),
 function lockToast(f) { const x = FEAT[f], [t, hi] = lvLeft(x[0]); toast(`🔒 ${x[2]} откроется на ${x[0]} уровне. Осталось примерно ${t} ${plural(hi, 'партия', 'партии', 'партий')}`); ui('tab'); }
 function featGate(f) { if (featOpen(f)) { featFirst(f); return true; } lockToast(f); return false; }
 function featFirst(f) { const s = featSeen(); if (s[f]) return; s[f] = 1; LS.set('fseen', s); renderNav(); if (featHave(f)) return; const x = FEAT[f]; document.querySelectorAll('.ftip').forEach(e => e.remove()); setTimeout(() => { const o = [...document.querySelectorAll('.ov.show')].pop(), h = o && o.querySelector('.sheet h2'); if (!h) return toast(`${x[1]} ${x[2]}: ${x[3]}`);
-    const e = document.createElement('div'); e.className = 'ftip'; e.textContent = `${x[1]} ${x[3]}`; h.after(e); const t = setInterval(() => { if (!o.classList.contains('show')) { clearInterval(t); e.remove(); } }, 400); }, 80); }
+    const e = document.createElement('div'); e.className = 'ftip'; e.textContent = `${x[1]} ${x[3]}`; (h.closest('.cht0') || h).after(e); const t = setInterval(() => { if (!o.classList.contains('show')) { clearInterval(t); e.remove(); } }, 400); }, 80); }
 function applyFeat() {
   const u = unl(), R = document.documentElement; Object.keys(FEAT).forEach(f => R.classList.toggle('nf-' + f, !featOpen(f, u)));
   if (!featOpen('tour', u) && tourN) { tourN = 0; LS.set('tour', 0); try { renderTour(); } catch (e) { } }
@@ -2548,8 +2547,6 @@ function renderSettings() {
   $('#menuBtn').style.display = $('#game').style.display === 'block' ? 'block' : 'none';
 }
 /* ---------- коллекция: кубики, темы, анимации ---------- */
-let collTab = 'dice', collQ = ''; // раздел и фильтр по редкости
-let collSel = null; // [вид, id] закрытого предмета — показываем, как открыть
 /* ---------- секретные мем-ачивки ---------- */
 const secQ = [];
 const secQuiet = new Set();
@@ -2599,10 +2596,10 @@ function eggCheck(delay = 700) {
 // яйцо трескается на глазах, из него выходит питомец
 function hatchShow(pet, k, first) {
   const E = EGG_T[k] || EGG_T.w, r = petRar(pet[0]), st = $('#hatchSt'); hatchShow.pet = pet[0]; st.style.setProperty('--rc', RAR_N[r][1]); st.style.setProperty('--cc', RAR_N[r][1]);
-  st.className = 'chstage shake'; st.innerHTML = `<div class="chbox hegg he-${k}"><i>🥚</i></div><div class="chtxt"><b>${E[3]} трескается…</b></div>`; $('#hatchOv').classList.add('show');
+  st.className = 'chstage shake'; st.innerHTML = `<div class="chbox hegg he-${k}">${COLL.eggArt(k)}<i class="ecr"></i></div><div class="chtxt"><b>${E[3]} трескается…</b></div>`; $('#hatchOv').classList.add('show');
   [0, 300, 600, 860].forEach((ms, i) => setTimeout(() => { if (cfg.sound) UI.wood(260 + i * 60, 0, .2 + i * .1); vib(12 + i * 8); }, ms)); setTimeout(() => st.classList.add('glow'), 620);
   setTimeout(() => { st.className = 'chstage open r-' + r;
-    st.innerHTML = `<div class="chrays"></div><span class="pstage" id="hatchPet"></span><div class="chtxt"><em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0]}</em><b>${esc(pet[2])}</b><small>${first ? 'Твой новый питомец. Теперь живёт на главной и болеет за тебя в партиях' : 'Новый питомец в твоей коллекции'}</small></div>
+    st.innerHTML = `<div class="chrays"></div><span class="pstage" id="hatchPet"></span><div class="chtxt"><span class="rl r-${r}">${COLL.pips(r)}${COLL.rname('pet', r)}</span><b>${esc(pet[2])}</b><small>${first ? 'Твой новый питомец. Теперь живёт на главной и болеет за тебя в партиях' : 'Новый питомец в твоей коллекции'}</small></div>
       <div class="chbtns"><button type="button" class="btn" data-act="hatchOk" data-on="${first ? '' : '1'}">${first ? 'Привет!' : 'Взять с собой'}</button>${first ? '' : '<button type="button" class="btn ghost" data-act="hatchOk">Оставить в коллекции</button>'}</div>`;
     petStage('hatch', $('#hatchPet'), pet[0]); playFile(r === 'l' ? 'c-leg' : r === 'c' ? 'c-rare' : 'c-epic', .8); vib([40, 60, 80]); renderPetGame(); renderPetHome(); if ($('#collOv').classList.contains('show')) renderColl();
   }, 1150);
@@ -2631,7 +2628,9 @@ const CHEST = { w: ['🪵', 'Деревянный', { c: 70, r: 25, e: 5, l: 0 }
 const chestCnt = (u = unl()) => Object.fromEntries(['w', 's', 'g'].map(t => [t, Math.max(0, fromPts(u, t) + (u['c' + t] | 0) - (u['o' + t] | 0))]));
 const chestTotal = (u = unl()) => { const c = chestCnt(u); return c.w + c.s + c.g; };
 // рисованный сундук: цвет — материал (дерево / серебро / золото)
-const chestSvg = (t, cls = '') => { const c = CHEST[t][3], m = t === 'w' ? '#7a8088' : t === 's' ? '#6f7f95' : '#b8860b';
+const pvUrl = f => { const u = `ae/pv/${f}.webp`; return mv(u) === u ? '' : mv(u); };
+const chestSvg = (t, cls = '') => pvUrl('it-chest-' + t) ? `<img class="chsvg ${cls}" src="${pvUrl('it-chest-' + t)}" alt="">` : chestDraw(t, cls);
+const chestDraw = (t, cls) => { const c = CHEST[t][3], m = t === 'w' ? '#7a8088' : t === 's' ? '#6f7f95' : '#b8860b';
   return `<svg class="chsvg ${cls}" viewBox="0 0 120 104" aria-hidden="true"><ellipse cx="60" cy="98" rx="46" ry="5" fill="rgba(0,0,0,.22)"/>
   <path d="M12 50V32Q12 12 60 12Q108 12 108 32V50Z" fill="${c}"/><path d="M12 50V32Q12 12 60 12Q108 12 108 32V50Z" fill="url(#chl${t})"/>
   <rect x="12" y="50" width="96" height="44" rx="7" fill="${c}"/><rect x="12" y="50" width="96" height="44" rx="7" fill="rgba(0,0,0,.16)"/>
@@ -2682,7 +2681,7 @@ function chestToast(n) { toast(`🧰 ${n > 1 ? 'Новые сундуки: ' + n
 function renderChestBadge() {
   const n = chestTotal(), b = $('#chB'), ic = document.querySelector('.bchi');
   if (b) { b.hidden = !n; b.textContent = n; b.closest('button').classList.toggle('glow', n > 0); }
-  if (ic && !ic.firstChild) ic.innerHTML = chestSvg('w');
+  if (ic && !ic.firstChild) ic.innerHTML = ico('chest'); document.querySelectorAll('i[data-i]:empty').forEach(e => { e.innerHTML = ico(e.dataset.i); });
   renderDayBadge();
 }
 // бейдж «Задания»: сколько прокрутов колеса доступно, иначе — сколько заданий дня осталось
@@ -2702,8 +2701,8 @@ function itemPrev(kind, id, big) {
   if (kind === 'frame' && big) return `<i class="ipv ifr">${avFrame(avHtml(ME().av, ME().name || '?', 'av'), id)}</i>`;
   if (kind === 'frame') return `<i class="ipv">${avFrame(`<span class="av noav">${esc((ME().name || '?').charAt(0).toUpperCase())}</span>`, id)}</i>`;
   if (kind === 'ava') { const a = AVA.find(x => x[0] === id); return `<i class="ipv iem" data-ae="${id}">${a ? a[1] : ''}</i>`; }
-  if (kind === 'pet') { const a = PETS.find(x => x[0] === id); return `<i class="ipv iem">${a ? a[1] : ''}</i>`; }
-  if (kind === 'shard') return '<i class="ipv iem">💠</i>';
+  if (kind === 'pet') return `<i class="ipv ipt">${COLL.art('pet', id)}</i>`;
+  if (kind === 'shard') return `<i class="ipv ipt">${COLL.itArt('shard')}</i>`;
   if (kind === 'egg' || kind === 'egr' || kind === 'egl') return '<i class="ipv iem">🥚</i>';
   if (kind === 'inv') { const v = INV.find(x => x[0] === id); return `<i class="ipv iem">${v ? v[1] : '🎁'}</i>`; }
   return '';
@@ -2721,7 +2720,7 @@ function devUnlockAll() {
   if (!LS.get('devSnap', null)) LS.set('devSnap', LS.get('unlock', {}));
   DEV_MAP.forEach(([, arr, ci]) => arr().forEach(x => devOpen(x[ci])));
   PETS.forEach(x => gain('pet_' + x[0], { set: 1 })); gain('stk', { set: 1 });
-  const u = unl(), f = {}; if ((u.xp | 0) < lvlXp(30)) f.xp = { add: lvlXp(30) - (u.xp | 0) }; for (let L = 2; L <= 30; L++) f['lvg' + L] = { set: 1 }; gainAll(f); // все уровни без сцен
+  LS.set('itm', {}); const u = unl(), f = {}; if ((u.xp | 0) < lvlXp(30)) f.xp = { add: lvlXp(30) - (u.xp | 0) }; for (let L = 2; L <= 30; L++) f['lvg' + L] = { set: 1 }; gainAll(f); // все уровни без сцен
   toast('🧪 Открыто всё: реакции, стикеры, кубики, темы, фоны, титулы, обводки, аватарки, питомцы');
 }
 function devRefresh() { renderChestBadge(); if ($('#collOv').classList.contains('show')) renderColl(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#profOv').classList.contains('show')) renderProfile();
@@ -2754,91 +2753,108 @@ function devAct(k) {
   renderChestBadge(); if ($('#chestOv').classList.contains('show')) renderChests(); if ($('#wheelOv').classList.contains('show')) renderWheel(); renderDailyCard(); devRefresh(); if ($('#collDev')) $('#collDev').innerHTML = devPanel(); ui('tap');
 }
 const chLeft = n => `Ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'очко' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'очка' : 'очков'}`;
+let chSel = ''; // какой сундук на витрине
+const RAR_1 = { l: 'Легенда', e: 'Эпик', r: 'Редкое', c: 'Обычное' };
 function renderChests() {
-  const c = chestCnt(), u = unl(), eg = eggCan(u);
-  const left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
-  const at = Object.fromEntries(Object.keys(CHEST).map(t => [t, chFill(u, t).at]));
-  $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${u.chp | 0}</b></div>` + (eg ? `<div class="egg cheg"><i>🥚</i><span><b>Питомцы — в яйцах</b><small>${LS.get('eggMiss', 0) >= EGG_PITY - 1 ? 'В следующем сундуке точно будет яйцо!' : `Яйцо может лежать в любом сундуке вместе с призом. Точно выпадет не позже чем через ${EGG_PITY - LS.get('eggMiss', 0)} ${plural(EGG_PITY - LS.get('eggMiss', 0), 'сундук', 'сундука', 'сундуков')}.`}</small></span></div>` : '')
-    + Object.entries(CHEST).map(([t, [ic, n, w, col]]) => `<div class="chrow${c[t] ? ' has' : ''}" style="--cc:${col}"><i>${chestSvg(t)}</i><span><b>${n} сундук</b>
-      <div class="chbar"><em style="--w:${at[t] / CH_STEP[t] * 100}%"></em><s>${at[t]} / ${CH_STEP[t]}</s></div>
-      <p class="chx"><b>Как получить:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${{ l: 'Легенда', e: 'Эпик', r: 'Редкое', c: 'Обычное' }[r]} ${w[r]}%</em>`).join('')}${eg ? `<em class="rch" style="--rc:#f2be2e">🥚 Яйцо ${Math.round(EGG_CHANCE[t] * 100)}%</em>` : ''}</small></span>
-      <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : chLeft(CH_STEP[t] - at[t])}</button></div>`).join('')
-    + `<button type="button" class="shbar" data-act="shop"><i>💠</i><span><b>${shN(shards(u))}</b><small>Открой любой предмет на выбор</small></span><b>›</b></button>` + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там осколки и яйца'}</p>`;
+  const c = chestCnt(), u = unl(), eg = eggCan(u), left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
+  if (!CHEST[chSel]) chSel = c.g ? 'g' : c.s ? 's' : 'w';
+  const t = chSel, [, n, w, col] = CHEST[t], at = chFill(u, t).at, need = CH_STEP[t] - at, miss = EGG_PITY - LS.get('eggMiss', 0);
+  $('#chList').innerHTML = `<div class="chs t-${t}${c[t] ? ' has' : ''}" style="--cc:${col}"><button type="button" class="chsb"${c[t] ? ` data-chopen="${t}"` : ' disabled'} aria-label="${n} сундук">${chestSvg(t)}</button>
+      <h3>${n} сундук</h3><p>${c[t] ? `У тебя ${c[t]} ${plural(c[t], 'сундук', 'сундука', 'сундуков')}` : `${chLeft(need)} до сундука`}</p>
+      <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' : 'Пока закрыт'}</button>
+      <div class="chpg"><span class="pb" style="--w:${at / CH_STEP[t] * 100}%"></span><small>Очки: ${at} из ${CH_STEP[t]}</small></div></div>
+    <div class="ch3">${Object.keys(CHEST).map(k => `<button type="button" class="cht${k === t ? ' on' : ''}" data-chsel="${k}" style="--cc:${CHEST[k][3]};--p:${chFill(u, k).at / CH_STEP[k] * 100}">${chestSvg(k)}<b>${CHEST[k][1]}</b>${c[k] ? `<em>${c[k]}</em>` : ''}<span class="pb" style="--w:${chFill(u, k).at / CH_STEP[k] * 100}%"></span></button>`).join('')}</div>
+    <div class="chin"><b>Что внутри</b><div class="chod">${RAR_ORD.filter(r => w[r]).map(r => `<i class="r-${r}" style="flex:${w[r]}"></i>`).join('')}</div><ul>${RAR_ORD.filter(r => w[r]).map(r => `<li class="r-${r}">${COLL.pips(r)}<span>${RAR_1[r]}</span><b>${w[r]}%</b></li>`).join('')}${eg ? `<li class="egg1"><i class="eg0">${COLL.eggArt(EGG_OF_CHEST[t])}</i><span>Яйцо питомца</span><b>${Math.round(EGG_CHANCE[t] * 100)}%</b></li>` : ''}</ul>
+      <small>${left ? `Повторов не бывает: выпадет то, чего у тебя ещё нет. Осталось ${left}` : 'Ты собрал всё из сундуков! Теперь там осколки и яйца'}${eg ? miss <= 1 ? '. Яйцо точно будет в следующем' : `. Яйцо точно — не позже чем через ${miss} ${plural(miss, 'сундук', 'сундука', 'сундуков')}` : ''}.</small>
+      <small><b>Сразу целый:</b> ${CH_GIFT[t]}.</small></div>
+    <button type="button" class="cln sh" data-act="shop"><i class="i-sh"></i><span><b>${shN(shards(u))}</b><small>Открой любой предмет на выбор</small></span>${ico('right')}</button>` + devPanel();
 }
-function openChests() { if (!featGate('chests')) return; chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; $('#chWheel').hidden = false; renderDaily(); renderChests(); $('#chestOv').classList.add('show'); }
+function openChests(t) { if (!featGate('chests')) return; if (CHEST[t]) chSel = t; else { const c = chestCnt(); chSel = c.g ? 'g' : c.s ? 's' : 'w'; } chBusy = false; chStageShow(false); renderDaily(); renderChests(); showTop('chestOv'); $('#chestOv .sheet').scrollTop = 0; }
+const chStageShow = on => { $('#chStage').hidden = !on; $('#chList').hidden = $('#chHow').hidden = $('#chWheel').hidden = on; $('#chestOv').classList.toggle('rv', on); };
+// окно уже открыто где-то снизу — поднимаем наверх
+function showTop(id) { const o = $('#' + id); if (o.classList.contains('show')) o.style.zIndex = 21 + Math.min(8, ++ovZ); else o.classList.add('show'); }
 // яйцо в сундуке — отдельная крупная плашка под призом
 function eggWon(k) { if (!k) return ''; const E = EGG_T[k], wait = eggs() > 1;
   setTimeout(() => { ui('reward'); vib([40, 60, 80]); }, 900);
-  return `<div class="egg egg-${k} chegg"><i>🥚</i><span><b>И ещё — ${E[3].toLowerCase()}!</b><small>Внутри ${{ c: 'обычный', r: 'редкий', l: 'легендарный' }[E[2]]} питомец. ${wait ? 'Ждёт очереди: сначала вылупится то, что уже греется' : `Вылупится через ${E[4]} ч, каждая партия — на час быстрее`}</small></span></div>`; }
+  return `<div class="ebx eg-${k} chegg">${COLL.eggArt(k)}<span><b>И ещё — ${E[3].toLowerCase()}!</b><small>Внутри ${{ c: 'обычный', r: 'редкий', l: 'легендарный' }[E[2]]} питомец. ${wait ? 'Ждёт очереди: сначала вылупится то, что уже греется' : `Вылупится через ${E[4]} ч, каждая партия — на час быстрее`}</small></span></div>`; }
 function chestPlay(t) {
   if (chBusy) return; const it = chestOpen(t); if (!it) return;
-  chBusy = true; chLast = it; renderChestBadge();
-  const r = it.kind === 'shard' ? 'c' : rarOf(it.kind, it.id), rc = RAR_N[r][1], st = $('#chStage');
-  $('#chList').hidden = true; $('#chHow').hidden = true; $('#chWheel').hidden = true; st.hidden = false; st.style.setProperty('--rc', rc); st.style.setProperty('--cc', CHEST[t][3]);
-  st.innerHTML = `<div class="chbox">${chestSvg(t)}</div>`;
-  st.className = 'chstage shake';
-  // встряски с нарастанием, на третьей — сундук светится цветом редкости
+  chBusy = true; chLast = it; chSel = t; renderChestBadge();
+  const r = it.kind === 'shard' ? 'c' : rarOf(it.kind, it.id), st = $('#chStage'), T = r === 'l' ? 1900 : r === 'e' ? 1550 : 1150;
+  chStageShow(true); $('#chestOv .sheet').scrollTop = 0; st.style.setProperty('--rc', RAR_N[r][1]); st.style.setProperty('--cc', CHEST[t][3]);
+  st.innerHTML = `<div class="chbox">${chestSvg(t)}<i class="chlt"></i></div>`;
+  st.className = 'chstage shake r-' + r;
+  // встряски с нарастанием, на третьей из щели бьёт свет цвета редкости; у эпика и легенды пауза длиннее
   [0, 300, 600, 860].forEach((ms, k) => setTimeout(() => { if (cfg.sound) UI.wood(180 + k * 40, 0, .25 + k * .12); vib(14 + k * 8); }, ms));
   setTimeout(() => st.classList.add('glow'), 620);
-  setTimeout(() => chReveal(it, t), 1150);
+  if (T > 1200) setTimeout(() => { st.classList.remove('shake'); st.classList.add('hold'); }, 1150);
+  setTimeout(() => chReveal(it, t), T);
 }
 // показ предмета: t — сундук, из которого он выпал; без t — открыт за осколки
 function chReveal(it, t) {
   const sd = it.kind === 'shard', r = sd ? 'c' : rarOf(it.kind, it.id), rc = RAR_N[r][1], st = $('#chStage'); chLast = it;
-  $('#chList').hidden = true; $('#chHow').hidden = true; $('#chWheel').hidden = true; st.hidden = false; st.style.setProperty('--rc', rc); st.style.setProperty('--cc', t ? CHEST[t][3] : rc);
+  chStageShow(true); st.style.setProperty('--rc', rc); st.style.setProperty('--cc', t ? CHEST[t][3] : rc);
   st.className = 'chstage open r-' + r;
-  const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = t ? chestCnt()[t] : 0;
-  st.innerHTML = `<div class="chrays"></div><div class="chitem k-${it.kind}">${itemPrev(it.kind, it.id, 1)}</div>
-    <div class="chtxt"><em class="rch" style="--rc:${rc}">${sd ? 'Осколки' : RAR_N[r][0]}</em><b>${esc(it.kind === 'title' || it.kind === 'ava' ? it.name.replace(/^\S+ /, '') : it.name)}</b><small>${sd ? 'Обычное ты уже собрал. Осколками можно открыть любой предмет на выбор' : KIND_N[it.kind]}</small></div>${it.bonus || it.sh && !sd ? `<div class="chplus"><small>А ещё в сундуке</small>${it.sh && !sd ? `<span>💠 ${shN(it.sh)}</span>` : ''}${it.bonus ? `<span>${esc(it.bonus)}</span>` : ''}</div>` : ''}${eggWon(it.egg)}
-    <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">Надеть</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : sd ? `<button type="button" class="btn" data-act="shop">💠 Выбрать предмет</button>` : ''}
-    ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}${it.egg ? '<button type="button" class="btn ghost" data-act="petsGo">🐾 Посмотреть яйцо</button>' : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div>`;
+  const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = t ? chestCnt()[t] : 0, op = t && pvUrl('it-chest-' + t + 'o'), S1 = COLL.stat(), cat = COLL.CATS.find(c => c[0] === it.kind), b = cat && S1.by[it.kind];
+  st.innerHTML = `<div class="chrays"></div>${op ? `<div class="chop"><img src="${op}" alt=""></div>` : ''}${r === 'e' || r === 'l' ? `<div class="chdu">${Array.from({ length: r === 'l' ? 22 : 12 }, (_, i) => `<i style="--a:${(i * 137.5) % 360}deg;--r:${70 + (i * 53) % 90}px;--d:${(i % 7) * .05}s"></i>`).join('')}</div>` : ''}
+    <div class="chitem k-${it.kind}">${sd ? COLL.itArt('shard') : cat ? it.kind === 'skin' ? `<span class="iph">${COLL.art('skin', it.id, 1)}</span>` : COLL.art(it.kind, it.id, 1) : itemPrev(it.kind, it.id, 1)}</div>
+    <div class="chtxt"><span class="rl r-${r}">${sd ? 'Осколки' : COLL.pips(r) + COLL.rname(it.kind, r)}</span><b>${esc(it.kind === 'ava' || it.kind === 'title' ? it.name.replace(/^\S+ (?=\S)/, '') : it.name)}</b><small>${sd ? 'Обычное ты уже собрал. Осколками можно открыть любой предмет на выбор' : b ? '' : KIND_N[it.kind]}</small></div>
+    ${b ? `<div class="chcl"><span>${cat[1]}: ${b.a} из ${b.b}</span>${COLL.bar(b.a, b.b)}</div>` : ''}
+    ${it.bonus || it.sh && !sd ? `<div class="chplus"><small>А ещё в сундуке</small>${it.sh && !sd ? `<span><i class="i-sh"></i>${shN(it.sh)}</span>` : ''}${it.bonus ? `<span>${esc(it.bonus)}</span>` : ''}</div>` : ''}${eggWon(it.egg)}
+    <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">${it.kind === 'dice' || it.kind === 'skin' ? 'Использовать' : 'Надеть'}</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : sd ? `<button type="button" class="btn" data-act="shop">Выбрать предмет</button>` : ''}
+    ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}<div class="chb2">${it.egg ? '<button type="button" class="btn ghost" data-act="petsGo">Посмотреть яйцо</button>' : ''}${b ? `<button type="button" class="btn ghost" data-c="it:${it.kind}:${it.id}">В коллекции</button>` : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div></div>`;
+  aeHydrate(st);
   if (r === 'l') playFile('c-leg', .8); else if (r === 'e') playFile('c-epic', .8); else if (r === 'r') playFile('c-rare', .8); else ui('reward');
   vib(r === 'l' ? [40, 60, 40, 60, 120] : r === 'e' ? [40, 60, 80] : 50);
   chBusy = false; renderColl();
 }
 /* лавка осколков: все предметы из сундуков, которых ещё нет, — от дешёвых к дорогим */
+let shCat = '';
 function renderShop() {
-  const u = unl(), n = shards(u), L = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1));
-  $('#shHave').innerHTML = `<i>💠</i><span><b>${shN(n)}</b><small>За каждый сундук: 🪵 ${SHARD.add.w} · 🥈 ${SHARD.add.s} · 👑 ${SHARD.add.g}. Если выпадать уже нечему — впятеро больше</small></span>`;
-  $('#shList').innerHTML = ['c', 'r', 'e', 'l'].map(q => { const G = L.filter(x => rarOf(x.kind, x.id) === q); if (!G.length) return ''; const c = SHARD.cost[q], can = n >= c;
-    return `<div class="lbl">${RAR_PL[q]} <em>по ${c} 💠</em></div><div class="shg">${G.map(x => `<button type="button" class="shi rr-${q}${can ? ' can' : ''}" style="--rc:${RAR_N[q][1]}" data-shop="${x.kind}:${x.id}"><span class="shp">${x.kind === 'ava' ? `<i class="ipv iem">${(AVA.find(a => a[0] === x.id) || [])[1]}</i>` : itemPrev(x.kind, x.id)}</span><b>${esc(x.kind === 'ava' ? x.name.replace(/^\S+ /, '') : x.kind === 'title' ? 'Титул' : x.name)}</b><small>${x.kind === 'title' ? '' : KIND_S[x.kind]}</small></button>`).join('')}</div>`; }).join('') || '<p class="note" style="text-align:center">Ты собрал всё из сундуков! Новые предметы появятся с обновлениями.</p>';
+  const u = unl(), n = shards(u), all = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)), ks = COLL.CATS.filter(c => all.some(x => x.kind === c[0])); if (shCat && !ks.some(c => c[0] === shCat)) shCat = '';
+  const L = all.filter(x => !shCat || x.kind === shCat), can = all.filter(x => n >= SHARD.cost[rarOf(x.kind, x.id)]).length;
+  $('#shHave').innerHTML = `${COLL.itArt('shard')}<span><b>${n}</b><small>${can ? `Хватает на любой из ${can} ${plural(can, 'предмета', 'предметов', 'предметов')}` : all.length ? `До первого предмета ещё ${Math.min(...all.map(x => SHARD.cost[rarOf(x.kind, x.id)])) - n}` : 'Всё из сундуков уже твоё'}</small></span>`;
+  $('#shList').innerHTML = (all.length ? `<div class="crs">${[['', 'Всё']].concat(ks).map(c => `<button type="button" class="${shCat === c[0] ? 'on' : ''}" data-shcat="${c[0]}">${c[1]}</button>`).join('')}</div>` : '') + (['c', 'r', 'e', 'l'].map(q => { const G = L.filter(x => rarOf(x.kind, x.id) === q); if (!G.length) return '';
+    return `<h3 class="cgh r-${q}">${COLL.pips(q)}${RAR_PL[q]}<em>по ${SHARD.cost[q]}<i class="i-sh"></i></em></h3><div class="cg mix">${G.map(x => COLL.card(COLL.item(x.kind, x.id, u), { u, sh: n, price: 1 })).join('')}</div>`; }).join('') || '<p class="cemp">Ты собрал всё из сундуков! Новые предметы появятся с обновлениями.</p>') + `<p class="csn">Осколки лежат в каждом сундуке: деревянный ${SHARD.add.w}, серебряный ${SHARD.add.s}, золотой ${SHARD.add.g}. Если выпадать уже нечему — впятеро больше.</p>`;
 }
-const KIND_S = { dice: 'кубики', skin: 'тема', react: 'реакция', style: 'фон', frame: 'обводка', ava: 'аватарка' };
-function openShop() { $('#shOv').classList.add('show'); renderShop(); }
-function shopBuy(key) {
+function openShop() { showTop('shOv'); renderShop(); $('#shOv .sheet').scrollTop = 0; }
+// первое нажатие спрашивает, второе — открывает
+function shopBuy(key, sure) {
   const [kind, id] = key.split(':'), it = chestItems().find(x => x.kind === kind && x.id === id), u = unl(); if (!it || (u[it.c[0]] | 0) >= 1) return;
-  const c = SHARD.cost[rarOf(kind, id)], n = shards(u); if (n < c) { ui('locked'); toast(`💠 Не хватает ${shN(c - n)}. Открывай сундуки`); return; }
-  if (!confirm(`Открыть «${it.name}» за ${shN(c)}? Останется ${n - c}.`)) return;
-  gainAll({ [it.c[0]]: { set: 1 }, shs: { add: c } }); pubSoon(); $('#shOv').classList.remove('show'); $('#chestOv').classList.add('show'); chReveal(it, '');
+  const c = SHARD.cost[rarOf(kind, id)], n = shards(u); if (n < c) { ui('locked'); toast(`Не хватает ${shN(c - n)}. Открывай сундуки`); return; }
+  if (!sure) { COLL.setSure(true); ui('select'); return; }
+  gainAll({ [it.c[0]]: { set: 1 }, shs: { add: c } }); pubSoon(); closeOv($('#itemOv')); $('#shOv').classList.remove('show'); showTop('chestOv'); chReveal(it, '');
 }
 function chestUse() {
   const it = chLast; if (!it) return;
-  if (it.kind === 'dice') pickDice(it.id);
-  else if (it.kind === 'skin') { cfg.skin = it.id; LS.set('cfg', cfg); applySkin(); renderSettings(); ui('select'); }
-  else if (it.kind === 'style') pickProf('style', it.id);
-  else if (it.kind === 'title') pickProf('title', it.id);
-  else if (it.kind === 'frame') setFrame(it.id);
-  else if (it.kind === 'ava') setAva(it.id);
-  else if (it.kind === 'react') { const i = ANIM.findIndex(a => a[0] === it.id); if (i >= 0) playAnim(i); return; }
+  COLL.seen(k => k === it.kind + ':' + it.id);
+  if (it.kind === 'react') { const i = ANIM.findIndex(a => a[0] === it.id); if (i >= 0) playAnim(i); return; }
+  COLL.equip(it.kind, it.id);
   toast('Готово — надето ✨');
 }
 // публичная коллекция: битовые маски открытого (новые предметы только в конец списков — номера не сдвигаются)
 const toHex = a => { let s = ''; for (let i = 0; i < a.length; i += 4) { let n = 0; for (let j = 0; j < 4; j++) if (a[i + j]) n |= 1 << j; s += n.toString(16); } return s; };
 const hexHas = (s, i) => !!s && ((parseInt(s[i >> 2] || '0', 16) >> (i & 3)) & 1) === 1;
 const ownMask = u => ({ d: toHex(DICE.map(x => condOpen(x[2], u))), s: toHex(SKINS.map(x => condOpen(x[3], u))), a: toHex(ANIM.map(x => condOpen(x[3], u))), p: toHex(STYLES.map(x => condOpen(x[2], u))), f: toHex(FRAMES.map(x => x[2] && condOpen(x[2], u))), v: toHex(AVA.map(x => x[3] && condOpen(x[3], u))), x: toHex(PETS.map(x => petOwn(x[0], u))) });
+const FM = { dice: 'd', skin: 's', react: 'a', style: 'p', frame: 'f', ava: 'v', pet: 'x' };
+function friendItems(p) {
+  const by = {}; COLL.CATS.forEach(([k]) => { if (!FM[k]) return; const arr = { dice: DICE, skin: SKINS, react: ANIM, style: STYLES, frame: FRAMES, ava: AVA, pet: PETS }[k], ci = { dice: 2, skin: 3, react: 3, style: 2, frame: 2, ava: 3 }[k];
+    const L = COLL.items(k).map(it => { const i = arr.findIndex(x => x[0] === it.id); return Object.assign(it, { has: hexHas(p.o[FM[k]], i) || k !== 'pet' && !arr[i][ci] }); }).map(it => Object.assign(it, { open: it.has, temp: false, fresh: false, hid: !it.has }));
+    by[k] = { L, a: L.filter(x => x.has).length, b: L.length }; });
+  return by;
+}
+const RQ = { l: 4, e: 3, r: 2, c: 1 };
+const frCard = it => COLL.card(it).replace(' on"', '"').replace(/<em class="ct o">.*?<\/em>/, '');
 function friendColl(p) {
   if (!p.o) return '<p class="note" style="margin:2px 0">Друг ещё не обновил приложение — его коллекция появится, когда он зайдёт в новую версию.</p>';
-  const G = [['pet', 'Питомцы', PETS, 'x'], ['dice', 'Кубики', DICE, 'd'], ['skin', 'Темы', SKINS, 's'], ['react', 'Реакции', ANIM, 'a'], ['style', 'Фоны профиля', STYLES, 'p'], ['frame', 'Обводки', FRAMES.filter(x => x[2]), 'f'], ['ava', 'Живые аватарки', AVA.filter(x => x[3]), 'v']];
-  let have = 0, all = 0; const rc = { l: 0, e: 0, r: 0, c: 0 };
-  const body = G.map(([kind, n, arr, k]) => {
-    const full = kind === 'frame' ? FRAMES : kind === 'ava' ? AVA : arr, own = full.map((x, i) => [x, i]).filter(([x, i]) => arr.includes(x) && hexHas(p.o[k], i)); have += own.length; all += arr.length;
-    own.forEach(([x]) => rc[rarOf(kind, x[0])]++);
-    own.sort((a, b) => RAR_ORD.indexOf(rarOf(kind, a[0][0])) - RAR_ORD.indexOf(rarOf(kind, b[0][0])));
-    return `<div class="fcg"><div class="fch">${n} <em>${own.length}/${arr.length}</em></div><div class="fcl">${own.map(([x]) => { const r = rarOf(kind, x[0]), on = (kind === 'dice' && p.d === x[0]) || (kind === 'style' && p.st === x[0]) || (kind === 'skin' && p.sk === x[0]);
-      return `<span class="fci rr-${r}${on ? ' on' : ''}" title="${esc(x[1])}">${itemPrev(kind, x[0])}<small>${esc(x[1])}</small></span>`; }).join('') || '<small class="fce">пока пусто</small>'}</div></div>`;
-  }).join('');
-  return `<div class="fcsum"><b>${have} из ${all}</b>${RAR_ORD.filter(r => rc[r] && r !== 'c').map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0]} · ${rc[r]}</em>`).join('')}</div>` + body;
+  const by = friendItems(p), [a, b] = Array.isArray(p.c) && p.c[1] > 200 ? p.c : [Object.values(by).reduce((s, x) => s + x.a, 0), Object.values(by).reduce((s, x) => s + x.b, 0)], all = Object.values(by).flatMap(x => x.L).filter(x => x.has);
+  const fv = (Array.isArray(p.fv) ? p.fv : []).slice(0, 4).map(x => all.find(y => y.k + ':' + y.id === x)).filter(Boolean), best = fv.length ? fv : Object.keys(by).filter(k => k !== 'react').map(k => by[k].L.filter(x => x.has).sort((x, y) => RQ[y.r] - RQ[x.r])[0]).filter(Boolean).sort((x, y) => RQ[y.r] - RQ[x.r]).slice(0, 4);
+  return `${best.length ? `<div class="cg mix fvit">${best.map(frCard).join('')}</div>` : ''}<div class="cgt"><h3>Собрано</h3><span>${a} из ${b}<b>${Math.floor(a / b * 100)}%</b></span>${COLL.bar(a, b)}</div>${COLL.sumBars(by)}
+    <details class="sdet fall"><summary><span>Все предметы друга<small>${all.length} ${plural(all.length, 'предмет', 'предмета', 'предметов')} по разделам</small></span></summary><div class="fallb"></div></details>`;
 }
+// предметы друга строим, только когда раскрыли
+document.addEventListener('toggle', e => { const d = e.target; if (!d.classList || !d.classList.contains('fall') || !d.open || d.dataset.ok) return; d.dataset.ok = 1; const f = FR.list[fpId], p = f && pubOf(f); if (!p || !p.o) return; const by = friendItems(p);
+  d.querySelector('.fallb').innerHTML = Object.entries(by).map(([k, x]) => { const L = x.L.filter(y => y.has).sort((a, b) => RQ[b.r] - RQ[a.r]); return L.length ? `<h3 class="cgh">${COLL.CATS.find(c => c[0] === k)[1]}<em>${x.a} из ${x.b}</em></h3><div class="cg k-${k}">${L.map(frCard).join('')}</div>` : ''; }).join(''); }, true);
 
 /* ---------- колесо удачи: раз в день ---------- */
 // [id, иконка, название, вес]
@@ -2934,19 +2950,8 @@ function invAdd(k, n = 1) {
 const invCount = () => { const v = invGet(); return v.theme + v.dice + v.reroll + v.salute + v.warm; };
 function renderInvDot() { const n = invCount(); document.querySelectorAll('.invn').forEach(b => { b.textContent = n || ''; b.hidden = !n; }); }
 let invPick = null;
-function renderInv() {
-  const v = invGet(), box = $('#invList');
-  if (invPick) {
-    const list = invPick === 'theme' ? SKINS.filter(x => !skinOpen(x)) : DICE.filter(x => !isOpen(x));
-    box.innerHTML = `<p class="note" style="margin:0 2px 10px;text-align:left">${invPick === 'theme' ? 'Выбери тему' : 'Выбери кубики'} на сегодня:</p><div class="ipick">` + (list.length ? list.map(x => `<button type="button" data-iuse="${invPick}:${esc(x[0])}"><i style="background:${invPick === 'theme' ? x[2] : x[3] || '#fff'};${invPick === 'dice' ? 'color:' + (x[4] || '#111') : ''}">${invPick === 'dice' ? '⚃' : ''}</i>${esc(x[1])}</button>`).join('') : '<p class="note">Всё уже открыто 🎉</p>') + '</div><button type="button" class="btn ghost" data-iback style="margin-top:10px">← Назад</button>';
-    return;
-  }
-  const inGame = S && $('#setup').style.display === 'none';
-  box.innerHTML = INV.map(([k, ic, nm, ds]) => { const n = v[k] | 0, can = n > 0 && k !== 'freeze' && (k !== 'reroll');
-    return `<div class="iitem${n ? '' : ' off'}"><i>${ic}</i><span><b>${nm}${n ? ` <em>×${n}</em>` : ''}</b><small>${ds}</small></span>${can ? `<button type="button" class="btn go" data-iuse="${k}">${k === 'salute' && inGame && S.mode === 'net' ? 'Всем!' : 'Применить'}</button>` : ''}</div>`; }).join('')
-    + '<p class="note" style="margin-top:10px">Призы падают с колеса удачи 🎡, из сундуков 🧰 и за серию входов 📅</p>';
-}
-function openInv() { invPick = null; renderInv(); $('#invOv').classList.add('show'); }
+const renderInv = () => COLL.renderBag();
+function openInv() { invPick = null; showTop('invOv'); COLL.openBag(); }
 function invUse(a) {
   const [k, id] = a.split(':'), v = invGet();
   if (!(v[k] > 0)) return;
@@ -3278,69 +3283,18 @@ function questInfo(u = unl()) {
 }
 function pickProf(kind, id) {
   const L = kind === 'style' ? STYLES : TITLES, x = L.find(a => a[0] === id); if (!x) return;
-  if (!condOpen(x[2])) { collSel = [kind, id]; renderColl(); ui('locked'); return; }
-  collSel = null; cfg[kind === 'style' ? 'pst' : 'ttl'] = id; LS.set('cfg', cfg); renderColl(); ui('select');
+  if (!condOpen(x[2])) { ui('locked'); COLL.openItem(kind, id); return; }
+  cfg[kind === 'style' ? 'pst' : 'ttl'] = id; LS.set('cfg', cfg); renderColl(); ui('select');
   if ($('#profOv').classList.contains('show')) renderProfile();
   pubSoon();
 }
 const myStyle = () => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2])) || STYLES[0])[0];
 const myTitle = () => { const t = TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2])); return t && t[0] !== 'none' ? t[1] : ''; };
-function renderColl(lite) {
-  renderChestBadge();
-  { const n = chestTotal(), u0 = unl(), ch = chestCnt(u0); $('#chCard').innerHTML = `<i>${chestSvg(n ? (ch.g ? 'g' : ch.s ? 's' : 'w') : 'w')}</i><span>Сундуки</span><em>${n ? 'открой' : `${chFill(u0, 'w').at} из ${CH_STEP.w}`}</em>${n ? `<b class="chb">${n}</b>` : ''}`; }
-  if (!$('#collOv').classList.contains('show')) lite = true; // закрыта — строим только счётчики, сетки соберём при открытии
-  if (!lite) $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
-  $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
-  const u = unl(), sortOpen = (arr, op) => arr.filter(op).concat(arr.filter(x => !op(x)));
-  const dOn = d => cfg.dice === d[0] || (!DICE.some(x => x[0] === cfg.dice && isOpen(x, u)) && d[0] === 'classic');
-  if (!lite) $('#dicePick').innerHTML = ['l', 'e', 'r', 'c'].map(q => { const L = DICE.filter(d => rarOf('dice', d[0]) === q); return `<h4 class="dqh rr-${q}">${RAR_PL[q]}<em>${L.filter(d => isOpen(d, u)).length} из ${L.length}</em></h4>` + sortOpen(L, d => isOpen(d, u)).map(d => { const op = isOpen(d, u), on = op && dOn(d);
-    return `<button type="button" data-dice="${d[0]}" class="rr-${rarOf('dice', d[0])}${on ? ' on' : ''}${op ? '' : ' lock'}">${dicePrev(d[0], q === 'l')}<span>${esc(d[1])}</span>${op ? (tempOpen('dice', d[0]) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join(''); }).join('');
-  if (!lite) $('#skins').innerHTML = sortOpen(SKINS, k => skinOpen(k, u)).map(k => { const [id, n, c] = k, op = skinOpen(k, u);
-    return `<button data-skin="${id}" class="rr-${rarOf('skin', id)}${cfg.skin === id && op ? ' on' : ''}${op ? '' : ' lock'}"><i style="background:${c}"></i>${n}${op ? (tempOpen('skin', id) ? '<u>⏳</u>' : '') : '<u>🔒</u>'}</button>`; }).join('');
-  if (!lite) $('#animPick').innerHTML = sortOpen(ANIM.map((a, i) => [a, i]), ([a]) => animOpen(a, u)).map(([a, i]) => { const op = animOpen(a, u);
-    return `<button type="button" data-apv="${i}" class="rr-${rarOf('react', a[0])}${op ? '' : ' lock'}"><span>${a[2]}</span>${esc(a[1])}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
-  const nD = DICE.filter(d => isOpen(d, u)).length, nS = SKINS.filter(k => skinOpen(k, u)).length, nA = ANIM.filter(a => animOpen(a, u)).length;
-  // оформление профиля: стили и титулы
-  const pOn = id => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2], u)) || STYLES[0])[0] === id;
-  const tOn = id => (TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2], u)) || TITLES[0])[0] === id;
-  if (!lite) $('#stylePick').innerHTML = sortOpen(STYLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
-    return `<button type="button" data-pst="${id}" class="rr-${rarOf('style', id)}${op && pOn(id) ? ' on' : ''}${op ? '' : ' lock'}"><i class="phero" data-ps="${id}"></i>${esc(n)}${op ? '' : '<u>🔒</u>'}</button>`; }).join('');
-  if (!lite) $('#titlePick').innerHTML = sortOpen(TITLES, x => condOpen(x[2], u)).map(([id, n, c]) => { const op = condOpen(c, u);
-    return `<button type="button" data-ttl="${id}" class="rr-${rarOf('title', id)}${op && tOn(id) ? ' on' : ''}${op ? '' : ' lock'}">${op ? '' : '🔒 '}${!op && id.startsWith('m_') ? '🤫 ???' : esc(n)}</button>`; }).join('');
-  const nP = STYLES.filter(x => condOpen(x[2], u)).length + TITLES.filter(x => condOpen(x[2], u)).length;
-  const q = questInfo(u);
-  const sOpen = SECRET.filter(x => u['m_' + x[0]] | 0).length;
-  const secHtml = `<div class="lbl" style="margin-top:14px">🤫 Секретные ачивки <em>${sOpen}/${SECRET.length}</em></div><div class="secg">${SECRET.map(x => (u['m_' + x[0]] | 0) ? `<div class="sec on"><i>${x[1]}</i><b>${esc(x[2])}</b><small>${esc(x[3])}</small></div>` : `<div class="sec"><i>❓</i><b>???</b><small>Секрет</small></div>`).join('')}</div>`;
-  if (!lite) $('#questList').innerHTML = q.list.map(x => `<div class="qst${x.done ? ' done' : ''}"><i>${x.ic}</i><span><b>${esc(x.name)}</b><small>${x.done ? 'Все награды получены' : `${NEED[x.k]}: ${x.v} из ${x.next}`}</small>${x.done ? '' : `<em style="--w:${Math.min(100, x.v / x.next * 100)}%"></em>`}<span class="qrw">${x.tiers.map(t => `<s class="${t.ok ? 'ok' : ''}" title="${esc(t.label)}">${t.ok ? '✓' : t.n + ' ·'} ${esc(t.name)}</s>`).join('')}</span></span></div>`).join('') + secHtml;
-  const cnt = (nD + nS + nA + nP) + ' из ' + (DICE.length + SKINS.length + ANIM.length + STYLES.length + TITLES.length);
-  $('#collCnt').textContent = cnt; $('#setColl').textContent = cnt; $('#profDice').textContent = cnt.replace(' из ', '/');
-  const tb = (ic, n, a, b) => `<i>${ic}</i><span>${n}</span><em>${a}/${b}</em>`;
-  const tabN = { dice: tb('🎲', 'Кубики', nD, DICE.length), skin: tb('🎨', 'Темы', nS, SKINS.length), react: tb('😊', 'Реакции', nA, ANIM.length), style: tb('🖼', 'Стили', STYLES.filter(x => condOpen(x[2], u)).length, STYLES.length), title: tb('🏷', 'Титулы', TITLES.filter(x => condOpen(x[2], u)).length, TITLES.length), quest: tb('📋', 'Задания', q.done, q.total) };
-  { const nF = FRAMES.filter(f => f[2] && frameOpen(f, u)).length, nV = AVA.filter(a => a[3] && avaOpen(a, u)).length, nX = PETS.filter(x => petOwn(x[0], u)).length;
-    tabN.prof = tb('🐾', 'Профиль', nF + nV + nX, FRAMES.length - 1 + AVA.filter(a => a[3]).length + PETS.length);
-    if (!lite) $('#collProf').innerHTML = `<p class="note">Нажми, чтобы надеть. Всё это видят друзья в твоём профиле.</p><div class="lbl">🐾 Питомцы <em>${nX}/${PETS.length}</em></div>${avGrid('pet')}<div class="lbl">⭕ Обводки <em>${nF}/${FRAMES.length - 1}</em></div>${avGrid('frame')}<div class="lbl">✨ Живые аватарки <em>${nV}/${AVA.filter(a => a[3]).length}</em></div>${avGrid('live')}`; }
-  if ($('#collDev') && !lite) { $('#collDev').innerHTML = devPanel(); $('#collDevW').hidden = !ENV.test; }
-  $('#collOv').dataset.cq = collTab === 'quest' ? '' : collQ; $('#collQ').hidden = collTab === 'quest';
-  document.querySelectorAll('[data-cq]').forEach(b => b.tagName === 'BUTTON' && b.classList.toggle('on', b.dataset.cq === collQ));
-  if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total;
-  document.querySelectorAll('[data-ctab]').forEach(b => { b.classList.toggle('on', b.dataset.ctab === collTab); b.innerHTML = tabN[b.dataset.ctab]; });
-  document.querySelectorAll('[data-cp]').forEach(b => b.hidden = b.dataset.cp !== collTab);
-  if ($('#collOv').classList.contains('show')) petCard();
-  // карточка «как открыть» — только для выбранного закрытого предмета
-  const x = collSel && tabOf(collSel[0]) === collTab && REWARDS().find(r => r.kind === collSel[0] && r.id === collSel[1]);
-  const el = $('#collInfo');
-  if (x && (u[x.c[0]] | 0) < x.c[1]) {
-    const have = Math.min(u[x.c[0]] | 0, x.c[1]);
-    const rr = ['dice', 'skin', 'react', 'style', 'title', 'frame', 'ava'].includes(x.kind) ? rarOf(x.kind, x.id) : null;
-    el.className = 'cinfo show'; el.innerHTML = `<b>🔒 ${x.id.startsWith('m_') ? '🤫 ???' : esc(x.name)}${rr ? ` <small class="rch" style="--rc:${RAR_N[rr][1]}">${RAR_N[rr][0]}</small>` : ''}</b><span>${NEED[x.c[0]]}${x.c[1] > 1 ? ' — ' + x.c[1] + ' раз' : ''}</span>${x.c[0].startsWith('c_') ? `<button type="button" class="btn shb" data-shop="${x.kind}:${x.id}">Открыть за ${SHARD.cost[rr]} 💠 <small>есть ${shards(u)}</small></button>` : `<em>${have} из ${x.c[1]}</em><i style="--w:${have / x.c[1] * 100}%"></i>`}`;
-  } else { el.className = 'cinfo'; el.innerHTML = `<span>${collTab === 'react' ? 'Нажми, чтобы посмотреть. В игре по сети: 😊 → «Анимации».' : collTab === 'quest' ? 'Выполняй задания в любых играх — за них открываются оформление профиля, титулы, кубики и темы.' : collTab === 'style' ? 'Фон карточки профиля — его видят друзья. На закрытом 🔒 — покажу, как открыть.' : collTab === 'title' ? 'Титул показывается под именем в профиле и у друзей. На закрытом 🔒 — покажу, как открыть.' : 'Нажми, чтобы выбрать. На закрытом 🔒 — покажу, как его открыть.'}</span>`; }
-}
-// прокрутили ниже плиток разделов — сверху остаётся строка разделов
-const collSheet = () => $('#collOv .sheet');
-const collStuck = () => { const s = collSheet(), t = $('#collTabs'); return t.getBoundingClientRect().bottom < s.getBoundingClientRect().top + 30; };
-function collTop() { const s = collSheet(), c = $('#collQ').hidden ? document.querySelector('#collOv [data-cp]:not([hidden])') : $('#collQ'); s.scrollTop += c.getBoundingClientRect().top - s.getBoundingClientRect().top - 66; }
-$('#collOv .sheet').addEventListener('scroll', () => $('#collBar').classList.toggle('on', collStuck()), { passive: true });
-function openColl(tab) { if (!featGate('coll')) return; if (tab) collTab = tab; $('#collOv').classList.add('show'); renderColl(); clearTimeout(openColl.t); openColl.t = setTimeout(() => $('#collOv').classList.contains('show') && rxReady(), 1800); }
+const COLL = makeColl({ $, esc, LS, cfg, ENV, mv, unl, DICE, SKINS, PETS, AVA, ANIM, STYLES, FRAMES, TITLES, INV, SECRET, NEED, CHEST, SHARD, EGG_T, EGG_H, EGG_WARM_H, NY_PET, PLV, PLV_PERK, RAR_N, RAR_PL, RAR_NM, AAV, EMO, STK, EMO_MAX, DTEX, PST,
+  plural, rarOf, petOwn, petOf, petLv, petXp, petTricks, trickName, condOpen, tempOpen, isOpen, myPet, myFrame, myStyle, myTitle, ME, avFrame, avHtml, aeHydrate, dicePrev, diceUrl, emoHtml, emoName, questInfo, shards, shN, chestCnt, chestSvg, eggs, eggAt, eggCur, eggsOf, eggCan, eggLeftTxt, invGet, devPanel, devOpen, devRefresh, gain, featGate,
+  petStage, petCard, petPat, playAnim, pickDice, pickProf, setFrame, setAva, setPet, applySkin, renderSettings, renderProfile, pubSoon, toast, ui, invPick: () => invPick, showTop, renderEdit });
+function renderColl() { renderChestBadge(); COLL.render(); const q = questInfo(); if ($('#profQ')) $('#profQ').textContent = q.done + '/' + q.total; }
+const openColl = tab => { if (featOpen('coll')) showTop('collOv'); COLL.open(tab); };
 let reactTab = 'e';
 const renderReactBar = () => {
   if (reactTab === 't' && !stkOpen()) reactTab = 'e';
@@ -3355,7 +3309,7 @@ const renderReactBar = () => {
 };
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-shop],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-ptrk],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-mny],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-ctab],button[data-cq],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
+  const t = e.target.closest('[data-act],[data-shop],[data-tg],[data-tgi],[data-skin],[data-mode],td[data-k],[data-emo],[data-lre],[data-pick],[data-lv],[data-bc],[data-chip],[data-rm],[data-ren],[data-rtab],[data-fcol],[data-sex],[data-avt],[data-avs],[data-ava],[data-pfr],[data-pet],[data-ptrk],[data-snd],[data-meme],[data-seats],[data-quick],[data-dice],[data-finv],[data-mny],[data-frm],[data-fra],[data-frd],[data-frc],[data-ijoin],[data-ino],[data-anim],[data-chsel],[data-shcat],[data-apv],[data-pst],[data-ttl],[data-fp],[data-pm],[data-fm],[data-iuse],[data-iback],[data-dm],[data-bugdel],[data-bugimg],[data-game],[data-smode],[data-chopen],[data-dev],[data-pz],[data-pzx]');
   // тема/кубики записаны атрибутами на <html> (data-skin) — сам <html> кнопкой не считаем
   if (!t || t === document.documentElement || t === document.body) { if (!e.target.closest('#reactBtn,#reactBar')) $('#reactBar').hidden = true; return; }
   const d = t.dataset;
@@ -3387,7 +3341,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'xferCopy') { navigator.clipboard && navigator.clipboard.writeText($('#xferCode').textContent).then(() => toast('Код скопирован'), () => {}); }
   else if (d.act === 'closeXfer') $('#xferOv').classList.remove('show');
   else if (d.act === 'closeMain') $('#mainOv').classList.remove('show');
-  else if (d.act === 'closeColl') $('#collOv').classList.remove('show');
+  else if (d.act === 'closeColl') closeOv($('#collOv'));
   else if (d.act === 'friends') openFriends();
   else if (d.act === 'many') openMany();
   else if (d.act === 'manyOn') openMany(true);
@@ -3406,7 +3360,7 @@ document.addEventListener('click', e => {
   else if (d.act === 'closeRec') { $('#recOv').classList.remove('show'); renderSetup(); }
   else if (d.tgi) { cfg[d.tgi] = !cfg[d.tgi]; LS.set('cfg', cfg); renderSettings(); if (S) render(); if (d.tgi === 'react') $('#reactBar').hidden = true; sfx.sw(!cfg[d.tgi]); }
   else if (d.tg) { cfg[d.tg] = !cfg[d.tg]; LS.set('cfg', cfg); applySession(); renderSettings(); if (S) render(); if (d.tg === 'ny') applyNY(); setHapOn(cfg.vibro); d.tg === 'vibro' ? vib(40) : sfx.sw(cfg[d.tg]); }
-  else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { collSel = ['skin', k[0]]; renderColl(); ui('locked'); return; } collSel = null; cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); ui('select'); }
+  else if (d.skin) { const k = SKINS.find(x => x[0] === d.skin); if (k && !skinOpen(k)) { ui('locked'); COLL.openItem('skin', k[0]); return; } cfg.skin = d.skin; LS.set('cfg', cfg); applySkin(); renderSettings(); ui('select'); }
   else if (d.pick != null) {
     const i = +d.pick, on = cfg.emo.includes(i);
     if (on && cfg.emo.length <= 1) { toast('Нужна хотя бы одна реакция'); return; }
@@ -3445,7 +3399,7 @@ document.addEventListener('click', e => {
   else if (d.avs) { setMe({ av: EAV + d.avs }); afterAv(); }
   else if (d.ava) { const a = AVA.find(x => x[0] === d.ava); if (a && avaOpen(a)) setAva(d.ava); else { ui('locked'); toast('🔒 Выпадает из сундука. Или открой за 💠 осколки'); } }
   else if (d.pfr) { const f = FRAMES.find(x => x[0] === d.pfr); if (f && frameOpen(f)) setFrame(d.pfr); else { ui('locked'); toast('🔒 ' + (f && f[2] ? NEED[f[2][0]] + (f[2][1] > 1 ? ' — ' + f[2][1] + ' раз' : '') : '')); } }
-  else if (d.ptrk) { const st = PST.card; if (!ENV.test && t.classList.contains('lock')) toast(`🔒 Этот трюк откроется на ур. ${d.l}`); if (st && st.pet && (ENV.test || !t.classList.contains('lock'))) { st.react('trick:' + d.ptrk); ui('select'); } } // на тесте можно посмотреть и закрытые
+  else if (d.ptrk) { const st = PST.item || PST.card; if (!ENV.test && t.classList.contains('lock')) toast(`🔒 Этот трюк откроется на ур. ${d.l}`); if (st && st.pet && (ENV.test || !t.classList.contains('lock'))) { st.react('trick:' + d.ptrk); ui('select'); } } // на тесте можно посмотреть и закрытые
   else if (t.dataset.pet !== undefined && t.matches('[data-pet]')) { if (!d.pet || petOwn(d.pet)) setPet(d.pet); else { ui('locked'); toast('🥚 Питомцы вылупляются из яиц — яйцо бывает в сундуках: чем лучше сундук, тем чаще'); } }
   else if (d.ttl) pickProf('title', d.ttl);
   else if (d.fp) openFriendProf(d.fp);
@@ -3471,12 +3425,12 @@ document.addEventListener('click', e => {
   else if (d.game) openGame(d.game);
   else if (d.chopen) chestPlay(d.chopen);
   else if (d.dev) devAct(d.dev);
-  else if (d.act === 'chests') openChests();
+  else if (d.act === 'chests') { openChests(d.cht); }
   else if (d.act === 'chUse') chestUse();
-  else if (d.act === 'chBack') openChests();
-  else if (d.act === 'petsGo') { $('#chestOv').classList.remove('show'); openColl('prof'); }
+  else if (d.act === 'chBack') openChests(chSel);
+  else if (d.act === 'petsGo') { $('#chestOv').classList.remove('show'); openColl('pet'); }
   else if (d.act === 'shop') openShop();
-  else if (d.shop) shopBuy(d.shop);
+  else if (d.shop) shopBuy(d.shop, d.sure === '1');
   else if (d.act === 'hatchOk') hatchOk(d.on === '1');
   else if (d.act === 'closeChest') $('#chestOv').classList.remove('show');
   else if (d.act === 'gAll') { gAll = !gAll; renderGames(profMode); }
@@ -3491,16 +3445,16 @@ document.addEventListener('click', e => {
   else if (d.act === 'bugAdm') { $('#setOv').classList.remove('show'); openBugAdm(); }
   else if (d.bugimg) { const k = d.bugimg, bt = t; bt.textContent = 'Загружаем…'; loadNet().then(n => n.bugImg(k)).then(src => { if (src) bt.outerHTML = `<img src="${src}" alt="">`; else bt.textContent = 'Скриншота нет'; }).catch(() => { bt.textContent = 'Не удалось загрузить'; }); }
   else if (d.bugdel) { if (confirm('Удалить отчёт?')) loadNet().then(n => n.bugDel(d.bugdel)).then(openBugAdm).catch(() => toast('Не удалось удалить')); }
-  else if (d.act === 'closeInv') $('#invOv').classList.remove('show');
+  else if (d.act === 'closeInv') closeOv($('#invOv'));
   else if (d.act === 'closeDm') closeDm();
   else if (d.act === 'xroll') useXroll();
   else if (d.act === 'fpInv') { $('#fpOv').classList.remove('show'); inviteFriend(fpId); }
   else if (d.act === 'fpRm') { const id = fpId; $('#fpOv').classList.remove('show'); const b = document.querySelector(`[data-frm="${CSS.escape(id)}"]`); if (b) b.click(); }
   else if (d.pm) { profMode = d.pm; renderProfile(); ui('tab'); }
   else if (d.fm) { fpMode = d.fm; openFriendProf(fpId); }
-  else if (d.ctab) { collTab = d.ctab; collSel = null; renderColl(true); ui('tab'); if (collStuck()) collTop(); }
-  else if (t.dataset.cq != null && t.tagName === 'BUTTON') { collQ = d.cq; collSel = null; renderColl(true); ui('tab'); }
-  else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { collSel = ['react', a[0]]; renderColl(); ui('locked'); } else { collSel = null; renderColl(); playAnim(+d.apv); } }
+  else if (d.chsel) { chSel = d.chsel; renderChests(); ui('tab'); }
+  else if (t.dataset.shcat !== undefined) { shCat = d.shcat; renderShop(); ui('tab'); }
+  else if (d.apv != null) { const a = ANIM[+d.apv]; if (!animOpen(a)) { ui('locked'); COLL.openItem('react', a[0]); } else playAnim(+d.apv); }
   else if (d.rtab) { reactTab = d.rtab; renderReactBar(); }
   else if (d.act === 'tourCycle') { if (!featGate('tour')) return; tourN = tourN === 0 ? 3 : tourN === 3 ? 5 : 0; LS.set('tour', tourN); renderTour(); ui('tab'); if (tourN) toast(`🏆 Турнир из ${tourN} партий`); }
   else if (d.seats) { netSeats = +d.seats; LS.set('seats', netSeats); renderSeats(); ui('tab'); }
@@ -3688,7 +3642,7 @@ new MutationObserver(ms => {
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 // касание по затемнённому фону шторки не должно тянуть страницу
 // Любое окно закрывается тапом по фону или Esc (кроме итогов партии — там свои кнопки)
-const OV_CLOSE = { setOv: () => botKick(), edOv: () => { saveProfName(); bdayCheck(); }, profOv: () => saveProfName(), welOv: () => welName(), dmOv: () => { if (DM.off) DM.off(); DM.off = null; DM.id = null; } };
+const OV_CLOSE = { setOv: () => botKick(), edOv: () => { saveProfName(); bdayCheck(); }, profOv: () => saveProfName(), welOv: () => welName(), itemOv: () => COLL.closeItem(), collOv: () => { COLL.leave(); setTimeout(petCard, 320); }, invOv: () => { invPick = null; COLL.resetSlot(); }, dmOv: () => { if (DM.off) DM.off(); DM.off = null; DM.id = null; } };
 // ✕ в углу каждого окна — всегда понятно, как выйти
 document.querySelectorAll('.ov:not(#endOv)').forEach(o => { const sh = o.querySelector('.sheet,.welc'); if (!sh || sh.querySelector('.shx')) return; const x = document.createElement('button'); x.type = 'button'; x.className = 'shx'; x.setAttribute('aria-label', 'Закрыть'); x.textContent = '✕'; x.addEventListener('click', () => closeOv(o)); sh.prepend(x); sh.addEventListener('scroll', () => sh.classList.toggle('sc', sh.scrollTop > 14), { passive: true }); });
 // Кнопка «назад» телефона (и жест назад) закрывает верхнее окно, а не выкидывает из игры
@@ -3781,7 +3735,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { chReveal, SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, FR, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
+if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { hatchShow, giftGrid, REWARDS, COLL, pubCard, chReveal, SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, FR, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
 if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ chReveal, $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, VAR_N, variants, variant, setVariant: (id, n) => setVariant(id, n, mv), applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,
