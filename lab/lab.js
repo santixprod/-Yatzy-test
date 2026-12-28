@@ -17,7 +17,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){#lab{transition:none}}`;
 // новое в этой версии: помечаем и можно отобрать
 const NEW = { skin: 'ocean lux sakura' }; // * — вся вкладка
-const VER = 33; // подняли — всё, что отправлено раньше, уходит в архив, показываем обновлённое
+const VER = 34; // подняли — всё, что отправлено раньше, уходит в архив, показываем обновлённое
 const RC = { c: '#8b95a5', r: '#3b82f6', e: '#a855f7', l: '#f59e0b' }, R1 = { l: 'Легендарная', e: 'Эпическая', r: 'Редкая', c: 'Обычная' }, ORD = 'lerc';
 
 export default function lab(A) {
@@ -71,7 +71,7 @@ export default function lab(A) {
   function vis() { const off = hidden || peek > 0; el.classList.toggle('off', off); el.inert = off; root.classList.toggle('labp', !off); up.hidden = !hidden || peek > 0; }
   // пока играет реакция, панель уезжает и не закрывает сцену
   // полоса под часами — цвета темы, а не отдельная чёрная
-  if (parent !== window) { const f = () => { try { parent.document.body.style.background = getComputedStyle(document.documentElement).getPropertyValue('--bg'); } catch (e) { } }; f(); new MutationObserver(f).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] }); }
+  if (parent !== window) { const f = () => { try { parent.document.documentElement.style.background = parent.document.body.style.background = document.documentElement.classList.contains('labp') ? '#14171d' : getComputedStyle(document.documentElement).getPropertyValue('--bg'); } catch (e) { } }; f(); new MutationObserver(f).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin', 'class'] }); }
   let hadA = false; new MutationObserver(() => { const on = !!document.querySelector('body>.anim'); if (on === hadA) return; hadA = on; peek = on ? 1 : 0; vis(); if (!on && auto) next(700); }).observe(document.body, { childList: true });
   const btn = (k, t, cls = '') => `<button type="button" data-lk="${k}" class="${cls}">${t}</button>`;
   function acts() {
@@ -79,7 +79,7 @@ export default function lab(A) {
     if (k === 'pet') own.push(btn('p:pat', '🤚 Погладить'), ...A.petTricks(x.m).map((t, i) => btn('p:trick:' + t, `${i + 1}. ${esc(A.trickName(t))}`)), btn('p:joy', 'Радость'), btn('p:eat', 'Ест'), btn('p:sad', 'Грустит'));
     if (k === 'dice' && place() === 'game') own.push(btn('roll', '🎲 Бросить'), btn('f:12345', '1–5'), btn('f:23456', '2–6'), btn('yz', '🎉 ЕЦЦЫ'));
     if (k === 'react') own.push(btn('again', '↻ Ещё раз'), btn('snd', cfg.sound ? '🔊 Звук' : '🔇 Без звука'));
-    const vr = k === 'skin' && A.variants(x.id) ? A.VAR_N.map((t, i) => btn('v:' + i, `${i + 1}. ${t.split(' ').pop().replace(/^./, c => c.toUpperCase())}`, A.variant(x.id) === i ? 'on' : '')).join('') + '<u></u>' : '';
+    const vr = k === 'skin' && A.variants(x.id) ? [3, 0, 1, 2].map(i => btn('v:' + i, i === 3 ? '⭐ Итог' : `${i + 1}. ${A.VAR_N[i].split(' ').pop().replace(/^./, c => c.toUpperCase())}`, A.variant(x.id) === i ? 'on' : '')).join('') + '<u></u>' : '';
     if (k === 'skin') own.push(btn('ny', '🎄 Праздник', cfg.ny !== false ? 'on' : ''));
     q('.p').hidden = P.length < 2; q('.p').innerHTML = P.map(p => btn('at:' + p, PL[p].replace(/^(\S+) /, '<i>$1</i> '), p === place() ? 'on' : '')).join('');
     q('.a').innerHTML = vr + btn('m:ok', '👍', 'ok' + (n.m === 'ok' ? ' on' : '')) + btn('m:fix', '✏️ Поправить', 'fix' + (n.m === 'fix' ? ' on' : '')) + '<u></u>' + own.join('') + (own.length ? '<u></u>' : '') + (NEW[mem.tab] ? btn('fresh', '🆕 Только новое', mem.fresh ? 'on' : '') : '') + btn('auto', auto ? '⏹ Стоп' : '▶ Все подряд', auto ? 'on' : '') + btn('copy', '📋 Скопировать заметки');

@@ -3,11 +3,12 @@ const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), TAU = 6.2832;
 // сцена: g — режим течения (см. шейдер), y — граница (доля высоты), p — частицы [вид, сколько]
 export const SCENES = {
-  'th-lux': { p: [['embers', 46], ['ash', 8], ['dust', 14, '#ff8a5a']] }, 'th-nebula': { p: [['stars', 70], ['dust', 18, '#ff9ae6'], ['comet', 2]] },
+  'fr-lux': { p: [['bokeh', 7, '#ff6a30'], ['embers', 12]] }, 'fr-sakura': { p: [['bigpetals', 9], ['bokeh', 5, '#ffd9a0']] }, 'fr-ocean': { p: [['bigbubbles', 7], ['bokeh', 5, '#6ff5e6']] }, // крупный план перед экраном
+  'th-lux': { p: [['embers', 78], ['ash', 8], ['dust', 26, '#ff8a5a']] }, 'th-nebula': { p: [['stars', 70], ['dust', 18, '#ff9ae6'], ['comet', 2]] },
   'th-lv20': { p: [['dust', 34, '#ffcf8a'], ['embers', 14], ['steam', 4]] }, 'th-royal': { p: [['dust', 44, '#ffe5a0'], ['stars', 18]] },
   'th-cyber': { g: 'glint', p: [['dust', 26, '#5ff4ff']] }, 'th-midnight': { g: 'ripple', y: .71, p: [['stars', 50], ['comet', 2]] },
   'th-aurora': { g: 'aurora', p: [['stars', 34], ['frost', 16], ['comet', 2]] }, 'th-volcano': { g: 'lava', p: [['embers', 66], ['ash', 12]] },
-  'th-sakura': { p: [['petals', 34], ['dust', 14, '#fff0c8']] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .55, p: [['snow', 26], ['frost', 16]] },
+  'th-sakura': { p: [['petals', 54], ['dust', 30, '#ffe0a0']] }, 'th-coffee': { p: [['steam', 5], ['dust', 14, '#fff0cf']] }, 'th-arctic': { g: 'ripple', y: .55, p: [['snow', 26], ['frost', 16]] },
   'th-retro': { p: [['stars', 26], ['comet', 1]] }, 'th-snow': { p: [['snow', 46], ['frost', 14]] }, 'th-dusk': { g: 'ripple', y: .49, p: [['birds', 5], ['dust', 10, '#ffd9a0']] },
   'th-ocean': { g: 'under', p: [['bubbles', 34], ['dust', 16, '#a8fff4']] }, 'th-xmas': { g: 'glint', p: [['snow', 40], ['dust', 16, '#ffd36b']] }, 'th-forest': { p: [['rays', 5, '255,240,190'], ['dust', 26, '#fff3c0']] },
   'th-lavender': { p: [['butter', 4], ['dust', 12, '#ffffff']] }, 'th-alp': { p: [['birds', 4], ['dust', 8, '#ffffff']] }, 'st-grid': { p: [['dust', 12, '#ffe6b0']] }, 'st-nynight': { g: 'glint', p: [['snow', 34]] },
@@ -94,6 +95,10 @@ const PT = {
   storm: [(o) => { o.w = 2; }, (x, o, d, W, H, t) => { o.w -= d; if (o.w < 0) { o.w = R(2.5, 6); o.b = null; } if (o.w > .32) return; if (!o.b) { o.b = [[W * R(.08, .45), 0]]; for (let y = 0; y < H * .5;) { y += R(9, 20); o.b.push([o.b[o.b.length - 1][0] + R(-13, 13), y]); } } const a = Math.abs(Math.sin(o.w * 26)); x.globalAlpha = a * .22; x.fillStyle = '#ffd0c0'; x.fillRect(0, 0, W, H); x.globalAlpha = a; x.strokeStyle = '#fff4ee'; x.lineWidth = 1.8; x.shadowColor = '#ff8a6a'; x.shadowBlur = 9; x.beginPath(); o.b.forEach(q => x.lineTo(q[0], q[1])); x.stroke(); x.shadowBlur = 0; }],
   ufo: [(o) => { o.q = R(9); }, (x, o, d, W, H, t) => { const s = (t + o.q) % 15 / 11; if (s > 1) return; const X = -70 + s * (W + 140), Y = H * .2 + Math.sin(s * 9) * H * .06, S = 62; x.globalAlpha = 1; x.save(); x.translate(X, Y); x.rotate(Math.sin(s * 9 + 1) * .16); x.drawImage(ufo(), -S / 2, -S / 2, S, S); x.restore(); }],
 };
+// крупный план: те же частицы ближе к глазу и мягкие пятна света
+const big = (k, m, v) => [(o, W, H) => { PT[k][0](o, W, H); o.s *= m; o.v *= v; }, (x, o, d, W, H, t) => PT[k][1](x, o, d, W, H, t)]; PT.bigpetals = big('petals', 1.9, 1.7); PT.bigbubbles = big('bubbles', 1.8, 1.6);
+PT.bokeh = [(o, W, H) => { o.x = R(W); o.y = R(H); o.s = R(26, 64); o.v = R(8, 22); }, (x, o, d, W, H, t) => { o.y -= o.v * d; if (o.y < -70) { o.y = H + 60; o.x = R(W); } x.globalAlpha = .13 + .1 * Math.sin(t * .9 + o.k); x.drawImage(fog(rgb(o.c)), o.x + Math.sin(t * .4 + o.k) * 22 - o.s, o.y - o.s, o.s * 2, o.s * 2); }];
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join();
 const rot = (x, im, X, Y, s, a) => { x.save(); x.translate(X, Y); x.rotate(a); x.drawImage(im, -s / 2, -s / 2, s, s); x.restore(); };
 /* ---------- осадок: снег ложится шапкой, лепестки и листья остаются лежать на верхней кромке панелей ---------- */
 const STEP = 5;

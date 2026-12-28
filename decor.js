@@ -1,5 +1,6 @@
 // Тема как часть интерфейса, а не картинка за ним: украшения растут из самих элементов — логотипа, кнопок, стола, меню, окон.
 import { sky, table } from './live.js';
+import { Scene } from './scene.js';
 // Описание темы: sp — вырезанные предметы (ae/dc/dc-<тема>-*.webp), mats — материалы стола и кнопок, nav — свои значки меню, wire — дорожки со светом.
 const $ = s => document.querySelector(s), de = document.documentElement, calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // sky: [рисунок света, верх, середина, свет, низ, второй свет]; tab: [материал, [что светится, пульс, рябь, блик], цвет волны, [затемнение, сияние, —]]; fx — что взлетает со стола на броске
@@ -23,27 +24,30 @@ const V = {
     { sp: ['corner', 'btn'], home: ['corner'], trayTop: ['corner', 'btn'] },
     { bg: 1, frame: 1 },
     { sp: ['reef', 'turtle', 'fish', 'btn'], hero: ['reef', 'turtle', 'fish f1', 'fish f2', 'fish f3'], trayTop: ['reef', 'reef r2'], room: 1 },
+    { sp: ['kraken', 'arm', 'tent'], bg: 1, fav: 1, mats: ['tray', 'btn'], nav: 1, hero: ['arm t', 'kraken h'], eye: [73, 40], nose: [34, 62], puff: 'bubble', trayTop: ['grip', 'grip c2'] },
   ],
   lux: [
     { sp: ['corner', 'btn'], home: ['corner'], trayTop: ['corner', 'btn'] },
     { bg: 1, frame: 1 },
     { sp: ['head', 'claw', 'corner', 'btn'], hero: ['head', 'tail'], trayTop: ['claw', 'claw c2'], room: 1 },
+    { sp: ['head', 'claw', 'corner'], bg: 1, fav: 1, hero: ['corner t', 'head h'], eye: [25, 40], nose: [5, 52], puff: 'smoke', trayTop: ['grip', 'grip c2'] },
   ],
   sakura: [
     { sp: ['corner', 'left', 'btn', 'bit'], home: ['corner', 'left'], trayTop: ['left', 'btn'] },
     { sp: ['bit'], bg: 1, frame: 1 },
     { sp: ['top', 'pile', 'left', 'bit', 'btn'], hero: ['pile', 'top'], trayTop: ['left', 'pile', 'pile r2'], room: 1 },
+    { sp: ['fox', 'tail2', 'bit', 'left', 'btn'], bg: 1, fav: 1, hero: ['tail2 t', 'fox h'], eye: [26, 37], nose: [4, 47], puff: 'petal', trayTop: ['left', 'btn'] },
   ],
 };
-export const VAR_N = ['Живой декор', 'Резной рельеф', 'Погружение'];
+export const VAR_N = ['Живой декор', 'Резной рельеф', 'Погружение', 'Итог'];
 export const variants = id => V[id] ? V[id].length : 0;
-let vn = {}; try { vn = JSON.parse(localStorage.eccyDcv || '{}'); } catch (e) { }
-export const variant = id => V[id] ? Math.min(V[id].length - 1, vn[id] | 0) : -1;
-export function setVariant(id, n, mv) { vn[id] = n; try { localStorage.eccyDcv = JSON.stringify(vn); } catch (e) { } if (cur === id) { cur = null; decor(id, mv || url); } }
+let vn = {}; try { vn = JSON.parse(localStorage.eccyDcv2 || '{}'); } catch (e) { }
+export const variant = id => V[id] ? Math.min(V[id].length - 1, vn[id] ?? 3) : -1;
+export function setVariant(id, n, mv) { vn[id] = n; try { localStorage.eccyDcv2 = JSON.stringify(vn); } catch (e) { } if (cur === id) { cur = null; decor(id, mv || url); } }
 const get = id => { const d = DECOR[id], v = variant(id); if (v < 0 || !d) return d; return { ...d, sky: null, sp: null, home: null, tray: null, ...V[id][v] }; };
 let D = null;
 const has = n => cur && D && (D.sp || []).includes(n);
-let air = null, desk = null;
+let air = null, desk = null, front = null;
 const NAV = ['profile', 'tasks', 'chests', 'collection', 'friends'];
 let cur = null, nodes = [], off = [], url = u => u;
 const abs = u => `url("${new URL(url(u), document.baseURI)}")`;
@@ -86,20 +90,25 @@ function wires() {
   const later = () => { clearTimeout(draw.t); draw.t = setTimeout(draw, 60); }, ro = new ResizeObserver(later); ro.observe(S); S.querySelectorAll('.panel,form,#pzBox,#modeSeg').forEach(e => ro.observe(e)); off.push(() => { ro.disconnect(); clearTimeout(draw.t); }); draw(); if (document.fonts) document.fonts.ready.then(later);
 }
 export function decor(id, mv) {
-  if (cur === id) return; nodes.forEach(n => n.remove()); off.forEach(f => f()); nodes = []; off = []; if (air) air.end(); if (desk) desk.end(); air = desk = null; for (const k of [...de.style].filter(k => k.startsWith('--dc-'))) de.style.removeProperty(k); cur = null; D = null; delete de.dataset.dc; delete de.dataset.dcnav; delete de.dataset.dv; const d = D = get(id); if (!d) return; if (variant(id) >= 0) de.dataset.dv = variant(id) + 1; if (d.bg) de.style.setProperty('--dc-bg', abs(`ae/dc/m-${id}-bg.webp`));
-  cur = id; url = mv; de.dataset.dc = id; (d.sp || []).forEach(n => de.style.setProperty('--dc-' + n, abs(`ae/dc/dc-${id}-${n}.webp`))); (d.mats || []).forEach(n => de.style.setProperty('--dc-m-' + n, abs(`ae/dc/m-${id}-${n}.webp`)));
+  if (cur === id) return; nodes.forEach(n => n.remove()); off.forEach(f => f()); nodes = []; off = []; if (air) air.end(); if (desk) desk.end(); if (front) front.dispose(); air = desk = front = null; for (const k of [...de.style].filter(k => k.startsWith('--dc-'))) de.style.removeProperty(k); cur = null; D = null; delete de.dataset.dc; delete de.dataset.dcnav; delete de.dataset.dv; const d = D = get(id); if (!d) return; if (variant(id) >= 0) de.dataset.dv = variant(id) + 1; if (d.bg) de.style.setProperty('--dc-bg', abs(`ae/dc/m-${id}-${d.fav && id !== 'lux' ? 'fv' : 'bg'}.webp`));
+  cur = id; url = mv; de.dataset.dc = id; (d.sp || []).forEach(n => de.style.setProperty('--dc-' + n, abs(`ae/dc/dc-${id}-${n}.webp`))); (d.mats || []).forEach(n => de.style.setProperty('--dc-m-' + n, abs(`ae/dc/m-${id}-${d.fav && id === 'sakura' && n === 'tray' ? 'ftray' : n}.webp`)));
   if (d.nav) de.dataset.dcnav = '', NAV.forEach(n => de.style.setProperty('--dc-i-' + n, abs(`ae/dc/ic-${id}-${n}.webp`)));
   const H = $('#setup'), T = $('#game .tray'), inGame = () => $('#game').style.display === 'block', open = () => !!document.querySelector('.ov.show'); let tap = 0; on(document, 'pointerdown', () => { tap = Date.now(); }, { passive: true });
   if (d.home) { const b = el('dcb', H, true); d.home.forEach(n => { const w = document.createElement('i'); w.className = 'dch dch-' + n; w.append(document.createElement('i')); b.append(w); }); }
   const put = (host, cls, L) => { if (!L) return null; const b = el(cls, host, true); L.forEach(n => { const w = document.createElement('i'); w.className = 'dcx dcx-' + n; w.append(document.createElement('i')); b.append(w); }); return b; };
   const he = $('#setup .hero'), hb = he && put(he, 'dcb dcbh', d.hero); if (T) (d.trayTop || []).forEach(n => el('dcv dcv-' + n, T, false));
+  if (d.fav) { // герой темы живой: глаз светится, из пасти идёт дым, пузыри или лепестки; перед экраном — крупные частицы
+    const h = hb && hb.querySelector('.h>i'); if (h) { const e = document.createElement('b'); e.className = 'eye'; e.style.cssText = `left:${d.eye[0]}%;top:${d.eye[1]}%`; h.append(e); for (let i = 0; i < 6; i++) { const q = document.createElement('b'); q.className = 'puff ' + d.puff; q.style.cssText = `left:${d.nose[0]}%;top:${d.nose[1]}%;animation-delay:${(i * .34 - 6).toFixed(2)}s;--x:${-14 - i * 7}px;--y:${(d.puff === 'petal' ? 34 : -34) - (i % 3) * 13 * (d.puff === 'petal' ? -1 : 1)}px`; h.append(q); } }
+    const b = $('#scnBg'); if (b) { const l = document.createElement('i'); l.className = 'dcl'; l.append(document.createElement('i')); b.append(l); nodes.push(l); }
+    const f = el('dcfr', document.body, false); front = new Scene(f, 'fr-' + id, () => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', { busy: () => inGame() || open() || Date.now() - tap < 260 });
+  }
   if (d.home || d.hero) { const P = [...H.querySelectorAll('.dch,.dcx')], b = hb || H.querySelector('.dcb');
-    on(document, 'pointerdown', e => { if (inGame() || open() || !H.contains(e.target) || e.target.closest('button,input,a,label,.bob')) return; for (const w of P) { const q = w.getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) continue; swing(w.firstChild, 4.5, 2200); if (has('bit')) shed(e.clientX, e.clientY, 7, 90); break; } }, { passive: true });
+    on(document, 'pointerdown', e => { if (inGame() || open() || !H.contains(e.target) || e.target.closest('button,input,a,label,.bob')) return; for (const w of P) { const q = w.getBoundingClientRect(); if (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) continue; swing(w.firstChild, 4.5, 2200); if (d.fav) { const y = w.querySelector('.eye'); if (y && !calm()) y.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(2.6)', filter: 'brightness(1.8)', offset: .2 }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 1300, easing: 'ease-out' }); } if (has('bit')) shed(e.clientX, e.clientY, 7, 90); break; } }, { passive: true });
     let q = 0; on(window, 'scroll', () => { if (q || !b) return; q = requestAnimationFrame(() => { q = 0; b.style.setProperty('--sy', Math.min(500, scrollY)); }); }, { passive: true }); }
   if (d.sky) { let h = $('#scnBg'); if (!h) { h = document.createElement('div'); h.id = 'scnBg'; document.body.prepend(h); } air = sky(h, ...[d.sky[0], d.sky.slice(1)], () => inGame() || open() || Date.now() - tap < 260);
     // касание пустого места на главной: по фону расходится мягкая волна света
     if (air) on(document, 'click', e => { if (inGame() || open() || !(H.contains(e.target) || e.target === document.body) || e.target.closest('button,input,a,label,.bob')) return; air.hit(e.clientX, e.clientY); }, { passive: true }); }
-  if (T && d.tab) { desk = table(T, mv(`ae/dc/m-${id}-tray.webp`), ...d.tab, () => !inGame() || open()); }
+  if (T && d.tab) { desk = table(T, mv(`ae/dc/m-${id}-${d.fav && id === 'sakura' ? 'ftray' : 'tray'}.webp`), ...d.tab, () => !inGame() || open()); }
   if (T && d.tray) { const b = el('dctw', T, false); T.prepend(b); if (desk) T.prepend(desk.gl.cv); d.tray.forEach(n => { const g = document.createElement('i'); g.className = 'dct dct-' + n; b.append(g); }); }
   if (d.wire) wires();
 }
@@ -151,6 +160,39 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 .dcv-reef{--im:var(--dc-reef);left:-8px;bottom:-6px;width:86px;height:62px;background-size:auto 100%;background-position:0 100%}.dcv-reef.r2{left:auto;right:-8px;background-position:100% 100%}.dcv-pile{--im:var(--dc-pile);left:-10px;bottom:-7px;width:104px;height:46px;background-size:auto 46px;background-position:0 100%;-webkit-mask:linear-gradient(90deg,#000 45%,transparent);mask:linear-gradient(90deg,#000 45%,transparent)}.dcv-pile.r2{left:auto;right:-10px;background-position:100% 100%;-webkit-mask:linear-gradient(270deg,#000 45%,transparent);mask:linear-gradient(270deg,#000 45%,transparent)}
 :root[data-dc=sakura][data-dv="3"]{--room:52px}
 @media (min-width:700px){.dcx-head{width:min(34vw,470px)!important;height:min(33vw,454px)!important;top:60px!important}.dcx-tail{width:min(24vw,330px)!important;height:min(20vw,270px)!important}.dcx-top{left:0!important;right:0!important;width:100%!important;margin-left:0!important;translate:none!important}.dcx-top i{background-image:var(--im),var(--im)!important;background-repeat:repeat-x!important;background-size:560px auto!important;background-position:50% 0,calc(50% + 280px) -30px!important}.dcx-fish{margin-left:calc(50vw - 380px)}.dcx-turtle{margin-right:calc(50vw - 420px)}}
+/* ===== итог: главная — герой темы из-за края, экран вырезан из рельефа, панели и кнопки — накладки из того же материала ===== */
+:root[data-dv="4"]{--dk:0,0,0;--ed:#d98a4e;--ed2:#4a0e0c;--gl:255,90,50;--lt:255,190,150;--rb:var(--dc-bg) 50% 0/max(100vw,58lvh) auto repeat-y var(--bg);--veil:linear-gradient(color-mix(in srgb,var(--g1) 78%,transparent),color-mix(in srgb,var(--g2) 58%,transparent) 320px,rgba(var(--dk),.3) 640px)}
+:root[data-dv="4"]{--e1:color-mix(in srgb,var(--ed) 72%,#fff);--e3:color-mix(in srgb,var(--ed) 48%,var(--ed2));--bv:0 0 0 1px var(--ed2),0 -.8px 0 2.2px var(--e1),0 .8px 0 2.2px var(--e3),0 0 0 4px var(--ed2)}
+:root[data-dv="4"][data-dc=ocean]{--ed:#5fd6cc;--ed2:#06343f;--gl:60,235,220;--lt:170,255,245;--bt:#0fa7a2;--veil:linear-gradient(color-mix(in srgb,var(--g1) 66%,transparent),color-mix(in srgb,var(--g2) 34%,transparent) 330px,rgba(0,12,20,.12) 640px)}
+:root[data-dv="4"][data-dc=sakura]{--dk:255,240,246;--ed:#dcae62;--ed2:#9c6a2c;--gl:255,120,170;--lt:255,255,255}
+:root[data-dv="4"][data-dc=sakura] #game .card{background:linear-gradient(rgba(255,251,253,.84) 0 0),var(--dc-m-panel) 50% 0/920px #fff!important}
+:root[data-dv="4"] #scnBg::before{content:"";position:absolute;inset:0;background:radial-gradient(74% 250px at 82% calc(env(safe-area-inset-top) + 200px),rgba(var(--gl),.34),transparent),var(--veil),var(--rb)}
+:root[data-dv="4"] body:has(#game[style*="block"]) #scnBg::before{background:linear-gradient(rgba(var(--dk),.36) 0 0),var(--rb)}:root[data-dv="4"][data-scn] #game .gtop.gtop.gtop.gtop{background:linear-gradient(rgba(var(--dk),.36) 0 0),var(--rb)}
+/* по рельефу медленно идёт блик */
+.dcl{position:absolute;inset:0;overflow:hidden;mix-blend-mode:soft-light;pointer-events:none}.dcl i{position:absolute;top:-20%;bottom:-20%;left:0;width:90%;background:linear-gradient(100deg,transparent,rgba(var(--lt),.75) 50%,transparent);animation:dcsweep 9s ease-in-out infinite}@keyframes dcsweep{0%{transform:translateX(-120%)}70%,100%{transform:translateX(230%)}}
+.dcfr{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}.dcfr .scn>img{display:none}body:has(#game[style*="block"]) :is(.dcfr,.dcl),body:has(.ov.show) .dcfr{visibility:hidden}
+/* герой */
+:root[data-dv="4"] #setup .hero{position:relative}:root[data-dv="4"] #stage{margin-top:var(--room,96px)}
+.dcx.h{right:-14px;top:var(--ht,96px);width:min(var(--hw,226px),84vw);aspect-ratio:var(--ha,582/562)}.dcx-fox{--hw:236px;--ha:594/625;--ht:88px}.dcx-fox i{-webkit-mask:linear-gradient(#000 66%,transparent 95%);mask:linear-gradient(#000 66%,transparent 95%)}.dcx-kraken{--hw:322px;--ha:730/532;--ht:104px}.dcx.h i{background-position:100% 50%;transform-origin:100% 60%;animation:dcbreath 5.5s ease-in-out infinite alternate}
+.dcx.t{left:-12px;top:196px;width:170px;height:92px;scale:-1 1}.dcx-arm.t{top:128px;left:-16px;width:128px;height:70px}.dcx.t i{background-position:100% 50%;transform-origin:100% 30%;animation:dcsway 6s ease-in-out infinite alternate}
+.dcx-corner.t i{--im:var(--dc-corner)}.dcx-kraken i{--im:var(--dc-kraken)}.dcx-arm i{--im:var(--dc-arm)}.dcx-fox i{--im:var(--dc-fox)}.dcx-tail2.t{top:176px;height:104px}.dcx-tail2 i{--im:var(--dc-tail2)}
+.dcx .eye{position:absolute;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(var(--gl),.75) 14%,rgba(var(--gl),.28) 42%,transparent);mix-blend-mode:screen;animation:dceye 3.4s ease-in-out infinite}@keyframes dceye{0%,100%{opacity:.5;scale:.8}50%{opacity:1;scale:1.12}}
+.dcx .puff{position:absolute;width:26px;height:26px;margin:-13px;opacity:0;animation:dcpuff 5.5s ease-out infinite}.puff.smoke{border-radius:50%;background:radial-gradient(closest-side,rgba(255,170,110,.55),rgba(150,70,50,.22) 50%,transparent)}.puff.bubble{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 12%,transparent 20%),radial-gradient(closest-side,rgba(180,255,250,.1) 60%,rgba(210,255,255,.8) 88%,transparent)}.puff.petal{width:14px;height:14px;background:var(--dc-bit) center/contain no-repeat}
+@keyframes dcpuff{0%{opacity:0;transform:translate(0,0) scale(.3)}8%{opacity:.95}45%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.7) rotate(160deg)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.7)}}
+:root[data-dv="4"][data-dc][data-scn] #setup :is(#localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn).btn.btn:not(:disabled){box-shadow:var(--bv),0 7px 0 1px var(--ed2),0 2px 20px 14px var(--bg),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 5px rgba(0,0,0,.3)!important}
+/* накладки: металлическая кромка, свет сверху, толщина снизу */
+:root[data-dv="4"][data-dc][data-scn] :is(#setup :is(.pzgo,.pzx,#modeSeg,.tsw,#addP,#lbChip,.again,input:not([type=checkbox]):not([type=range])),#game .card,#game .pl){--rm:0 0 0 1px var(--ed2),0 -.8px 0 1.6px var(--e1),0 .8px 0 1.6px var(--e3),0 0 0 3.4px var(--ed2);box-shadow:var(--rm),0 7px 14px rgba(0,0,0,.32),inset 0 1px 0 var(--hi,rgba(255,255,255,.3)),inset 0 -2px 3px var(--lo,rgba(0,0,0,.4))!important}
+:root[data-dv="4"][data-dc][data-scn] #setup input:not([type=checkbox]):not([type=range]){box-shadow:0 0 0 1px var(--ed2),0 -.8px 0 1.6px var(--e1),0 .8px 0 1.6px var(--e3),0 0 0 3.4px var(--ed2),inset 0 3px 7px var(--lo,rgba(0,0,0,.55)),inset 0 -1px 0 var(--hi,rgba(255,255,255,.14))!important}
+:root[data-dv="4"]:not([data-dc=sakura]) #game .card{background:var(--sf)!important}:root[data-dv="4"] #game .card{border:0!important}:root[data-dv="4"] #setup :is(label,.lbl,.pzh){text-shadow:0 1px 4px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)!important}
+:root[data-dv="4"] #game .tray.tray::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:4px solid transparent;background:linear-gradient(165deg,color-mix(in srgb,var(--ed) 60%,#fff),var(--ed) 18%,var(--ed2) 46%,var(--ed) 74%,color-mix(in srgb,var(--ed) 70%,#fff)) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+:root[data-dv="4"][data-dc] .btn.btn.btn:not(.ghost):not(.gbtn):not(.start):not(:disabled){color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65);box-shadow:var(--bv),0 7px 0 -1px var(--ed2),0 13px 20px rgba(0,0,0,.36),inset 0 2px 0 rgba(255,255,255,.4),inset 0 -3px 5px rgba(0,0,0,.3)!important}
+:root[data-dv="4"][data-dc] .btn.btn.btn:not(.ghost):not(.gbtn):not(.start):not(:disabled):active{translate:0 4px;box-shadow:var(--bv),0 5px 10px rgba(0,0,0,.36),inset 0 2px 5px rgba(0,0,0,.4)}
+:root[data-dv="4"][data-dc] #modeSeg button.on{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);background:linear-gradient(180deg,rgba(255,255,255,.28),transparent 45%,rgba(0,0,0,.22)),linear-gradient(color-mix(in srgb,var(--bt,var(--acc)) 55%,transparent) 0 0),var(--dc-m-btn) 30% 42%/300px var(--acc);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 5px rgba(0,0,0,.35)}
+:root[data-dv="4"][data-dc] .bnav.bnav{box-shadow:inset 0 1px 0 var(--ed),inset 0 2px 0 var(--ed2),0 -8px 20px rgba(0,0,0,.25)}
+.dcv-grip{--im:var(--dc-claw);left:-9px;top:-15px;width:50px;height:69px;background-position:50% 0;transform-origin:50% 0;z-index:3}.dcv-grip.c2{left:auto;right:-9px;scale:-1 1}:root[data-dc=ocean] .dcv-grip{--im:var(--dc-tent)}
+:root[data-dv="4"]:is([data-dc=lux],[data-dc=ocean]) #status{position:relative;z-index:4;font-size:14px}
+@media (min-width:700px){:root[data-dv="4"]:is([data-dc=ocean],[data-dc=sakura]){--rb:var(--dc-bg) 50% -24vw/max(100vw,58lvh) auto repeat-y var(--bg)}.dcx.h{width:min(34vw,470px);top:60px}.dcx-fox.h{width:min(26vw,330px);top:70px}.dcx.t{width:min(24vw,330px);height:min(20vw,270px)}}
+@media (prefers-reduced-motion:reduce){.dcl i,.dcx .eye{animation:none}.dcx .puff{display:none}}
 /* шестерни стола: механизм под кромкой, обрезан краем и приглушён */
 .dct{background:var(--im) center/contain no-repeat}.dct-gear{--im:var(--dc-gear);right:-52px;bottom:-58px;width:156px;height:156px;opacity:.62;animation:dcspin 24s linear infinite}.dct-gear.g3{right:auto;bottom:auto;left:-40px;top:-44px;width:112px;height:112px;animation-duration:17s;animation-direction:reverse}
 :root[data-dc] .nypill.off{background:rgba(20,8,20,.5);opacity:1}

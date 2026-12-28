@@ -369,11 +369,11 @@ function pickDice(id) {
 }
 // Сцены: рисованный живой фон темы (за всем экраном) и шапки профиля. Маленькие превью — ae/bg/*-s.webp (в CSS)
 const scUrl = f => mv('ae/bg/' + f + '.webp'), SCN = {};
-for (const k in SCENES) if (mv('ae/bg/' + k + '.webp').indexOf('?') < 0) delete SCENES[k]; // нет картинки — остаётся обычный фон
+for (const k in SCENES) if (!k.startsWith('fr-') && mv('ae/bg/' + k + '.webp').indexOf('?') < 0) delete SCENES[k]; // нет картинки — остаётся обычный фон
 /* Лестница редкости: обычная — только цвета; редкая — картинка и материал на панелях; эпическая — объёмная сцена, рельеф, осадок; легендарная — ещё влёт камеры и живой материал кнопок */
 const tierOf = (kind, id) => { const r = rarOf(kind, id); return r === 'c' && kind === 'style' && !SCENES['st-' + id] ? 'c' : r; };
 const has = f => mv(f) !== f, depOf = key => has(`ae/bg/${key}-d.webp`) ? mv(`ae/bg/${key}-d.webp`) : '';
-SKINS.forEach(k => { if (SCENES['th-' + k[0]] && rarOf('skin', k[0]) !== 'c') k[2] = `url(${mv('ae/bg/th-' + k[0] + '-s.webp')}) center/cover`; });
+SKINS.forEach(k => { if (rarOf('skin', k[0]) !== 'c' && has('ae/em/' + k[0] + '.webp')) k[2] = `url(${mv('ae/em/' + k[0] + '.webp')}) center/cover`; }); // у темы своя эмблема, а не снимок экрана
 document.head.append(Object.assign(document.createElement('style'), { textContent: ['cosmic', 'crown', 'dragonf', 'ice', 'fire', 'laurel', 'nylights', 'szlove', 'szflow', 'szsnow', 'bronze', 'mintf', 'tape', 'steel', 'wavef', 'duskf', 'gold', 'neon', 'sakura', 'rainbow', 'lv10'].map(f => `.avfr[data-fr=${f}]{--fi:url("${mv('ae/fr/' + f + '.webp')}")}`).join('') }));
 document.head.append(Object.assign(document.createElement('style'), { textContent: STYLES.concat([['szwinter'], ['szgarden']]).filter(x => SCENES['st-' + x[0]] && rarOf('style', x[0]) !== 'c').map(x => `.phero.phero[data-ps=${x[0]}]{background:url("${mv('ae/bg/st-' + x[0] + '-s.webp')}") center/cover;animation:none;box-shadow:none}`).join('') }));
 function heroScene(k, host, id) {
@@ -2695,7 +2695,7 @@ function renderDayBadge() {
 // превью предмета (для сундука и коллекции друга)
 function itemPrev(kind, id, big) {
   if (kind === 'dice') { const d = DICE.find(x => x[0] === id); return d ? `<span class="dpick ipv">${dicePrev(id, big)}</span>` : ''; }
-  if (kind === 'skin') { const k = SKINS.find(x => x[0] === id); return k ? `<i class="ipv isk" style="background:${big && SCENES['th-' + id] && rarOf('skin', id) !== 'c' ? `url(${mv('ae/bg/th-' + id + '-s.webp')}) center/cover` : k[2]}"></i>` : ''; }
+  if (kind === 'skin') { const k = SKINS.find(x => x[0] === id); return k ? `<i class="ipv isk" style="background:${k[2]}"></i>` : ''; }
   if (kind === 'react') { const a = ANIM.find(x => x[0] === id); return a ? `<i class="ipv iem">${a[2]}</i>` : ''; }
   if (kind === 'style') return `<i class="ipv phero" data-ps="${id}"${big && SCENES['st-' + id] ? ` style="background-image:url(${mv('ae/bg/st-' + id + '.webp')})"` : ''}></i>`;
   if (kind === 'title') { const x = TITLES.find(y => y[0] === id); if (x && big) return `<i class="ipv iem">${esc(x[1].split(' ')[0])}</i>`; return `<i class="ipv itl">${x ? esc(x[1]) : ''}</i>`; }
