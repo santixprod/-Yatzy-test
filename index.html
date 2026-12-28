@@ -21,7 +21,7 @@
    PICTURE: 3D-кубики, которые катаются и подпрыгивают
    COLOUR/TYPE: сменные скины; Eccy (Nunito Black, только буквы логотипа) для имени, Manrope для текста
    LAYOUT: телефон: липкий верх (игроки и лоток), бланк, кнопка внизу */
-:root{color-scheme:dark;--bg:#111317;--panel:#1b1f27;--line:#2a303b;--ink:#eef1f6;--mute:#8b94a5;--acc:#ff6b4a;--acc2:#ffd36b;--felt:#1b5e4c;--felt2:#0c2c24;--die:#fbfaf6;--pip:#1b1d22;--good:#3ddc97}
+:root{color-scheme:dark;--bg:#11151b;--panel:#1c2129;--line:#2b323d;--ink:#f2f3f5;--mute:#a7adb7;--acc:#ff694f;--acc2:#ffc653;--felt:#1b5e4c;--felt2:#0c2c24;--die:#fbfaf6;--pip:#1b1d22;--good:#2fcb96}
 :root:is([data-skin=snow],[data-skin=day]){color-scheme:light;--bg:#eef2f6;--panel:#fff;--line:#dbe2ea;--ink:#121a24;--mute:#64707f;--acc:#2457ff;--acc2:#ff9d00;--felt:#2f63e0;--felt2:#16348c;--die:#fff;--pip:#121a24;--good:#0f9d63}
 :root[data-skin=dusk]{color-scheme:dark;--bg:#1d1030;--panel:#301a45;--line:#4c2c61;--ink:#fff1ec;--mute:#c9a3bd;--acc:#ff9a5c;--acc2:#ff6fa5;--felt:#8a3468;--felt2:#331340;--die:#fff6ea;--pip:#2a1830;--good:#7cf0c0}
 :root[data-skin=alp]{color-scheme:light;--bg:#f4efe6;--panel:#fffdf8;--line:#e4dccd;--ink:#1d2421;--mute:#6d746f;--acc:#b34d27;--acc2:#e9a23b;--felt:#3c7d62;--felt2:#1b4836;--die:#fffdf8;--pip:#1d2421;--good:#1f6f5c}
@@ -389,10 +389,8 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     <div class="pstage hstage" id="homePet" hidden></div>
   </section>
   <section class="panel">
-    <button type="button" class="lbchip" id="lbChip" data-act="lb"><i>🏆</i><span><b>Рейтинг недели</b><small>Сундуки и титулы лучшим</small></span><em id="lbMe"></em></button>
-    <div class="onbox" id="onBox" hidden></div>
     <div class="pzbox" id="pzBox" hidden></div>
-    <button type="button" class="again" id="quickBtn" data-act="again" hidden><i>🔁</i><span><b>Ещё раз</b><small id="quickSub"></small></span><em>▶</em></button>
+    <div class="pcard">
     <div class="seg seg3" id="modeSeg">
       <button data-mode="local" class="on">Один телефон</button>
       <button data-mode="bot">С ботом</button>
@@ -400,16 +398,16 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
     </div>
     <form id="localForm">
       <div id="plist"></div>
-      <button type="button" class="addp" id="addP">+ Добавить игрока <small>до 4</small></button>
+      <button type="button" class="addp" id="addP">+ Игрок</button>
       <div class="chips" id="chips"></div>
-      <button type="button" class="tsw" data-act="tourCycle"><span>🏆 Турнир</span><em></em></button>
+      <button type="button" class="tsw" data-act="tourCycle"><i data-i="trophy"></i><span>Турнир</span><em></em></button>
       <button class="btn" type="submit" id="localGo">Играть</button>
     </form>
     <form id="botForm" hidden>
       <label class="field"><span>Твоё имя</span><input id="bn" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="go"></label>
       <div class="lbl">Сложность бота</div>
       <div class="seg seg4" id="lvSeg"></div>
-      <button type="button" class="tsw" data-act="tourCycle"><span>🏆 Турнир</span><em></em></button>
+      <button type="button" class="tsw" data-act="tourCycle"><i data-i="trophy"></i><span>Турнир</span><em></em></button>
       <button class="btn" type="submit">Играть с ботом</button>
       <p class="note" id="botHint"></p>
     </form>
@@ -418,9 +416,9 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <label class="field"><span>Твоё имя</span><input id="nn" maxlength="14" placeholder="Саша" autocomplete="off" enterkeyhint="go"></label>
       <div id="seatBox"><div class="lbl">Сколько игроков в новой игре</div><div class="seg seg3" id="seatSeg"></div></div>
       <button class="btn" type="button" id="inviteBtn" hidden>Войти в игру</button>
-      <button type="button" class="tsw" data-act="tourCycle"><span>🏆 Турнир</span><em></em></button>
+      <button type="button" class="tsw" data-act="tourCycle"><i data-i="trophy"></i><span>Турнир</span><em></em></button>
       <button class="btn" type="button" id="hostBtn">Создать игру</button>
-      <button class="btn ghost" type="button" data-act="manyForm" style="margin-top:10px">👥 Позвать друзей</button>
+      <button class="btn ghost" type="button" data-act="manyForm" style="margin-top:10px"><i data-i="users"></i>Позвать друзей</button>
       <div class="row" id="codeRow" style="margin-top:16px">
         <label class="field" style="flex:1;margin:0"><span>Или введи код партнёра</span><input id="code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.25em"></label>
         <button class="btn ghost" type="submit" id="joinBtn" style="width:auto;min-height:54px">Войти</button>
@@ -429,6 +427,9 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <p class="note" id="netNote">Создай игру на 2–4 места и отправь ссылку друзьям. Или они выбирают «По сети» и вводят код из 4 букв. Если места не заполнились, создатель может начать раньше.</p>
       <div class="info" id="netInfo" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><div><b id="netInfoT"></b><span id="netInfoD"></span></div></div>
     </form>
+    </div>
+    <div class="duo"><button type="button" class="again duo-b" id="quickBtn" data-act="again" hidden><i data-i="redo"></i><b>Ещё раз</b><small id="quickSub"></small></button><button type="button" class="lbchip duo-b" id="lbChip" data-act="lb"><i data-i="trophy"></i><b>Рейтинг</b><em id="lbMe"></em></button></div>
+    <div class="onbox" id="onBox" hidden></div>
     <button class="btn ghost" type="button" id="resumeBtn" style="margin-top:12px;display:none">Продолжить партию</button>
     <button type="button" class="dcard" id="dCard" hidden data-act="daily"><span class="dic">📅</span><span class="dtx"><b>Задания дня</b><small id="dSub"></small></span><span class="ddots" id="dDots"></span><span class="go">›</span></button>
     <div class="info" id="installBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><div style="flex:1"><b>Поставь игру на телефон</b><span id="installTxt"></span><div class="row" style="margin-top:10px"><button class="btn" type="button" id="installBtn" style="min-height:44px;font-size:15px;width:auto" hidden>Установить</button><button class="btn ghost" type="button" id="installX" style="min-height:44px;font-size:15px;width:auto">Понятно</button></div></div></div>
@@ -468,7 +469,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <div class="dice" id="dice"></div><div class="pstage gstage" id="gPet" hidden></div>
       <div class="dots" id="dots"></div>
       <div class="peer" id="peerBox" hidden></div>
-      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="many" style="margin-bottom:10px">👥 Позвать друзей</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
+      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="many" style="margin-bottom:10px"><i data-i="users"></i>Позвать друзей</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
     </div>
     <div class="tut" id="tut" hidden><i>🎓</i><span id="tutT" aria-live="polite"></span><button type="button" data-act="tutSkip">Пропустить</button></div>
   </div>
@@ -506,10 +507,10 @@ tr.total td{background:var(--ink);color:var(--bg);font-weight:800;font-size:18px
   <div class="spacer"></div>
   <div class="foot"><div>
     <button class="icon" id="undoBtn" aria-label="Отменить последний ход"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-    <button class="icon xroll" id="xrollBtn" data-act="xroll" aria-label="Доп. бросок"><span style="font-size:20px;line-height:1">🔄</span><b class="badge" id="xrollN">0</b></button>
+    <button class="icon xroll" id="xrollBtn" data-act="xroll" aria-label="Доп. бросок"><i data-i="redo"></i><b class="badge" id="xrollN">0</b></button>
     <button class="btn" id="rollBtn">Бросить</button>
-    <button class="icon" id="chatBtn" data-act="chat" aria-label="Чат"><span style="font-size:22px;line-height:1">💬</span><b class="badge" id="chatBadge" hidden>0</b></button>
-    <button class="icon" id="reactBtn" aria-label="Реакция"><span style="font-size:24px;line-height:1">😊</span></button>
+    <button class="icon" id="chatBtn" data-act="chat" aria-label="Чат"><i data-i="chat"></i><b class="badge" id="chatBadge" hidden>0</b></button>
+    <button class="icon" id="reactBtn" aria-label="Реакция"><i data-i="smile"></i></button>
   </div></div>
 </div>
 
@@ -570,6 +571,7 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="lbl">Игра</div>
   <div class="grp">
     <button class="opt" data-tg="hints"><i class="oi" data-i="bulb"></i><span>Подсказки<small>Очки в бланке и советы по ходу игры</small></span><span class="sw"></span></button>
+    <button class="opt" data-tg="calm"><i class="oi" data-i="spark"></i><span>Меньше эффектов<small>Без конфетти, снега, лучей и вспышек</small></span><span class="sw"></span></button>
     <button class="opt" data-tg="react"><i class="oi" data-i="smile"></i><span>Реакции<small>Эмодзи, звуки и анимации в игре по сети. Набор эмодзи — в рюкзаке</small></span><span class="sw"></span></button>
   </div>
   <div class="lbl">Звук</div>
@@ -879,9 +881,7 @@ details ul{padding-left:18px;margin:10px 0 0}
 
 <div class="ov" id="endOv"><div class="sheet end">
   <div id="endTxt"></div>
-  <p class="rmnote" id="rmNote" hidden></p>
-  <button class="btn" id="againBtn">Ещё партия</button>
-  <button class="btn ghost" id="endMenu" style="margin-top:12px">В меню</button>
+  <div class="efoot"><p class="rmnote" id="rmNote" hidden></p><button class="btn" id="againBtn">Ещё партия</button><button class="btn ghost" id="endMenu">В меню</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <div class="rbar" id="reactBar" hidden></div>
@@ -1968,8 +1968,6 @@ input[type=date]{min-width:0;max-width:100%;width:100%;box-sizing:border-box;-we
 .lbl2 li.p3{background:linear-gradient(135deg,#ffe2cc,#e8a77a);color:#3a1a00}
 .lbl2 li.me{box-shadow:inset 0 0 0 2px var(--acc,#2457ff)}
 .lbl2.mine{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line,rgba(0,0,0,.15))}
-.lbend{display:flex;align-items:center;gap:10px;width:100%;margin:12px 0 0;padding:10px 14px;border-radius:16px;border:0;cursor:pointer;text-align:left;font:inherit;color:#3a1d00;background:linear-gradient(135deg,#ffe08a,#ffb83d)}
-.lbend i{font-style:normal;font-size:22px}.lbend span{flex:1;display:grid;font-weight:800}.lbend small{font-weight:600;opacity:.75;font-size:13px}.lbend b{font-size:20px}
 .lbwin .sheet{text-align:center}.lbmed{font-size:84px;line-height:1;margin:6px 0;animation:gpop .6s cubic-bezier(.3,1.6,.5,1)}
 .lbseg button.on{color:var(--ink,#111)}
 
@@ -2825,7 +2823,7 @@ img.chsvg{display:block;object-fit:contain;max-width:100%;filter:drop-shadow(0 6
 .chstage.open::before{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(circle at 50% 34%,#fff,color-mix(in srgb,var(--rc) 70%,#fff) 40%,transparent 75%);animation:chfl .5s ease-out both}@keyframes chfl{from{opacity:.95}to{opacity:0}}
 .chop{position:absolute;top:70px;left:0;right:0;display:grid;place-items:center;animation:chopo .9s .1s ease-in both;pointer-events:none}.chop img{height:210px}@keyframes chopo{0%{opacity:1;transform:none}45%{opacity:1}100%{opacity:0;transform:translateY(90px) scale(.8)}}
 .chstage .chitem.chitem{height:216px;animation:chup .75s .08s cubic-bezier(.2,1.250,.4,1) both;filter:none}@keyframes chup{0%{transform:translateY(120px) scale(.25);opacity:0}30%{opacity:1}100%{transform:none;opacity:1}}
-.chitem .a-d{width:190px;filter:drop-shadow(0 20px 16px rgba(0,0,0,.42))}.chitem .a-e{font-size:122px;width:140px;height:140px;display:grid;place-items:center}.chitem .a-s.phero{width:min(290px,88%)!important;height:176px!important;border-radius:var(--r3);box-shadow:0 16px 34px rgba(0,0,0,.45),0 0 0 2px color-mix(in srgb,var(--rc) 70%,#fff)}.chitem .a-f .avfr{--fs:124px}.chitem .a-f .av{width:124px!important;height:124px!important;font-size:50px!important}.chitem .a-t{font-size:118px}.chitem .iph{height:216px;width:112px;translate:0;border-radius:var(--r2)}.chitem>img{height:170px}.a-s[style*="sk-"]{background-position:50% 8%!important}.iph .a-s[style*="sk-"]{background-position:50% 0!important}
+.chitem .a-d{width:190px;filter:drop-shadow(0 20px 16px rgba(0,0,0,.42))}.chitem .a-e{font-size:122px;width:140px;height:140px;display:grid;place-items:center}.chitem .a-s.phero{width:min(290px,88%)!important;height:176px!important;border-radius:var(--r3);box-shadow:0 16px 34px rgba(0,0,0,.45),0 0 0 2px color-mix(in srgb,var(--rc) 70%,#fff)}.chitem .a-f .avfr{--fs:124px}.chitem .a-f .av{width:124px!important;height:124px!important;font-size:50px!important}.chitem .a-t{font-size:118px}.chitem .iph{height:216px;width:112px;translate:0;border-radius:var(--r2)}.chitem>img{height:170px}.a-s[style*="sk-"]{background-position:50% 0!important}.iph .a-s[style*="sk-"]{background-position:50% 0!important}
 .chtxt.chtxt{animation-delay:.35s;gap:5px}.chtxt b{font:800 25px/1.15 Manrope,sans-serif}.chstage.r-l .rl,.chstage.r-e .rl,.chstage.r-r .rl{color:#fff}.chstage.r-l .rl{color:#ffdf9a}
 .chcl{width:min(260px,80%);text-align:center;font-size:13px;font-weight:700;color:var(--mute);animation:chfade .4s .8s both}.chcl .pb{margin-top:7px;--pbc:var(--rc);height:6px}.chcl .pb::after{animation:chgrow .7s 1.150s cubic-bezier(.2,.8,.3,1) both}@keyframes chgrow{from{width:var(--w0,0)}}.chcl em{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font:800 13px Manrope,sans-serif;font-style:normal;background:color-mix(in srgb,var(--rc) 80%,#fff);color:#14100a;animation:chpop .5s 1.150s cubic-bezier(.2,1.500,.4,1) both}
 .chplus{animation:chfade .4s 1s both}.chplus span{background:rgba(8,10,18,.5);color:#fff}.chplus .i-sh{margin:0 6px 0 0}.chstage .chegg{width:calc(100% - 24px);margin:0;text-align:left;animation:chpop .6s 1.100s cubic-bezier(.2,1.400,.4,1) both;background:color-mix(in srgb,var(--ink) 9%,transparent)}
@@ -2890,6 +2888,115 @@ img.chsvg{display:block;object-fit:contain;max-width:100%;filter:drop-shadow(0 6
 .stb{display:grid;justify-items:center;gap:6px;margin:10px 0;padding:28px 20px;border-radius:var(--r3);background:var(--sf,var(--panel));text-align:center}.stb i{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--m2);margin-bottom:6px}.stb i .ico{width:28px;height:28px}.stb b{font:800 17px Manrope,sans-serif}.stb small{max-width:270px;font-size:14px;line-height:1.45;color:var(--mute)}.stb .btn.btn{width:auto;min-height:48px;margin:12px 0 0;padding:0 22px}
 .skl li{pointer-events:none}.skl li>*{display:block;border-radius:9px;background:color-mix(in srgb,var(--ink) 13%,transparent);animation:skl 1.100s ease-in-out infinite alternate}.skl li>b{width:22px;height:16px}.skl li>i{width:36px;height:36px;border-radius:50%}.skl li>span{height:14px;flex:1;max-width:150px;margin-right:auto}.skl li>em{width:38px;height:16px}.skl li:nth-child(n+3){opacity:.7}.skl li:nth-child(n+5){opacity:.4}@keyframes skl{from{opacity:.45}}
 .avgrid.cg.cg{grid-template-columns:repeat(3,minmax(0,1fr))}.avgrid.cg .a-e{font-size:52px}.opt:has(.tgl)>.oi+span,.opt>.oi+span{padding-right:12px}
+/* ==================== VISUAL REDESIGN V2 (docs/DESIGN_SYSTEM.md) ==================== */
+:root{--t1:.12s;--t2:.22s;--t3:.45s;--ease:cubic-bezier(.2,.8,.3,1)}
+/* ---------- главная: шапка-сцена, ниже одна карточка «режим → имена → играть» ---------- */
+#setup .hero.hero.hero.hero{--s:min(15vw,66px);padding:max(10px,env(safe-area-inset-top)) 14px 0}
+#setup .hero.hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:80px}
+#setup .hero .title.title{margin:-46px 0 0;padding-top:6px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;pointer-events:none}#setup .hero .title>*{pointer-events:auto}
+#setup .hero .title .logo{flex:0 0 auto;font-size:min(19vw,calc((100vw - 156px)/3.1),84px);margin:0 60px}
+#setup .hero .by.by{margin:0;font-size:14px}#setup .hero .nypill.nypill{margin:0;padding:4px 11px}
+#setup .hero .stage.stage.stage{--s:min(15vw,66px);height:calc(var(--s)*2.1);padding-bottom:10px;gap:calc(var(--s)*.2)}
+#setup .hero .hstage.hstage.hstage{height:96px}
+#setup .tapme{display:none}#setup.nb .hero .tapme{display:block;margin-top:0;margin-bottom:8px}
+#setup .panel.panel{padding-top:8px;padding-left:14px;padding-right:14px}
+.pcard{display:grid;gap:12px;padding:12px;border-radius:var(--r3);background:var(--m);margin-bottom:10px}
+.pcard>*{margin:0!important}.pcard .seg.seg3#modeSeg{background:var(--m2);border-radius:999px}
+#setup .pcard :is(input:not([type=checkbox]):not([type=range]),.tsw,.addp,.seg){background:var(--m2)}
+.pcard form:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}.pcard form>*{grid-column:1/-1;margin:0!important}
+.pcard #plist{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pcard .prow2{display:block;position:relative;min-width:0}.pcard .field{margin:0}
+.pcard :is(#plist,#botForm,#netForm>.field) .field>span,.pcard #botForm>.field>span,.pcard #netForm>.field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pcard .prow2 .rm.rm{position:absolute;right:2px;top:50%;translate:0 -50%;width:44px;height:44px;margin:0;background:none!important}.pcard .prow2:has(.rm) input{padding-right:42px}
+.pcard #localForm>.addp{grid-column:1;order:3}.pcard #localForm>.tsw{grid-column:2;order:4}.pcard #localForm>.addp[hidden]~.tsw{grid-column:1/-1}.pcard #localForm>.btn{order:5}.pcard #localForm>.chips{order:2}
+.pcard :is(.addp,.tsw){min-height:48px;padding:0 12px;border:0;font:800 14px/1.2 Manrope,sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);text-align:center}.pcard .addp small{color:var(--mute);font-size:13px}.pcard .tsw .ico{width:20px;height:20px;color:var(--mute)}.pcard .tsw em{font-size:13px;color:var(--mute);font-weight:700;background:none;padding:0}.pcard .tsw.on{background:color-mix(in srgb,var(--acc) 24%,transparent)!important}.pcard .tsw.on .ico,.pcard .tsw.on em{color:var(--ink)}
+.pcard .lbl{margin:2px 4px -2px!important;font-size:13px;color:var(--mute)!important;text-shadow:none!important}.pcard .note.note{text-shadow:none;color:var(--mute);margin:0 4px!important}
+#setup .pcard :is(#localGo,#botForm>button[type=submit],#hostBtn,#inviteBtn){box-shadow:none!important}
+.duo{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-bottom:10px}
+#setup .duo>button.duo-b{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 11px;align-items:center;min-height:64px;margin:0;padding:10px 14px;border-radius:var(--r2)!important;text-align:left;background:var(--m)!important;color:var(--ink)}#setup .duo>button[hidden]{display:none}
+.duo-b>i{grid-row:1/3;line-height:0;color:var(--acc)}.duo-b .ico{width:24px;height:24px}.duo-b.lbchip>i{color:var(--acc2)}
+#setup .duo-b>:is(b,small,em){display:block!important;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none!important;padding:0;width:auto;height:auto;font-style:normal;text-align:left}#setup .duo-b>b{align-self:end;font:800 15px/1.25 Manrope,sans-serif;color:var(--ink)}#setup .duo-b>:is(small,em){align-self:start;font:700 13px/1.3 Manrope,sans-serif;color:var(--mute)!important}
+@media (max-width:374px){.duo-b>i{display:none}#setup .duo>button.duo-b{grid-template-columns:1fr}.pcard .tsw em{display:none}}
+@media (max-height:700px){#setup .hero.hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:58px}#setup .hero .stage.stage.stage{--s:min(13vw,46px);height:calc(var(--s)*1.75);padding-bottom:6px}#setup .hero .hstage.hstage.hstage{height:74px}.pcard{gap:9px;padding:10px}.pcard :is(.addp,.tsw){min-height:44px}}
+@media (max-height:600px){#setup .hero.hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:36px}#setup .hero .hstage.hstage.hstage{height:58px}#setup .hero .stage.stage.stage{height:calc(var(--s)*1.5)}#setup .nypill{display:none}}
+canvas#snow{-webkit-mask:linear-gradient(#000 60%,transparent);mask:linear-gradient(#000 60%,transparent);height:44svh!important;bottom:auto;z-index:0}
+/* ---------- партия ---------- */
+#game .gtop.gtop{padding-bottom:6px}#game .prow{margin-bottom:8px}
+#game .tray.tray.tray.tray{padding:8px 10px 12px;overflow:hidden}
+#game .tray .status{margin:0}#game .tray .dice{padding:12px 2px 24px;z-index:2}
+#game .tray .dots{margin-top:4px;gap:6px}#game .dots b{width:20px;height:5px;transition:background-color var(--t2),width var(--t2)}
+#game .tray.tray.tray.tray.tray:has(.gstage:not([hidden])){padding-bottom:42px}
+#game .tray.tray.tray.tray:has(.gstage:not([hidden])) .dots{justify-content:flex-start;margin:4px 0 0 8px}
+#game .tray .gstage.gstage.gstage.gstage{left:92px;right:4px;height:84px;bottom:0}
+/* кубик: обычный · совет · оставлен · недоступен */
+#dice .cw{transition:transform var(--t2) var(--ease)}
+#dice .cw.tipk::before{inset:-5%;box-shadow:0 0 0 2px color-mix(in srgb,var(--acc2) 70%,transparent);animation:none}
+#dice .cw.held.held{transform:translateY(-9%) scale(1.04)}
+#dice .cw.held.held::after{left:-6%;right:-6%;top:-6%;bottom:-6%;height:auto;border-radius:23%;background:none;filter:none;opacity:1;box-shadow:0 0 0 2.5px var(--acc2),0 8px 14px rgba(0,0,0,.35)}
+#dice .cw.held::before{color:var(--acc2);background:none;padding:0;bottom:calc(var(--s)*-.5)}
+#dice .cw.dim .fc,#dice .cw.dim .core{filter:brightness(.7) saturate(.45)}
+/* бланк плотнее: строка 40 px, верх и бонус — одна строка */
+#game .card.card{margin-top:4px}#game .card th{padding:7px 6px 5px}#game .card td.td,#game .card td{height:40px}#game .card td.c .v{height:33px}
+#game .card .lb{font-size:15px}#game .card tr.total td{height:46px}
+#game .card tr.sum td.c.c.c{line-height:1.15}.bnn{display:block;font-weight:900}.bnn small{font-size:13px;font-weight:700;color:var(--mute);margin-left:1px}.bnn small.ok{color:var(--good);font-weight:800;margin-left:5px}#game .card .bar{margin-top:3px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+#game .card tr:has(td.sel) .lb{background:color-mix(in srgb,#d92b1f 16%,transparent);font-weight:900}#game .card tr:has(td.sel) td.cur{background:color-mix(in srgb,#d92b1f 16%,transparent)}
+#game .card tr:has(td.tip) .lb{font-weight:900}#game .card td.pot .v{transition:background-color var(--t1)}
+/* низ — сплошная полоса, последние строки не тонут в градиенте */
+#game .foot.foot{background:var(--bg);padding:8px 12px max(12px,env(safe-area-inset-bottom))}#game .foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:12px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+#game .spacer{height:calc(92px + env(safe-area-inset-bottom))}#game .foot .icon .ico{width:25px;height:25px}
+/* ---------- итоги партии ---------- */
+#endOv .sheet.end{display:flex;flex-direction:column;padding:0;max-height:94svh;min-height:min(640px,82svh);background:var(--bg)}#endOv .sheet::before{position:absolute;left:0;right:0;top:10px;z-index:3;margin:0 auto}
+#endOv #endTxt{flex:1;padding:0 18px 8px}
+.eh{position:relative;height:196px;margin:0 -18px;overflow:hidden;isolation:isolate;--ec:var(--acc2);background:radial-gradient(70% 90% at 50% 62%,color-mix(in srgb,var(--ec) 34%,var(--bg)),var(--bg))}.eh.lose{--ec:color-mix(in srgb,var(--ink) 45%,#5b7bd0);height:168px}
+.eh::after{content:"";position:absolute;left:50%;bottom:10px;width:210px;height:30px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ec) 60%,transparent),transparent);z-index:-1}
+.eh .er{position:absolute;left:50%;top:58%;width:640px;height:640px;margin:-320px;z-index:-2;background:repeating-conic-gradient(color-mix(in srgb,var(--ec) 26%,transparent) 0 9deg,transparent 9deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 6%,transparent 52%);mask:radial-gradient(closest-side,#000 6%,transparent 52%);animation:chray 40s linear infinite}.eh.lose .er{display:none}
+.eh .pstage.pstage{position:absolute;left:0;right:0;top:14px;bottom:4px;height:auto}.eh .ecup{position:absolute;inset:26px 0 18px;display:grid;place-items:center;color:var(--ec)}.eh .ecup .ico{width:112px;height:112px;stroke-width:1.300}.eh .pstage:not([hidden])+.ecup{display:none}
+#endTxt .big.big{font-size:32px;letter-spacing:-.03em;margin:2px 0 0;animation:epop var(--t3) var(--ease) both}@keyframes epop{from{transform:scale(.7);opacity:0}}
+#endTxt .score.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:14px;margin:6px 0 12px;letter-spacing:-.02em}.score.es2 span{min-width:0;color:var(--mute)}.score.es2 span:first-child{text-align:right}.score.es2 span:last-child{text-align:left}.score.es2 small{display:block;font:700 14px/1.2 Manrope,sans-serif;letter-spacing:0;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.score.es2 b{font:900 44px/1 Manrope,sans-serif;font-variant-numeric:tabular-nums}.score.es2 .w b{font-size:60px;color:var(--ink)}.score.es2 i{font:800 30px/1.35 Manrope,sans-serif;font-style:normal;color:var(--mute)}
+#endTxt .newrec{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:6px 14px 6px 10px;background:var(--acc2);color:#2b1c00;font:800 14px Manrope,sans-serif}.newrec .ico{width:18px;height:18px}
+#endTxt .xpend.xpend{margin:0 0 8px;padding:12px 14px;border-radius:var(--r2);box-shadow:none;background:var(--m)}#endTxt .xpend span{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:7px 8px}#endTxt .xpend u{grid-column:1/-1;height:7px}#endTxt .xpend small{text-align:right}#endTxt .xpend.no span{grid-template-columns:1fr;gap:2px}#endTxt .xpend.no small{text-align:left}
+#endTxt .xpend.up{background:color-mix(in srgb,var(--acc2) 20%,var(--panel))}
+.erw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}.erw:empty{display:none}
+.etl{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;min-height:68px;padding:10px 12px 10px 10px;border-radius:var(--r2);background:var(--m);color:var(--ink);text-align:left;overflow:hidden;animation:etl var(--t3) calc(.25s + var(--d,0)*.07s) var(--ease) both;transition:scale var(--t1)}@keyframes etl{from{transform:translateY(16px);opacity:0}}button.etl:active{scale:.97}
+.etl:last-child:nth-child(odd):not(.big),.etl.big+.etl:last-child{grid-column:1/-1}.etl>i{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:var(--m2);font-style:normal;overflow:hidden}.etl>i .ico{width:24px;height:24px}.etl>i.ok{color:var(--good)}.etl>i.gd{color:var(--acc2)}
+.etl b{display:block;font:800 14px/1.2 Manrope,sans-serif}.etl small{display:block;margin-top:2px;font:700 13px/1.25 Manrope,sans-serif;color:var(--mute)}.etl small.cut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.etl .pb{margin-top:6px}
+.etl.big{grid-column:1/-1;grid-template-columns:92px minmax(0,1fr) auto;min-height:104px;padding:8px 14px 8px 8px;background:radial-gradient(60% 130% at 18% 50%,color-mix(in srgb,var(--ec,#f2be2e) 38%,var(--panel)),var(--panel))}.etl.big>i{width:92px;height:88px;background:none;overflow:visible}.etl.big>i .chsvg{height:88px;width:auto;filter:drop-shadow(0 8px 8px rgba(0,0,0,.4));animation:chwig 2.4s 1s ease-in-out infinite}.etl.big b{font-size:18px}.etl em{font:800 14px Manrope,sans-serif;font-style:normal;padding:12px 16px;border-radius:99px;background:var(--m2)}.etl>i .chsvg{height:36px;width:auto}
+.etl.it{background:linear-gradient(100deg,color-mix(in srgb,var(--rc) 34%,var(--panel)),var(--panel) 80%)}.etl.it>i.cia{aspect-ratio:auto;width:44px;height:48px;background:none}.etl.it .a-e,.etl.it .a-t{font-size:32px}.etl.it .a-d{width:42px}.etl.it .a-p{height:46px;max-width:none}.etl.it .a-f .avfr{--fs:28px}.etl.it .a-f .av{width:28px;height:28px;font-size:12px}.etl.it .a-s{border-radius:12px}.etl.it small{color:color-mix(in srgb,var(--rc) 70%,var(--ink))}
+#endTxt .wins.wins{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:0!important;padding:8px 14px;border:0;border-radius:var(--r2);background:none;font:800 14px Manrope,sans-serif;color:var(--ink)}#endTxt .wins>span:first-child{margin:0;color:var(--mute);font-size:13px;flex:none}#endTxt .wins div{min-width:0;text-align:right}
+.efoot{position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 18px max(18px,env(safe-area-inset-bottom));background:var(--bg)}.efoot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:14px;background:linear-gradient(transparent,var(--bg));pointer-events:none}.efoot .rmnote{grid-column:1/-1;margin:0}.efoot .btn.btn{margin:0!important;min-height:56px}.efoot #endMenu{width:auto;padding:0 20px}
+@media (max-height:700px){.eh{height:140px}.eh.lose{height:124px}#endTxt .big.big{font-size:27px}.score.es2 .w b{font-size:48px}.score.es2 b{font-size:38px}.etl.big{min-height:88px;grid-template-columns:76px minmax(0,1fr) auto}.etl.big>i{width:76px;height:72px}.etl.big>i .chsvg{height:72px}}
+@media (max-width:350px){.etl{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:8px}.etl>i{width:36px;height:36px}.efoot #endMenu{padding:0 14px}}
+/* ---------- коллекция: сводка вдвое ниже, один свет и один масштаб ---------- */
+#collBody .cov.cov{grid-template-columns:64px 1fr;gap:12px 14px;padding:14px}#collBody .cring{width:64px;height:64px}#collBody .cring b{font-size:18px}#collBody .cring small{font-size:12px}#collBody .cbig{font-size:30px}#collBody .cot span{margin-top:3px}
+#collBody .crl{gap:10px}#collBody .crl li{gap:5px}#collBody .crl li b{font-size:14px}
+.ci .cia::before,.cca::before{content:"";position:absolute;left:18%;right:18%;bottom:7%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.34),transparent);pointer-events:none}.ci:is(.k-skin,.k-style,.k-title) .cia::before,.cca:has(.a-s,.a-f)::before{content:none}.ci.k-frame .cia::before{content:none}.cca{position:relative}
+.ci :is(.a-e,.a-p,.a-d),.cca :is(.a-e,.a-p,.a-d){position:relative;filter:drop-shadow(0 5px 5px rgba(0,0,0,.3))}
+/* ---------- меньше эффектов ---------- */
+:root.calm :is(.er,.chrays,.garland *,.etl.big .chsvg,.bnav i,.logo::after){animation:none!important}
+@media (prefers-reduced-motion:reduce){.eh .er,.etl,.etl.big>i .chsvg,#endTxt .big.big{animation:none!important}}
+/* ---------- V2: доводка по снимкам ---------- */
+#setup .pcard #modeSeg{display:grid;grid-template-columns:1.32fr 1fr 1fr}.pcard .seg button{padding-left:4px;padding-right:4px;white-space:nowrap}
+.pcard .lbl.lbl{margin:4px 4px 0!important}#setup .pcard .note{text-shadow:none!important;font-size:13px}
+body.ny #setup .hero .title.title{padding-top:14px}
+@media (min-height:780px) and (max-width:759px){#setup .hero.hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:104px}#setup .hero .hstage.hstage.hstage{height:124px}}
+@media (max-width:350px){#setup .pcard #modeSeg button{font-size:13px}.bnav button{font-size:12px;letter-spacing:-.03em}.bnav.bnav{padding-left:2px;padding-right:2px}}
+@media (max-width:759px){#endOv .sheet.end.end{height:100svh;max-height:none;border-radius:0}#endOv .sheet.end::before{content:none}#endOv{padding:0}.eh{height:calc(212px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}}
+.eh{background:none}.eh::before{content:"";position:absolute;inset:0;z-index:-3;background:radial-gradient(75% 85% at 50% 52%,color-mix(in srgb,var(--ec) 42%,var(--bg)),transparent)}
+.eh{-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent)}.eh .er{background:repeating-conic-gradient(color-mix(in srgb,var(--ec) 20%,transparent) 0 9deg,transparent 9deg 20deg)}
+.score.es2 b.b,.score.es2 b,.score.es2 .w b{font-size:56px}.score.es2 b{opacity:.6}.score.es2 .w b{opacity:1}.score.es2 small{margin-bottom:2px}.score.es2 i{align-self:end;line-height:56px;font-size:32px;opacity:.6}
+#endTxt .newrec.newrec{margin:0 auto 14px}
+.etl.lbend:last-child:nth-child(odd){min-height:52px;padding:6px 14px 6px 10px}.etl.lbend:last-child:nth-child(odd)>i{width:44px;height:40px}.etl.lbend:last-child:nth-child(odd)>span{display:flex;justify-content:space-between;align-items:center;gap:10px}
+@media (max-height:700px){.eh{height:132px}.eh.lose{height:120px}.score.es2 b,.score.es2 .w b{font-size:46px}.score.es2 i{line-height:46px}}
+#game .tray .dice{padding-top:15px}#game .tray.tray.tray.tray.tray:has(.gstage:not([hidden])){padding-bottom:48px}#game .tray .gstage.gstage.gstage.gstage{height:82px}
+#endTxt .rank.rank{gap:0;margin:10px 0 12px;padding:4px 14px;border-radius:var(--r2);background:var(--m)}#endTxt .rank li{border:0!important;background:none;padding:0;min-height:44px;border-radius:0}#endTxt .rank li+li{box-shadow:0 1px 0 var(--hl) inset}#endTxt .rank li:first-child{font-size:18px;min-height:52px}
+@media (max-width:759px) and (min-height:701px){.eh,.eh.lose{height:calc(clamp(190px,27svh,270px) + env(safe-area-inset-top))}}
+body:has(#endOv.show) .toast.toast{top:auto;bottom:calc(100px + env(safe-area-inset-bottom))}
+@media (min-height:780px) and (max-width:759px){#setup .hero:not(:has(.hstage:not([hidden]))) .stage.stage.stage{height:calc(var(--s)*3);align-items:center;padding-bottom:0}}
+.dfb{display:inline-flex;align-items:flex-end;gap:3px;text-decoration:none;color:var(--good)}.dfb s{width:5px;border-radius:2px;background:currentColor;opacity:.25}.dfb s:nth-child(1){height:8px;opacity:1}.dfb s:nth-child(2){height:13px}.dfb s:nth-child(3){height:18px}.dfb.d1{color:var(--acc2)}.dfb.d1 s:nth-child(2),.dfb.d2 s{opacity:1}.dfb.d2{color:#ff6058}
+.qst>i .ico{color:var(--acc2)}.qst.done>i .ico{color:var(--good)}.lbtime .ico,.vh .ico,#wheelSrc .ico,#dayStreak .ico{display:inline-block;vertical-align:-5px;margin-right:6px}#wheelSrc .ico{width:16px;height:16px;vertical-align:-3px}#dayStreak .ico{color:var(--acc);width:26px;height:26px}
+/* есть незаконченная партия: шапка ещё ниже, «Играть» остаётся на экране */
+body:has(#pzBox:not([hidden])) #setup .hero .title.title.title{margin-top:-46px}body:has(#pzBox:not([hidden])) #setup .hero.hero .tapme{display:none}
+@media (max-height:700px){body:has(#pzBox:not([hidden])) #setup .hero .stage.stage.stage{--s:min(12vw,42px);height:calc(var(--s)*1.45);padding-bottom:4px}body:has(#pzBox:not([hidden])) #setup .hero.hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:50px}#setup .pzbox.pzbox:not([hidden]){margin-top:22px;margin-bottom:8px}#setup .pzbox .pzh{top:-26px}}
+@media (max-height:600px){body:has(#pzBox:not([hidden])) #setup .hero.hero.hero.hero:has(.hstage:not([hidden])){padding-bottom:0}body:has(#pzBox:not([hidden])) #setup .hero .hstage.hstage.hstage{display:none}}
 /* нижнее меню */
 .bnav button>i{display:grid;place-items:center;height:28px;line-height:0}.bnav button>i .ico{width:25px;height:25px}.bnav .bchi.bchi{width:auto;height:28px}.bnav .bchi .ico{width:25px;height:25px}:root[data-dcnav] .bnav button>i .ico{display:none}
 #endTxt .ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#endTxt .ggrid.n2{grid-template-columns:1fr 1fr}#endTxt .ggrid.n1{grid-template-columns:minmax(0,170px);justify-content:center}#endTxt .ggrid .ci{animation:gpop .5s var(--d) cubic-bezier(.2,1.500,.4,1) both}@media (prefers-reduced-motion:reduce){#endTxt .ggrid .ci{animation:none}}

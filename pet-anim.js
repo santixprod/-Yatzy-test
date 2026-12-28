@@ -201,6 +201,8 @@ const ACT = {
   pat: (P, t, c, u) => { IDLE[c.g](P, t, c); const k = bell(u, .15, .8); happy(P, k); nod(P, -.12 * k, 0, .28 * k * sin(t * 5)); P.sq -= .05 * k * abs(sin(t * 7)); tailWave(P, c, t, 3, .35 * k); P.lr('ear*', .3 * k, 0, 0); if (c.arms) arms(P, -.4 * k, 0, .2 * k, -.6 * k); if (c.g === 'bird') wings(P, c, .35 * k * (1 + sin(t * 18))); if (c.g === 'snake') P.r('fr2', 0, .2 * k * sin(t * 5)); },
   yes: (P, t, c, u) => { IDLE[c.g](P, t, c); const v = fr(u * 2); jump(P, c, v, .25, .7, .13); nod(P, .22 * sin(u * TAU * 2)); if (c.arms) arms(P, 0, 0, 2.2 * bell(u, .15, .8)); if (c.g === 'bird') wings(P, c, .8 * bell(u, .1, .85) * abs(sin(t * 14))); tailWave(P, c, t, 3, .3); drak(P, c, .8 * bell(u, .15, .8), .4 * sin(t * 14)); },
   sad: (P, t, c, u) => { IDLE[c.g](P, t, c); const k = bell(u, .18, .82); nod(P, .5 * k, .22 * k * sin(t * 4)); P.p('hips', 0, -c.H * .16 * k, 0).lr('ear*', .55 * k, 0, 0); P.sq -= .05 * k; P.s('eyeL', -.4 * k).s('eyeR', -.4 * k); P.r('tail0', -.4 * k); if (c.g === 'snake') P.r('fr2', .3 * k).r('fr3', .25 * k); if (c.jaw) P.r('jaw', 0); },
+  // удивился: подпрыгнул, замер с поднятой головой, уши торчком
+  wow: (P, t, c, u) => { IDLE[c.g](P, t, c); const k = bell(u, .1, .8); jump(P, c, Math.min(1, u * 2.6), .2, .8, .2); nod(P, -.34 * k, 0, .14 * k * sin(t * 3)); P.lr('ear*', -.35 * k, 0, 0); if (c.arms) arms(P, 0, 0, 1.5 * k); if (c.g === 'bird') wings(P, c, .9 * k * abs(sin(t * 12))); if (c.jaw) P.r('jaw', .35 * k); P.r('tail0', .4 * k); },
   joy: (P, t, c, u) => { IDLE[c.g](P, t, c); jump(P, c, fr(u * 3), .22, .72, .22); if (u > .33 && u < .67) P.r('root', 0, TAU * ss(.38, .6, u), 0); tailWave(P, c, t, 3.4, .45); happy(P, .5); if (c.arms) arms(P, 0, 0, 2.3 + .3 * sin(t * 12)); if (c.g === 'bird') wings(P, c, 1.1 * abs(sin(t * 13))); if (c.jaw) P.r('jaw', .3); P.chain('trunk', i => [-.55, 0, 0]); drak(P, c, 1, .55 * sin(t * 16)); },
 };
 
@@ -350,7 +352,7 @@ export class Rig {
     this.P = new Pose(this); this.from = new Pose(this); this.shown = new Pose(this); this.fade = 1; this.fadeT = .25; this.name = 'idle'; this.t = R(0, 9); this.at = 0; this.dur = 0; this.ph = 0; this.bl = 1.5; this.bt = -1; this.gl = [0, 0, 0, 0]; this.gt = 1; this.sw = [0, 0]; this.sp = [0, 0]; this.last = '';
     this.v = Array.from({ length: 6 }, () => new M.Vector3()); this.q = Array.from({ length: 6 }, () => new M.Quaternion()); this.mx = new M.Matrix4(); this.eu = this.bones[0].rotation.clone(); this.calib();
   }
-  play(name, fade = .28) { this.from.copy(this.shown); this.fade = 0; this.fadeT = fade; this.name = name; this.at = 0; const T = TR[name]; this.dur = T ? T[0] : { eat: 5.6, pat: 1.5, yes: 1.5, sad: 2.4, joy: 2.6 }[name] || 0; return this.dur; }
+  play(name, fade = .28) { this.from.copy(this.shown); this.fade = 0; this.fadeT = fade; this.name = name; this.at = 0; const T = TR[name]; this.dur = T ? T[0] : { eat: 5.6, pat: 1.5, yes: 1.5, sad: 2.4, joy: 2.6, wow: 1.8 }[name] || 0; return this.dur; }
   trick(lv = 1) { const a = this.c.tr.slice(0, clamp(lv, 1, 5)); let k = a[Math.floor(Math.random() * a.length)]; if (a.length > 1 && k === this.last) k = a[(a.indexOf(k) + 1) % a.length]; this.last = k; return k; }
   // yr — скорость поворота, vy — вертикальная скорость сцены, look — можно ли глазеть по сторонам
   update(dt, { yr = 0, dist = 0, look = true } = {}) {

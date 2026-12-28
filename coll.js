@@ -52,7 +52,7 @@ export function makeColl(A) {
   const letter = () => esc((A.ME().name || '?').charAt(0).toUpperCase());
   function art(k, id, big) {
     if (k === 'dice') { const n = A.DTEX.indexOf(id); return big || n < 0 ? `<i class="a-d" style="background:url('${A.diceUrl(id + '-b')}') center/contain no-repeat"></i>` : A.dicePrev(id).replace('class="d3"', 'class="a-d"').replace('style="', 'style="background-image:var(--dall);background-size:600% auto;'); }
-    if (k === 'skin') { const f = `ae/pv/sk-${id}.webp`, v = vars(id); return `<i class="a-s" style="background:${has(f) ? `url('${mv(f)}') 50% ${big ? '0' : '13%'}/cover` : `linear-gradient(${v['--felt']},${v['--felt2']})`}"></i>`; }
+    if (k === 'skin') { const f = `ae/pv/sk-${id}.webp`, v = vars(id); return `<i class="a-s" style="background:${has(f) ? `url('${mv(f)}') 50% 0/cover` : `linear-gradient(${v['--felt']},${v['--felt2']})`}"></i>`; }
     if (k === 'pet') { const p = A.petOf(id), f = `ae/pv/pet-${p[3]}.webp`; return has(f) ? `<img class="a-p" src="${mv(f)}" alt="" loading="lazy" decoding="async">` : `<i class="a-e">${p[1]}</i>`; }
     if (k === 'style') return `<i class="a-s phero" data-ps="${id}"${big && has(`ae/bg/st-${id}.webp`) ? ` style="background-image:url('${mv(`ae/bg/st-${id}.webp`)}')"` : ''}></i>`;
     if (k === 'frame') return `<i class="a-f">${A.avFrame(big ? A.avHtml(A.ME().av, A.ME().name || '?', 'av') : `<span class="av noav">${letter()}</span>`, id)}</i>`;
