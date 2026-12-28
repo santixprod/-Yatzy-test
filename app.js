@@ -10,10 +10,11 @@ import { rxHas, rxDur, rxLoad, rxPrep, rxWarm, rxTap, rxCancel } from './react3d
 import { PetStage, petPreload, pet3dOK } from './pet3d.js';
 import { petTricks, trickName } from './pet-anim.js';
 import { DTEX } from './dice-tex.js';
-import { mv } from './media-ver.js';
+import { mv, files } from './media-ver.js';
 import { TONE } from './scene-tone.js'; import { decor, rolled, DECOR, VAR_N, variants, variant, setVariant } from './decor.js';
 import { PETS } from './pets-list.js';
 import { ico } from './icons.js'; import { makeColl } from './coll.js';
+import { pic, img, loadImg, warm } from './imgs.js';
 import { Scene, SCENES } from './scene.js';
 
 const $ = s => document.querySelector(s);
@@ -364,9 +365,9 @@ function diceTex(id) {
   const el = document.documentElement; if (!DTEX.includes(id)) { delete el.dataset.tex; return; } if (el.dataset.tex === id) return;
   const im = new Image(), u = diceUrl(id); im.src = u; (im.decode ? im.decode() : new Promise((a, b) => { im.onload = a; im.onerror = b; })).then(() => { if (el.dataset.did !== id) return; diceTex.im = im; el.style.setProperty('--dtex', `url("${u}")`); el.dataset.tex = id; }, () => { if (el.dataset.did === id) delete el.dataset.tex; });
 }
-document.documentElement.style.setProperty('--dall', `url("${diceUrl('all')}")`);
+document.documentElement.classList.add('nodall'); loadImg(diceUrl('all')).then(() => { document.documentElement.style.setProperty('--dall', `url("${diceUrl('all')}")`); document.documentElement.classList.remove('nodall'); }, () => {});
 // объёмное превью кубика: мелкое — с общего листа, крупное (сундук) — своим файлом
-const dicePrev = (id, big) => { const n = DTEX.indexOf(id); return n < 0 ? '' : big ? `<i class="d3" style="background:url('${diceUrl(id + '-b')}') center/contain no-repeat"></i>` : `<i class="d3" style="background-position:${n % 6 * 20}% ${Math.floor(n / 6) * 100 / Math.max(1, Math.ceil(DTEX.length / 6) - 1)}%"></i>`; };
+const dicePrev = (id, big) => { const n = DTEX.indexOf(id); return n < 0 ? '' : big ? pic('d3', diceUrl(id + '-b')) : `<i class="d3" style="background-position:${n % 6 * 20}% ${Math.floor(n / 6) * 100 / Math.max(1, Math.ceil(DTEX.length / 6) - 1)}%"></i>`; };
 // Тёмный кубик или светлый — от этого зависит блик и тень на гранях (классический берёт цвета темы)
 function diceTone() {
   const c = getComputedStyle(document.documentElement).getPropertyValue('--die').trim(), m = /^#?([0-9a-f]{6})$/i.exec(c);
@@ -1613,6 +1614,7 @@ function petStage(k, host, code, lv) {
   if (!x) { if (PST[k]) PST[k].set(null); return; }
   if (!PST[k] || PST[k].host !== host) { if (PST[k]) PST[k].dispose(); PST[k] = new PetStage(host, PCFG[k]); }
   PST[k].lv = +host.dataset.plv || 1; PST[k].set(x[3]);
+  const pp = pvUrl('pet-' + x[3]); if (pp) loadImg(pp).then(() => { host.style.setProperty('--pp', `url("${pp}")`); host.classList.add('pp'); }, () => {}); // пока 3D едет — картинка того же питомца
 }
 // живой питомец в карточке уровня; при перерисовке коллекции сцену переносим, а не создаём заново
 function petCard() {
@@ -1787,10 +1789,11 @@ function renderNav(u = unl()) {
 }
 function lvPct(u) { const L = u.lvl, a = lvlXp(L), b = lvlXp(L + 1); return Math.max(0, Math.min(100, ((u.xp | 0) - a) / (b - a) * 100)); }
 function renderLvBadge(u = unl()) { const b = $('#lvBdg'), m = $('#meBtn'); if (b) b.textContent = u.lvl; if (m) m.closest('.mew').style.setProperty('--xp', lvPct(u).toFixed(1)); }
+const FI = { tour: 'trophy', chests: 'chest', wheel: 'wheel', lb: 'chart', daily: 'target', coll: 'cards', pets: 'paw' }, FK = { ttl: 'tag', dice: 'dice', skin: 'palette', anim: 'spark', pst: 'image' };
 function lvProfHtml(u) {
   const L = u.lvl, a = lvlXp(L), b = lvlXp(L + 1);
-  const nx = Object.entries(FEAT).filter(([f]) => !featOpen(f, u)).sort((x, y) => x[1][0] - y[1][0]).slice(0, 2).map(([, x]) => `<li><i>${x[1]}</i><span>${x[2]}</span><em>${x[0]} уровень</em></li>`)
-    .concat(Object.entries(LV_ITEM).filter(([l]) => +l > L).slice(0, 1).map(([l, it]) => `<li><i>${it[2].split(' ')[0]}</i><span>${it[2].replace(/^\S+ /, '')}</span><em>${l} уровень</em></li>`)).join('');
+  const nx = Object.entries(FEAT).filter(([f]) => !featOpen(f, u)).sort((x, y) => x[1][0] - y[1][0]).slice(0, 2).map(([f, x]) => `<li><i>${FI[f] ? ico(FI[f]) : x[1]}</i><span>${x[2]}</span><em>${x[0]} уровень</em></li>`)
+    .concat(Object.entries(LV_ITEM).filter(([l]) => +l > L).slice(0, 1).map(([l, it]) => `<li><i>${ico(FK[it[0]])}</i><span>${it[2].replace(/^\S+ /, '')}</span><em>${l} уровень</em></li>`)).join('');
   return `<div class="plvh"><b>${L}</b><span><strong>${lvName(L)}</strong><small>Опыт ${(u.xp | 0) - a} из ${b - a}</small><u><i style="width:${lvPct(u)}%"></i></u></span></div>${nx ? `<ul class="plvn">${nx}</ul>` : ''}<button type="button" class="plvall" data-act="lvRoad">Все награды за уровни${ico('right')}</button>`;
 }
 // Все награды за уровни — одной лентой: что уже получено, что дальше и сколько опыта нужно
@@ -2669,7 +2672,7 @@ const chestCnt = (u = unl()) => Object.fromEntries(['w', 's', 'g'].map(t => [t, 
 const chestTotal = (u = unl()) => { const c = chestCnt(u); return c.w + c.s + c.g; };
 // рисованный сундук: цвет — материал (дерево / серебро / золото)
 const pvUrl = f => { const u = `ae/pv/${f}.webp`; return mv(u) === u ? '' : mv(u); };
-const chestSvg = (t, cls = '') => pvUrl('it-chest-' + t) ? `<img class="chsvg ${cls}" src="${pvUrl('it-chest-' + t)}" alt="">` : chestDraw(t, cls);
+const chestSvg = (t, cls = '') => pvUrl('it-chest-' + t) ? img('chsvg ' + cls, pvUrl('it-chest-' + t)) : chestDraw(t, cls);
 const chestDraw = (t, cls) => { const c = CHEST[t][3], m = t === 'w' ? '#7a8088' : t === 's' ? '#6f7f95' : '#b8860b';
   return `<svg class="chsvg ${cls}" viewBox="0 0 120 104" aria-hidden="true"><ellipse cx="60" cy="98" rx="46" ry="5" fill="rgba(0,0,0,.22)"/>
   <path d="M12 50V32Q12 12 60 12Q108 12 108 32V50Z" fill="${c}"/><path d="M12 50V32Q12 12 60 12Q108 12 108 32V50Z" fill="url(#chl${t})"/>
@@ -2828,7 +2831,7 @@ function chReveal(it, t) {
   chStageShow(true); st.style.setProperty('--rc', rc); st.style.setProperty('--cc', t ? CHEST[t][3] : rc);
   st.className = 'chstage open r-' + r; if (r === 'e' || r === 'l') chReveal.wow = 1;
   const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = t ? chestCnt()[t] : 0, op = t && pvUrl('it-chest-' + t + 'o'), S1 = COLL.stat(), cat = COLL.CATS.find(c => c[0] === it.kind), b = cat && S1.by[it.kind];
-  st.innerHTML = `<div class="chrays"></div><i class="chpd"></i>${op ? `<div class="chop"><img src="${op}" alt=""></div>` : ''}${r === 'e' || r === 'l' ? `<div class="chdu">${Array.from({ length: r === 'l' ? 22 : 12 }, (_, i) => `<i style="--a:${(i * 137.5) % 360}deg;--r:${70 + (i * 53) % 90}px;--d:${(i % 7) * .05}s"></i>`).join('')}</div>` : ''}
+  st.innerHTML = `<div class="chrays"></div><i class="chpd"></i>${op ? `<div class="chop">${img('', op)}</div>` : ''}${r === 'e' || r === 'l' ? `<div class="chdu">${Array.from({ length: r === 'l' ? 22 : 12 }, (_, i) => `<i style="--a:${(i * 137.5) % 360}deg;--r:${70 + (i * 53) % 90}px;--d:${(i % 7) * .05}s"></i>`).join('')}</div>` : ''}
     <div class="chitem k-${it.kind}">${sd ? COLL.itArt('shard') : cat ? it.kind === 'skin' ? `<span class="iph">${COLL.art('skin', it.id, 1)}</span>` : COLL.art(it.kind, it.id, 1) : itemPrev(it.kind, it.id, 1)}</div>
     <div class="chtxt"><span class="rl r-${r}">${sd ? 'Осколки' : COLL.pips(r) + COLL.rname(it.kind, r)}</span><b>${esc(it.kind === 'ava' || it.kind === 'title' ? it.name.replace(/^\S+ (?=\S)/, '') : it.name)}</b><small>${sd ? 'Обычное ты уже собрал. Осколками можно открыть любой предмет на выбор' : b ? '' : KIND_N[it.kind]}</small></div>
     ${b ? `<div class="chcl"><span>${cat[1]}: ${b.a} из ${b.b}<em>+1</em></span>${COLL.bar(b.a, b.b).replace('style="', `style="--w0:${(b.a - 1) / b.b * 100}%;`)}</div>` : ''}
@@ -3578,6 +3581,9 @@ $('#welName').addEventListener('input', () => welSync());
 $('#edOv').addEventListener('click', e => { if (e.target.closest('[data-pst],[data-ttl],[data-dice],[data-skin]')) setTimeout(() => { if ($('#edOv').classList.contains('show')) renderEdit(); }, 0); });
 // высота нижнего меню → CSS (главная кнопка липнет прямо над ним)
 { const nv = $('#bnav'); if (nv) { const f = () => document.documentElement.style.setProperty('--navh', nv.offsetHeight + 'px'); f(); new ResizeObserver(f).observe(nv); } }
+// картинки предметов едут заранее, пока игрок на главной: сначала свои, потом остальные. Второй раз — из памяти телефона
+setTimeout(() => { const u = unl(), mine = COLL.CATS.flatMap(([k]) => ['pet', 'skin'].includes(k) ? COLL.items(k, u).filter(x => x.open).map(x => k === 'pet' ? `ae/pv/pet-${petOf(x.id)[3]}.webp` : `ae/pv/sk-${x.id}.webp`) : []), dc = DTEX.map(id => `ae/dice/${id}-b.webp`);
+  const L = [...files('ae/pv/pet-'), ...files('ae/pv/it-'), ...dc, ...files('ae/pv/sk-')], own = new Set(mine); warm([...L.filter(f => own.has(f)), ...L.filter(f => !own.has(f))].map(mv).filter(x => x.includes('?v='))); }, 3500);
 setTimeout(bdayCheck, 2500); renderPetHome(); lbChip(); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => lbPrizes()), 5000);
 $('#profName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 $('#inviteBtn').addEventListener('click', () => join(invite));

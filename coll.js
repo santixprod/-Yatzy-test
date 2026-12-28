@@ -2,6 +2,7 @@
    Коллекция — всё, что есть в игре: полученное и ещё нет. Рюкзак — что надето и что можно применить.
    Данные только из app.js (списки предметов, прогресс, условия): здесь нет своих предметов, цен и шансов. */
 import { ico } from './icons.js';
+import { pic, img } from './imgs.js';
 export function makeColl(A) {
   const { $, esc, LS, cfg, ENV, mv } = A;
   // [раздел, название, значок, «чего» — для «15 из 42 …», название одной штуки]
@@ -51,9 +52,9 @@ export function makeColl(A) {
   }
   const letter = () => esc((A.ME().name || '?').charAt(0).toUpperCase());
   function art(k, id, big) {
-    if (k === 'dice') { const n = A.DTEX.indexOf(id); return big || n < 0 ? `<i class="a-d" style="background:url('${A.diceUrl(id + '-b')}') center/contain no-repeat"></i>` : A.dicePrev(id).replace('class="d3"', 'class="a-d"').replace('style="', 'style="background-image:var(--dall);background-size:600% auto;'); }
-    if (k === 'skin') { const f = `ae/pv/sk-${id}.webp`, v = vars(id); return `<i class="a-s" style="background:${has(f) ? `url('${mv(f)}') 50% 0/cover` : `linear-gradient(${v['--felt']},${v['--felt2']})`}"></i>`; }
-    if (k === 'pet') { const p = A.petOf(id), f = `ae/pv/pet-${p[3]}.webp`; return has(f) ? `<img class="a-p" src="${mv(f)}" alt="" loading="lazy" decoding="async">` : `<i class="a-e">${p[1]}</i>`; }
+    if (k === 'dice') { const n = A.DTEX.indexOf(id); return big || n < 0 ? pic('a-d', A.diceUrl(id + '-b')) : A.dicePrev(id).replace('class="d3"', 'class="a-d"').replace('style="', 'style="background-image:var(--dall);background-size:600% auto;'); }
+    if (k === 'skin') { const f = `ae/pv/sk-${id}.webp`, v = vars(id); return has(f) ? pic('a-s', mv(f), '50% 0/cover') : `<i class="a-s" style="background:linear-gradient(${v['--felt']},${v['--felt2']})"></i>`; }
+    if (k === 'pet') { const p = A.petOf(id), f = `ae/pv/pet-${p[3]}.webp`; return has(f) ? img('a-p', mv(f)) : `<i class="a-e">${p[1]}</i>`; }
     if (k === 'style') return `<i class="a-s phero" data-ps="${id}"${big && has(`ae/bg/st-${id}.webp`) ? ` style="background-image:url('${mv(`ae/bg/st-${id}.webp`)}')"` : ''}></i>`;
     if (k === 'frame') return `<i class="a-f">${A.avFrame(big ? A.avHtml(A.ME().av, A.ME().name || '?', 'av') : `<span class="av noav">${letter()}</span>`, id)}</i>`;
     if (k === 'ava') { const a = A.AVA.find(x => x[0] === id); return `<i class="a-e"${big ? ` data-ae="${id}"` : ''}>${a ? a[1] : ''}</i>`; }
@@ -141,7 +142,7 @@ export function makeColl(A) {
       <div class="chd"><b>Секретные</b><small>${so} из ${A.SECRET.length}</small></div><div class="secg">${A.SECRET.map(x => (u['m_' + x[0]] | 0) ? `<div class="sec on"><i>${x[1]}</i><b>${esc(x[2])}</b><small>${esc(x[3])}</small></div>` : '<div class="sec"><i>?</i><b>Секрет</b><small>Найди сам</small></div>').join('')}</div>`;
   }
   /* ---------- питомцы: яйцо греется, активный — живая 3D-модель ---------- */
-  const eggArt = (k, cls = '') => { const f = `ae/pv/it-egg-${k}.webp`; return has(f) ? `<img class="eg ${cls}" src="${mv(f)}" alt="">` : `<i class="eg ${cls}">🥚</i>`; };
+  const eggArt = (k, cls = '') => { const f = `ae/pv/it-egg-${k}.webp`; return has(f) ? img('eg ' + cls, mv(f)) : `<i class="eg ${cls}">🥚</i>`; };
   function eggBox(u) {
     const ne = A.eggs(u); if (!ne) return `<div class="ebx no">${eggArt('w')}<span><b>Яйца пока нет</b><small>${A.eggCan(u) ? 'Яйца лежат в сундуках: чем лучше сундук, тем чаще. За 15 сундуков — точно' : 'Все питомцы из яиц уже с тобой!'}</small></span></div>`;
     const t = A.eggAt(), k = A.eggCur(u), E = A.EGG_T[k], p = Math.min(100, Math.max(0, 100 - (t - Date.now()) / (E[4] * A.EGG_H) * 100)), wm = A.invGet().warm | 0, st = p > 85 ? 3 : p > 50 ? 2 : p > 20 ? 1 : 0;
@@ -186,14 +187,14 @@ export function makeColl(A) {
   }
   function stage(it) {
     if (it.k === 'pet') return `<span class="pstage" id="itPet" data-id="${it.id}"></span>`; if (it.hid) return '<i class="a-e">?</i>';
-    if (it.k === 'skin') { const f = `ae/pv/sg-${it.id}.webp`; return `<span class="iph">${art('skin', it.id, 1)}</span>${has(f) ? `<span class="iph g"><i class="a-s" style="background:url('${mv(f)}') 50% 0/cover"></i></span>` : ''}`; }
+    if (it.k === 'skin') { const f = `ae/pv/sg-${it.id}.webp`; return `<span class="iph">${art('skin', it.id, 1)}</span>${has(f) ? `<span class="iph g">${pic('a-s', mv(f), '50% 0/cover')}</span>` : ''}`; }
     if (it.k === 'title') return mini({ title: it.id }); if (it.k === 'style') return art('style', it.id, 1) + mini({ style: it.id }).replace(/<i class="a-s[^>]*><\/i>/, '');
     return art(it.k, it.id, 1);
   }
   // своё для каждого раздела — под названием
   function extra(it, u) {
     if (it.k === 'pet') return it.open ? petInfo(it.id, u) : '';
-    if (it.k === 'dice' && A.DTEX.includes(it.id)) return `<div class="ifc" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(n => `<i style="background:url('${A.diceUrl(it.id)}') ${FACE(n)}/300% 200%"></i>`).join('')}</div>`;
+    if (it.k === 'dice' && A.DTEX.includes(it.id)) return `<div class="ifc" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(n => pic('', A.diceUrl(it.id), `${FACE(n)}/300% 200%`)).join('')}</div>`;
     if (it.k === 'react') return '<p class="ihow">Запускается в партии кнопкой реакций — увидят все за столом.</p>';
     return '';
   }
@@ -247,7 +248,7 @@ export function makeColl(A) {
   let slot = '';
   const SLOTS = [['dice', 'Кубики'], ['skin', 'Тема'], ['pet', 'Питомец'], ['style', 'Фон'], ['frame', 'Обводка'], ['title', 'Титул'], ['ava', 'Аватарка'], ['emo', 'Эмодзи']];
   const onOf = (k, u) => items(k, u).find(x => x.open && isOn(k, x.id));
-  const itArt = k => { const f = `ae/pv/it-${k}.webp`; return has(f) ? `<img src="${mv(f)}" alt="" decoding="async">` : `<i class="a-e">${(A.INV.find(x => x[0] === k) || [])[1] || ''}</i>`; };
+  const itArt = k => { const f = `ae/pv/it-${k}.webp`; return has(f) ? img('', mv(f)) : `<i class="a-e">${(A.INV.find(x => x[0] === k) || [])[1] || ''}</i>`; };
   function bagSlot(u) {
     const [k, n] = SLOTS.find(x => x[0] === slot), hd = `<div class="chd bk"><button type="button" class="cbk" data-c="slot:" aria-label="Назад">${ico('left')}</button><b>${n}</b>${k === 'emo' ? `<small id="emoCnt">${cfg.emo.length} из ${A.EMO_MAX}</small>` : ''}</div>`;
     if (k === 'emo') return hd + `<p class="csn">Выбери до ${A.EMO_MAX} — только они будут под кнопкой реакций в игре.</p><div class="emos" id="emoPick">${A.EMO.map((e, i) => A.STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${A.emoName(e)}">${A.emoHtml(e)}</button>`).join('')}</div>`;
