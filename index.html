@@ -692,11 +692,11 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div class="chstage" id="chStage" hidden></div>
   <details class="sdet chhow" id="chHow"><summary><span>❓ Как получить сундук<small>Условия и шансы</small></span></summary><div class="chhowb">
     <p><b>Очки сундука</b> — за каждую партию: +1 за игру; за победу над ботом: средний +1, сложный +2, Мастер +3; победа по сети +2; ещё +1 за ЕЦЦЫ и +1 за 250+ очков.</p>
-    <p><b>Шкалы.</b> Очки копятся у всех трёх сундуков сразу: 🪵 каждые 12, 🥈 каждые 40, 👑 каждые 120. Шкала заполнилась — сундук твой.</p>
-    <p><b>Сразу целый сундук:</b> 🥈 за каждую 3-ю победу над Мастером, турнир на 3 партии и 7 дней входа подряд; 👑 за турнир на 5 партий, каждую 5-ю победу по сети и джекпот в колесе; 🪵 — сектор колеса удачи. Турнир считается по сети или со сложными ботами / Мастером.</p>
+    <p><b>Шкалы.</b> Очки копятся у всех трёх сундуков сразу: 🪵 каждые 15, 🥈 каждые 60, 👑 каждые 200. Шкала заполнилась — сундук твой.</p>
+    <p><b>Сразу целый сундук:</b> 🥈 за каждую 5-ю победу над Мастером, турнир на 3 партии и 7 дней входа подряд; 👑 за турнир на 5 партий, каждую 10-ю победу по сети и джекпот в колесе; 🪵 — сектор колеса удачи. Турнир считается по сети или со сложными ботами / Мастером.</p>
     <p><b>🛡 Честная игра.</b> Партия не засчитывается, если её «пролистали» слишком быстро или соперник набрал меньше 60 очков — так набирают только при сливе. В итогах будет написано, почему не засчитано.</p>
     <p><b>Без повторов.</b> Выпадает только то, чего у тебя ещё нет. Редкость сундука не завышается: если все предметы нужной редкости собраны, выпадет попроще или бонус в рюкзак. В серебряном ещё билет, в золотом — два.</p>
-    <p><b>🥚 Яйцо питомца</b> может попасться в любом сундуке: 🪵 деревянный — 2% (обычное яйцо, 12 ч), 🥈 серебряный — 5% (редкое, 24 ч), 👑 золотой — 12% (легендарное, 36 ч). Из какого яйца — такой и питомец. Каждая партия ускоряет на час. Яйцо выпадает, только пока есть питомцы, которых у тебя нет.</p>
+    <p><b>🥚 Яйцо питомца</b> может попасться в любом сундуке: 🪵 деревянный — 2% (обычное яйцо, 12 ч), 🥈 серебряный — 5% (редкое, 24 ч), 👑 золотой — 12% (легендарное, 36 ч). Яйцо лежит вместе с призом — увидишь его сразу. Из какого яйца — такой и питомец: когда вылупится, покажем на весь экран (если идёт партия — после неё). Каждая партия ускоряет на час. Яйцо выпадает, только пока есть питомцы, которых у тебя нет.</p>
   </div></details>
   <button class="btn ghost" type="button" data-act="closeChest" style="margin-top:12px">Готово</button>
 </div></div>
@@ -912,6 +912,11 @@ details ul{padding-left:18px;margin:10px 0 0}
   <div id="recBody"></div>
   <button class="btn ghost" data-act="closeRec" style="margin-top:12px">Готово</button>
 </div></div>
+<div class="ov" id="hatchOv"><div class="sheet">
+  <h2>Яйцо вылупилось</h2>
+  <div class="chstage" id="hatchSt"></div>
+</div></div>
+
 <div class="ov" id="endOv"><div class="sheet end">
   <div id="endTxt"></div>
   <p class="rmnote" id="rmNote" hidden></p>
@@ -2341,11 +2346,6 @@ i.phero[data-ps]::before,i.phero[data-ps]::after{content:none!important}
 :root:is([data-scn=sakura],[data-scn=coffee],[data-scn=arctic],[data-scn=snow]) .title .logo span{filter:drop-shadow(0 3px 0 rgba(24,38,70,.62)) drop-shadow(0 5px 9px rgba(0,0,0,.38))}
 .phero.phero.scene :is(.pttl,.pacc,.pedit){background:rgba(0,0,0,.42)}
 /* ==================== материалы тем: интерфейс сделан из мира темы (детали и цвета ставит kit.js) ==================== */
-#kfx{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden;contain:strict}#kfx i{position:absolute;display:block}
-#kfx .ko{border-radius:50%;background:var(--c)}#kfx .kring{border-radius:50%;border:1.5px solid var(--c);background:radial-gradient(circle at 32% 30%,#fff 0 12%,transparent 20%)}
-#kfx .kshard{background:linear-gradient(135deg,#fff,var(--c));clip-path:polygon(50% 0,100% 40%,64% 100%,10% 72%)}#kfx .kpetal{background:var(--c);border-radius:90% 10% 90% 10%}
-#kfx .kbean{background:linear-gradient(105deg,var(--c) 44%,rgba(0,0,0,.5) 46% 54%,var(--c) 56%);border-radius:50%;scale:.8 1}#kfx .kbar{background:var(--c);height:2px!important;border-radius:2px}
-#kfx .kstar{background:var(--c);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%)}
 
 /* бланк: числа одинаковые во всех темах (шрифт, размер, цвета состояний); тема красит только доску вокруг.
    записано — чёрное (на тёмной доске белое), можно записать — красное, ноль — серый, выбрано — красная клетка */
@@ -2643,6 +2643,11 @@ small{font-size:13px}
 #game .card td.lockc .v{font-size:14px;opacity:.55}
 .tut{min-height:74px;box-sizing:border-box}
 @media (max-height:780px){#welOv[data-step="2"] :is(.wtag,.wfeat){display:none}}
+.cheg{margin:0 0 12px}.cheg>i{font-size:30px}
+.chegg{position:relative;margin:0 10px;text-align:left;animation:chpop .6s .8s cubic-bezier(.2,1.6,.4,1) both}
+#hatchSt .pstage{position:relative;display:block;width:200px;height:190px}#hatchSt .chtxt{padding:0 14px}#hatchSt .chtxt small{line-height:1.35}
+.egg>i{flex:none;width:44px;text-align:center}.egg>span{flex:1;min-width:0}
+#hatchSt .hegg,#hatchSt .hegg i{font-size:120px;line-height:1.1}#hatchSt .he-r i{display:block;filter:hue-rotate(185deg) saturate(1.6)}
 </style>
 <canvas id="confetti"></canvas>
 

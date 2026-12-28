@@ -1,4 +1,4 @@
-import { KITS, setKit, burst as kitBurst } from './kit.js';
+import { KITS, setKit } from './kit.js';
 import { CATS, cnt, upper, bonus, total, filled, canPut, upLeft } from './scoring.js';
 import { botMove, LEVELS, coachMove } from './ai.js';
 import { ENV } from './env.js';
@@ -122,8 +122,8 @@ const unlOwn = () => Object.assign({ easy: 0, normal: 0, hard: 0, master: 0, net
 const otherDevs = () => Object.values(LS.get('cloudDevs', {})).concat(Object.values(LS.get('mainDevs', null) || {}));
 // Прогресс по всем устройствам аккаунта: победы складываются, друзья — максимум
 const unl = () => {
-  const u = unlOwn();
-  otherDevs().forEach(d => { const x = (d && d.unlock) || {}; Object.keys(x).forEach(k => { if (k === 'lvl') return; u[k] = k === 'friend' || k === 'strk' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); });
+  const u = unlOwn(); if (u.chb == null) u.chb = u.chp | 0;
+  otherDevs().forEach(d => { const x = (d && d.unlock) || {}; if (x.chb == null) u.chb += x.chp | 0; Object.keys(x).forEach(k => { if (k === 'lvl') return; u[k] = k === 'friend' || k === 'strk' ? Math.max(u[k] | 0, x[k] | 0) : (u[k] | 0) + (x[k] | 0); });
     if (x.xp == null) u.xp = (u.xp | 0) + xpEst(x); }); // устройство со старой версией: опыт оцениваем на лету, не записывая
   delete u.lvl; u.lvl = levelOf(u.xp); // уровень не хранится — считается из опыта (иначе уровни устройств сложились бы)
   return u;
@@ -366,7 +366,6 @@ function heroScene(k, host, id) {
   host.classList.toggle('scene', !!SCENES[key]); if (SCENES[key]) SCN[k] = new Scene(host, key, scUrl);
 }
 // записал очки — из клетки летят кусочки материала темы
-function inkBurst(k, pts) { const td = document.querySelector(`td[data-k="${k}"]`); if (!td) return; const r = td.getBoundingClientRect(); if (r.width && r.top > 0 && r.bottom < innerHeight) kitBurst(r.left + r.width / 2, r.top + r.height / 2, pts >= 25 ? 22 : pts ? 13 : 5, pts >= 25 ? 1.5 : 1); }
 // живой фон рисуем только на главной; в партии, под окнами и сразу после касания он замирает — кнопки отвечают без задержки
 let tapT = 0; addEventListener('pointerdown', () => { tapT = Date.now(); }, { passive: true, capture: true });
 /* Двойной тап по кнопке, которая сменила экран («Готово», ✕, «Играть»): второе касание не должно сработать на том, что оказалось под пальцем.
@@ -882,7 +881,7 @@ function commitPick(k) {
   const pts = CATS.find(c => c.id === k).f(S.dice, cnt(S.dice));
   if (S.mode === 'local') hist.push(JSON.stringify(S));
   const hadBonus = bonus(S.sc[S.cur]), who = S.cur;
-  S.sc[who][k] = pts; sel = null; inkBurst(k, pts); pts ? sfx.write() : sfx.zero(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
+  S.sc[who][k] = pts; sel = null; pts ? sfx.write() : sfx.zero(); if (S.players[who] && S.players[who].id === ME().id) petMood(pts === 0 ? 'sad' : pts >= 25 ? 'joy' : 'hop');
   if (k === 'ch' && pts <= 10 && meAt(who)) setTimeout(() => secret('cheap'), 500);
   if (!hadBonus && bonus(S.sc[who])) { const nm = S.players[who].name, solo = S.mode === 'net' ? S.players[who].id === NET.uid : S.players.length === 2 && !hasBots(); setTimeout(() => { toast(solo && S.mode === 'net' ? 'Бонус +50!' : nm + ': бонус +50!'); sfx.yatzy(); }, 300); }
   S.rolls = 0; S.held = [0, 0, 0, 0, 0]; S.xr = 0;
@@ -1555,7 +1554,7 @@ const PET_HOME = ['ждёт новую партию', 'охраняет твои
 const PST = {}; // сцены: home — низ шапки, game — бортик лотка, prof — рядом с аватаркой, fp — профиль друга
 const petNight = () => { const h = new Date().getHours(); return h >= 23 || h < 7; };
 const PZONE = { home: () => $('#setup .hero'), game: () => $('#game .tray'), prof: () => $('#profOv .phero'), fp: () => $('#fpOv .phero') };
-const PCFG = { home: { roam: .9, size: .76, night: petNight }, game: { roam: .55, size: .84 }, card: { roam: 0, size: .66 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 } };
+const PCFG = { home: { roam: .9, size: .76, night: petNight }, game: { roam: .55, size: .84 }, card: { roam: 0, size: .66 }, prof: { roam: .25, size: .74, night: petNight }, fp: { roam: .25, size: .74 }, hatch: { roam: 0, size: .8 } };
 function petStage(k, host, code, lv) {
   if (!host) return; const x = petOf(code); host.dataset.plv = x ? (k === 'fp' ? Math.max(1, Math.min(5, lv | 0)) : petLv(code)) : '';
   host.hidden = !x; host.dataset.emo = x ? x[1] : ''; host.setAttribute('aria-label', x ? 'Питомец: ' + x[2] : '');
@@ -2506,7 +2505,7 @@ function renderBotForm() {
 }
 
 function renderSetup() {
-  $('#setup').style.display = 'flex'; $('#game').style.display = 'none'; hero(); if (nyReady) applyNY();
+  $('#setup').style.display = 'flex'; $('#game').style.display = 'none'; setTimeout(eggCheck, 1200); hero(); if (nyReady) applyNY();
   const g = LS.get('game', null), rs = g && !g.over && valid(g); $('#resumeBtn').style.display = 'none'; renderPaused(); renderAgain(rs || pzList().length > 0);
   const n = LS.get('names', []); renderPlist(n.length >= 2 ? n.slice(0, 4) : [n[0] || '', n[1] || '']);
   $('#nn').value = LS.get('name', '') || ME().name; $('#bn').value = LS.get('botName', '') || ME().name || n[0] || '';
@@ -2551,28 +2550,45 @@ function secShow() {
 /* ---------- сундуки ----------
    Деревянный — за очки сундука (каждая партия +1, победа +1, ЕЦЦЫ +1, 250+ очков +1; 10 очков = сундук)
    Серебряный — все задания дня, 7 дней входа подряд, победа над Мастером
-   Золотой — победа в турнире, каждая 5-я победа по сети
+   Золотой — победа в турнире, каждая 10-я победа по сети
    Всё хранится счётчиками прогресса (chp, cw/cs/cg — получено, ow/os/og — открыто), поэтому сундуки общие на все устройства аккаунта */
 // Очки сундука общие: каждый сундук открывается своим шагом по одной шкале + свои особые условия
 const CH_MIN = 60;
-const CH_STEP = { w: 12, s: 40, g: 120 };
+const CH_OLD = { w: 12, s: 40, g: 120 }, CH_STEP = { w: 15, s: 60, g: 200 };
+// Шкалы стали длиннее. Очки до перехода (chb) считаются по старым шагам, начатая шкала переносится в той же доле — ничего не пропадает
+const chFill = (u, t) => { const p = u.chp | 0, b = Math.min(p, u.chb == null ? p : u.chb | 0), o = CH_OLD[t], n = CH_STEP[t], x = (p - b) * o + (b % o) * n; return { n: Math.floor(b / o) + Math.floor(x / (o * n)), at: Math.floor(x % (o * n) / o) }; };
 // Сундук из очков: шкалы копятся у всех трёх сундуков сразу
-const fromPts = (u, t) => Math.floor((u.chp | 0) / CH_STEP[t]);
+const fromPts = (u, t) => chFill(u, t).n;
 // Сколько очков и бонусных сундуков даёт партия. Нечестные партии не засчитываются (причина показывается в итогах).
 // яйцо греется засчитанными партиями; вылупляется случайный питомец, которого ещё нет
 function eggTick() { if (eggs()) eggShift(EGG_GAME_H); } // засчитанная партия ускоряет на час
 let eggBusy = false;
-function eggCheck(delay = 2600) {
-  const t = eggAt(); if (!t || Date.now() < t || eggBusy) return;
+function eggCheck(delay = 700) {
+  if (eggBusy || inGame() || $('#welOv').classList.contains('show') || $('#hatchOv').classList.contains('show')) return; // посреди партии не отвлекаем — покажем в меню
+  const t = eggAt(); if (!t || Date.now() < t) return;
   const left = eggPool().filter(x => !petOwn(x[0])); if (!left.length) return;
   const k = LS.get('eggK', '') || eggCur(), E = EGG_T[k] || EGG_T.w, same = left.filter(x => petRar(x[0]) === E[2]);
   // своего вида не осталось — берём следующий по ценности, а если и его нет — любой
   const ord = { c: ['c', 'r', 'l'], r: ['r', 'l', 'c'], l: ['l', 'r', 'c'] }[E[2]], pool = ord.map(r => left.filter(x => petRar(x[0]) === r)).find(a => a.length) || left;
   eggBusy = true; LS.set('eggT', 0); LS.set('eggK', '');
   const pet = (same.length ? same : pool)[Math.floor(Math.random() * (same.length ? same : pool).length)];
-  setTimeout(() => { eggBusy = false; gain('pet_' + pet[0], { set: 1 }); gain(E[1], { add: 1 }); if (!cfg.pet) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
-    pubSoon(); toast(`🐣 ${E[3].replace(' яйцо', '')} яйцо треснуло: ${pet[1]} ${pet[2]}! ${cfg.pet === pet[0] ? 'Теперь живёт с тобой на главной' : 'Выбрать его: Коллекция → Профиль'}`); ui('reward'); renderPetGame(); renderPetHome(); eggAt(); }, delay);
+  gain('pet_' + pet[0], { set: 1 }); gain(E[1], { add: 1 }); const first = !cfg.pet; if (first) { cfg.pet = pet[0]; LS.set('cfg', cfg); }
+  pubSoon(); eggAt();
+  const show = () => { if (inGame() || document.querySelector('#welOv.show')) return setTimeout(show, 1000); eggBusy = false; hatchShow(pet, k, first); }; // успел уйти в партию — подождём меню
+  setTimeout(show, delay);
 }
+// яйцо трескается на глазах, из него выходит питомец
+function hatchShow(pet, k, first) {
+  const E = EGG_T[k] || EGG_T.w, r = petRar(pet[0]), st = $('#hatchSt'); hatchShow.pet = pet[0]; st.style.setProperty('--rc', RAR_N[r][1]); st.style.setProperty('--cc', RAR_N[r][1]);
+  st.className = 'chstage shake'; st.innerHTML = `<div class="chbox hegg he-${k}"><i>🥚</i></div><div class="chtxt"><b>${E[3]} трескается…</b></div>`; $('#hatchOv').classList.add('show');
+  [0, 300, 600, 860].forEach((ms, i) => setTimeout(() => { if (cfg.sound) UI.wood(260 + i * 60, 0, .2 + i * .1); vib(12 + i * 8); }, ms)); setTimeout(() => st.classList.add('glow'), 620);
+  setTimeout(() => { st.className = 'chstage open r-' + r;
+    st.innerHTML = `<div class="chrays"></div><span class="pstage" id="hatchPet"></span><div class="chtxt"><em class="rch" style="--rc:${RAR_N[r][1]}">${RAR_N[r][0]}</em><b>${esc(pet[2])}</b><small>${first ? 'Твой новый питомец. Теперь живёт на главной и болеет за тебя в партиях' : 'Новый питомец в твоей коллекции'}</small></div>
+      <div class="chbtns"><button type="button" class="btn" data-act="hatchOk" data-on="${first ? '' : '1'}">${first ? 'Привет!' : 'Взять с собой'}</button>${first ? '' : '<button type="button" class="btn ghost" data-act="hatchOk">Оставить в коллекции</button>'}</div>`;
+    petStage('hatch', $('#hatchPet'), pet[0]); playFile(r === 'l' ? 'c-leg' : r === 'c' ? 'c-rare' : 'c-epic', .8); vib([40, 60, 80]); renderPetGame(); renderPetHome(); if ($('#collOv').classList.contains('show')) renderColl();
+  }, 1150);
+}
+function hatchOk(on) { $('#hatchOv').classList.remove('show'); if (on) setPet(hatchShow.pet); if (PST.hatch) { PST.hatch.dispose(); delete PST.hatch; } setTimeout(eggCheck, 900); }
 function chestScore(mi, w, t, ids, bot, champ) {
   const v = t[mi], sc = S.sc[mi], win = mi === w, g = LS.get('gT', {}), dur = g.gid === S.gid ? (Date.now() - g.t) / 1000 : 0;
   const hum = S.players.map((_, i) => i).filter(i => i !== mi && !S.players[i].bot), r = { pts: 0, cs: 0, cg: 0, nwh: 0, kw: 0, ks: 0, kg: 0, why: '' };
@@ -2587,9 +2603,9 @@ function chestScore(mi, w, t, ids, bot, champ) {
   r.pts = p;
   const u = unl(), strong = bot && (bot.bot === 'hard' || bot.bot === 'master');
   // особые условия — сразу целый сундук
-  if (win && bot && bot.bot === 'master' && ((u.master | 0) + 1) % 3 === 0) r.cs++; // каждая 3-я победа над Мастером — серебряный
+  if (win && bot && bot.bot === 'master' && ((u.master | 0) + 1) % 5 === 0) r.cs++; // каждая 5-я победа над Мастером — серебряный
   if (champ && (S.mode === 'net' || strong)) champ >= 5 ? r.cg++ : r.cs++; // турнир по сети или с сильными ботами: 5 партий — золотой, 3 — серебряный
-  if (win && S.mode === 'net') { r.nwh = 1; if (((u.nwh | 0) + 1) % 5 === 0) r.cg++; } // каждая 5-я победа по сети — золотой
+  if (win && S.mode === 'net') { r.nwh = 1; if (((u.nwh | 0) + 1) % 10 === 0) r.cg++; } // каждая 10-я победа по сети — золотой
   return r;
 }
 const CHEST = { w: ['🪵', 'Деревянный', { c: 70, r: 25, e: 5, l: 0 }, '#b5763d'], s: ['🥈', 'Серебряный', { c: 20, r: 50, e: 24, l: 6 }, '#c9d3df'], g: ['👑', 'Золотой', { c: 0, r: 20, e: 50, l: 30 }, '#f2be2e'] };
@@ -2605,7 +2621,7 @@ const chestSvg = (t, cls = '') => { const c = CHEST[t][3], m = t === 'w' ? '#7a8
   <rect x="49" y="44" width="22" height="24" rx="5" fill="#ffd34d" stroke="#8a5a00" stroke-width="2"/><circle cx="60" cy="54" r="3.4" fill="#5a3a00"/><rect x="58.6" y="55" width="2.8" height="7" rx="1.2" fill="#5a3a00"/>
   <defs><linearGradient id="chl${t}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`; };
 const chestItems = () => REWARDS().filter(x => x.c[0].startsWith('c_'));
-const CH_GIFT = { w: 'сектор «Сундук» в колесе удачи', s: 'каждая 3-я победа над Мастером · турнир на 3 партии · 7 дней входа подряд', g: 'турнир на 5 партий · каждая 5-я победа по сети · джекпот в колесе' };
+const CH_GIFT = { w: 'сектор «Сундук» в колесе удачи', s: 'каждая 5-я победа над Мастером · турнир на 3 партии · 7 дней входа подряд', g: 'турнир на 5 партий · каждая 10-я победа по сети · джекпот в колесе' };
 const KIND_N = { dice: 'Кубики', skin: 'Тема', react: 'Реакция', style: 'Фон профиля', title: 'Титул', frame: 'Обводка аватарки', ava: 'Живая аватарка' };
 function chestRoll(t) {
   const u = unl(), w = CHEST[t][2], free = r => chestItems().filter(x => rarOf(x.kind, x.id) === r && !((u[x.c[0]] | 0) >= 1));
@@ -2615,18 +2631,19 @@ function chestRoll(t) {
   for (const rr of order) { const pool = free(rr); if (pool.length) return pool[Math.floor(Math.random() * pool.length)]; }
   return null; // всё собрано — компенсация
 }
+const eggCan = (u = unl()) => { const p = eggPool(); return eggs(u) + p.filter(x => petOwn(x[0], u)).length < p.length; };
 function chestOpen(t) {
   if (chestCnt()[t] <= 0) return null;
   const it = chestRoll(t), ch = { ['o' + t]: { add: 1 } };
   if (it) ch[it.c[0]] = { set: 1 };
-  if (EGG_CHANCE[t] && eggPool().some(x => !petOwn(x[0])) && eggs() + eggPool().filter(x => petOwn(x[0])).length < eggPool().length && Math.random() < EGG_CHANCE[t]) { const E = EGG_T[EGG_OF_CHEST[t]]; ch[E[0]] = { add: 1 }; setTimeout(() => toast(`🥚 В сундуке было ещё и ${E[3].toUpperCase()}! Через ${E[4]} ч вылупится питомец — партии ускоряют`), 2600); }
+  const ek = eggCan() && Math.random() < EGG_CHANCE[t] ? EGG_OF_CHEST[t] : ''; if (ek) ch[EGG_T[ek][0]] = { add: 1 };
   gainAll(ch); pubSoon();
   // бонус сверху: деревянный — иногда билет, серебряный — билет, золотой — два
   const bn = t === 'g' ? 2 : t === 's' ? 1 : Math.random() < .3 ? 1 : 0, bk = ['reroll', 'theme', 'dice', 'salute', 'warm'][Math.floor(Math.random() * 5)];
   if (it && bn) { invAdd(bk, bn); it.bonus = INV.find(z => z[0] === bk)[1] + ' ' + INV.find(z => z[0] === bk)[2] + (bn > 1 ? ' ×' + bn : ''); }
-  if (it) return it;
+  if (it) { it.egg = ek; return it; }
   const k = ['reroll', 'theme', 'dice', 'salute'][Math.floor(Math.random() * 4)]; invAdd(k, 2);
-  return { kind: 'inv', id: k, name: INV.find(z => z[0] === k)[2] + ' ×2' };
+  return { kind: 'inv', id: k, name: INV.find(z => z[0] === k)[2] + ' ×2', egg: ek };
 }
 // блок в итогах партии: новый сундук с кнопкой «Открыть» или прогресс до деревянного
 function chestEnd() {
@@ -2634,7 +2651,7 @@ function chestEnd() {
   const c = finish.chest;
   if (finish.chWhy) return `<div class="chend no"><i>${chestSvg('w')}</i><span><b>Партия не засчитана для сундуков</b><small>${esc(finish.chWhy)}. Защита от фарма: очки дают только честные партии</small></span></div>`;
   if (!c || (!c.n && !c.pts)) return '';
-  const u = unl(), cnt = chestCnt(u), t = cnt.g ? 'g' : cnt.s ? 's' : 'w', cur = (u.chp | 0) % CH_STEP.w;
+  const u = unl(), cnt = chestCnt(u), t = cnt.g ? 'g' : cnt.s ? 's' : 'w', cur = chFill(u, 'w').at;
   if (c.n) return `<button type="button" class="chend has" data-act="chests"><i>${chestSvg(t)}</i><span><b>${c.n > 1 ? '+' + c.n + ' сундука!' : 'Новый сундук!'}</b><small>${c.pts ? '+' + c.pts + ' к сундуку за партию · ' : ''}Открой — внутри кубики, темы, реакции, фоны</small></span><em>Открыть</em></button>`;
   return `<div class="chend"><i>${chestSvg('w')}</i><span><b>+${c.pts} ${plural(c.pts, 'очко', 'очка', 'очков')} к сундуку</b><small>До деревянного: ${cur} из ${CH_STEP.w}</small><u style="--w:${cur / CH_STEP.w * 100}%"></u></span></div>`;
 }
@@ -2714,17 +2731,21 @@ function devAct(k) {
 }
 const chLeft = n => `Ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'очко' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'очка' : 'очков'}`;
 function renderChests() {
-  const c = chestCnt(), u = unl(), pts = (u.chp | 0) % CH_STEP.w;
+  const c = chestCnt(), u = unl(), eg = eggCan(u);
   const left = chestItems().filter(x => !((u[x.c[0]] | 0) >= 1)).length;
-  const cp = u.chp | 0;
-  $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${cp}</b></div>`
+  const at = Object.fromEntries(Object.keys(CHEST).map(t => [t, chFill(u, t).at]));
+  $('#chList').innerHTML = `<div class="chday">Очки сундука: <b>${u.chp | 0}</b></div>` + (eg ? `<div class="egg cheg"><i>🥚</i><span><b>Питомцы — в яйцах</b><small>Яйцо может лежать в любом сундуке вместе с призом. Если выпало — увидишь сразу при открытии.</small></span></div>` : '')
     + Object.entries(CHEST).map(([t, [ic, n, w, col]]) => `<div class="chrow${c[t] ? ' has' : ''}" style="--cc:${col}"><i>${chestSvg(t)}</i><span><b>${n} сундук</b>
-      <div class="chbar"><em style="--w:${cp % CH_STEP[t] / CH_STEP[t] * 100}%"></em><s>${cp % CH_STEP[t]} / ${CH_STEP[t]}</s></div>
-      <p class="chx"><b>Как получить:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${{ l: 'Легенда', e: 'Эпик', r: 'Редкое', c: 'Обычное' }[r]} ${w[r]}%</em>`).join('')}</small></span>
-      <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : chLeft(CH_STEP[t] - cp % CH_STEP[t])}</button></div>`).join('')
+      <div class="chbar"><em style="--w:${at[t] / CH_STEP[t] * 100}%"></em><s>${at[t]} / ${CH_STEP[t]}</s></div>
+      <p class="chx"><b>Как получить:</b> ${CH_GIFT[t]}</p><small>${RAR_ORD.filter(r => w[r]).map(r => `<em class="rch" style="--rc:${RAR_N[r][1]}">${{ l: 'Легенда', e: 'Эпик', r: 'Редкое', c: 'Обычное' }[r]} ${w[r]}%</em>`).join('')}${eg ? `<em class="rch" style="--rc:#f2be2e">🥚 Яйцо ${EGG_CHANCE[t] * 100}%</em>` : ''}</small></span>
+      <button type="button" class="btn chgo" data-chopen="${t}"${c[t] ? '' : ' disabled'}>${c[t] ? 'Открыть' + (c[t] > 1 ? ' · ' + c[t] : '') : chLeft(CH_STEP[t] - at[t])}</button></div>`).join('')
     + devPanel() + `<p class="note chleft">${left ? `В сундуках ещё ${left} ${plural(left, 'предмет', 'предмета', 'предметов')}, которых у тебя нет` : 'Ты собрал всё из сундуков! Теперь там бонусы в рюкзак 🎒'}</p>`;
 }
 function openChests() { if (!featGate('chests')) return; chBusy = false; $('#chStage').hidden = true; $('#chList').hidden = false; $('#chHow').hidden = false; $('#chWheel').hidden = false; renderDaily(); renderChests(); $('#chestOv').classList.add('show'); }
+// яйцо в сундуке — отдельная крупная плашка под призом
+function eggWon(k) { if (!k) return ''; const E = EGG_T[k], wait = eggs() > 1;
+  setTimeout(() => { ui('reward'); vib([40, 60, 80]); }, 900);
+  return `<div class="egg egg-${k} chegg"><i>🥚</i><span><b>И ещё — ${E[3].toLowerCase()}!</b><small>Внутри ${{ c: 'обычный', r: 'редкий', l: 'легендарный' }[E[2]]} питомец. ${wait ? 'Ждёт очереди: сначала вылупится то, что уже греется' : `Вылупится через ${E[4]} ч, каждая партия — на час быстрее`}</small></span></div>`; }
 function chestPlay(t) {
   if (chBusy) return; const it = chestOpen(t); if (!it) return;
   chBusy = true; chLast = it; renderChestBadge();
@@ -2739,9 +2760,9 @@ function chestPlay(t) {
     st.className = 'chstage open r-' + r;
     const eq = ['dice', 'skin', 'style', 'title', 'frame', 'ava'].includes(it.kind), more = chestCnt()[t];
     st.innerHTML = `<div class="chrays"></div><div class="chitem">${itemPrev(it.kind, it.id, 1)}</div>
-      <div class="chtxt"><em class="rch" style="--rc:${rc}">${it.kind === 'inv' ? 'Бонус' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${it.kind === 'inv' ? 'Из сундуков всё уже собрано — держи бонус в рюкзак' : KIND_N[it.kind]}</small>${it.bonus ? `<span class="chbonus">+ ${esc(it.bonus)} в рюкзак 🎒</span>` : ''}</div>
+      <div class="chtxt"><em class="rch" style="--rc:${rc}">${it.kind === 'inv' ? 'Бонус' : RAR_N[r][0]}</em><b>${esc(it.name)}</b><small>${it.kind === 'inv' ? 'Из сундуков всё уже собрано — держи бонус в рюкзак' : KIND_N[it.kind]}</small>${it.bonus ? `<span class="chbonus">+ ${esc(it.bonus)} в рюкзак 🎒</span>` : ''}</div>${eggWon(it.egg)}
       <div class="chbtns">${eq ? `<button type="button" class="btn" data-act="chUse">Надеть</button>` : it.kind === 'react' ? `<button type="button" class="btn" data-act="chUse">Посмотреть</button>` : ''}
-      ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div>`;
+      ${more ? `<button type="button" class="btn ghost" data-chopen="${t}">Открыть ещё · ${more}</button>` : ''}${it.egg ? '<button type="button" class="btn ghost" data-act="petsGo">🐾 Посмотреть яйцо</button>' : ''}<button type="button" class="btn ghost" data-act="chBack">К сундукам</button></div>`;
     if (r === 'l') playFile('c-leg', .8); else if (r === 'e') playFile('c-epic', .8); else if (r === 'r') playFile('c-rare', .8); else ui('reward');
     vib(r === 'l' ? [40, 60, 40, 60, 120] : r === 'e' ? [40, 60, 80] : 50);
     chBusy = false; renderColl();
@@ -2890,7 +2911,7 @@ function invUse(a) {
   const day = dayKey(), tmp = LS.get('temp', {}).day === day ? LS.get('temp', {}) : { day };
   if (k === 'theme') { const x = SKINS.find(s => s[0] === id); if (!x) return; tmp.skin = id; LS.set('temp', tmp); cfg.skin = id; LS.set('cfg', cfg); applySkin(); toast(`🎨 Тема «${x[1]}» — твоя до полуночи!`); }
   else if (k === 'dice') { const x = DICE.find(s => s[0] === id); if (!x) return; tmp.dice = id; LS.set('temp', tmp); cfg.dice = id; LS.set('cfg', cfg); applyDice(); toast(`🎲 Кубики «${x[1]}» — твои до полуночи!`); }
-  else if (k === 'warm') { if (!eggs()) { toast('🥚 Сейчас нет яйца — грелка подождёт в рюкзаке'); return; } eggShift(EGG_WARM_H); toast(eggAt() ? `🔥 Яйцо согрелось! Вылупится через ${eggLeftTxt()}` : '🔥 Яйцо треснуло…'); if ($('#avOv') && $('#avOv').classList.contains('show')) renderAvOv(); }
+  else if (k === 'warm') { if (!eggs()) { toast('🥚 Сейчас нет яйца — грелка подождёт в рюкзаке'); return; } const ok = eggAt() - EGG_WARM_H * EGG_H > Date.now(); eggShift(EGG_WARM_H); toast(ok ? `🔥 Яйцо согрелось! Вылупится через ${eggLeftTxt()}` : inGame() ? '🔥 Яйцо готово! Питомец выйдет в меню после партии' : '🔥 Яйцо треснуло…'); if ($('#avOv') && $('#avOv').classList.contains('show')) renderAvOv(); }
   else if (k === 'salute') { $('#invOv').classList.remove('show'); if (S && S.mode === 'net' && NET.code && $('#setup').style.display === 'none') sendReact(0, 'a'); else playAnim(0); }
   invAdd(k, -1); invPick = null; renderInv(); ui('reward');
   if ($('#collOv').classList.contains('show')) renderColl();
@@ -3079,10 +3100,10 @@ const DAILY = {
   mid: [['win2', 'Выиграй 2 партии', 2, g => g.win ? 1 : 0], ['botn', 'Победи среднего или сложного бота', 1, g => g.win && ['normal', 'hard', 'master'].includes(g.bot) ? 1 : 0],
     ['ls', 'Собери Большой стрит', 1, g => g.sc.ls > 0 ? 1 : 0], ['n6', 'Запиши 24+ в «Шестёрки»', 1, g => g.sc.n6 >= 24 ? 1 : 0], ['bonus', 'Получи бонус за верх', 1, g => bonus(g.sc) ? 1 : 0],
     ['s220', 'Набери 220+ очков', 1, g => g.v >= 220 ? 1 : 0], ['k3x', 'Запиши 15+ в «Тройку»', 1, g => g.sc.k3 >= 15 ? 1 : 0],
-    ['both', 'Собери оба стрита за одну партию', 1, g => g.sc.ss > 0 && g.sc.ls > 0 ? 1 : 0], ['netwin', 'Выиграй партию по сети', 1, g => g.net && g.win ? 1 : 0], ['k4x', 'Запиши 16+ в «Каре»', 1, g => g.sc.k4 >= 16 ? 1 : 0],
+    ['both', 'Собери стрит (любой) в 2 партиях', 2, g => g.sc.ss > 0 || g.sc.ls > 0 ? 1 : 0], ['netwin', 'Выиграй партию по сети', 1, g => g.net && g.win ? 1 : 0], ['k4x', 'Запиши 16+ в «Каре»', 1, g => g.sc.k4 >= 16 ? 1 : 0],
     ['fh24', 'Фулл-хаус на 24+ очка', 1, g => g.sc.fh >= 24 ? 1 : 0], ['play5', 'Сыграй 5 партий', 5, g => 1]],
   hard: [['yz', 'Выбей ЕЦЦЫ', 1, g => g.sc.yz === 50 ? 1 : 0], ['bothard', 'Победи сложного бота', 1, g => g.win && (g.bot === 'hard' || g.bot === 'master') ? 1 : 0],
-    ['clean', 'Сыграй партию без нулей', 1, g => CATS.every(k => (g.sc[k.id] | 0) > 0) ? 1 : 0], ['s250', 'Набери 250+ очков', 1, g => g.v >= 250 ? 1 : 0],
+    ['clean', 'Партия, где не больше 2 нулей', 1, g => zeros(g.sc) <= 2 ? 1 : 0], ['s250', 'Набери 250+ очков', 1, g => g.v >= 250 ? 1 : 0],
     ['mast', 'Победи Мастера', 1, g => g.win && g.bot === 'master' ? 1 : 0], ['win3', 'Выиграй 3 партии', 3, g => g.win ? 1 : 0], ['up75', 'Набери 75+ в верхней части', 1, g => ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'].reduce((a, k) => a + (g.sc[k] | 0), 0) >= 75 ? 1 : 0],
     ['s270', 'Набери 270+ очков', 1, g => g.v >= 270 ? 1 : 0]]
 };
@@ -3157,15 +3178,19 @@ function renderDaily() {
 }
 function openDaily() { if (!featGate('daily')) return; renderDaily(); $('#dayOv').classList.add('show'); }
 /* ---------- недельные задания: копятся всю неделю (пн–вс), одинаковые у всех; награда — сундук ---------- */
+// объём — на всю неделю (около 4 партий в день); в день засчитывается не больше четверти, за вечер не закрыть
+const zeros = sc => CATS.filter(k => !((sc[k.id] | 0) > 0)).length;
 const WEEKLY = {
-  easy: [['wplay', 'Сыграй 15 партий', 15, g => 1], ['wbot', 'Сыграй 10 партий с ботом', 10, g => g.bot ? 1 : 0], ['wfh', 'Собери Фулл-хаус 6 раз', 6, g => g.sc.fh > 0 ? 1 : 0],
-    ['wss', 'Собери Малый стрит 6 раз', 6, g => g.sc.ss > 0 ? 1 : 0], ['w200', 'Набери 200+ очков 4 раза', 4, g => g.v >= 200 ? 1 : 0]],
-  mid: [['wwin', 'Выиграй 7 партий', 7, g => g.win ? 1 : 0], ['wbon', 'Получи бонус за верх 4 раза', 4, g => bonus(g.sc) ? 1 : 0], ['wls', 'Собери Большой стрит 5 раз', 5, g => g.sc.ls > 0 ? 1 : 0],
-    ['wday', 'Выполни все задания дня 3 дня', 3, null], ['wnet', 'Сыграй 3 партии по сети', 3, g => g.net ? 1 : 0], ['w240', 'Набери 240+ очков 3 раза', 3, g => g.v >= 240 ? 1 : 0]],
-  hard: [['wyz', 'Выбей ЕЦЦЫ 2 раза', 2, g => g.sc.yz === 50 ? 1 : 0], ['whard', 'Победи сложного бота или Мастера 4 раза', 4, g => g.win && (g.bot === 'hard' || g.bot === 'master') ? 1 : 0],
-    ['wmast', 'Победи Мастера 2 раза', 2, g => g.win && g.bot === 'master' ? 1 : 0], ['wclean', 'Сыграй 3 партии без нулей', 3, g => CATS.every(k => (g.sc[k.id] | 0) > 0) ? 1 : 0],
-    ['w270', 'Набери 270+ очков', 1, g => g.v >= 270 ? 1 : 0], ['wdays', 'Выполни все задания дня 5 дней', 5, null]]
+  easy: [['wplay', 'Сыграй 28 партий', 28, g => 1], ['wbot', 'Сыграй 24 партии с ботом', 24, g => g.bot ? 1 : 0], ['wfh', 'Собери Фулл-хаус 20 раз', 20, g => g.sc.fh > 0 ? 1 : 0],
+    ['wss', 'Собери любой стрит 12 раз', 12, g => g.sc.ss > 0 || g.sc.ls > 0 ? 1 : 0], ['w200', 'Набери 200+ очков 15 раз', 15, g => g.v >= 200 ? 1 : 0]],
+  mid: [['wwin', 'Выиграй 15 партий', 15, g => g.win ? 1 : 0], ['wbon', 'Получи бонус за верх 12 раз', 12, g => bonus(g.sc) ? 1 : 0], ['wls', 'Собери Большой стрит 8 раз', 8, g => g.sc.ls > 0 ? 1 : 0],
+    ['wday', 'Выполни все задания дня 4 дня', 4, null], ['wnet', 'Сыграй 12 партий по сети', 12, g => g.net ? 1 : 0], ['w240', 'Набери 240+ очков 9 раз', 9, g => g.v >= 240 ? 1 : 0]],
+  hard: [['wyz', 'Выбей ЕЦЦЫ 12 раз', 12, g => g.sc.yz === 50 ? 1 : 0], ['whard', 'Победи сложного бота или Мастера 14 раз', 14, g => g.win && (g.bot === 'hard' || g.bot === 'master') ? 1 : 0],
+    ['wmast', 'Победи Мастера 12 раз', 12, g => g.win && g.bot === 'master' ? 1 : 0], ['wclean', 'Партия, где не больше 1 нуля, — 4 раза', 4, g => zeros(g.sc) <= 1 ? 1 : 0],
+    ['w270', 'Набери 270+ очков 6 раз', 6, g => g.v >= 270 ? 1 : 0], ['wdays', 'Выполни все задания дня 6 дней', 6, null]]
 };
+const wkCap = n => Math.ceil(n / 4), wkDone = (w, id, n) => !!w.got[id] || (w.p[id] | 0) >= n; // полученное по старым условиям остаётся выполненным
+const wkToday = w => w.d && w.d.k === dayKey() ? w.d : { k: dayKey(), c: {} };
 const WK_PRIZE = [['cw', '🪵', 'деревянный сундук'], ['cs', '🥈', 'серебряный сундук'], ['cg', '👑', 'золотой сундук']];
 const weekKey = (d = new Date()) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return dayKey(x); }; // понедельник недели
 function weekTasks(k = weekKey()) {
@@ -3177,10 +3202,10 @@ function weekTasks(k = weekKey()) {
 function weekState() { const k = weekKey(), w = LS.get('weekly', null); return w && w.wk === k ? w : { wk: k, p: {}, got: {} }; }
 // партия засчитана: g — как для заданий дня; dayAll — в этой партии впервые за день закрыты все задания дня
 function weekGame(g, dayAll) {
-  const w = weekState(), done = [];
+  const w = weekState(), done = [], td = w.d = wkToday(w);
   weekTasks(w.wk).forEach(([id, txt, n, f], i) => {
-    const was = w.p[id] | 0; if (was >= n) return;
-    w.p[id] = Math.min(n, was + (f ? f(g) : dayAll ? 1 : 0));
+    const was = w.p[id] | 0, add = f ? f(g) : dayAll ? 1 : 0; if (!add || wkDone(w, id, n) || (f && (td.c[id] | 0) >= wkCap(n))) return;
+    w.p[id] = was + add; td.c[id] = (td.c[id] | 0) + add;
     if (w.p[id] >= n && !w.got[id]) { w.got[id] = 1; gain(WK_PRIZE[i][0], { add: 1 }); done.push([txt, WK_PRIZE[i]]); }
   });
   LS.set('weekly', w);
@@ -3190,10 +3215,10 @@ function weekGame(g, dayAll) {
 function renderWeekly() {
   const el = $('#wkList'); if (!el) return;
   const w = weekState(), t = weekTasks(w.wk), now = new Date(), end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - (now.getDay() + 6) % 7);
-  const h = Math.max(1, Math.round((end - now) / 36e5)), ok = t.filter(([id, , n]) => (w.p[id] | 0) >= n).length;
+  const h = Math.max(1, Math.round((end - now) / 36e5)), ok = t.filter(([id, , n]) => wkDone(w, id, n)).length, td = wkToday(w);
   $('#wkLeft').textContent = `${ok} из 3 · новые через ${h >= 24 ? Math.floor(h / 24) + ' ' + plural(Math.floor(h / 24), 'день', 'дня', 'дней') : h + ' ч'}`;
-  el.innerHTML = t.map(([id, txt, n], i) => { const v = Math.min(n, w.p[id] | 0), done = v >= n, pr = WK_PRIZE[i];
-    return `<div class="qst wk${done ? ' done' : ''}"><i>${done ? '✅' : ['🟢', '🟡', '🔴'][i]}</i><span><b>${esc(txt)}</b><small>${done ? `Выполнено · ${pr[1]} получен` : `${n > 1 ? v + ' из ' + n + ' · ' : ''}награда: ${pr[1]} ${pr[2]}`}</small>${n > 1 && !done ? `<em style="--w:${v / n * 100}%"></em>` : ''}</span></div>`; }).join('');
+  el.innerHTML = t.map(([id, txt, n, f], i) => { const v = Math.min(n, w.p[id] | 0), done = wkDone(w, id, n), c = td.c[id] | 0, cap = wkCap(n), pr = WK_PRIZE[i];
+    return `<div class="qst wk${done ? ' done' : ''}"><i>${done ? '✅' : ['🟢', '🟡', '🔴'][i]}</i><span><b>${esc(txt)}</b><small>${done ? `Выполнено · ${pr[1]} получен` : `${v} из ${n} · ${!f ? '' : c >= cap ? 'на сегодня хватит, продолжишь завтра · ' : `сегодня ${c} из ${cap} · `}${pr[1]} ${pr[2]}`}</small>${n > 1 && !done ? `<em style="--w:${v / n * 100}%"></em>` : ''}</span></div>`; }).join('');
 }
 // Задания: по каждому счётчику — ступени наград и прогресс. Выполненной считается каждая ступень.
 function questInfo(u = unl()) {
@@ -3220,7 +3245,7 @@ const myStyle = () => (STYLES.find(x => x[0] === cfg.pst && condOpen(x[2])) || S
 const myTitle = () => { const t = TITLES.find(x => x[0] === cfg.ttl && condOpen(x[2])); return t && t[0] !== 'none' ? t[1] : ''; };
 function renderColl(lite) {
   renderChestBadge();
-  { const n = chestTotal(), u0 = unl(), ch = chestCnt(u0); $('#chCard').innerHTML = `<i>${chestSvg(n ? (ch.g ? 'g' : ch.s ? 's' : 'w') : 'w')}</i><span>Сундуки</span><em>${n ? 'открой' : `${(u0.chp | 0) % CH_STEP.w} из ${CH_STEP.w}`}</em>${n ? `<b class="chb">${n}</b>` : ''}`; }
+  { const n = chestTotal(), u0 = unl(), ch = chestCnt(u0); $('#chCard').innerHTML = `<i>${chestSvg(n ? (ch.g ? 'g' : ch.s ? 's' : 'w') : 'w')}</i><span>Сундуки</span><em>${n ? 'открой' : `${chFill(u0, 'w').at} из ${CH_STEP.w}`}</em>${n ? `<b class="chb">${n}</b>` : ''}`; }
   if (!$('#collOv').classList.contains('show')) lite = true; // закрыта — строим только счётчики, сетки соберём при открытии
   if (!lite) $('#emoPick').innerHTML = EMO.map((e, i) => STK.includes(i) ? '' : `<button type="button" data-pick="${i}" class="${cfg.emo.includes(i) ? 'on' : ''}" aria-label="${emoName(e)}">${emoHtml(e)}</button>`).join('');
   $('#emoCnt').textContent = cfg.emo.length + ' из ' + EMO_MAX;
@@ -3407,6 +3432,8 @@ document.addEventListener('click', e => {
   else if (d.act === 'chests') openChests();
   else if (d.act === 'chUse') chestUse();
   else if (d.act === 'chBack') openChests();
+  else if (d.act === 'petsGo') { $('#chestOv').classList.remove('show'); openColl('prof'); }
+  else if (d.act === 'hatchOk') hatchOk(d.on === '1');
   else if (d.act === 'closeChest') $('#chestOv').classList.remove('show');
   else if (d.act === 'gAll') { gAll = !gAll; renderGames(profMode); }
   else if (d.act === 'closeGame') $('#gameOv').classList.remove('show');
@@ -3710,7 +3737,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
+if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { weekGame, weekTasks, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
 if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,
@@ -3725,6 +3752,7 @@ if (!LS.get('questV', 0)) {
   const ch = { games: { set: sum('g') }, wins: { set: sum('w') }, yz: { set: sum('yz') }, s200: { set: top.filter(x => x.s >= 200).length }, s250: { set: top.filter(x => x.s >= 250).length }, s300: { set: top.filter(x => x.s >= 300).length } };
   gainAll(ch); LS.set('questV', 1);
 }
+{ const o = unlOwn(); if (o.chb == null) { o.chb = o.chp | 0; LS.set('unlock', o); } } // с этого места шкалы сундуков — по новым шагам
 // Уровни появились позже — один раз считаем опыт из счётчиков этого устройства и не прячем привычное
 if (!LS.get('xpV', 0)) {
   const o = unlOwn(), est = xpEst(o);
