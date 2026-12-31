@@ -200,6 +200,11 @@ export async function addFriend(code, myName) {
   const fid = s.val();
   if (!fid) throw fail('nofriend');
   if (fid === uid) throw fail('self');
+  return addFriendUid(fid, myName);
+}
+// то же самое, когда игрок уже известен (сыграли за одним столом)
+export async function addFriendUid(fid, myName) {
+  const uid = await ready();
   const p = (await get(u(fid))).val() || {};
   if ((await get(ref(db, 'friends/' + uid + '/' + fid))).val() === true) return { uid: fid, ...p, st: 'already' };
   if ((await get(ref(db, 'freq/' + uid + '/' + fid))).exists()) { await acceptFriend(fid); return { uid: fid, ...p, st: 'friends' }; }
@@ -408,6 +413,8 @@ export async function bugSend(rep) {
 export async function bugImg(k) { await ready(); const s = await get(ref(db, 'bugimg/' + k + '/d')); return s.val(); }
 export async function isAdmin() { const uid = await ready(); try { return (await get(ref(db, 'admins/' + uid))).val() === true; } catch (e) { return false; } }
 export async function bugList() { await ready(); const s = await get(query(ref(db, 'bugs'), limitToLast(60))); const a = []; s.forEach(c => { a.push(Object.assign({ k: c.key }, c.val())); }); return a.reverse(); }
+// общие счётчики по дням (видит только админ)
+export async function statGet(n = 31) { await ready(); return (await get(query(ref(db, 'stat'), limitToLast(n)))).val() || {}; }
 export async function bugDel(k) { await ready(); await remove(ref(db, 'bugimg/' + k)).catch(() => {}); return remove(ref(db, 'bugs/' + k)); }
 
 /* ---------- общий рейтинг: неделя и месяц ----------

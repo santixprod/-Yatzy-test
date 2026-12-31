@@ -242,6 +242,16 @@
           ".validate": "$other === 'o' || $other === 'k'"
         }
       }
+    },
+    "stat": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      "$day": {
+        ".validate": "$day.matches(/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/)",
+        "$ev": {
+          ".write": "newData.exists()",
+          ".validate": "$ev.matches(/^(open|app|new|wel|p1|f1|r1|r7|g_net|g_bot|g_loc|f_net|f_bot|f_loc|room|room_ok|hold|hold_ok|push|fr)$/) && newData.isNumber() && newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 50"
+        }
+      }
     }
   }
 }

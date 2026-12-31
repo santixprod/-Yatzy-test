@@ -787,6 +787,7 @@ function renderDice() {
     $('#waitCode').textContent = NET.code;
     const joined = S.players.filter(Boolean), host = NET.host === NET.uid;
     $('#lobby').innerHTML = S.players.map((p, i) => `<span class="${p ? 'in' : ''}${p && NET.presLoaded && !NET.pres[p.id] ? ' off' : ''}">${p ? esc(p.name) + (p.id === NET.uid ? ' (ты)' : '') : 'место ' + (i + 1)}</span>`).join('');
+    $('#holdBtn').hidden = joined.length > 1;
     const sb = $('#startBtn'); sb.hidden = !(S.players.length > 2 && host);
     sb.disabled = joined.length < 2; sb.textContent = joined.length < 2 ? 'Нужно хотя бы двое' : `Начать: ${joined.length} из ${S.players.length}`;
     $('#lobbyNote').textContent = S.players.length > 2 ? host ? 'Не ждём всех? Начинай, когда вас хотя бы двое' : 'Игру начнёт создатель комнаты' : '';
@@ -843,6 +844,7 @@ function doRoll() {
   rollNow(); rolled();
 }
 function rollNow() {
+  statStart();
   sel = null; if (S.rolls === 0) S.held = [0, 0, 0, 0, 0];
   S.dice = S.dice.map((v, i) => S.held[i] ? v : 1 + Math.floor(Math.random() * 6));
   S.rolls++; S.rollId++; bump(); lastRollSeen = S.rollId; if (Math.random() < .35) petMood('look');
@@ -1123,6 +1125,7 @@ function finish() {
     if (finish.xp) { const u = unl(); Object.assign(finish.xp, { lv: u.lvl, xp: u.xp | 0 }); LS.set('lastXp', finish.xp); applyFeat(); }
     { const ca = chestTotal(); finish.chest = { n: Math.max(0, ca - cb), pts: ch.chp ? ch.chp.add : 0 }; renderChestBadge(); } // показываем в итогах партии
     renderDailyCard();
+    stat('f_' + statMode()); statOnce('sf1', 'f1');
     const m = S.mode === 'net' ? 'net' : hasBots() ? 'bot' : S.players.length > 2 ? 'group' : 'local';
     saveGame(m, bot, mi, w, t);
     if (mi >= 0) { const k = m === 'group' ? 'local' : m, a = st.mm[k] = Object.assign(MM0(), st.mm[k]); a.g++; if (mi === w) a.w++; a.pts += t[mi]; a.best = Math.max(a.best, t[mi]); if (S.sc[mi].yz === 50) a.yz++; }
@@ -1149,9 +1152,9 @@ function finish() {
     : `<ol class="rank">${S.players.map((p, i) => [p, t[i]]).sort((a, b) => b[1] - a[1]).map(([p, v], j) => `<li><b>${['🥇', '🥈', '🥉', '4.'][j]}</b><span>${p.bot ? '🤖 ' : ''}${esc(p.name)}</span><em>${v}</em></li>`).join('')}</ol>`;
   const big = ts && ts.fin ? (champ < 0 ? 'Турнир: ничья!' : 'Чемпион турнира: ' + esc(S.players[champ].name)) : w < 0 ? 'Ничья!' : solo && won ? 'Победа!' : botWon ? 'Победил ' + esc(S.players[w].name) : 'Победа: ' + esc(S.players[w].name);
   const head = `<div class="eh${lost ? ' lose' : ''}"><i class="er"></i><span class="pstage" id="endPet" hidden></span><i class="ecup">${ico(lost ? 'dice' : 'trophy')}</i></div>${ts && !ts.fin ? `<div class="tlbl">Турнир · партия ${ts.done} из ${ts.n}</div>` : ''}<div class="big">${big}</div>`;
-  $('#endTxt').innerHTML = `${head}${score}${rec}${ts && ts.fin ? tourPodium(ts) : ''}${xpEnd()}<div class="erw">${endTiles()}</div>${ts ? tourTable(ts) : ''}<div class="wins show"><span>${line2 !== line ? 'Счёт за всё время' : 'Счёт побед'}</span><div>${line2}</div></div>`;
+  $('#endTxt').innerHTML = `${head}${score}${rec}${ts && ts.fin ? tourPodium(ts) : ''}${xpEnd()}<div class="erw">${endTiles()}</div><div class="eask" id="endAsk"></div>${ts ? tourTable(ts) : ''}<div class="wins show"><span>${line2 !== line ? 'Счёт за всё время' : 'Счёт побед'}</span><div>${line2}</div></div>`;
   petEnd(lost ? 'sad' : 'joy');
-  renderRematch();
+  renderAsk(); renderRematch();
   setTimeout(() => { if (S && S.over) { renderRematch(); $('#endOv').classList.add('show'); if (botWon) { [523, 440, 392].forEach((f, i) => mallet(f, i * .16, .07, .5)); } else { sfx.win(); burst(); } setTimeout(lvClaim, 1500); } }, 700);
 }
 
@@ -1233,16 +1236,17 @@ function startFriends() {
     const n = await loadNet(), me = ME();
     const code = await n.initMe(me.name, me.av, LS.get('fcode', null));
     LS.set('fcode', code); FR.on = true; pubMe.last = null; pubSoon(); pushSync();
-    FR.offF = n.watchFriends(list => { FR.list = list; onFriends(); if (!flPrizes.go && Object.keys(list).length) { flPrizes.go = 1; setTimeout(flPrizes, 3000); } });
+    FR.offF = n.watchFriends(list => { FR.list = list; FR.got = 1; onFriends(); renderAsk(); if (!flPrizes.go && Object.keys(list).length) { flPrizes.go = 1; setTimeout(flPrizes, 3000); } });
     FR.offI = n.watchInvites(inv => { FR.inv = inv; renderInvite(); });
-    FR.offR = n.watchFriendReqs(r => { const was = FR.req; FR.req = r; onReqs(was); });
+    FR.offR = n.watchFriendReqs(r => { const was = FR.req; FR.req = r; onReqs(was); renderAsk(); });
   })().catch(e => { FR.starting = null; throw e; });
   return FR.starting;
 }
 // заявки в друзья: входящие — с кнопками, свои — «ждут ответа»
 function onReqs(was) {
   const nw = Object.keys(FR.req).filter(id => !was[id]);
-  if (nw.length && !$('#frOv').classList.contains('show')) { const f = FR.req[nw[0]]; toast(`👋 ${f.n || 'Игрок'} хочет дружить — открой «Друзья»`); ui('message'); }
+  const at = S && S.over && S.mode === 'net' && $('#endOv').classList.contains('show') && nw.some(id => S.players.some(p => p && p.id === id)); // кнопка «Принять» уже на экране итогов
+  if (nw.length && !at && !$('#frOv').classList.contains('show')) { const f = FR.req[nw[0]]; toast(`👋 ${f.n || 'Игрок'} хочет дружить — открой «Друзья»`); ui('message'); }
   dmBadges();
 }
 const frOut = () => LS.get('frOut', {}) || {};
@@ -2110,7 +2114,7 @@ async function accReset() {
 
 /* ---------- приветствие при первом запуске ---------- */
 function welName() { const n = $('#welName').value.trim().slice(0, 14); stkEgg(n); if (n && n !== ME().name) { setMe({ name: n }); LS.set('name', n); LS.set('botName', n); renderMeBtn(); renderSetup(); } }
-function welDone() { LS.set('welcomed', true); $('#welOv').classList.remove('show'); const f = welDone.next; welDone.next = null; if (f) f(); }
+function welDone() { LS.set('welcomed', true); statOnce('swel', 'wel'); $('#welOv').classList.remove('show'); const f = welDone.next; welDone.next = null; if (f) f(); }
 const welMiss = () => { const me = ME(), nm = $('#welName').value.trim(); return [!nm || nm === 'Игрок' ? 'имя' : '', me.sex == null ? 'пол' : '', bdOk(me.bd) ? '' : 'дату рождения'].filter(Boolean); };
 const welMust = () => !LS.get('welcomed', false); // первый запуск: пока анкета не заполнена, окно не закрыть
 function welSync() { const m = welMiss(); $('#welNeed').textContent = m.length ? 'Осталось указать: ' + m.join(', ') : ''; $('#welNext').classList.toggle('off', !!m.length); }
@@ -2210,7 +2214,7 @@ function onState(raw) {
   if (!initial && n.gid === S.gid && (n.v | 0) < (S.v | 0) && myTurn()) return; // старое эхо моего же хода — не откатываем быстрые нажатия
   const rolled = n.rollId !== lastRollSeen && n.rolls > 0, wasReady = ready(), newGame = n.gid !== S.gid, before = S.players.filter(Boolean).length;
   S = Object.assign(n, { mode: 'net', room: NET.code }); lastRollSeen = S.rollId; sel = null;
-  if (!initial && !wasReady && ready()) { toast(S.players.length > 2 ? 'Все в сборе, играем!' : 'Партнёр на месте, играем!'); ui('start'); }
+  if (!initial && !wasReady && ready()) { if (NET.host === NET.uid) stat('room_ok'); toast(S.players.length > 2 ? 'Все в сборе, играем!' : 'Партнёр на месте, играем!'); ui('start'); }
   else if (!initial && !ready() && S.players.filter(Boolean).length > before) { const p = S.players.filter(Boolean).pop(); toast(p.name + ' в игре'); ui('message'); }
   if (newGame && !initial) { $('#endOv').classList.remove('show'); toast('Новая партия!'); }
   if (rolled && !initial) animateRoll(); else { animating = false; syncDice(); render(); }
@@ -2268,7 +2272,7 @@ function sendChat(x) {
 function onConn(on) { NET.online = on; if (S && S.mode === 'net') renderDice(); }
 
 function enterRoom(code, uid, raw) {
-  stopNet();
+  holdOff(); LS.set('hold', null); stopNet();
   Object.assign(NET, { code, uid, peerOn: false, presLoaded: false, online: true, first: true, reactSeen: false, pres: {}, host: null, chatInit: false });
   CHAT.list = []; CHAT.unread = 0; CHAT.seen = new Set(); renderChatBadge(); setTimeout(() => { NET.chatInit = true; }, 2500);
   LS.set('room', code);
@@ -2285,6 +2289,7 @@ function enterRoom(code, uid, raw) {
   if (cfg.push && LS.get('pushSub', null)) net.roomPush(code, LS.get('pushSub', null)).catch(() => {});
   NET.off = net.watch(code, { state: onState, presence: onPresence, react: onReact, chat: onChat, host: h => { NET.host = h; renderDice(); }, av: a => { NET.av = a || {}; if (S && S.mode === 'net') renderPlayers(); }, rm: onRematch, conn: onConn, error: e => console.warn(e) });
   net.setAv(code, ME().av).catch(e => console.warn('av', e));
+  if (!FR.on) setTimeout(() => { if (NET.code === code && !FR.on) startFriends().catch(() => {}); }, 2500); // чтобы после партии можно было подружиться
   if (location.search) history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('sep') ? '?sep' : ''));
 }
 function stopNet() { if (NET.off) { try { NET.off(); } catch (e) {} } NET.off = null; NET.code = null; NET.peerOn = false; NET.pres = {}; NET.rm = {}; $('#chatOv').classList.remove('show'); }
@@ -2303,10 +2308,47 @@ async function host() {
     const n = await loadNet();
     const seats = netSeats; LS.set('lastG', { m: 'net', seats });
     const { code, uid, state } = await n.createRoom(name, seats, uid => toDb(Object.assign(fresh([{ name, id: uid }].concat(Array(seats - 1).fill(null)), 'net'), { tour: newTour() })));
-    enterRoom(code, uid, state);
+    enterRoom(code, uid, state); stat('room');
     toast(seats > 2 ? 'Игра создана. Отправь ссылку друзьям' : 'Игра создана. Отправь ссылку партнёру');
   } catch (e) { showErr(e); }
   busy(false);
+}
+/* ---------- пока друга нет: играем с ботом, а комната остаётся открытой ---------- */
+const HOLD = { code: null, off: null, uid: null, who: '', t: 0 };
+function holdOff() { if (HOLD.off) try { HOLD.off(); } catch (e) { } HOLD.off = HOLD.code = null; HOLD.who = ''; clearTimeout(HOLD.t); $('#holdBar').hidden = true; }
+function holdDrop() { holdOff(); LS.set('hold', null); if (!S) renderPaused(); }
+function holdWatch(code, uid) { // мы по-прежнему «в комнате»: друг видит, что его ждут
+  holdOff(); HOLD.code = code; HOLD.uid = uid; LS.set('hold', { code, t: Date.now(), host: HOLD.host }); const z = () => { };
+  HOLD.off = net.watch(code, { state: holdState, presence: z, react: z, conn: z, error: z }); if (!S) renderPaused();
+}
+function holdState(raw) {
+  const n = norm(raw); if (!n || n.over) { if (HOLD.code) holdDrop(); return; }
+  const who = n.players.filter(p => p && p.id !== HOLD.uid).map(p => p.name).join(', '); if (who === HOLD.who) return; HOLD.who = who; holdBar(); if (!S) renderPaused();
+}
+function holdBar() {
+  clearTimeout(HOLD.t); const b = $('#holdBar'); b.hidden = !HOLD.who; if (!HOLD.who) return;
+  b.innerHTML = `<i class="hbi">${ico('users')}</i><span><b>${esc(HOLD.who)}</b><small>${HOLD.who.includes(',') ? 'ждут' : 'ждёт'} тебя</small></span><button type="button" class="btn" data-act="holdGo">Играть</button><button type="button" class="x" data-act="holdLater" aria-label="Позже">✕</button>`; ui('start'); vib(40);
+}
+function holdLater() { $('#holdBar').hidden = true; clearTimeout(HOLD.t); HOLD.t = setTimeout(holdBar, 9e4); } // «позже» — напомним через полторы минуты
+function holdGo() {
+  const code = HOLD.code; if (!code) return; if (HOLD.who) { stat('hold_ok'); if (HOLD.host) stat('room_ok'); } holdOff(); LS.set('hold', null);
+  document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show')); if (S) toMenu(); setMode('net'); rejoin(code); // партия с ботом остаётся в «Незаконченных»
+}
+function holdBot() {
+  if (!inLobby()) return; const code = NET.code; toMenu(); parkCur(); stat('hold'); const me = ME(), lv = botCfg.lv;
+  S = fresh([{ name: (LS.get('name', '') || me.name || 'Игрок').slice(0, 14), id: me.id }, { name: BOTN[0], id: `bot_${lv}_0`, bot: lv }], 'local'); hist = []; ui('start'); start(); save(); toast(`Комната ${code} открыта. Позову, когда друг придёт`);
+}
+{ const h = LS.get('hold', null); if (h && validCode(h.code || '') && Date.now() - h.t < 3 * 36e5) HOLD.code = h.code, HOLD.host = !!h.host; else if (h) LS.set('hold', null); } // перезапустили игру — комната ещё ждёт: строка на главной есть сразу, связь догоняет
+async function holdBack(k = 0) {
+  const h = LS.get('hold', null), code = HOLD.code; if (!h || !code || HOLD.off || NET.code) return;
+  try { const n = await loadNet(), uid = await n.ready(), st = await n.getState(code); if (HOLD.off || HOLD.code !== code || NET.code) return; if (!st || st.over) { holdDrop(); return; } holdWatch(code, uid); LS.set('hold', h); }
+  catch (e) { if (k < 5) setTimeout(() => holdBack(k + 1), 15000); }
+}
+setTimeout(holdBack, 2500);
+// зашли к другу, а он уже свернул игру — присылаем ему уведомление
+function knockHost(code) {
+  [3500, 5e4].forEach(ms => setTimeout(() => { if (knockHost.c === code || NET.code !== code || !S || S.mode !== 'net' || S.rolls || gProg(S)) return;
+    const to = S.started ? (S.players[S.cur] || {}).id : NET.host; if (!to || to === NET.uid || NET.pres[to]) return; knockHost.c = code; pushSend('turn', to, code); }, ms));
 }
 async function join(code) {
   code = code.trim().toUpperCase();
@@ -2316,7 +2358,7 @@ async function join(code) {
   try {
     const n = await loadNet();
     const { uid, state } = await n.joinRoom(code, name);
-    enterRoom(code, uid, state);
+    enterRoom(code, uid, state); knockHost(code);
   } catch (e) { showErr(e); }
   busy(false);
 }
@@ -3112,12 +3154,56 @@ async function sendBug() {
   catch (e) { console.warn('bug', e); $('#bugErr').textContent = 'Не отправилось — проверь интернет и попробуй ещё раз'; $('#bugErr').hidden = false; $('#bugSend').disabled = false; $('#bugSend').textContent = 'Отправить'; }
 }
 // для админа: список отчётов прямо в игре
-async function bugAdmCheck() { try { const n = await loadNet(); if (await n.isAdmin()) $('#bugAdmB').hidden = false; } catch (e) {} }
+async function bugAdmCheck() { try { const n = await loadNet(); if (await n.isAdmin()) $('#bugAdmB').hidden = $('#statB').hidden = false; } catch (e) {} }
 async function openBugAdm() {
   $('#bugAdmL').innerHTML = '<p class="note" style="text-align:center">Загружаем…</p>'; $('#bugAdmOv').classList.add('show');
   try { const a = await (await loadNet()).bugList();
     $('#bugAdmL').innerHTML = a.length ? a.map(b => `<div class="bugi"><div class="bh"><b>${esc(b.n || 'Игрок')}</b><small>${b.t ? new Date(b.t).toLocaleString('ru') : ''}</small><button type="button" class="x" data-bugdel="${esc(b.k)}" aria-label="Удалить">🗑</button></div><p>${esc(b.x)}</p>${b.pic ? `<button type="button" class="lnk" data-bugimg="${esc(b.k)}">📷 Показать скриншот</button>` : ''}<details><summary>Устройство</summary><pre>${esc(b.i || '')}</pre></details></div>`).join('') : '<p class="note" style="text-align:center">Отчётов нет 🎉</p>';
   } catch (e) { $('#bugAdmL').innerHTML = '<p class="note" style="text-align:center">Не удалось загрузить</p>'; }
+}
+
+/* ---------- общие счётчики: сколько раз открыли, начали, доиграли. Без имён, ников и номеров устройств ----------
+   Числа копятся на телефоне и раз в несколько секунд прибавляются к сумме за день: stat/<день>/<событие>. */
+const STAT_OFF = !!ENV.lab || navigator.webdriver && !/[?&]stat\b/.test(location.search), utcDay = () => new Date().toISOString().slice(0, 10);
+let statT = 0, statBusy = false;
+function stat(...ev) {
+  if (STAT_OFF) return; const q = LS.get('sq', {}), d = utcDay(), o = q[d] = q[d] || {}; ev.forEach(e => { o[e] = Math.min(50, (o[e] | 0) + 1); });
+  LS.set('sq', Object.fromEntries(Object.entries(q).slice(-7))); clearTimeout(statT); statT = setTimeout(statFlush, 4000);
+}
+async function statFlush() {
+  if (STAT_OFF || statBusy || navigator.onLine === false) return; const q = LS.get('sq', {}); if (!Object.keys(q).length) return; statBusy = true;
+  try {
+    const { firebaseConfig: c } = await import('./firebase-config.js'); if (!c || !c.databaseURL) return;
+    for (const [d, o] of Object.entries(q)) {
+      const r = await fetch(`${c.databaseURL}/stat/${d}.json?print=silent`, { method: 'PATCH', keepalive: true, body: JSON.stringify(Object.fromEntries(Object.entries(o).map(([e, n]) => [e, { '.sv': { increment: n } }]))) });
+      if (r.status >= 500) break; // сервер занят — отправим в другой раз
+      const now = LS.get('sq', {}), left = now[d] || {}; for (const e in o) { left[e] = (left[e] | 0) - o[e]; if (left[e] <= 0) delete left[e]; } if (Object.keys(left).length) now[d] = left; else delete now[d]; LS.set('sq', now); // события, что пришли за время отправки, остаются
+    }
+  } catch (e) { } finally { statBusy = false; }
+}
+// раз в день: заход; для новых — вернулся ли на следующий день и через неделю
+function statOpen() {
+  if (STAT_OFF) return; const d = utcDay(); if (LS.get('sday', '') === d) return; LS.set('sday', d);
+  let f = LS.get('sfirst', null); if (f === null) { f = LS.get('welcomed', false) || LS.get('stats', null) || LS.get('acct', null) ? '' : d; LS.set('sfirst', f); if (f) stat('new'); } // '' — играл ещё до счётчика
+  const n = f ? Math.round((Date.parse(d) - Date.parse(f)) / 864e5) : 0; stat('open'); if (isStandalone()) stat('app'); if (n === 1) stat('r1'); if (n >= 7 && n < 14 && !LS.get('sr7', 0)) { LS.set('sr7', 1); stat('r7'); }
+}
+const statOnce = (k, e) => { if (!STAT_OFF && LS.get('sfirst', '') && !LS.get(k, 0)) { LS.set(k, 1); stat(e); } }; // первые шаги новичка
+const statMode = () => S.mode === 'net' ? 'net' : hasBots() ? 'bot' : 'loc';
+function statStart() { if (STAT_OFF || !S || LS.get('sgid', 0) === S.gid) return; LS.set('sgid', S.gid); stat('g_' + statMode()); statOnce('sp1', 'p1'); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) statFlush(); else statOpen(); });
+setTimeout(() => { statOpen(); statFlush(); }, 3000);
+async function openStat() {
+  const L = $('#statL'); L.innerHTML = '<p class="note" style="text-align:center">Загружаем…</p>'; $('#statOv').classList.add('show');
+  try {
+    const all = await (await loadNet()).statGet(), days = n => Array.from({ length: n }, (_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+    const sum = n => { const o = {}; days(n).forEach(d => Object.entries(all[d] || {}).forEach(([k, v]) => { o[k] = (o[k] || 0) + v; })); return o; }, P = [sum(1), sum(7), sum(30)], was = Math.max(1, days(30).filter(d => all[d]).length), N = [1, Math.min(7, was), was];
+    const row = (t, f, sub) => `<tr${sub ? ' class="sb"' : ''}><td>${t}</td>${P.map((o, i) => `<td>${f(o, N[i])}</td>`).join('')}</tr>`, n = k => o => o[k] || 0, pc = (a, b) => o => o[b] ? Math.round((o[a] || 0) / o[b] * 100) + '%' : '–', tab = (h, r) => `<div class="lbl">${h}</div><table class="stt"><tr><th></th><th>Сегодня</th><th>7 дней</th><th>30 дней</th></tr>${r}</table>`;
+    L.innerHTML = tab('Заходы', row('Игроков в день', (o, k) => Math.round((o.open || 0) / k * 10) / 10) + row('с иконки на экране', pc('app', 'open'), 1))
+      + tab('Новички', row('Пришли впервые', n('new')) + row('прошли приветствие', pc('wel', 'new'), 1) + row('начали первую партию', pc('p1', 'new'), 1) + row('доиграли её', pc('f1', 'new'), 1) + row('вернулись завтра', pc('r1', 'new'), 1) + row('вернулись через неделю', pc('r7', 'new'), 1))
+      + tab('Партии', [['net', 'По сети'], ['bot', 'С ботом'], ['loc', 'На одном телефоне']].map(([k, t]) => row(t, n('g_' + k)) + row('доиграли', pc('f_' + k, 'g_' + k), 1)).join(''))
+      + tab('Комнаты', row('Создали', n('room')) + row('друг пришёл', pc('room_ok', 'room'), 1) + row('Играли с ботом, пока ждали', n('hold')) + row('друг пришёл', pc('hold_ok', 'hold'), 1))
+      + tab('Связь', row('Включили уведомления', n('push')) + row('Подружились за столом', n('fr'))) + '<p class="note">Дни считаются по Гринвичу. Партии по сети считаются за каждого игрока. Твои заходы тоже входят.</p>';
+  } catch (e) { console.warn('stat', e); L.innerHTML = '<p class="note" style="text-align:center">Не удалось загрузить</p>'; }
 }
 
 /* ---------- уведомления на телефон (Web Push) ---------- */
@@ -3143,7 +3229,7 @@ async function pushOn() {
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH.key) });
     LS.set('pushSub', JSON.stringify(sub)); cfg.push = true; LS.set('cfg', cfg);
-    await pushSync(); toast('🔔 Уведомления включены');
+    await pushSync(); stat('push'); toast('🔔 Уведомления включены');
   } catch (e) { console.warn('push', e); toast('Не получилось включить уведомления'); }
   renderPush();
 }
@@ -3477,6 +3563,14 @@ document.addEventListener('click', e => {
   else if (d.act === 'bugPic') $('#bugFile').click();
   else if (d.act === 'bugNoPic') { bugImg = null; renderBugImg(); }
   else if (d.act === 'bugSend') sendBug();
+  else if (d.act === 'stat') { $('#setOv').classList.remove('show'); openStat(); }
+  else if (d.act === 'holdBot') holdBot();
+  else if (d.act === 'holdGo') holdGo();
+  else if (d.act === 'holdX') holdDrop();
+  else if (d.act === 'holdLater') holdLater();
+  else if (d.act === 'askFr') askFriend(d.fid);
+  else if (d.act === 'askPush') pushOn().then(renderAsk);
+  else if (d.act === 'askNo') { const a = LS.get('pushAsk', { n: 0 }); LS.set('pushAsk', { n: a.n + 1, t: Date.now() }); renderAsk(); }
   else if (d.act === 'bugAdm') { $('#setOv').classList.remove('show'); openBugAdm(); }
   else if (d.bugimg) { const k = d.bugimg, bt = t; bt.textContent = 'Загружаем…'; loadNet().then(n => n.bugImg(k)).then(src => { if (src) bt.outerHTML = `<img src="${src}" alt="">`; else bt.textContent = 'Скриншота нет'; }).catch(() => { bt.textContent = 'Не удалось загрузить'; }); }
   else if (d.bugdel) { if (confirm('Удалить отчёт?')) loadNet().then(n => n.bugDel(d.bugdel)).then(openBugAdm).catch(() => toast('Не удалось удалить')); }
@@ -3534,8 +3628,9 @@ function pzName(x) {
 let pzAll = false; // на главной видна последняя партия, остальные — по кнопке: «Играть» не уезжает за экран
 function renderPaused() {
   const box = $('#pzBox'); if (!box) return; const rows = pzRows();
-  box.hidden = !rows.length; if (!rows.length) { box.innerHTML = ''; return; }
-  box.innerHTML = `<div class="pzh${rows.length > 1 ? ' mr' : ''}"><span>Незаконченные партии</span>${rows.length > 1 ? `<button type="button" class="pzm" data-act="pzAll">${pzAll ? 'Свернуть' : 'Ещё ' + (rows.length - 1)}</button>` : ''}</div>` + (pzAll ? rows : rows.slice(0, 1)).map(x => { const n = pzName(x), pr = x.k === 'net' ? x.prog | 0 : gProg(x.g);
+  const hd = HOLD.code ? `<div class="pz"><button type="button" class="pzgo" data-act="holdGo"><i>🌐</i><span><b>${HOLD.who ? esc(HOLD.who) : 'Комната ' + HOLD.code}</b><small>${HOLD.who ? 'Уже за столом — заходи' : 'Открыта · ждём друга'}</small></span><em>${ico('play')}</em></button><button type="button" class="pzx" data-act="holdX" aria-label="Закрыть комнату">${ico('x')}</button></div>` : '';
+  box.hidden = !rows.length && !hd; if (!rows.length) { box.innerHTML = hd; return; }
+  box.innerHTML = hd + `<div class="pzh${rows.length > 1 ? ' mr' : ''}"><span>Незаконченные партии</span>${rows.length > 1 ? `<button type="button" class="pzm" data-act="pzAll">${pzAll ? 'Свернуть' : 'Ещё ' + (rows.length - 1)}</button>` : ''}</div>` + (pzAll ? rows : rows.slice(0, 1)).map(x => { const n = pzName(x), pr = x.k === 'net' ? x.prog | 0 : gProg(x.g);
     return `<div class="pz"><button type="button" class="pzgo" data-pz="${x.id}"><i>${x.k === 'net' ? '🌐' : '🎲'}</i><span><b>${esc(n.t)}</b><small>${esc(n.s)} · ход ${Math.min(15, pr + 1)}/15${x.t ? ' · ' + seenAgo(x.t) : ''}</small></span><em>${ico('play')}</em></button><button type="button" class="pzx" data-pzx="${x.id}" aria-label="Удалить партию">${ico('x')}</button></div>`; }).join('');
 }
 function pzGo(id) {
@@ -3626,7 +3721,8 @@ const toMenu = () => {
   clearTimeout(botT); clearTimeout(animateRoll.t); animating = false;
   $('#setOv').classList.remove('show'); $('#endOv').classList.remove('show'); $('#reactBar').hidden = true;
   if (S && S.mode === 'net') { if (NET.code && S.started && !S.over) pzAdd({ k: 'net', room: NET.code, names: S.players.map(p => p && p.name), prog: gProg(S) }); else if (NET.code) pzDrop('n' + NET.code); LS.set('room', null); }
-  stopNet(); S = null; renderSetup(); syncScrollLock(); scrollTo(0, 0);
+  const hold = inLobby() ? [NET.code, NET.uid, NET.host === NET.uid] : null; stopNet(); if (hold) { HOLD.host = hold[2]; holdWatch(hold[0], hold[1]); } // вышли из ожидания — комната не закрывается
+  S = null; renderSetup(); syncScrollLock(); scrollTo(0, 0);
 };
 $('#menuBtn').addEventListener('click', toMenu); $('#endMenu').addEventListener('click', toMenu);
 // Реванш по сети: каждый жмёт «Реванш», партия начинается, когда согласны все
@@ -3639,6 +3735,23 @@ function onRematch(v) {
   // все согласны — партию запускает первый по списку из согласных (чтобы не запустили двое сразу)
   const all = S.players.every(p => p && NET.rm[p.id] === S.gid);
   if (all && S.players.find(p => p && NET.rm[p.id] === S.gid).id === NET.uid) newRound();
+}
+/* ---------- после партии по сети: подружиться с соседями по столу и включить уведомления ---------- */
+function renderAsk() {
+  const box = $('#endAsk'); if (!box) return; if (!S || S.mode !== 'net' || !S.over) { box.innerHTML = ''; return; } const out = frOut(), c = LS.get('frAsk', {});
+  const ps = FR.got ? S.players.filter(p => p && p.id !== NET.uid && /^[A-Za-z0-9]{10,40}$/.test(p.id) && !FR.list[p.id]) : [];
+  const row = (i, b, s, act) => `<div class="eak"><i>${i}</i><span><b>${b}</b><small>${s}</small></span>${act}</div>`, H = [];
+  for (const p of ps) { const k = c[p.id] = c[p.id] || []; if (!k.includes(S.gid)) { if (k.length >= 3 && !out[p.id] && !FR.req[p.id]) continue; k.push(S.gid); } // звали трижды — больше не надоедаем
+    H.push(FR.req[p.id] ? row(ico('users'), esc(p.name), 'Хочет дружить', `<button type="button" class="btn" data-act="askFr" data-fid="${esc(p.id)}">Принять</button>`) : out[p.id] ? row(ico('check'), esc(p.name), 'Заявка отправлена', '') : row(ico('users'), esc(p.name), 'Добавь в друзья, чтобы звать в игру', `<button type="button" class="btn" data-act="askFr" data-fid="${esc(p.id)}">Добавить</button>`)); }
+  LS.set('frAsk', Object.fromEntries(Object.entries(c).slice(-60)));
+  const a = LS.get('pushAsk', { n: 0, t: 0 }); if (['off', 'install'].includes(pushState()) && a.n < 3 && (!a.n || Date.now() - a.t > 3 * 864e5)) H.push(row(ico('bell'), 'Уведомления', 'Друг зовёт или твой ход', '<button type="button" class="btn" data-act="askPush">Включить</button><button type="button" class="x" data-act="askNo" aria-label="Не сейчас">✕</button>'));
+  box.innerHTML = H.join('');
+}
+async function askFriend(id) {
+  if (askFriend.b || !id) return; askFriend.b = 1; const p = S && S.players.find(x => x && x.id === id), nm = p ? p.name : 'Игрок';
+  try { const f = await net.addFriendUid(id, ME().name); if (f.st === 'sent') { const o = frOut(); o[id] = { n: f.n || nm, av: f.av || null, t: Date.now() }; LS.set('frOut', o); toast(`📨 Заявка отправлена. ${nm} увидит её у себя`); } else toast(`🤝 ${nm} теперь в друзьях`); if (f.st === 'friends') stat('fr'); ui('select'); }
+  catch (e) { console.warn('askFr', e); toast('Не получилось — попробуй чуть позже'); }
+  askFriend.b = 0; renderAsk();
 }
 function renderRematch() {
   const b = $('#againBtn'), note = $('#rmNote');
@@ -3782,7 +3895,7 @@ $('#accOutBtn').addEventListener('click', accOut);
 $('#installX').addEventListener('click', () => { $('#installBox').hidden = true; LS.set('installHidden', true); });
 
 /* ---------- старт ---------- */
-if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { hatchShow, giftGrid, REWARDS, COLL, pubCard, chReveal, SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, FR, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
+if (ENV.test && navigator.webdriver) window.__pst = PST, window.__t = { openStat, stat, statFlush, hatchShow, giftGrid, REWARDS, COLL, pubCard, chReveal, SHARD, shards, openShop, weekGame, weekTasks, chestItems, rarOf, eggPool, petRar, chFill, eggCheck, chestPlay, lbPrizes, lbOpen, perKey, loadNet: () => loadNet(), spinsInfo, addWinSpin, spinWheel, SKINS, STYLES, DICE, gS: () => S, dayKey, wheelPrize, chestCnt, chestOpen, friendColl, openFriendProf, FR, ownMask, unl, playAnim, ANIM, yatzyFx, flyLive, renderPetHome, petPat, playFile, SRCS, secret, applyMain, ST, unl, showWelcome, fxText, invAdd, invGet, visitTick, openDm, DM, FR, render, rollFx: () => rollFx(), get S() { return S; }, set dice(v) { S.dice = v; }, featOpen, levelOf, lvlXp, gain, unlOwn,
   quick(win, yz) { const mi = S.players.findIndex(p => p.id === ME().id); S.sc.forEach((sc, i) => CATS.forEach(c => { sc[c.id] = c.id === 'yz' ? (yz && i === mi ? 50 : 0) : i === mi ? (win ? Math.min(30, c.id === 'ch' ? 25 : 12) : 3) : 8; }));
     LS.set('gT', { gid: S.gid, t: Date.now() - 900000 }); S.over = true; render(); save(); finish(); } }; // только для автотестов тестовой версии
 if (ENV.lab) import('./lab/lab.js?v=' + Date.now()).then(m => m.default({ chReveal, $, esc, cfg, LS, ANIM, SKINS, STYLES, DICE, FRAMES, TITLES, AVA, PETS, RAR_PL, PST, rarOf, petRar, needTxt, itemPrev, aeHydrate, devUnlockAll, VAR_N, variants, variant, setVariant: (id, n) => setVariant(id, n, mv), applyDice, applySkin, applyNY, setFrame, setPet, setAva, renderProfile, renderPetHome, renderPetGame, playAnim, rxHas, rxDur, yatzyFx, sfx, petTricks, trickName, startLocal, toMenu, rollNow, buildDice, setCube, dcs, render, inGame,

@@ -472,7 +472,7 @@ body.quake #game{animation:quake .8s cubic-bezier(.36,.07,.19,.97)}
       <div class="dice" id="dice"></div><div class="pstage gstage" id="gPet" hidden></div>
       <div class="dots" id="dots"></div>
       <div class="peer" id="peerBox" hidden></div>
-      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="many" style="margin-bottom:10px"><i data-i="users"></i>Позвать друзей</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
+      <div class="wait" id="waitBox" hidden><div class="wcode" id="waitCode"></div><div class="lobby" id="lobby"></div><button class="btn ghost" type="button" data-act="many" style="margin-bottom:10px"><i data-i="users"></i>Позвать друзей</button><button class="btn" id="shareBtn" type="button">Поделиться ссылкой</button><button class="btn ghost" id="holdBtn" type="button" data-act="holdBot"><i data-i="dice"></i>С ботом, пока ждём</button><button class="btn start" id="startBtn" type="button" hidden>Начать</button><div class="lnote" id="lobbyNote"></div></div>
     </div>
     <div class="tut" id="tut" hidden><i>🎓</i><span id="tutT" aria-live="polite"></span><button type="button" data-act="tutSkip">Пропустить</button></div>
   </div>
@@ -585,7 +585,9 @@ details ul{padding-left:18px;margin:10px 0 0}
   </div>
   <button class="opt" data-act="welcome" style="margin:0 0 10px;width:100%"><i class="oi" data-i="help"></i><span>Возможности и правила<small>Что есть в игре и как играть</small></span><span class="go">›</span></button>
   <button class="opt" data-act="bug" style="margin:0 0 10px;width:100%"><i class="oi" data-i="bug"></i><span>Сообщить об ошибке<small>Опиши, что сломалось — можно со скриншотом</small></span><span class="go">›</span></button>
+  <button class="opt" data-act="stat" id="statB" style="margin:0 0 10px;width:100%" hidden><i class="oi" data-i="chart"></i><span>Статистика<small>Видно только админу</small></span><span class="go">›</span></button>
   <button class="opt" data-act="bugAdm" id="bugAdmB" style="margin:0 0 10px;width:100%" hidden><i class="oi" data-i="inbox"></i><span>Отчёты об ошибках<small>Видно только админу</small></span><span class="go">›</span></button>
+  <p class="note" style="margin:2px 4px 10px">Игра считает только общие числа: сколько раз её открыли и доиграли. Без имён.</p>
   <button class="btn ghost" id="menuBtn" style="margin-top:8px">Выйти в меню</button>
   <button class="btn ghost" data-act="close" style="margin-top:12px">Готово</button>
   <div id="setDev"></div>
@@ -861,6 +863,11 @@ details ul{padding-left:18px;margin:10px 0 0}
 <div class="achpop" id="achPop" aria-live="polite"></div>
 <div class="fxtxt" id="fxTxt" aria-hidden="true"></div>
 <div class="invbar" id="invBar" hidden></div>
+<div class="invbar" id="holdBar" hidden></div>
+<div class="ov" id="statOv"><div class="sheet">
+  <h2>Статистика</h2>
+  <div id="statL"></div>
+</div></div>
 <div class="ov" id="lbOv"><div class="sheet">
   <h2>Рейтинг</h2>
   <div class="lbseg"><button type="button" data-act="lbTab" data-per="w" class="on">Неделя</button><button type="button" data-act="lbTab" data-per="m">Месяц</button><button type="button" data-act="lbTab" data-per="f">Друзья</button></div>
@@ -3064,6 +3071,10 @@ body:has(#pzBox:not([hidden])) #setup .hero .title.title.title{margin-top:-46px}
 .ov .sheet.ish{background:var(--bg)!important}
 /* мигает по одной лампочке на кубике, а не все сразу: каждая — отдельный слой видеокарты */
 :root[data-dan] .cw.rest .fc.up i:not(:first-child)::after{animation:none!important}:root[data-dan=led] .cw.rest .fc.up i:not(:first-child)::after{opacity:.35}:root[data-dan=glow] .cw.rest .fc.up i:not(:first-child)::after{opacity:.6}
+/* предложения после партии */
+.eask{display:grid;gap:8px;margin-bottom:8px}.eask:empty{display:none}.eak{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 10px 8px 12px;border-radius:var(--r2);background:var(--m);color:var(--ink);text-align:left}.eak>i{flex:none;width:32px;display:grid;place-items:center;color:var(--acc);font-style:normal}.eak>i svg{width:24px;height:24px}.eak>span{flex:1;min-width:0}.eak b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.eak small{display:block;font-size:13px;line-height:1.25;color:var(--mute);font-weight:700}.eak .btn.btn.btn.btn{flex:none;width:auto;min-height:44px;margin:0;padding:0 14px;font-size:14px}.eak .x{flex:none;width:36px;height:44px;border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer}
+.hbi{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc,#fff);font-style:normal}#holdBtn{margin-top:10px}.wait .btn:not([hidden]){margin-left:auto;margin-right:auto;display:flex;align-items:center;justify-content:center;gap:9px}.wait .btn i{display:grid;place-items:center;flex:none}.wait .btn i svg{width:20px;height:20px}#holdBtn[hidden]{display:none}
+.stt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;margin-bottom:14px}.stt th{font-size:12px;color:var(--mute);font-weight:800;text-align:right;padding:6px 4px}.stt td{padding:9px 4px;text-align:right;font-weight:800;border-top:1px solid var(--line)}.stt td:first-child{text-align:left;width:46%}.stt .sb td{border:0;padding-top:0;color:var(--mute);font-weight:700;font-size:13px}.stt .sb td:first-child{padding-left:12px}
 /* нижнее меню */
 .bnav button>i{display:grid;place-items:center;height:28px;line-height:0}.bnav button>i .ico{width:25px;height:25px}.bnav .bchi.bchi{width:auto;height:28px}.bnav .bchi .ico{width:25px;height:25px}:root[data-dcnav] .bnav button>i .ico{display:none}
 #endTxt .ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#endTxt .ggrid.n2{grid-template-columns:1fr 1fr}#endTxt .ggrid.n1{grid-template-columns:minmax(0,170px);justify-content:center}#endTxt .ggrid .ci{animation:gpop .5s var(--d) cubic-bezier(.2,1.500,.4,1) both}@media (prefers-reduced-motion:reduce){#endTxt .ggrid .ci{animation:none}}
