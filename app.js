@@ -1673,7 +1673,7 @@ const lbRow = r => ({ n: (ME().name || 'Игрок').slice(0, 30), a: lbAv(), s:
 function lbGame() {
   if (!lbCounts() || lbGame.gid === S.gid) return; lbGame.gid = S.gid;
   const me = S.players.findIndex((p, i) => meAt(i)); if (me < 0) return; const sc = total(S.sc[me]); if (!(sc >= 0)) return;
-  const L = LS.get('lb', {}); L.pl = L.pl || [];
+  const L = LS.get('lb', {}); L.pl = L.pl || []; L.gs = L.gs || []; if (L.gs.includes(S.gid)) return; L.gs = L.gs.concat(S.gid).slice(-60); // партия идёт в рейтинг один раз, даже если в законченную зайти заново
   for (const k of ['w', 'm']) { const key = perKey(k); let r = L[k]; if (!r || r.k !== key) r = { k: key, top: [], g: 0 };
     r.g++; r.top = r.top.concat(Math.min(375, sc)).sort((a, b) => b - a).slice(0, 5); L[k] = r; if (!L.pl.includes(key)) L.pl = L.pl.concat(key).slice(-8); }
   LS.set('lb', L); lbSync(true);
